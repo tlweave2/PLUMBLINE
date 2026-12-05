@@ -2,7 +2,7 @@
 
 **A shared build plan for small teams and their coding agents.**
 
-Every teammate's agent (Claude Code, Cursor, anything that speaks MCP) reads one plan at the start of a session and logs what it did at the end. A check on each pull request says, in plain words, when work contradicts a decision or builds something marked out of scope. A read-only page shows a teacher, sponsor or client where the build stands.
+Every teammate's agent (Claude Code, Cursor, anything that speaks MCP) reads one plan at the start of a session and logs what it did at the end. A check on each pull request says, in plain words, when work contradicts a decision or builds something marked out of scope. A read-only page shows anyone, without opening the code, where the build stands.
 
 Memory tools store facts. Spec tools scaffold a plan for one developer. Plumbline checks everyone's agent work against **one** plan. It is free and small on purpose.
 
@@ -27,6 +27,17 @@ Using Cursor or another client? Point it at the same stdio command: `node ~/plum
 ## Sharing it with your team
 
 Run the web app (see [docs/DEPLOY.md](docs/DEPLOY.md)), create a team, then each teammate runs the one `claude mcp add --transport http ...` line it shows. `plumbline-mcp push` uploads `BUILD.md`; everyone's log entries and questions land on one page.
+
+## What runs where, and what needs your accounts or keys
+
+| Program | Works with no accounts or keys | Needs |
+| --- | --- | --- |
+| `plumbline-mcp` CLI (`init`, `status`, `doctor`, `snippet`) | yes | nothing |
+| Local MCP server (`get_plan`, `log_change`, `raise_question`) | yes | nothing |
+| Web app, team page, hosted MCP, `push`/`pull` (`npm run dev`) | yes, on your machine, with an on-disk database | a host plus a Postgres `DATABASE_URL` to share it with teammates |
+| PR drift check | the whole pipeline (signature check, plan lookup, comment, ratings) is tested and was run through the real web server against mock GitHub and Anthropic servers | a **GitHub App** (id, private key, webhook secret) installed on your repo, a public URL for its webhook, and an **Anthropic API key**; none of these have been exercised against the real services |
+
+Everything else (deploying, registering the GitHub App, choosing hosting) is in [docs/DEPLOY.md](docs/DEPLOY.md); data handling is in [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## What's in the box
 

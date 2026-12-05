@@ -17,8 +17,8 @@ async function hub() {
 
 test("two laptops, one team: logs and questions land in one merged plan", async () => {
   const h = await hub();
-  const { team, token } = await h.createTeam("Capstone A", "acme/app");
-  await h.pushPlan(team, SKELETON("Capstone A"));
+  const { team, token } = await h.createTeam("Team A", "acme/app");
+  await h.pushPlan(team, SKELETON("Team A"));
   const fetchImpl = ((input: any, init: any) => handleMcp(h, new Request(input, init))) as typeof fetch;
 
   const connect = async () => {

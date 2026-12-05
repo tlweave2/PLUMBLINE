@@ -54,24 +54,15 @@ export async function metrics(hub: Hub, now = new Date()): Promise<Metrics> {
 }
 
 /** The plan's end-of-January targets, so the report can show progress against them. */
-export const TARGETS = {
-  teamsInstalled: 10,
-  weeklyActiveTeams: 5,
-  logEntriesPerActiveTeam: 10,
-  pullRequestsChecked: 100,
-  usefulFlagRate: 0.6,
-  week4Retention: "3 of the first 5",
-} as const;
-
 export function metricsMarkdown(m: Metrics): string {
   const pct = (x: number | null) => (x === null ? "n/a" : `${Math.round(x * 100)}%`);
-  return `| Metric | Now | Target (end of January) |
-| --- | --- | --- |
-| Teams installed (GitHub App) | ${m.teamsInstalled} (${m.teamsCreated} teams created) | ${TARGETS.teamsInstalled} |
-| Weekly active teams | ${m.weeklyActiveTeams} | ${TARGETS.weeklyActiveTeams} |
-| Agent log entries per active team (7 days) | ${m.logEntriesPerActiveTeam ?? "n/a"} | ${TARGETS.logEntriesPerActiveTeam}+ |
-| Pull requests checked | ${m.pullRequestsChecked} | ${TARGETS.pullRequestsChecked} |
-| Useful flags (thumbs up of rated) | ${pct(m.usefulFlagRate)} of ${m.flagsRated} rated | ${pct(TARGETS.usefulFlagRate)} or better |
-| Week-4 retention | ${m.week4Retention.retained} of ${m.week4Retention.eligible} eligible | ${TARGETS.week4Retention} |
+  return `| Metric | Now |
+| --- | --- |
+| Teams installed (GitHub App) | ${m.teamsInstalled} (${m.teamsCreated} teams created) |
+| Weekly active teams | ${m.weeklyActiveTeams} |
+| Agent log entries per active team (7 days) | ${m.logEntriesPerActiveTeam ?? "n/a"} |
+| Pull requests checked | ${m.pullRequestsChecked} |
+| Useful flags (thumbs up of rated) | ${pct(m.usefulFlagRate)} of ${m.flagsRated} rated |
+| Week-4 retention | ${m.week4Retention.retained} of ${m.week4Retention.eligible} eligible |
 `;
 }

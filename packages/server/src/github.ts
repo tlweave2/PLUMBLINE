@@ -27,9 +27,9 @@ export function appJwt(appId: string, privateKeyPem: string, nowSec = Math.floor
 }
 
 /** GitHub App client for one installation. Needs: contents (read), pull requests (write). */
-export function githubApp(opts: { appId: string; privateKey: string; installationId: number; fetchImpl?: typeof fetch }): GithubApi {
+export function githubApp(opts: { appId: string; privateKey: string; installationId: number; apiUrl?: string; fetchImpl?: typeof fetch }): GithubApi {
   const f = opts.fetchImpl ?? fetch;
-  const api = "https://api.github.com";
+  const api = (opts.apiUrl ?? "https://api.github.com").replace(/\/$/, "");
   let token: { value: string; exp: number } | undefined;
 
   async function auth() {

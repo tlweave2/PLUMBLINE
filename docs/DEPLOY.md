@@ -2,7 +2,7 @@
 
 You only need this if you host the shared team page, the remote MCP server and the PR drift check. Local-only use (`plumbline-mcp`) needs none of it.
 
-> Written without access to a Vercel or GitHub account, so the hosting steps below are untested end to end. The code paths behind them (database, MCP over HTTP, webhook handling) are covered by tests and were run against a real local server.
+> Written without access to a hosting, GitHub or Anthropic account. The code behind these steps (database, MCP over HTTP, webhook handling, PR comments) is covered by tests and was run through the real web server against **mock** GitHub and Anthropic servers (`GITHUB_API_URL` and `ANTHROPIC_BASE_URL` point it at them). The real services themselves have not been called.
 
 ## 1. Run it locally first (2 minutes)
 

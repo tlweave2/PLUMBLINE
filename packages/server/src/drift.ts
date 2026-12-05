@@ -176,11 +176,11 @@ ${r.reason}
 
 /* ---------------------------- real model client ---------------------------- */
 
-export function anthropicLlm(opts: { apiKey: string; model?: string; fetchImpl?: typeof fetch }): Llm {
+export function anthropicLlm(opts: { apiKey: string; model?: string; baseUrl?: string; fetchImpl?: typeof fetch }): Llm {
   const f = opts.fetchImpl ?? fetch;
   const model = opts.model ?? "claude-haiku-5-5";
   return async (system, user) => {
-    const res = await f("https://api.anthropic.com/v1/messages", {
+    const res = await f(`${(opts.baseUrl ?? "https://api.anthropic.com").replace(/\/$/, "")}/v1/messages`, {
       method: "POST",
       headers: { "x-api-key": opts.apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({ model, max_tokens: 400, system, messages: [{ role: "user", content: user }] }),
