@@ -41,9 +41,14 @@ Keep small teams and their coding agents building the same thing. One plan file 
 - **Q2** [open] Should BUILD.md also be editable on the team page? Default is repo-only (D6). (raised by plan, 2026-12-05)
 - **Q3** [open] Final product name and domain: `plumbline` is taken on npm. (raised by plan, 2026-12-05)
 - **Q4** [open] Run `ANTHROPIC_API_KEY=... node scripts/drift-eval.mjs` and tune the prompt: the pipeline is tested with a stand-in model, but the real model has not been run against it yet. (raised by claude-code, 2026-12-05)
+- **Q5** [open] M4 needs a real stranger: have one person who has never seen Plumbline follow the README unaided and note where they stall. (raised by claude-code, 2026-12-05)
+- **Q6** [open] Owner steps no agent can do: deploy (docs/DEPLOY.md), register the GitHub App, set the secrets, send the pilot outreach drafts, run the weekly interviews, publish the case study. (raised by claude-code, 2026-12-05)
 
 ## Agent log
 
 - [2026-12-05T19:49:08Z] **claude-code** M1 — BUILD.md parser and writers, local stdio MCP server (get_plan, log_change, raise_question), init and status CLI (files: packages/core, packages/mcp)
 - [2026-12-05T19:49:08Z] **claude-code** M2 — Hosted MCP at /mcp with per-team tokens, push and pull CLI, Postgres/PGlite hub, Next.js team page; verified with two clients over real HTTP (files: packages/server, apps/web)
 - [2026-12-05T19:51:23Z] **claude-code** M3 — Drift check: prompt, output validation, diff cap, trivial-diff skip, signed GitHub webhook, single updating PR comment with thumbs links, ratings and install tracking; planted bad PR flagged with D1 in tests using a stand-in model (files: packages/server/src/drift.ts, packages/server/src/github.ts, packages/server/src/webhook.ts, scripts/drift-eval.mjs, apps/web/app/api)
+- [2026-12-05T19:53:37Z] **claude-code** M4 — Setup path: README quick start verified in a clean clone in 17s (scripts/stranger-test.sh), doctor command, .env.example, GitHub App manifest, DEPLOY.md, CI workflow (files: README.md, docs/DEPLOY.md, scripts/stranger-test.sh, packages/mcp/src/cli.ts)
+- [2026-12-05T19:53:37Z] **claude-code** M5 — Metrics module and owner-only /api/metrics covering every row of the measuring table; pilot kit, privacy note, interview script and outreach drafts written as unsent drafts (files: packages/server/src/metrics.ts, docs/pilot)
+- [2026-12-05T19:53:37Z] **claude-code** M6 — Case study and resume-line template with placeholders for real numbers (files: docs/CASE-STUDY.md)
