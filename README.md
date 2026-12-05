@@ -78,3 +78,7 @@ npm run dev         # web app on :3000
 ```
 
 MIT licensed. Name and domain are still being settled (`plumbline` is taken on npm), so nothing is published to a registry yet.
+
+## Also in the hosted product
+
+Teammate invites, member removal, project deletion, an Atom activity feed per project, an "ask AI what the plan is missing" review (suggestions you accept or dismiss), and the hosted plan as the source of truth for PR checks. Run `npm run e2e` (after `npm run build:web`) to exercise all of it against mocks.

@@ -57,6 +57,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
       )) : <p className="mute">{view.checked ? `${view.checked} pull request${view.checked === 1 ? "" : "s"} checked, none flagged.` : "No pull request has been checked yet."}</p>}
 
       <h2>Latest agent work</h2>
+      <p className="mute"><a href={`/t/${slug}/feed.xml`}>Follow this page as a feed</a></p>
       {view.byAuthor.length ? view.byAuthor.map((a) => (
         <div className="card" key={a.author}>
           <b>{a.author}</b>

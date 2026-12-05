@@ -9,3 +9,5 @@ export * from "./accounts.js";
 export * from "./oauth.js";
 export * from "./merge.js";
 export * from "./project.js";
+export * from "./review.js";
+export * from "./feed.js";

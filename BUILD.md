@@ -35,6 +35,8 @@ Keep small teams and their coding agents building the same thing. One plan file 
 - **D14** (2026-12-05) Writing the plan back into the repo is opt-in per project because it needs GitHub contents: write on top of the default contents: read. Default is off; the hosted plan stays the source of truth and can be pulled with plumbline-mcp pull.
 - **D15** (2026-12-05) Claude custom connector support uses OAuth 2.1 with PKCE, dynamic client registration and protected-resource metadata. Each connection is bound to the one project the user picks on the consent screen. Sign-up is email and password (scrypt) so it works with no external accounts; GitHub sign-in can be added later.
 - **D16** (2026-12-05) One GitHub repo can be linked to only one project, so webhooks are never ambiguous.
+- **D17** (2026-12-05) Teammates join by one-time owner-issued invite link; no email service, so no verification or password reset (limit noted in docs).
+- **D18** (2026-12-05) The hosted plan, when present, is what PR checks compare against; the repo BUILD.md is the fallback.
 
 ## Out of scope
 
@@ -65,3 +67,4 @@ Keep small teams and their coding agents building the same thing. One plan file 
 - [2026-12-05T20:50:48Z] **claude-code** M7 — AI-written plans from a description or an existing repo (web and plumbline-mcp generate), validated and retried once; read-only GitHub repo snapshots (files: packages/core/src/generate.ts, packages/server/src/project.ts, packages/mcp/src/cli.ts)
 - [2026-12-05T20:50:48Z] **claude-code** M8 — Plan health lint shown in get_plan and the dashboard; merged PRs auto-log and file proposals applied by a human; opt-in write-back as a PR; check-live.mjs reports what still needs accounts or keys (files: packages/core/src/lint.ts, packages/server/src/merge.ts, packages/server/src/webhook.ts, scripts/check-live.mjs)
 - [2026-12-05T20:50:48Z] **claude-code** M9 — claim_milestone tool: one holder per milestone, race-safe, 4h expiry refreshed by log_change, released when done; shown on the team page (files: packages/mcp/src/server.ts, packages/server/src/hub.ts)
+- [2026-12-05T21:01:57Z] **claude-code** M5 — Feature audit: added invites, members and removal, project deletion, Atom activity feed, AI plan review proposals, installation-to-project linking, hosted plan as webhook source; added in-repo e2e (npm run e2e) (files: packages/server/src/accounts.ts, packages/server/src/review.ts, packages/server/src/feed.ts, apps/web/app/invite, scripts/e2e/run.mjs)

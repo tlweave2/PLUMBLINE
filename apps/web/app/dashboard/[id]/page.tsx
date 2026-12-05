@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { isMember } from "@plumbline/server";
+import { isMember, isOwner, listMembers } from "@plumbline/server";
 import { progress } from "@plumbline/core";
 import { getHub, baseUrl } from "../../../lib/hub";
 import { currentUser } from "../../../lib/auth";
@@ -8,7 +8,7 @@ import { appConfigured, getLlm } from "../../../lib/services";
 
 export const dynamic = "force-dynamic";
 
-const KIND: Record<string, string> = { complete_milestone: "Mark milestone done", add_decision: "Record a decision", raise_question: "Raise a question" };
+const KIND: Record<string, string> = { complete_milestone: "Mark milestone done", add_decision: "Record a decision", raise_question: "Raise a question", add_milestone: "Add a milestone" };
 
 export default async function Manage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ msg?: string; err?: string }> }) {
   const { id } = await params;
@@ -22,6 +22,10 @@ export default async function Manage({ params, searchParams }: { params: Promise
   const base = baseUrl();
   const flash = (await cookies()).get("plm_flash")?.value;
   const token = flash ? decodeURIComponent(flash) : undefined;
+  const inviteTok = (await cookies()).get("plm_invite")?.value;
+  const owner = await isOwner(hub, user.id, id);
+  const members = await listMembers(hub, id);
+  const slug = process.env.GITHUB_APP_SLUG;
   const plan = view.plan;
   const p = plan ? progress(plan) : undefined;
   const ai = !!getLlm();
@@ -73,10 +77,13 @@ export default async function Manage({ params, searchParams }: { params: Promise
       </form>
 
       <h2>3 · Keeping up</h2>
+      <form method="post" action={`/api/projects/${id}/review`}>
+        <p><button className="ghost" disabled={!ai || !team.planMd.trim()}>Ask AI what the plan is missing</button> <span className="mute">Proposes milestones, decisions and questions it thinks are missing. You decide what to apply.</span></p>
+      </form>
       {view.proposals.length > 0 ? view.proposals.map((pr) => (
         <div className="card" key={pr.id}>
           <b>{KIND[pr.kind]}</b> <span className="tag">{pr.source}</span>
-          <div>{pr.payload.milestone ?? pr.payload.text}</div>
+          <div>{pr.payload.milestone ?? pr.payload.text ?? pr.payload.title}</div>
           <div className="mute">{pr.reason}</div>
           <form method="post" action={`/api/projects/${id}/apply`} style={{ display: "inline" }}><input type="hidden" name="proposal" value={pr.id} /><button>Apply</button></form>{" "}
           <form method="post" action={`/api/projects/${id}/dismiss`} style={{ display: "inline" }}><input type="hidden" name="proposal" value={pr.id} /><button className="ghost">Dismiss</button></form>
@@ -85,14 +92,31 @@ export default async function Manage({ params, searchParams }: { params: Promise
       <p><b>Who has what</b></p>
       {view.claims.length ? <ul>{view.claims.map((c) => <li key={c.milestone}><b>{c.milestone}</b> — {c.claimant} <span className="mute">since {c.claimedAt.slice(0, 16).replace("T", " ")}</span></li>)}</ul> : <p className="mute">No milestone is claimed right now.</p>}
 
-      <h2>4 · GitHub</h2>
+      <h2>4 · People</h2>
+      <div className="card">
+        <ul>{members.map((mem) => (
+          <li key={mem.userId}>{mem.email} <span className="tag">{mem.role}</span>{owner && mem.role !== "owner" && (
+            <form method="post" action={`/api/projects/${id}/remove-member`} style={{ display: "inline" }}><input type="hidden" name="user" value={mem.userId} /> <button className="ghost">Remove</button></form>
+          )}</li>
+        ))}</ul>
+        {owner ? (
+          inviteTok ? (
+            <><p className="done">Send this link to your teammate (works once, expires in 7 days):</p><pre>{`${base}/invite/${decodeURIComponent(inviteTok)}`}</pre></>
+          ) : (
+            <form method="post" action={`/api/projects/${id}/invite`}><button className="ghost">Invite a teammate</button></form>
+          )
+        ) : <p className="mute">Only the owner can invite people.</p>}
+        <p className="mute">Everyone sees the same plan, claims and agent log. Follow along without logging in: <a href={`/t/${team.slug}/feed.xml`}>activity feed</a> (Atom).</p>
+      </div>
+
+      <h2>5 · GitHub</h2>
       <div className="card">
         <form method="post" action={`/api/projects/${id}/repo`}>
           <p><input name="repo" defaultValue={team.repo ?? ""} placeholder="owner/name" style={{ width: "60%" }} /> <button className="ghost">Link repo</button></p>
         </form>
         <p className="mute">
           PR check: {appConfigured() ? "the GitHub App is configured on this server." : "the GitHub App is not configured on this server yet (docs/DEPLOY.md)."}{" "}
-          {team.installationId ? "App installed on this repo." : "Install the App on the repo so PRs reach Plumbline."} {view.checked} PRs checked so far.
+          {team.installationId ? "App installed on this repo." : <>Install the App on the repo so PRs reach Plumbline{slug ? <> — <a href={`https://github.com/apps/${slug}/installations/new`}>install it</a></> : ""}.</>} {view.checked} PRs checked so far.
         </p>
         <form method="post" action={`/api/projects/${id}/writeback-setting`}>
           <input type="hidden" name="on" value={team.writeback ? "0" : "1"} />
@@ -101,6 +125,16 @@ export default async function Manage({ params, searchParams }: { params: Promise
         </form>
         {team.writeback && <form method="post" action={`/api/projects/${id}/writeback`}><button>Open a plan-update PR now</button></form>}
       </div>
+
+      {owner && (
+        <>
+          <h2>Danger zone</h2>
+          <form method="post" action={`/api/projects/${id}/delete`} className="card flag">
+            <p>Deleting removes the plan, log, claims, members and connector access for good.</p>
+            <p><input name="confirm" placeholder={`Type “${team.name}” to confirm`} style={{ width: "60%" }} /> <button className="ghost">Delete project</button></p>
+          </form>
+        </>
+      )}
     </>
   );
 }

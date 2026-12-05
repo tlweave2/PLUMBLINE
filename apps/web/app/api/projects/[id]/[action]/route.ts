@@ -1,4 +1,4 @@
-import { generateProjectPlan, rotateToken, writebackPlan } from "@plumbline/server";
+import { createInvite, deleteProject, generateProjectPlan, removeMember, reviewProject, rotateToken, writebackPlan } from "@plumbline/server";
 import { getHub } from "../../../../../lib/hub";
 import { memberOf, redirect } from "../../../../../lib/auth";
 import { getLlm, githubFor } from "../../../../../lib/services";
@@ -10,7 +10,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id, action } = await params;
   const m = await memberOf(req, id);
   if (m instanceof Response) return m;
-  const { team } = m;
+  const { team, user } = m;
   const hub = await getHub();
   const f = new URLSearchParams(await req.text());
   const back = (msg: string, err = false, headers: Record<string, string> = {}) => redirect(`/dashboard/${id}?${err ? "err" : "msg"}=${encodeURIComponent(msg)}`, req, headers);
@@ -49,6 +49,25 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       case "dismiss":
         await hub.dismissProposal(id, Number(f.get("proposal")));
         return back("Dismissed.");
+      case "review": {
+        const llm = getLlm();
+        if (!llm) return back("The plan review needs ANTHROPIC_API_KEY on the server.", true);
+        if (!team.planMd.trim()) return back("Write or generate a plan first.", true);
+        const r = await reviewProject(hub, team, llm, githubFor(team));
+        return back(r.proposed ? `The review found ${r.proposed} missing item${r.proposed === 1 ? "" : "s"}; see "Keeping up" below.` : "The review found nothing missing.");
+      }
+      case "invite": {
+        const t = await createInvite(hub, user.id, id);
+        return back("Invite link created. It works once and expires in 7 days.", false, { "set-cookie": `plm_invite=${encodeURIComponent(t)}; Path=/dashboard; HttpOnly; SameSite=Lax; Max-Age=120` });
+      }
+      case "remove-member":
+        await removeMember(hub, user.id, id, f.get("user") ?? "");
+        return back("Removed.");
+      case "delete": {
+        if (f.get("confirm") !== team.name) return back(`Type the project name exactly (${team.name}) to delete it.`, true);
+        await deleteProject(hub, user.id, id);
+        return redirect("/dashboard?msg=" + encodeURIComponent(`${team.name} was deleted.`), req);
+      }
       case "writeback-setting":
         await hub.setWriteback(id, f.get("on") === "1");
         return back(f.get("on") === "1" ? "Write-back on. It needs the GitHub App to have Contents: write." : "Write-back off.");

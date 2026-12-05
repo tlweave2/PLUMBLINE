@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import {
-  parsePlan, withLog, withQuestions, setMilestoneDone, addDecision, lintPlan, healthText,
+  parsePlan, withLog, withQuestions, setMilestoneDone, addDecision, addMilestone, lintPlan, healthText,
   type LogEntry, type Plan, type Question, type Finding,
 } from "@plumbline/core";
 import type { PlanBackend, ClaimResult } from "@plumbline/mcp";
@@ -21,7 +21,7 @@ export interface Team {
 export const CLAIM_TTL_MS = 4 * 3600_000;
 
 export interface Claim { milestone: string; claimant: string; claimedAt: string; expiresAt: string }
-export interface Proposal { id: number; kind: "complete_milestone" | "add_decision" | "raise_question"; payload: Record<string, string>; reason: string; source: string; status: string; createdAt: string }
+export interface Proposal { id: number; kind: "complete_milestone" | "add_decision" | "raise_question" | "add_milestone"; payload: Record<string, string>; reason: string; source: string; status: string; createdAt: string }
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const rand = (n: number) => randomBytes(n).toString("base64url");
@@ -240,6 +240,10 @@ export class Hub {
       await this.db.query(`update teams set plan_md = $2, plan_updated_at = $3 where id = $1`, [teamId, md, iso(this.now())]);
       await this.releaseAll(teamId, payload.milestone);
       summary = `Marked ${payload.milestone} done`;
+    } else if (p.kind === "add_milestone") {
+      const r = addMilestone(team.planMd, payload.title, payload.doneWhen);
+      await this.db.query(`update teams set plan_md = $2, plan_updated_at = $3 where id = $1`, [teamId, r.md, iso(this.now())]);
+      summary = `Added ${r.milestone.id}`;
     } else if (p.kind === "add_decision") {
       const r = addDecision(team.planMd, payload.text, this.today());
       await this.db.query(`update teams set plan_md = $2, plan_updated_at = $3 where id = $1`, [teamId, r.md, iso(this.now())]);
@@ -275,12 +279,24 @@ export class Hub {
     throw new Error("Could not allocate a question number, try again");
   }
 
+  /** Newest-first feed of what happened on a project: agent log, flags, questions. */
+  async activity(teamId: string, limit = 30): Promise<{ at: string; kind: "log" | "flag" | "question"; title: string; detail: string }[]> {
+    const log = (await this.logs(teamId)).map((e) => ({ at: e.time, kind: "log" as const, title: `${e.author}${e.milestone ? ` on ${e.milestone}` : ""}`, detail: e.summary }));
+    const flags = (await this.db.query(`select created_at, repo, pr_number, decision, reason from drift_checks where team_id = $1 and verdict <> 'ok' and verdict <> 'skipped'`, [teamId]))
+      .map((r) => ({ at: r.created_at as string, kind: "flag" as const, title: `PR flagged: ${r.repo}#${r.pr_number}${r.decision ? ` (${r.decision})` : ""}`, detail: r.reason as string }));
+    const qs = (await this.questions(teamId)).filter((q) => q.date).map((q) => ({ at: `${q.date}T00:00:00Z`, kind: "question" as const, title: `${q.raisedBy ?? "someone"} raised ${q.id}`, detail: q.text }));
+    return [...log, ...flags, ...qs].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, limit);
+  }
+
   /** Runtime context appended to get_plan: who holds what, and what the plan is missing. */
   async extras(team: Team, plan: Plan): Promise<string> {
     const claims = await this.activeClaims(team.id);
     const health = lintPlan(plan, this.now());
     const parts: string[] = [];
     if (claims.length) parts.push("Active claims:\n" + claims.map((c) => `- ${c.milestone} — ${c.claimant} (since ${c.claimedAt})`).join("\n"));
+    const since = iso(new Date(this.now().getTime() - 3 * 86_400_000));
+    const recent = (await this.activity(team.id, 8)).filter((a) => a.at >= since);
+    if (recent.length) parts.push("Recent activity (last 3 days):\n" + recent.map((a) => `- ${a.at.slice(0, 10)} ${a.title}: ${a.detail.slice(0, 120)}`).join("\n"));
     if (health.some((f) => f.level === "warn")) parts.push(healthText(health));
     return parts.join("\n\n");
   }

@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import type { Hub, Team } from "./hub.js";
 
 const rand = (n: number) => randomBytes(n).toString("base64url");
@@ -108,4 +108,59 @@ export async function rotateToken(hub: Hub, teamId: string): Promise<string> {
   const token = `plm_${rand(24)}`;
   await hub.setTokenHash(teamId, token);
   return token;
+}
+
+/* ------------------------- members, invites, deletion ------------------------- */
+
+export async function isOwner(hub: Hub, userId: string, teamId: string): Promise<boolean> {
+  return (await hub.db.query(`select 1 from memberships where user_id = $1 and team_id = $2 and role = 'owner'`, [userId, teamId])).length > 0;
+}
+
+export async function listMembers(hub: Hub, teamId: string): Promise<{ userId: string; email: string; role: string }[]> {
+  const rows = await hub.db.query(`select u.id, u.email, m.role from memberships m join users u on u.id = m.user_id where m.team_id = $1 order by m.role desc, u.email`, [teamId]);
+  return rows.map((r) => ({ userId: r.id, email: r.email, role: r.role }));
+}
+
+const INVITE_TTL_MS = 7 * 86_400_000;
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+
+/** One-time invite link token. Only owners can invite. */
+export async function createInvite(hub: Hub, ownerId: string, teamId: string): Promise<string> {
+  if (!(await isOwner(hub, ownerId, teamId))) throw new Error("Only the project owner can invite people");
+  const token = `plminv_${rand(24)}`;
+  await hub.db.query(`insert into invites (token_hash, team_id, created_by, expires_at) values ($1,$2,$3,$4)`, [sha(token), teamId, ownerId, new Date(hub.now().getTime() + INVITE_TTL_MS).toISOString().replace(/\.\d+Z$/, "Z")]);
+  return token;
+}
+
+export async function inviteInfo(hub: Hub, token: string): Promise<{ teamName: string } | undefined> {
+  const r = await hub.db.query(`select t.name from invites i join teams t on t.id = i.team_id where i.token_hash = $1 and i.used_by is null and i.expires_at > $2`, [sha(token), new Date(hub.now()).toISOString().replace(/\.\d+Z$/, "Z")]);
+  return r[0] ? { teamName: r[0].name } : undefined;
+}
+
+export async function acceptInvite(hub: Hub, userId: string, token: string): Promise<Team> {
+  const got = await hub.db.query(
+    `update invites set used_by = $2 where token_hash = $1 and used_by is null and expires_at > $3 returning team_id`,
+    [sha(token), userId, new Date(hub.now()).toISOString().replace(/\.\d+Z$/, "Z")],
+  );
+  if (!got.length) throw new Error("This invite link is invalid, expired or already used");
+  await hub.db.query(`insert into memberships (user_id, team_id, role) values ($1,$2,'member') on conflict do nothing`, [userId, got[0].team_id]);
+  await hub.event(got[0].team_id, "member_joined");
+  return (await hub.teamById(got[0].team_id))!;
+}
+
+export async function removeMember(hub: Hub, ownerId: string, teamId: string, userId: string): Promise<void> {
+  if (!(await isOwner(hub, ownerId, teamId))) throw new Error("Only the project owner can remove people");
+  if (userId === ownerId) throw new Error("The owner can't be removed; delete the project instead");
+  await hub.db.query(`delete from memberships where user_id = $1 and team_id = $2`, [userId, teamId]);
+  // their connector tokens for this project stop working too
+  await hub.db.query(`update oauth_tokens set revoked = 1 where user_id = $1 and team_id = $2`, [userId, teamId]);
+}
+
+/** Owner-only, irreversible: removes the project and everything stored about it. */
+export async function deleteProject(hub: Hub, ownerId: string, teamId: string): Promise<void> {
+  if (!(await isOwner(hub, ownerId, teamId))) throw new Error("Only the project owner can delete it");
+  for (const t of ["claims", "proposals", "drift_checks", "log_entries", "questions", "events", "installs", "invites", "oauth_tokens", "oauth_codes", "memberships"]) {
+    await hub.db.query(`delete from ${t} where team_id = $1`, [teamId]);
+  }
+  await hub.db.query(`delete from teams where id = $1`, [teamId]);
 }

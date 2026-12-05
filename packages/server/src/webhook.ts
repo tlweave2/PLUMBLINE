@@ -29,8 +29,14 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
     return json(400, { error: "bad json" });
   }
 
-  if (event === "installation") {
+  if (event === "installation" || event === "installation_repositories") {
     const id = p.installation?.id;
+    // link projects whose repo was just granted to the App
+    for (const r of [...(p.repositories ?? []), ...(p.repositories_added ?? [])]) {
+      const t = r?.full_name ? await hub.teamByRepo(r.full_name) : undefined;
+      if (t && id) await hub.setInstallation(t.id, id);
+    }
+    if (event === "installation_repositories") return json(200, { ok: true });
     if (p.action === "created" && id) {
       await hub.db.query(
         `insert into installs (installation_id, account, created_at) values ($1,$2,$3) on conflict (installation_id) do nothing`,
@@ -60,9 +66,10 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
   if (team.installationId !== installationId) await hub.setInstallation(team.id, installationId);
 
   const gh = deps.github(installationId);
-  // Check against the plan on the base branch, so a PR cannot quietly rewrite the plan to pass.
+  // The hosted plan is the source of truth for a project. Only if none exists yet do we read BUILD.md
+  // from the base branch (never the PR's own copy, so a PR cannot quietly rewrite the plan to pass).
   const baseRef: string = p.pull_request?.base?.ref ?? "main";
-  const md = (await gh.getFile(repo, "BUILD.md", baseRef)) ?? team.planMd;
+  const md = team.planMd.trim() ? team.planMd : ((await gh.getFile(repo, "BUILD.md", baseRef)) ?? "");
   if (!md.trim()) return json(200, { ignored: "no BUILD.md" });
   const plan = parsePlan(md);
 

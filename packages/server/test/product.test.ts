@@ -339,3 +339,128 @@ test("write-back is off by default, opens a PR (never a direct push) when enable
   assert.match(call[2], /## Milestones/);
   void SKELETON;
 });
+
+/* ------------------- teammates, feed, review, deletion ------------------- */
+import { createInvite, inviteInfo, acceptInvite, listMembers, removeMember, deleteProject, isOwner, reviewProject, validateReview, renderAtom } from "../src/index.js";
+import { addMilestone } from "@plumbline/core";
+
+test("invite a teammate: one-time link, member access, owner-only controls, removal revokes connector tokens", async () => {
+  const h = await hub();
+  const owner = await signUp(h, "owner@example.com", "long enough password");
+  const mate = await signUp(h, "mate@example.com", "long enough password");
+  const { team } = await createProject(h, owner.id, "Shared");
+  await assert.rejects(() => createInvite(h, mate.id, team.id), /Only the project owner/);
+  const token = await createInvite(h, owner.id, team.id);
+  assert.equal((await inviteInfo(h, token))?.teamName, "Shared");
+  assert.equal(await inviteInfo(h, "plminv_bogus"), undefined);
+  const joined = await acceptInvite(h, mate.id, token);
+  assert.equal(joined.id, team.id);
+  const third = await signUp(h, "x@example.com", "long enough password");
+  await assert.rejects(() => acceptInvite(h, third.id, token), /invalid, expired or already used/);
+  assert.equal(await isMember(h, mate.id, team.id), true);
+  assert.equal(await isOwner(h, mate.id, team.id), false);
+  assert.deepEqual((await listMembers(h, team.id)).map((m) => m.role).sort(), ["member", "owner"]);
+  assert.equal((await projectsFor(h, mate.id)).length, 1);
+
+  // a member's connector token dies when they're removed
+  const reg = await registerClient(h, { redirect_uris: ["https://claude.ai/api/mcp/auth_callback"] });
+  const cid = reg.json.client_id as string;
+  const v = b64(randomBytes(32));
+  const chk: any = await checkAuthorize(h, new URLSearchParams({ response_type: "code", client_id: cid, redirect_uri: "https://claude.ai/api/mcp/auth_callback", code_challenge: b64(createHash("sha256").update(v).digest()), code_challenge_method: "S256" }));
+  const code = new URL(await approve(h, mate.id, team.id, chk.params)).searchParams.get("code")!;
+  const tok = await tokenEndpoint(h, new URLSearchParams({ grant_type: "authorization_code", client_id: cid, code, redirect_uri: "https://claude.ai/api/mcp/auth_callback", code_verifier: v }));
+  const call = () => handleMcp(h, new Request("https://x/mcp", { method: "POST", headers: { authorization: `Bearer ${tok.json.access_token}`, "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }));
+  assert.equal((await call()).status, 200);
+  await assert.rejects(() => removeMember(h, mate.id, team.id, owner.id), /Only the project owner/);
+  await assert.rejects(() => removeMember(h, owner.id, team.id, owner.id), /can't be removed/);
+  await removeMember(h, owner.id, team.id, mate.id);
+  assert.equal(await isMember(h, mate.id, team.id), false);
+  assert.equal((await call()).status, 401);
+});
+
+test("deleting a project removes everything about it; only the owner can", async () => {
+  const h = await hub();
+  const owner = await signUp(h, "o@example.com", "long enough password");
+  const other = await signUp(h, "p@example.com", "long enough password");
+  const { team, token } = await createProject(h, owner.id, "Doomed", "acme/doomed");
+  await h.pushPlan(team, PLAN);
+  await h.backendFor(team).logChange({ time: "t", author: "a", summary: "s", files: [] });
+  await h.claim(team, "M1", "a", "claim");
+  await h.addProposal(team.id, "add_decision", { text: "x" }, "r", "s");
+  await assert.rejects(() => deleteProject(h, other.id, team.id), /Only the project owner/);
+  await deleteProject(h, owner.id, team.id);
+  assert.equal(await h.teamById(team.id), undefined);
+  assert.equal(await h.teamByToken(token), undefined);
+  for (const t of ["log_entries", "claims", "proposals", "memberships", "events"]) assert.equal((await h.db.query(`select count(*)::int n from ${t} where team_id = $1`, [team.id]))[0].n, 0, t);
+  assert.ok(await h.createTeam("again", "acme/doomed")); // repo is free again
+});
+
+test("activity feed and get_plan recent activity keep everyone current", async () => {
+  const h = await hub();
+  const { team } = await h.createTeam("F");
+  await h.pushPlan(team, PLAN);
+  const b = h.backendFor(team);
+  await b.logChange({ time: "2026-12-05T11:00:00Z", author: "ana/claude", milestone: "M1", summary: "built the list", files: [] });
+  await b.raiseQuestion("Which host?", "ben/cursor", "2026-12-05");
+  const act = await h.activity(team.id);
+  assert.deepEqual(act.map((a) => a.kind).sort(), ["log", "question"]);
+  const read = await b.read();
+  assert.match(read.extras!, /Recent activity/);
+  assert.match(read.extras!, /ana\/claude on M1: built the list/);
+  const xml = renderAtom("Team <A>", "https://x/t/s", "https://x/t/s/feed.xml", act);
+  assert.match(xml, /<feed xmlns="http:\/\/www.w3.org\/2005\/Atom">/);
+  assert.match(xml, /Team &lt;A&gt;/); // escaped
+  assert.equal((xml.match(/<entry>/g) ?? []).length, 2);
+});
+
+test("AI plan review proposes only genuinely missing items, and a human applies them", async () => {
+  const h = await hub();
+  const { team } = await h.createTeam("Rv", "acme/todo");
+  await h.pushPlan(team, PLAN);
+  const plan = parsePlan(PLAN);
+  const raw = JSON.stringify({ items: [
+    { kind: "milestone", text: "Deploy to a free host", done_when: "the app is reachable on the internet" },
+    { kind: "milestone", text: "Persistence", done_when: "dup of M2" },          // already in plan
+    { kind: "decision", text: "Use SQLite" },                                    // already D1
+    { kind: "question", text: "Who is the first user?" },
+    { kind: "decision", text: "x" },                                              // too short
+  ] });
+  assert.deepEqual(validateReview(raw, plan).map((i) => i.kind), ["add_milestone", "raise_question"]);
+  assert.deepEqual(validateReview("nonsense", plan), []);
+  const r = await reviewProject(h, team, async () => raw, { getRepoSnapshot: async () => ({ tree: ["a.ts"], files: {}, commits: [] }) } as unknown as GithubApi);
+  assert.equal(r.proposed, 2);
+  assert.equal((await reviewProject(h, team, async () => raw)).proposed, 0); // idempotent
+  assert.equal(parsePlan((await h.teamById(team.id))!.planMd).milestones.length, 2); // not applied yet
+  for (const p of await h.openProposals(team.id)) await h.applyProposal(team.id, p.id);
+  const after2 = parsePlan((await h.teamById(team.id))!.planMd);
+  assert.equal(after2.milestones[2].id, "M3");
+  assert.equal(after2.milestones[2].doneWhen, "the app is reachable on the internet");
+  assert.equal(addMilestone("# T\n", "First").milestone.id, "M1");
+});
+
+test("hosted plan, not the repo's stale BUILD.md, is what merges and PRs are judged against", async () => {
+  const h = await hub();
+  const { team } = await h.createTeam("Src", "acme/todo");
+  await h.pushPlan(team, PLAN);
+  let seen = "";
+  const gh = {
+    getFile: async () => "# Stale\n\n## Milestones\n\n- [ ] **M1** Wrong thing — owner: x — done when: y\n\n## Decisions\n\n- **D9** nonsense\n",
+    getPull: async () => ({ title: "Persist", body: "", files: [{ filename: "a.ts", additions: 90, deletions: 0, patch: "+x" }] }),
+    upsertComment: async () => "1",
+  } as unknown as GithubApi;
+  const raw = JSON.stringify({ action: "opened", installation: { id: 5 }, repository: { full_name: "acme/todo" }, pull_request: { number: 1, base: { ref: "main" }, head: { sha: "a" }, user: { type: "User" } } });
+  await handleGithubWebhook(h, new Request("http://x", { method: "POST", body: raw, headers: { "x-github-event": "pull_request", "x-hub-signature-256": "sha256=" + createHmac("sha256", "s").update(raw).digest("hex") } }),
+    { secret: "s", baseUrl: "https://x", llm: async (_s, u) => ((seen = u), '{"verdict":"ok","confidence":"high","reason":"x"}'), github: () => gh });
+  assert.match(seen, /D1: Use SQLite/);
+  assert.doesNotMatch(seen, /D9/);
+});
+
+test("installing the App on a linked repo records the installation", async () => {
+  const h = await hub();
+  const { team } = await h.createTeam("I", "acme/todo");
+  const raw = JSON.stringify({ action: "created", installation: { id: 314, account: { login: "acme" } }, repositories: [{ full_name: "acme/todo" }, { full_name: "acme/other" }] });
+  const res = await handleGithubWebhook(h, new Request("http://x", { method: "POST", body: raw, headers: { "x-github-event": "installation", "x-hub-signature-256": "sha256=" + createHmac("sha256", "s").update(raw).digest("hex") } }),
+    { secret: "s", baseUrl: "https://x", llm: async () => "", github: () => ({}) as GithubApi });
+  assert.equal(res.status, 200);
+  assert.equal((await h.teamById(team.id))!.installationId, 314);
+});

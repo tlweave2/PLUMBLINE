@@ -147,6 +147,13 @@ const SCHEMA = [
      released_at text
    )`,
   `create index if not exists claims_team_idx on claims(team_id, milestone)`,
+  `create table if not exists invites (
+     token_hash text primary key,
+     team_id text not null references teams(id),
+     created_by text not null,
+     expires_at text not null,
+     used_by text
+   )`,
   `create table if not exists proposals (
      id serial primary key,
      team_id text not null references teams(id),

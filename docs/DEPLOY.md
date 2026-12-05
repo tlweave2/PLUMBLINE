@@ -61,3 +61,11 @@ Follow [CONNECTOR.md](CONNECTOR.md).
 ## Cost
 
 Each checked PR and each merge is one small-model call on a capped diff (about 24k characters); trivial changes (docs, lockfiles, tiny diffs) make no call. Plan generation is one call, two if the first answer fails validation.
+
+## Teammates, feed, AI review
+
+- **Invites:** the project owner makes a one-time link (valid 7 days) on the project page. Teammates sign up or log in, then join. Removing a member also revokes their Claude connector access to that project.
+- **Feed:** every project has a public Atom feed at `/t/<slug>/feed.xml` (agent log, drift flags, questions). It is the only notification channel; there is no email service.
+- **Install link:** set `GITHUB_APP_SLUG` to your App's slug and the project page links straight to the App install page.
+- **Known limits:** no email verification or password reset (needs a mail service). Accounts are email + password only. Delete is permanent.
+- **End-to-end check:** `npm run build:web && npm run e2e` runs the whole product against mock GitHub and Anthropic servers (sign-up, AI plan, Claude connector OAuth, claims, merge proposals, review, invites, delete).
