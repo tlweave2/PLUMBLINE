@@ -5,3 +5,7 @@ export * from "./drift.js";
 export * from "./github.js";
 export * from "./webhook.js";
 export * from "./metrics.js";
+export * from "./accounts.js";
+export * from "./oauth.js";
+export * from "./merge.js";
+export * from "./project.js";

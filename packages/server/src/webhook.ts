@@ -3,6 +3,7 @@ import { parsePlan } from "@plumbline/core";
 import type { Hub } from "./hub.js";
 import { checkDrift, renderComment, shouldComment, MARKER, type Llm } from "./drift.js";
 import { verifySignature, type GithubApi } from "./github.js";
+import { handleMerged } from "./merge.js";
 
 export interface WebhookDeps {
   secret: string;
@@ -45,7 +46,8 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
   }
 
   if (event !== "pull_request") return json(200, { ignored: event });
-  if (!PR_ACTIONS.has(p.action) || p.pull_request?.draft || p.pull_request?.user?.type === "Bot") return json(200, { ignored: p.action });
+  const merged = p.action === "closed" && p.pull_request?.merged === true;
+  if ((!merged && !PR_ACTIONS.has(p.action)) || p.pull_request?.draft || p.pull_request?.user?.type === "Bot") return json(200, { ignored: p.action });
 
   const repo: string | undefined = p.repository?.full_name;
   const number: number | undefined = p.pull_request?.number;
@@ -55,6 +57,8 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
   const team = await hub.teamByRepo(repo);
   if (!team) return json(200, { ignored: "no team linked to this repo" });
 
+  if (team.installationId !== installationId) await hub.setInstallation(team.id, installationId);
+
   const gh = deps.github(installationId);
   // Check against the plan on the base branch, so a PR cannot quietly rewrite the plan to pass.
   const baseRef: string = p.pull_request?.base?.ref ?? "main";
@@ -63,6 +67,11 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
   const plan = parsePlan(md);
 
   const pr = await gh.getPull(repo, number);
+  if (merged) {
+    if (p.pull_request?.user?.type === "Bot") return json(200, { ignored: "bot merge" });
+    const r = await handleMerged(hub, team, plan, pr, number, deps.llm);
+    return json(200, { merged: true, ...r });
+  }
   let result;
   try {
     result = await checkDrift(deps.llm, plan, pr);

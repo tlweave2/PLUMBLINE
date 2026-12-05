@@ -4,8 +4,8 @@ import { execFileSync } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { parsePlan, progress, SKELETON } from "@plumbline/core";
-import { PlanStore, findBuildFile } from "@plumbline/core/store";
+import { parsePlan, progress, SKELETON, generatePlan, anthropicLlm, lintPlan, healthText } from "@plumbline/core";
+import { PlanStore, findBuildFile, snapshotDir } from "@plumbline/core/store";
 import { createServer, AGENT_SNIPPET } from "./server.js";
 
 const HELP = `plumbline-mcp — local MCP server for BUILD.md
@@ -13,6 +13,8 @@ const HELP = `plumbline-mcp — local MCP server for BUILD.md
 Usage:
   plumbline-mcp [--file BUILD.md]   run the MCP server on stdio (default)
   plumbline-mcp init [title]        create BUILD.md and add the agent snippet to CLAUDE.md and AGENTS.md
+  plumbline-mcp generate [--force] [--describe "text"]  have AI draft BUILD.md from this repo (needs ANTHROPIC_API_KEY)
+  plumbline-mcp health              list gaps in your plan (missing owners, stale questions, ...)
   plumbline-mcp status              print milestone progress and open questions
   plumbline-mcp push                upload BUILD.md to your hosted team (shares log + questions)
   plumbline-mcp pull                download the team's merged BUILD.md over the local one
@@ -22,6 +24,7 @@ Usage:
 Environment:
   PLUMBLINE_URL      hosted app base URL, e.g. https://plumbline.example.com (push/pull)
   PLUMBLINE_TOKEN    your team's agent token (push/pull)
+  ANTHROPIC_API_KEY  for generate (optional ANTHROPIC_BASE_URL, PLUMBLINE_MODEL)
   PLUMBLINE_AUTHOR   name to log entries under (default: git user.name, else OS user)
 `;
 
@@ -105,6 +108,31 @@ async function main() {
     process.exit(bad ? 1 : 0);
   }
 
+  if (cmd === "generate") {
+    const key = process.env.ANTHROPIC_API_KEY;
+    if (!key) {
+      console.error("Set ANTHROPIC_API_KEY to let AI draft the plan, or write BUILD.md yourself (`plumbline-mcp init`).");
+      process.exit(1);
+    }
+    const target = path.join(process.cwd(), "BUILD.md");
+    if (!args.includes("--force") && (await fs.access(target).then(() => true, () => false))) {
+      console.error("BUILD.md already exists. Use --force to replace it (your current file is kept as BUILD.md.bak).");
+      process.exit(1);
+    }
+    const di = args.indexOf("--describe");
+    const snap = await snapshotDir(process.cwd());
+    const { formatSnapshot } = await import("@plumbline/core");
+    console.log(`Reading ${snap.tree.length} files and ${snap.commits.length} commits, asking the model...`);
+    const llm = anthropicLlm({ apiKey: key, model: process.env.PLUMBLINE_MODEL, baseUrl: process.env.ANTHROPIC_BASE_URL });
+    const { md, attempts } = await generatePlan(llm, { description: di >= 0 ? args[di + 1] : undefined, snapshot: formatSnapshot(snap), today: new Date().toISOString().slice(0, 10) });
+    if (await fs.access(target).then(() => true, () => false)) await fs.copyFile(target, target + ".bak");
+    await fs.writeFile(target, md);
+    const gaps = lintPlan(parsePlan(md)).filter((f) => f.level === "warn");
+    console.log(`Wrote BUILD.md (${attempts} attempt${attempts === 1 ? "" : "s"}). Review it before you rely on it.${gaps.length ? `\n${healthText(lintPlan(parsePlan(md)))}` : ""}`);
+    for (const n of ["CLAUDE.md", "AGENTS.md"]) if (await addSnippet(process.cwd(), n)) console.log(`Added Plumbline snippet to ${n}`);
+    return;
+  }
+
   const file = await resolveFile(args);
   if (!file) {
     console.error("No BUILD.md found here or in a parent folder. Run `plumbline-mcp init` first, or pass --file.");
@@ -137,6 +165,12 @@ async function main() {
       console.log(`Wrote merged plan to ${file}`);
     }
     return;
+  }
+
+  if (cmd === "health") {
+    const findings = lintPlan(parsePlan(await fs.readFile(file, "utf8")));
+    console.log(healthText(findings));
+    process.exit(findings.some((f) => f.level === "warn") ? 1 : 0);
   }
 
   if (cmd === "status") {

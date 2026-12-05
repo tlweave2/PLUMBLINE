@@ -1,6 +1,7 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { createServer } from "@plumbline/mcp";
-import type { Hub } from "./hub.js";
+import type { Hub, Team } from "./hub.js";
+import { verifyAccessToken, challengeHeader } from "./oauth.js";
 
 export function bearer(req: Request): string | undefined {
   const h = req.headers.get("authorization") ?? "";
@@ -15,11 +16,17 @@ const json = (status: number, body: unknown, headers: Record<string, string> = {
  * Remote MCP endpoint (Streamable HTTP, stateless). The bearer token picks the
  * team; every request gets a fresh server so nothing leaks between teams.
  */
-export async function handleMcp(hub: Hub, req: Request): Promise<Response> {
-  const token = bearer(req);
-  const team = token ? await hub.teamByToken(token) : undefined;
+/** A bearer is either a project's agent token (plm_...) or an OAuth access token from a Claude connector (plmat_...). */
+export async function resolveBearer(hub: Hub, token: string | undefined): Promise<Team | undefined> {
+  if (!token) return undefined;
+  return token.startsWith("plmat_") ? verifyAccessToken(hub, token) : hub.teamByToken(token);
+}
+
+export async function handleMcp(hub: Hub, req: Request, opts: { baseUrl?: string } = {}): Promise<Response> {
+  const team = await resolveBearer(hub, bearer(req));
   if (!team) {
-    return json(401, { error: "Missing or invalid team token. Send 'Authorization: Bearer plm_...'." }, { "www-authenticate": 'Bearer realm="plumbline"' });
+    const base = (opts.baseUrl ?? new URL(req.url).origin).replace(/\/$/, "");
+    return json(401, { error: "Missing or invalid token. Connect through Claude's connector flow, or send 'Authorization: Bearer plm_...'." }, { "www-authenticate": challengeHeader(base) });
   }
   const server = createServer(hub.backendFor(team), { defaultAuthor: "agent" });
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
@@ -34,8 +41,7 @@ export async function handleMcp(hub: Hub, req: Request): Promise<Response> {
 
 /** REST helpers used by the CLI (`push` / `pull`) and the web app. */
 export async function handlePlanApi(hub: Hub, req: Request): Promise<Response> {
-  const token = bearer(req);
-  const team = token ? await hub.teamByToken(token) : undefined;
+  const team = await resolveBearer(hub, bearer(req));
   if (!team) return json(401, { error: "Missing or invalid team token" });
   if (req.method === "PUT") {
     const md = await req.text();

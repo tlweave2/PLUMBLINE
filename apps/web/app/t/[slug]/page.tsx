@@ -36,6 +36,16 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
         </div>
       ))}
 
+      {view.claims.length > 0 && (
+        <>
+          <h2>Who has what</h2>
+          <ul>{view.claims.map((c) => <li key={c.milestone}><b>{c.milestone}</b> — {c.claimant}</li>)}</ul>
+        </>
+      )}
+      {view.health.some((f) => f.level === "warn") && (
+        <p className="mute">Plan health: {view.health.filter((f) => f.level === "warn").length} gap(s) the team still needs to fill.</p>
+      )}
+
       <h2>Open questions</h2>
       {view.openQuestions.length ? (
         <ul>{view.openQuestions.map((q) => <li key={q.id}><b>{q.id}</b> {q.text} {q.raisedBy && <span className="mute">— {q.raisedBy}</span>}</li>)}</ul>
@@ -44,7 +54,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
       <h2>Drift flags</h2>
       {view.driftFlags.length ? view.driftFlags.map((f, i) => (
         <div className="card flag" key={i}><b>{f.repo}#{f.pr_number}</b> {f.decision && <span className="tag">{f.decision}</span>}<div>{f.reason}</div></div>
-      )) : <p className="mute">No pull request has been flagged.</p>}
+      )) : <p className="mute">{view.checked ? `${view.checked} pull request${view.checked === 1 ? "" : "s"} checked, none flagged.` : "No pull request has been checked yet."}</p>}
 
       <h2>Latest agent work</h2>
       {view.byAuthor.length ? view.byAuthor.map((a) => (

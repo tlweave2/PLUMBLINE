@@ -1,5 +1,6 @@
 import { createHmac, createSign, timingSafeEqual } from "node:crypto";
 import type { PrFile } from "./drift.js";
+import { formatSnapshot, type RepoSnapshot } from "@plumbline/core";
 
 /** The only GitHub operations Plumbline needs: contents read, pull request read, comment write. */
 export interface GithubApi {
@@ -7,6 +8,10 @@ export interface GithubApi {
   getPull(repo: string, number: number): Promise<{ title: string; body: string; files: PrFile[] }>;
   /** Create the comment, or edit it if `existingId` is given. Returns the comment id. */
   upsertComment(repo: string, number: number, body: string, marker: string): Promise<string>;
+  /** Read-only look at a repo (tree, README, manifests, recent commits) for plan generation. */
+  getRepoSnapshot(repo: string): Promise<RepoSnapshot>;
+  /** Opt-in write-back: branch + commit BUILD.md + open a PR. Needs contents: write. Returns the PR url. */
+  proposePlanPr(repo: string, baseBranch: string, md: string, title: string, body: string): Promise<string>;
 }
 
 export function verifySignature(secret: string, rawBody: string, header: string | null): boolean {
@@ -26,60 +31,110 @@ export function appJwt(appId: string, privateKeyPem: string, nowSec = Math.floor
   return `${head}.${body}.${b64(sig)}`;
 }
 
-/** GitHub App client for one installation. Needs: contents (read), pull requests (write). */
+const MANIFESTS = ["README.md", "readme.md", "package.json", "pyproject.toml", "Cargo.toml", "go.mod", "requirements.txt", "CLAUDE.md", "AGENTS.md", "Gemfile", "pom.xml"];
+
+interface ClientOpts {
+  apiUrl?: string;
+  fetchImpl?: typeof fetch;
+  /** Returns a bearer token, or undefined for unauthenticated (public repos only). */
+  token: () => Promise<string | undefined>;
+}
+
+function makeClient(o: ClientOpts): GithubApi {
+  const f = o.fetchImpl ?? fetch;
+  const api = (o.apiUrl ?? "https://api.github.com").replace(/\/$/, "");
+  async function gh(path: string, init: RequestInit = {}) {
+    const t = await o.token();
+    return f(`${api}${path}`, {
+      ...init,
+      headers: { ...(t ? { authorization: `Bearer ${t}` } : {}), accept: "application/vnd.github+json", "user-agent": "plumbline", ...(init.headers as any) },
+    });
+  }
+  const need = async (res: Response, what: string) => {
+    if (!res.ok) throw new Error(`GitHub ${what} ${res.status}`);
+    return res;
+  };
+
+  const getFile: GithubApi["getFile"] = async (repo, path, ref) => {
+    const res = await gh(`/repos/${repo}/contents/${encodeURI(path)}?ref=${encodeURIComponent(ref)}`, { headers: { accept: "application/vnd.github.raw+json" } });
+    if (res.status === 404) return undefined;
+    return (await need(res, "contents")).text();
+  };
+
+  return {
+    getFile,
+    async getPull(repo, number) {
+      const pr: any = await (await need(await gh(`/repos/${repo}/pulls/${number}`), "pull")).json();
+      const files: PrFile[] = [];
+      for (let page = 1; page <= 3; page++) {
+        const batch: any[] = await (await need(await gh(`/repos/${repo}/pulls/${number}/files?per_page=100&page=${page}`), "files")).json();
+        files.push(...batch.map((x) => ({ filename: x.filename, status: x.status, additions: x.additions, deletions: x.deletions, patch: x.patch })));
+        if (batch.length < 100) break;
+      }
+      return { title: pr.title ?? "", body: pr.body ?? "", files, author: pr.user?.login as string | undefined, merged: !!pr.merged };
+    },
+    async upsertComment(repo, number, body, marker) {
+      const list: any[] = await (await need(await gh(`/repos/${repo}/issues/${number}/comments?per_page=100`), "comments")).json();
+      const mine = list.find((c) => typeof c.body === "string" && c.body.includes(marker));
+      const res = mine
+        ? await gh(`/repos/${repo}/issues/comments/${mine.id}`, { method: "PATCH", body: JSON.stringify({ body }) })
+        : await gh(`/repos/${repo}/issues/${number}/comments`, { method: "POST", body: JSON.stringify({ body }) });
+      return String(((await (await need(res, "comment write")).json()) as any).id);
+    },
+    async getRepoSnapshot(repo) {
+      const meta: any = await (await need(await gh(`/repos/${repo}`), "repo")).json();
+      const ref = meta.default_branch ?? "HEAD";
+      const t: any = await (await need(await gh(`/repos/${repo}/git/trees/${encodeURIComponent(ref)}?recursive=1`), "tree")).json();
+      const tree: string[] = (t.tree ?? []).filter((x: any) => x.type === "blob").map((x: any) => x.path as string).filter((p: string) => !/(^|\/)(node_modules|dist|build|\.next|\.git)\//.test(p) && !/package-lock\.json$|\.lock$/.test(p));
+      const files: Record<string, string> = {};
+      for (const name of MANIFESTS) {
+        if (!tree.includes(name)) continue;
+        const text = await getFile(repo, name, ref);
+        if (text) files[name] = text.slice(0, 4000);
+      }
+      let commits: string[] = [];
+      const cr = await gh(`/repos/${repo}/commits?per_page=40`);
+      if (cr.ok) commits = ((await cr.json()) as any[]).map((c) => String(c.commit?.message ?? "").split("\n")[0]).filter(Boolean);
+      return { tree, files, commits };
+    },
+    async proposePlanPr(repo, base, md, title, body) {
+      const baseRef: any = await (await need(await gh(`/repos/${repo}/git/ref/heads/${encodeURIComponent(base)}`), "ref")).json();
+      const branch = `plumbline/plan-update-${Date.now()}`;
+      await need(await gh(`/repos/${repo}/git/refs`, { method: "POST", body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: baseRef.object.sha }) }), "create branch");
+      const existing = await gh(`/repos/${repo}/contents/BUILD.md?ref=${encodeURIComponent(base)}`);
+      const sha = existing.ok ? ((await existing.json()) as any).sha : undefined;
+      await need(await gh(`/repos/${repo}/contents/BUILD.md`, { method: "PUT", body: JSON.stringify({ message: title, content: Buffer.from(md).toString("base64"), branch, ...(sha ? { sha } : {}) }) }), "commit");
+      const pr: any = await (await need(await gh(`/repos/${repo}/pulls`, { method: "POST", body: JSON.stringify({ title, head: branch, base, body }) }), "open pr")).json();
+      return pr.html_url as string;
+    },
+  };
+}
+
+/** GitHub App client for one installation. Needs: contents (read), pull requests (write); contents (write) only for opt-in write-back. */
 export function githubApp(opts: { appId: string; privateKey: string; installationId: number; apiUrl?: string; fetchImpl?: typeof fetch }): GithubApi {
   const f = opts.fetchImpl ?? fetch;
   const api = (opts.apiUrl ?? "https://api.github.com").replace(/\/$/, "");
   let token: { value: string; exp: number } | undefined;
-
-  async function auth() {
-    if (token && token.exp > Date.now() + 60_000) return token.value;
-    const res = await f(`${api}/app/installations/${opts.installationId}/access_tokens`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${appJwt(opts.appId, opts.privateKey)}`, accept: "application/vnd.github+json", "user-agent": "plumbline" },
-    });
-    if (!res.ok) throw new Error(`GitHub token exchange failed (${res.status})`);
-    const j: any = await res.json();
-    token = { value: j.token, exp: Date.parse(j.expires_at) };
-    return token.value;
-  }
-  async function gh(path: string, init: RequestInit = {}) {
-    return f(`${api}${path}`, {
-      ...init,
-      headers: { authorization: `Bearer ${await auth()}`, accept: "application/vnd.github+json", "user-agent": "plumbline", ...(init.headers as any) },
-    });
-  }
-
-  return {
-    async getFile(repo, path, ref) {
-      const res = await gh(`/repos/${repo}/contents/${encodeURI(path)}?ref=${encodeURIComponent(ref)}`, { headers: { accept: "application/vnd.github.raw+json" } });
-      if (res.status === 404) return undefined;
-      if (!res.ok) throw new Error(`GitHub contents ${res.status}`);
-      return res.text();
+  return makeClient({
+    apiUrl: opts.apiUrl,
+    fetchImpl: opts.fetchImpl,
+    async token() {
+      if (token && token.exp > Date.now() + 60_000) return token.value;
+      const res = await f(`${api}/app/installations/${opts.installationId}/access_tokens`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${appJwt(opts.appId, opts.privateKey)}`, accept: "application/vnd.github+json", "user-agent": "plumbline" },
+      });
+      if (!res.ok) throw new Error(`GitHub token exchange failed (${res.status})`);
+      const j: any = await res.json();
+      token = { value: j.token, exp: Date.parse(j.expires_at) };
+      return token.value;
     },
-    async getPull(repo, number) {
-      const prRes = await gh(`/repos/${repo}/pulls/${number}`);
-      if (!prRes.ok) throw new Error(`GitHub pull ${prRes.status}`);
-      const pr: any = await prRes.json();
-      const files: PrFile[] = [];
-      for (let page = 1; page <= 3; page++) {
-        const r = await gh(`/repos/${repo}/pulls/${number}/files?per_page=100&page=${page}`);
-        if (!r.ok) throw new Error(`GitHub files ${r.status}`);
-        const batch: any[] = await r.json();
-        files.push(...batch.map((x) => ({ filename: x.filename, status: x.status, additions: x.additions, deletions: x.deletions, patch: x.patch })));
-        if (batch.length < 100) break;
-      }
-      return { title: pr.title ?? "", body: pr.body ?? "", files };
-    },
-    async upsertComment(repo, number, body, marker) {
-      const list = await gh(`/repos/${repo}/issues/${number}/comments?per_page=100`);
-      if (!list.ok) throw new Error(`GitHub comments ${list.status}`);
-      const mine = ((await list.json()) as any[]).find((c) => typeof c.body === "string" && c.body.includes(marker));
-      const res = mine
-        ? await gh(`/repos/${repo}/issues/comments/${mine.id}`, { method: "PATCH", body: JSON.stringify({ body }) })
-        : await gh(`/repos/${repo}/issues/${number}/comments`, { method: "POST", body: JSON.stringify({ body }) });
-      if (!res.ok) throw new Error(`GitHub comment write ${res.status}`);
-      return String(((await res.json()) as any).id);
-    },
-  };
+  });
 }
+
+/** Unauthenticated client: can read public repos only (rate-limited by GitHub). */
+export function githubPublic(opts: { apiUrl?: string; fetchImpl?: typeof fetch } = {}): GithubApi {
+  return makeClient({ ...opts, token: async () => undefined });
+}
+
+export { formatSnapshot };

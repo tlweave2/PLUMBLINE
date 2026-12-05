@@ -3,8 +3,16 @@ import { z } from "zod";
 import { summarize, type LogEntry, type Plan, type Question } from "@plumbline/core";
 
 /** Anything that can hold a plan: a local file today, a hosted database later. */
+export interface ClaimResult {
+  ok: boolean;
+  message: string;
+}
+
 export interface PlanBackend {
-  read(): Promise<{ md: string; plan: Plan }>;
+  /** `extras` is runtime context (active claims, plan health) shown to the agent after the summary. */
+  read(): Promise<{ md: string; plan: Plan; extras?: string }>;
+  /** Hosted projects only. When absent, the claim_milestone tool is not offered. */
+  claim?(milestone: string, who: string, action: "claim" | "release"): Promise<ClaimResult>;
   logChange(entry: LogEntry): Promise<LogEntry>;
   raiseQuestion(text: string, by: string, date: string): Promise<Question>;
 }
@@ -20,6 +28,7 @@ export const AGENT_SNIPPET = `## Plumbline (shared build plan)
 This repo keeps its plan in BUILD.md, served by the \`plumbline\` MCP server.
 - At the start of every session, call \`get_plan\` and follow it. Do not build anything listed under "Out of scope", and do not contradict a numbered decision.
 - If the plan does not answer something you need, call \`raise_question\` instead of guessing.
+- If \`claim_milestone\` is available, claim the milestone you are about to work on first; if someone else holds it, pick another.
 - At the end of every session, call \`log_change\` with what changed, which milestone it serves, and which files you touched.
 `;
 
@@ -38,9 +47,9 @@ export function createServer(backend: PlanBackend, opts: ServerOptions): McpServ
       inputSchema: {},
     },
     async () => {
-      const { md, plan } = await backend.read();
+      const { md, plan, extras } = await backend.read();
       return {
-        content: [{ type: "text" as const, text: `${summarize(plan)}\n\n---\n\n${md}` }],
+        content: [{ type: "text" as const, text: `${summarize(plan)}${extras ? `\n\n${extras}` : ""}\n\n---\n\n${md}` }],
         structuredContent: { summary: summarize(plan), plan: plan as unknown as Record<string, unknown> },
       };
     },
@@ -91,6 +100,27 @@ export function createServer(backend: PlanBackend, opts: ServerOptions): McpServ
       return text(`Raised ${q.id}: ${q.text}. Carry on with anything the plan does cover; a teammate will answer in BUILD.md.`);
     },
   );
+
+  if (backend.claim) {
+    const claim = backend.claim.bind(backend);
+    server.registerTool(
+      "claim_milestone",
+      {
+        title: "Claim or release a milestone",
+        description:
+          "Call before starting work on a milestone so two agents don't build the same thing. Fails if another agent or teammate already holds it. Claims expire after a few hours unless you keep calling log_change. Set action to 'release' when you stop.",
+        inputSchema: {
+          milestone: z.string().regex(/^M\d+$/).describe("Milestone id such as M2"),
+          action: z.enum(["claim", "release"]).default("claim"),
+          author: z.string().max(80).optional(),
+        },
+      },
+      async ({ milestone, action, author }) => {
+        const r = await claim(milestone, author ?? opts.defaultAuthor, action ?? "claim");
+        return r.ok ? text(r.message) : { ...text(r.message), isError: true };
+      },
+    );
+  }
 
   return server;
 }

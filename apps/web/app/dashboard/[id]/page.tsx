@@ -1,0 +1,106 @@
+import { notFound, redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { isMember } from "@plumbline/server";
+import { progress } from "@plumbline/core";
+import { getHub, baseUrl } from "../../../lib/hub";
+import { currentUser } from "../../../lib/auth";
+import { appConfigured, getLlm } from "../../../lib/services";
+
+export const dynamic = "force-dynamic";
+
+const KIND: Record<string, string> = { complete_milestone: "Mark milestone done", add_decision: "Record a decision", raise_question: "Raise a question" };
+
+export default async function Manage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ msg?: string; err?: string }> }) {
+  const { id } = await params;
+  const q = await searchParams;
+  const user = await currentUser();
+  if (!user) redirect(`/login?next=/dashboard/${id}`);
+  const hub = await getHub();
+  if (!(await isMember(hub, user.id, id))) notFound();
+  const team = (await hub.teamById(id))!;
+  const view = (await hub.teamView(team.slug))!;
+  const base = baseUrl();
+  const flash = (await cookies()).get("plm_flash")?.value;
+  const token = flash ? decodeURIComponent(flash) : undefined;
+  const plan = view.plan;
+  const p = plan ? progress(plan) : undefined;
+  const ai = !!getLlm();
+  const warns = view.health.filter((f) => f.level === "warn");
+
+  return (
+    <>
+      <p className="mute"><a href="/dashboard">← Projects</a></p>
+      <h1>{team.name}</h1>
+      {q.msg && <p className="done">{q.msg}</p>}
+      {q.err && <p style={{ color: "var(--warn)" }}>{q.err}</p>}
+      {p && <p className="mute">{p.done} of {p.total} milestones done · <a href={`/t/${team.slug}`}>public read-only page</a></p>}
+
+      <h2>1 · Connect Claude</h2>
+      <div className="card">
+        <p><b>Claude custom connector</b> (claude.ai or Claude Desktop → Settings → Connectors → Add custom connector):</p>
+        <pre>{base}/mcp</pre>
+        <p className="mute">Claude will ask you to log in here and choose this project. No token to paste. Full steps: docs/CONNECTOR.md.</p>
+        <p><b>Claude Code or other agents</b> (token):</p>
+        {token ? (
+          <>
+            <p className="done">Copy this now; it is shown once.</p>
+            <pre>{`claude mcp add --transport http plumbline ${base}/mcp --header "Authorization: Bearer ${token}"`}</pre>
+            <pre>{`PLUMBLINE_URL=${base} PLUMBLINE_TOKEN=${token} plumbline-mcp push`}</pre>
+          </>
+        ) : (
+          <form method="post" action={`/api/projects/${id}/rotate`}><p className="mute">The agent token is shown once. Need a new one? (the old one stops working)</p><button className="ghost">Create a new agent token</button></form>
+        )}
+      </div>
+
+      <h2>2 · The plan</h2>
+      {warns.length > 0 && (
+        <div className="card flag"><b>Plan health: {warns.length} gap{warns.length === 1 ? "" : "s"}</b><ul>{warns.map((f) => <li key={f.code}>{f.message}</li>)}</ul></div>
+      )}
+      {plan && warns.length === 0 && <p className="done">Plan health: no gaps found.</p>}
+      <form method="post" action={`/api/projects/${id}/generate`} className="card">
+        <p><b>{team.planMd.trim() ? "Redraft with AI" : "Draft the plan with AI"}</b> {!ai && <span className="mute">(needs ANTHROPIC_API_KEY on this server)</span>}</p>
+        <p><textarea name="description" rows={3} placeholder="What are you building, and for whom?" style={{ width: "100%" }} /></p>
+        <p>
+          <label><input type="checkbox" name="from_repo" value="1" defaultChecked={!!team.repo} /> Read the linked repo ({team.repo ?? "none linked"})</label>
+          {team.planMd.trim() && <><br /><label><input type="checkbox" name="overwrite" value="1" /> Replace the existing plan</label></>}
+        </p>
+        <button disabled={!ai}>Generate</button>
+      </form>
+      <form method="post" action={`/api/projects/${id}/plan`} className="card">
+        <p><b>BUILD.md</b> <span className="mute">Edit freely. Agents see changes right away.</span></p>
+        <textarea name="plan" rows={22} style={{ width: "100%", fontFamily: "ui-monospace,Menlo,monospace", fontSize: 13 }} defaultValue={team.planMd} />
+        <p><button>Save plan</button></p>
+      </form>
+
+      <h2>3 · Keeping up</h2>
+      {view.proposals.length > 0 ? view.proposals.map((pr) => (
+        <div className="card" key={pr.id}>
+          <b>{KIND[pr.kind]}</b> <span className="tag">{pr.source}</span>
+          <div>{pr.payload.milestone ?? pr.payload.text}</div>
+          <div className="mute">{pr.reason}</div>
+          <form method="post" action={`/api/projects/${id}/apply`} style={{ display: "inline" }}><input type="hidden" name="proposal" value={pr.id} /><button>Apply</button></form>{" "}
+          <form method="post" action={`/api/projects/${id}/dismiss`} style={{ display: "inline" }}><input type="hidden" name="proposal" value={pr.id} /><button className="ghost">Dismiss</button></form>
+        </div>
+      )) : <p className="mute">No proposed plan changes. After a merge, Plumbline logs the PR and suggests updates here; nothing changes until you click Apply.</p>}
+      <p><b>Who has what</b></p>
+      {view.claims.length ? <ul>{view.claims.map((c) => <li key={c.milestone}><b>{c.milestone}</b> — {c.claimant} <span className="mute">since {c.claimedAt.slice(0, 16).replace("T", " ")}</span></li>)}</ul> : <p className="mute">No milestone is claimed right now.</p>}
+
+      <h2>4 · GitHub</h2>
+      <div className="card">
+        <form method="post" action={`/api/projects/${id}/repo`}>
+          <p><input name="repo" defaultValue={team.repo ?? ""} placeholder="owner/name" style={{ width: "60%" }} /> <button className="ghost">Link repo</button></p>
+        </form>
+        <p className="mute">
+          PR check: {appConfigured() ? "the GitHub App is configured on this server." : "the GitHub App is not configured on this server yet (docs/DEPLOY.md)."}{" "}
+          {team.installationId ? "App installed on this repo." : "Install the App on the repo so PRs reach Plumbline."} {view.checked} PRs checked so far.
+        </p>
+        <form method="post" action={`/api/projects/${id}/writeback-setting`}>
+          <input type="hidden" name="on" value={team.writeback ? "0" : "1"} />
+          <p>Write the plan back to the repo as a pull request: <b>{team.writeback ? "on" : "off"}</b> <button className="ghost">{team.writeback ? "Turn off" : "Turn on"}</button></p>
+          <p className="mute">Off by default. Needs the App to have Contents: write; Plumbline never pushes to your main branch, it opens a PR.</p>
+        </form>
+        {team.writeback && <form method="post" action={`/api/projects/${id}/writeback`}><button>Open a plan-update PR now</button></form>}
+      </div>
+    </>
+  );
+}

@@ -12,7 +12,7 @@ a{color:var(--accent)}code,pre{font:13px ui-monospace,Menlo,monospace}pre{backgr
 .bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent)}
 .row{display:flex;gap:10px;align-items:baseline}.mute{color:var(--mute)}.tag{font-size:.8rem;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--mute)}
 .done{color:var(--accent)}.flag{border-left:3px solid var(--warn)}ul{padding-left:1.1em}li{margin:.35em 0}
-input,button{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg)}button{background:var(--accent);color:#fff;border-color:var(--accent);cursor:pointer}
+textarea{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg)}button.ghost{background:transparent;color:var(--fg);border-color:var(--line)}button:disabled{opacity:.5;cursor:not-allowed}input,button{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg)}button{background:var(--accent);color:#fff;border-color:var(--accent);cursor:pointer}
 `;
 
 export default function Root({ children }: { children: ReactNode }) {

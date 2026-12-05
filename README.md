@@ -26,26 +26,40 @@ Using Cursor or another client? Point it at the same stdio command: `node ~/plum
 
 ## Sharing it with your team
 
-Run the web app (see [docs/DEPLOY.md](docs/DEPLOY.md)), create a team, then each teammate runs the one `claude mcp add --transport http ...` line it shows. `plumbline-mcp push` uploads `BUILD.md`; everyone's log entries and questions land on one page.
+Run the web app (see [docs/DEPLOY.md](docs/DEPLOY.md)), create a project, then each teammate adds the Claude connector or runs the one `claude mcp add --transport http ...` line the project page shows. `plumbline-mcp push` uploads `BUILD.md`; everyone's log entries and questions land on one page.
+
+## The hosted product
+
+Sign up, create a project, and AI drafts `BUILD.md` from your idea or your existing repo. Plumbline then keeps checking that the plan is complete (plan health) and that work follows it:
+
+- **Plan from a repo:** `plumbline-mcp generate` locally, or "read the repo" when creating a project.
+- **Plan health:** gaps like missing owners, no out-of-scope list, stale questions, a quiet log. Agents see it in `get_plan`.
+- **Claims:** `claim_milestone` stops two agents building the same thing; the team page shows who has what.
+- **After a merge:** the PR is logged automatically, and proposals (mark a milestone done, record a decision, raise a question) wait for one click from a human.
+- **PR drift check:** advisory comments citing the decision a PR breaks.
+- **Claude connector:** add `https://YOUR-DEPLOYMENT/mcp` as a custom connector in Claude and log in. See [docs/CONNECTOR.md](docs/CONNECTOR.md).
 
 ## What runs where, and what needs your accounts or keys
 
 | Program | Works with no accounts or keys | Needs |
 | --- | --- | --- |
-| `plumbline-mcp` CLI (`init`, `status`, `doctor`, `snippet`) | yes | nothing |
-| Local MCP server (`get_plan`, `log_change`, `raise_question`) | yes | nothing |
-| Web app, team page, hosted MCP, `push`/`pull` (`npm run dev`) | yes, on your machine, with an on-disk database | a host plus a Postgres `DATABASE_URL` to share it with teammates |
-| PR drift check | the whole pipeline (signature check, plan lookup, comment, ratings) is tested and was run through the real web server against mock GitHub and Anthropic servers | a **GitHub App** (id, private key, webhook secret) installed on your repo, a public URL for its webhook, and an **Anthropic API key**; none of these have been exercised against the real services |
+| `plumbline-mcp` CLI and local MCP server (`init`, `status`, `health`, `doctor`, `snippet`) | yes | nothing |
+| `plumbline-mcp generate` (AI plan from your repo) | no | an Anthropic API key |
+| Web app: sign-up, projects, team page, agent tokens, claims, hosted MCP (`npm run dev`) | yes, on your machine | a host plus Postgres (`DATABASE_URL`) to use it for real |
+| Claude custom connector | no | the web app on **public HTTPS**, and a Claude account |
+| AI plans in the web app, merge proposals | no | an Anthropic API key on the server |
+| PR drift check and merge logging | no | a **GitHub App** (id, private key, webhook secret) installed on your repo, plus the Anthropic key |
 
-Everything else (deploying, registering the GitHub App, choosing hosting) is in [docs/DEPLOY.md](docs/DEPLOY.md); data handling is in [docs/PRIVACY.md](docs/PRIVACY.md).
+All of the above was run end to end through the real web server using **mock** GitHub and Anthropic servers. The real services have not been called. After you deploy, `node scripts/check-live.mjs https://YOUR-DEPLOYMENT` reports what works and what is still missing. Steps: [docs/DEPLOY.md](docs/DEPLOY.md); data handling: [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## What's in the box
 
 | Piece | Where |
 | --- | --- |
 | `BUILD.md` format + parser | `packages/core` |
-| MCP server: `get_plan`, `log_change`, `raise_question` | `packages/mcp` |
-| Hosted MCP, team page, drift check, metrics | `packages/server`, `apps/web` |
+| MCP server: `get_plan`, `log_change`, `raise_question` (+ `claim_milestone` when hosted) | `packages/mcp` |
+| Accounts, OAuth connector, claims, plan health, merge proposals, drift check, metrics | `packages/server` |
+| Web app (sign-up, dashboard, team page, `/mcp`, OAuth endpoints) | `apps/web` |
 | This project's own plan (it uses itself) | [BUILD.md](BUILD.md) |
 
 ## The BUILD.md format

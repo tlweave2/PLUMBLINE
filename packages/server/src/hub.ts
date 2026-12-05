@@ -1,9 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
 import {
-  parsePlan, withLog, withQuestions, formatQuestion,
-  type LogEntry, type Plan, type Question,
+  parsePlan, withLog, withQuestions, setMilestoneDone, addDecision, lintPlan, healthText,
+  type LogEntry, type Plan, type Question, type Finding,
 } from "@plumbline/core";
-import type { PlanBackend } from "@plumbline/mcp";
+import type { PlanBackend, ClaimResult } from "@plumbline/mcp";
 import type { Db } from "./db.js";
 
 export interface Team {
@@ -14,7 +14,14 @@ export interface Team {
   planMd: string;
   planUpdatedAt: string | null;
   createdAt: string;
+  writeback: boolean;
+  installationId: number | null;
 }
+
+export const CLAIM_TTL_MS = 4 * 3600_000;
+
+export interface Claim { milestone: string; claimant: string; claimedAt: string; expiresAt: string }
+export interface Proposal { id: number; kind: "complete_milestone" | "add_decision" | "raise_question"; payload: Record<string, string>; reason: string; source: string; status: string; createdAt: string }
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const rand = (n: number) => randomBytes(n).toString("base64url");
@@ -23,17 +30,19 @@ const iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
 export const MAX_PLAN_BYTES = 200_000;
 
 function rowToTeam(r: any): Team {
-  return { id: r.id, name: r.name, slug: r.slug, repo: r.repo, planMd: r.plan_md, planUpdatedAt: r.plan_updated_at, createdAt: r.created_at };
+  return { id: r.id, name: r.name, slug: r.slug, repo: r.repo, planMd: r.plan_md, planUpdatedAt: r.plan_updated_at, createdAt: r.created_at, writeback: Number(r.writeback) === 1, installationId: r.installation_id == null ? null : Number(r.installation_id) };
 }
 
 export class Hub {
-  constructor(public readonly db: Db, private readonly now: () => Date = () => new Date()) {}
+  constructor(public readonly db: Db, public readonly now: () => Date = () => new Date()) {}
+  today(): string { return this.now().toISOString().slice(0, 10); }
 
   /* ------------------------------ teams ------------------------------ */
 
   async createTeam(name: string, repo?: string): Promise<{ team: Team; token: string }> {
     const clean = name.trim().slice(0, 80);
     if (!clean) throw new Error("Team name is required");
+    if (repo?.trim() && (await this.teamByRepo(repo.trim()))) throw new Error(`${repo.trim()} is already linked to another project`);
     const token = `plm_${rand(24)}`;
     const id = `t_${rand(9)}`;
     const slug = rand(12);
@@ -62,6 +71,8 @@ export class Hub {
     return rows[0] ? rowToTeam(rows[0]) : undefined;
   }
   async setRepo(teamId: string, repo: string) {
+    const other = await this.teamByRepo(repo);
+    if (other && other.id !== teamId) throw new Error(`${repo} is already linked to another project`);
     await this.db.query(`update teams set repo = $2 where id = $1`, [teamId, repo]);
   }
 
@@ -131,11 +142,147 @@ export class Hub {
     return { imported: { log: nLog, questions: nQ } };
   }
 
-  private async insertLog(teamId: string, e: LogEntry) {
+  async insertLog(teamId: string, e: LogEntry) {
     await this.db.query(
       `insert into log_entries (team_id, at, author, milestone, summary, files) values ($1,$2,$3,$4,$5,$6)`,
       [teamId, e.time, e.author, e.milestone ?? null, e.summary, JSON.stringify(e.files)],
     );
+  }
+
+  /* --------------------------- project settings --------------------------- */
+
+  async setTokenHash(teamId: string, token: string) {
+    await this.db.query(`update teams set token_hash = $2 where id = $1`, [teamId, sha(token)]);
+  }
+  async setWriteback(teamId: string, on: boolean) {
+    await this.db.query(`update teams set writeback = $2 where id = $1`, [teamId, on ? 1 : 0]);
+  }
+  async setInstallation(teamId: string, installationId: number) {
+    await this.db.query(`update teams set installation_id = $2 where id = $1`, [teamId, installationId]);
+  }
+
+  /* -------------------------------- claims -------------------------------- */
+
+  async activeClaims(teamId: string): Promise<Claim[]> {
+    const rows = await this.db.query(
+      `select milestone, claimant, claimed_at, expires_at from claims where team_id = $1 and released_at is null and expires_at > $2 order by id`,
+      [teamId, iso(this.now())],
+    );
+    return rows.map((r) => ({ milestone: r.milestone, claimant: r.claimant, claimedAt: r.claimed_at, expiresAt: r.expires_at }));
+  }
+
+  async claim(team: Team, milestone: string, who: string, action: "claim" | "release"): Promise<ClaimResult> {
+    const fresh = (await this.teamById(team.id)) ?? team;
+    const plan = parsePlan(fresh.planMd);
+    const m = plan.milestones.find((x) => x.id === milestone);
+    if (!m) return { ok: false, message: `Unknown milestone ${milestone}. Known: ${plan.milestones.map((x) => x.id).join(", ") || "none"}.` };
+    const nowIso = iso(this.now());
+
+    if (action === "release") {
+      const r = await this.db.query(
+        `update claims set released_at = $4 where team_id = $1 and milestone = $2 and lower(claimant) = lower($3) and released_at is null returning id`,
+        [team.id, milestone, who, nowIso],
+      );
+      return r.length ? { ok: true, message: `Released ${milestone}.` } : { ok: false, message: `You don't hold a claim on ${milestone}.` };
+    }
+
+    if (m.done) return { ok: false, message: `${milestone} (${m.title}) is already done. Pick another milestone.` };
+    const expires = iso(new Date(this.now().getTime() + CLAIM_TTL_MS));
+    const active = (await this.activeClaims(team.id)).find((c) => c.milestone === milestone);
+    if (active && active.claimant.toLowerCase() !== who.toLowerCase()) return this.conflict(active);
+    if (active) {
+      await this.db.query(`update claims set expires_at = $4 where team_id = $1 and milestone = $2 and lower(claimant) = lower($3) and released_at is null`, [team.id, milestone, who, expires]);
+      return { ok: true, message: `Still yours: ${milestone} ${m.title}. Claim extended to ${expires}.` };
+    }
+    const ins = await this.db.query(`insert into claims (team_id, milestone, claimant, claimed_at, expires_at) values ($1,$2,$3,$4,$5) returning id`, [team.id, milestone, who, nowIso, expires]);
+    // two agents racing: the earliest active claim wins, the loser backs out
+    const winner = (await this.db.query(`select id, claimant from claims where team_id = $1 and milestone = $2 and released_at is null and expires_at > $3 order by id limit 1`, [team.id, milestone, nowIso]))[0];
+    if (winner && winner.id !== ins[0].id) {
+      await this.db.query(`delete from claims where id = $1`, [ins[0].id]);
+      return this.conflict({ milestone, claimant: winner.claimant, claimedAt: nowIso, expiresAt: expires });
+    }
+    await this.event(team.id, "claim", { milestone });
+    return { ok: true, message: `Claimed ${milestone} ${m.title} until ${expires}. Call log_change on it to keep the claim alive, or claim_milestone with action release when you stop.` };
+  }
+  private conflict(c: Claim): ClaimResult {
+    return { ok: false, message: `${c.milestone} is already claimed by ${c.claimant} (since ${c.claimedAt}, expires ${c.expiresAt}). Pick another milestone or ask them.` };
+  }
+  private async releaseAll(teamId: string, milestone: string) {
+    await this.db.query(`update claims set released_at = $3 where team_id = $1 and milestone = $2 and released_at is null`, [teamId, milestone, iso(this.now())]);
+  }
+
+  /* ------------------------------ proposals ------------------------------ */
+
+  async addProposal(teamId: string, kind: Proposal["kind"], payload: Record<string, string>, reason: string, source: string): Promise<boolean> {
+    const body = JSON.stringify(payload);
+    const dup = await this.db.query(`select 1 from proposals where team_id = $1 and kind = $2 and payload = $3 and status = 'open'`, [teamId, kind, body]);
+    if (dup.length) return false;
+    await this.db.query(`insert into proposals (team_id, kind, payload, reason, source, created_at) values ($1,$2,$3,$4,$5,$6)`, [teamId, kind, body, reason.slice(0, 400), source, iso(this.now())]);
+    return true;
+  }
+  async openProposals(teamId: string): Promise<Proposal[]> {
+    const rows = await this.db.query(`select * from proposals where team_id = $1 and status = 'open' order by id`, [teamId]);
+    return rows.map((r) => ({ id: r.id, kind: r.kind, payload: JSON.parse(r.payload), reason: r.reason, source: r.source, status: r.status, createdAt: r.created_at }));
+  }
+  async dismissProposal(teamId: string, id: number): Promise<boolean> {
+    return (await this.db.query(`update proposals set status = 'dismissed' where id = $1 and team_id = $2 and status = 'open' returning id`, [id, teamId])).length > 0;
+  }
+  /** Apply one proposal to the hosted plan. A human always triggers this. */
+  async applyProposal(teamId: string, id: number): Promise<string> {
+    const rows = await this.db.query(`select * from proposals where id = $1 and team_id = $2 and status = 'open'`, [id, teamId]);
+    if (!rows.length) throw new Error("That proposal is no longer open");
+    const p = rows[0];
+    const payload = JSON.parse(p.payload) as Record<string, string>;
+    const team = (await this.teamById(teamId))!;
+    let summary: string;
+    if (p.kind === "complete_milestone") {
+      const md = setMilestoneDone(team.planMd, payload.milestone, true);
+      await this.db.query(`update teams set plan_md = $2, plan_updated_at = $3 where id = $1`, [teamId, md, iso(this.now())]);
+      await this.releaseAll(teamId, payload.milestone);
+      summary = `Marked ${payload.milestone} done`;
+    } else if (p.kind === "add_decision") {
+      const r = addDecision(team.planMd, payload.text, this.today());
+      await this.db.query(`update teams set plan_md = $2, plan_updated_at = $3 where id = $1`, [teamId, r.md, iso(this.now())]);
+      summary = `Recorded ${r.decision.id}`;
+    } else {
+      const q = await this.raiseQuestion(team, payload.text, "plumbline", this.today());
+      summary = `Raised ${q.id}`;
+    }
+    await this.db.query(`update proposals set status = 'applied' where id = $1`, [id]);
+    await this.event(teamId, "proposal_applied", { kind: p.kind });
+    return summary;
+  }
+
+  /** Allocate the next question number safely under concurrency. */
+  async raiseQuestion(team: Team, text: string, by: string, date: string): Promise<Question> {
+    const fresh = (await this.teamById(team.id)) ?? team;
+    const mdMax = Math.max(0, ...parsePlan(fresh.planMd).questions.map((q) => q.number));
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        const rows = await this.db.query(
+          `insert into questions (team_id, number, text, raised_by, raised_on)
+           select $1, greatest(coalesce(max(number),0), $2) + 1, $3, $4, $5 from questions where team_id = $1
+           returning number`,
+          [team.id, mdMax, text.trim(), by, date],
+        );
+        const number = rows[0].number as number;
+        await this.event(team.id, "question_raised", { by });
+        return { id: `Q${number}`, number, status: "open", text: text.trim(), raisedBy: by, date };
+      } catch (e: any) {
+        if (!/unique|duplicate/i.test(String(e?.message))) throw e;
+      }
+    }
+    throw new Error("Could not allocate a question number, try again");
+  }
+
+  /** Runtime context appended to get_plan: who holds what, and what the plan is missing. */
+  async extras(team: Team, plan: Plan): Promise<string> {
+    const claims = await this.activeClaims(team.id);
+    const health = lintPlan(plan, this.now());
+    const parts: string[] = [];
+    if (claims.length) parts.push("Active claims:\n" + claims.map((c) => `- ${c.milestone} — ${c.claimant} (since ${c.claimedAt})`).join("\n"));
+    if (health.some((f) => f.level === "warn")) parts.push(healthText(health));
+    return parts.join("\n\n");
   }
 
   /* ----------------------------- team page ----------------------------- */
@@ -159,6 +306,10 @@ export class Hub {
       recent: [...(merged?.plan.log ?? [])].reverse().slice(0, 15),
       byAuthor: [...byAuthor.entries()].map(([author, entries]) => ({ author, entries })),
       openQuestions: (merged?.plan.questions ?? []).filter((q) => q.status === "open"),
+      claims: await this.activeClaims(team.id),
+      proposals: await this.openProposals(team.id),
+      health: (merged ? lintPlan(merged.plan, this.now()) : []) as Finding[],
+      checked: Number((await this.db.query(`select count(*)::int n from drift_checks where team_id = $1 and verdict <> 'skipped'`, [team.id]))[0]?.n ?? 0),
       driftFlags: flags as { repo: string; pr_number: number; verdict: string; decision: string | null; reason: string; created_at: string }[],
     };
   }
@@ -171,35 +322,22 @@ export class Hub {
       async read() {
         const fresh = (await hub.teamById(team.id)) ?? team;
         await hub.event(team.id, "get_plan");
-        return hub.merged(fresh);
+        const m = await hub.merged(fresh);
+        return { ...m, extras: await hub.extras(fresh, m.plan) };
       },
       async logChange(entry) {
         await hub.insertLog(team.id, entry);
+        if (entry.milestone) {
+          await hub.db.query(
+            `update claims set expires_at = $4 where team_id = $1 and milestone = $2 and lower(claimant) = lower($3) and released_at is null`,
+            [team.id, entry.milestone, entry.author, iso(new Date(hub.now().getTime() + CLAIM_TTL_MS))],
+          );
+        }
         await hub.event(team.id, "log_change", { author: entry.author, milestone: entry.milestone ?? null });
         return entry;
       },
-      async raiseQuestion(text, by, date) {
-        const fresh = (await hub.teamById(team.id)) ?? team;
-        const mdMax = Math.max(0, ...parsePlan(fresh.planMd).questions.map((q) => q.number));
-        for (let attempt = 0; attempt < 5; attempt++) {
-          try {
-            const rows = await hub.db.query(
-              `insert into questions (team_id, number, text, raised_by, raised_on)
-               select $1, greatest(coalesce(max(number),0), $2) + 1, $3, $4, $5 from questions where team_id = $1
-               returning number`,
-              [team.id, mdMax, text.trim(), by, date],
-            );
-            const number = rows[0].number as number;
-            await hub.event(team.id, "question_raised", { by });
-            const q: Question = { id: `Q${number}`, number, status: "open", text: text.trim(), raisedBy: by, date };
-            void formatQuestion;
-            return q;
-          } catch (e: any) {
-            if (!/unique|duplicate/i.test(String(e?.message))) throw e;
-          }
-        }
-        throw new Error("Could not allocate a question number, try again");
-      },
+      raiseQuestion: (text, by, date) => hub.raiseQuestion(team, text, by, date),
+      claim: (milestone, who, action) => hub.claim(team, milestone, who, action),
     };
   }
 }
