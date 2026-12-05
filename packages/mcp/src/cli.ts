@@ -16,6 +16,7 @@ Usage:
   plumbline-mcp status              print milestone progress and open questions
   plumbline-mcp push                upload BUILD.md to your hosted team (shares log + questions)
   plumbline-mcp pull                download the team's merged BUILD.md over the local one
+  plumbline-mcp doctor              check your setup and say what to fix
   plumbline-mcp snippet             print the snippet agents need in CLAUDE.md / AGENTS.md
 
 Environment:
@@ -69,8 +70,39 @@ async function main() {
       console.log("Created BUILD.md");
     }
     for (const n of ["CLAUDE.md", "AGENTS.md"]) console.log((await addSnippet(dir, n)) ? `Added Plumbline snippet to ${n}` : `${n} already has it`);
-    console.log(`\nNext: register the server with your agent, e.g.\n  claude mcp add plumbline -- npx plumbline-mcp\n(or point any MCP client at: node ${process.argv[1]})`);
+    console.log(`\nNext: register the server with your agent:\n  claude mcp add plumbline -- node ${process.argv[1]}\n(any MCP client works: run that same command over stdio). Then: plumbline-mcp doctor`);
     return;
+  }
+
+  if (cmd === "doctor") {
+    let bad = 0;
+    const ok = (m: string) => console.log(`  ok    ${m}`);
+    const no = (m: string, fix: string) => (bad++, console.log(`  FIX   ${m}\n        -> ${fix}`));
+    const f = await resolveFile(args);
+    if (!f) no("No BUILD.md found here or above", "run: plumbline-mcp init");
+    else {
+      const plan = parsePlan(await fs.readFile(f, "utf8"));
+      plan.milestones.length ? ok(`BUILD.md found (${plan.milestones.length} milestones, ${plan.decisions.length} decisions)`) : no("BUILD.md has no milestones", "add lines like: - [ ] **M1** Title — owner: you");
+      const dir = path.dirname(f);
+      for (const n of ["CLAUDE.md", "AGENTS.md"]) {
+        const t = await fs.readFile(path.join(dir, n), "utf8").catch(() => "");
+        t.includes("## Plumbline") ? ok(`${n} tells agents to use the plan`) : no(`${n} is missing the Plumbline snippet`, "run: plumbline-mcp init (it only adds what is missing)");
+      }
+    }
+    const base = process.env.PLUMBLINE_URL?.replace(/\/$/, "");
+    if (!base || !process.env.PLUMBLINE_TOKEN) console.log("  info  PLUMBLINE_URL / PLUMBLINE_TOKEN not set: fine for local-only use; needed to share with teammates");
+    else {
+      try {
+        const r = await fetch(`${base}/api/plan`, { headers: { authorization: `Bearer ${process.env.PLUMBLINE_TOKEN}` } });
+        r.status === 401 ? no("Server rejected the team token", "copy the token again from the team creation screen")
+          : r.ok || r.status === 404 ? ok(`hosted server reachable at ${base}${r.status === 404 ? " (no plan pushed yet: run plumbline-mcp push)" : ""}`)
+          : no(`hosted server answered ${r.status}`, "check PLUMBLINE_URL");
+      } catch {
+        no(`cannot reach ${base}`, "check PLUMBLINE_URL and your network");
+      }
+    }
+    console.log(bad ? `\n${bad} thing(s) to fix.` : "\nAll good.");
+    process.exit(bad ? 1 : 0);
   }
 
   const file = await resolveFile(args);

@@ -1,0 +1,9 @@
+{
+  "name": "Plumbline",
+  "url": "https://github.com/tlweave2/PLUMBLINE",
+  "hook_attributes": { "url": "https://YOUR-DEPLOYMENT/api/github", "active": true },
+  "redirect_url": "https://YOUR-DEPLOYMENT/",
+  "public": false,
+  "default_permissions": { "contents": "read", "pull_requests": "write", "metadata": "read" },
+  "default_events": ["pull_request"]
+}
