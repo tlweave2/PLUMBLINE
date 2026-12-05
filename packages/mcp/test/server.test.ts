@@ -6,7 +6,8 @@ import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { PlanStore, SKELETON, parsePlan } from "@plumbline/core";
+import { SKELETON, parsePlan } from "@plumbline/core";
+import { PlanStore } from "@plumbline/core/store";
 import { createServer } from "../src/server.js";
 
 async function setup() {

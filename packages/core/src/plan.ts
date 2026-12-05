@@ -325,3 +325,22 @@ ${goal}
 
 ## Agent log
 `;
+
+/* ------------- hosted mode: swap a section's bullets wholesale ------------- */
+
+function replaceBullets(md: string, key: SectionKey, bullets: string[]): string {
+  const doc = splitDoc(md);
+  const s = getOrCreateSection(doc, key);
+  s.lines = ["", ...bullets, ""];
+  return ensureTrailingNewline(joinDoc(doc));
+}
+
+/** Return md with its Agent log replaced by the given entries. */
+export function withLog(md: string, log: LogEntry[]): string {
+  return replaceBullets(md, "log", log.map(formatLogEntry));
+}
+
+/** Return md with its Open questions replaced by the given questions. */
+export function withQuestions(md: string, questions: Question[]): string {
+  return replaceBullets(md, "questions", questions.map(formatQuestion));
+}

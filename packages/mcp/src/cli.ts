@@ -4,7 +4,8 @@ import { execFileSync } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { PlanStore, findBuildFile, parsePlan, progress, SKELETON } from "@plumbline/core";
+import { parsePlan, progress, SKELETON } from "@plumbline/core";
+import { PlanStore, findBuildFile } from "@plumbline/core/store";
 import { createServer, AGENT_SNIPPET } from "./server.js";
 
 const HELP = `plumbline-mcp — local MCP server for BUILD.md
@@ -13,9 +14,13 @@ Usage:
   plumbline-mcp [--file BUILD.md]   run the MCP server on stdio (default)
   plumbline-mcp init [title]        create BUILD.md and add the agent snippet to CLAUDE.md and AGENTS.md
   plumbline-mcp status              print milestone progress and open questions
+  plumbline-mcp push                upload BUILD.md to your hosted team (shares log + questions)
+  plumbline-mcp pull                download the team's merged BUILD.md over the local one
   plumbline-mcp snippet             print the snippet agents need in CLAUDE.md / AGENTS.md
 
 Environment:
+  PLUMBLINE_URL      hosted app base URL, e.g. https://plumbline.example.com (push/pull)
+  PLUMBLINE_TOKEN    your team's agent token (push/pull)
   PLUMBLINE_AUTHOR   name to log entries under (default: git user.name, else OS user)
 `;
 
@@ -72,6 +77,34 @@ async function main() {
   if (!file) {
     console.error("No BUILD.md found here or in a parent folder. Run `plumbline-mcp init` first, or pass --file.");
     process.exit(1);
+  }
+
+  if (cmd === "push" || cmd === "pull") {
+    const base = process.env.PLUMBLINE_URL?.replace(/\/$/, "");
+    const token = process.env.PLUMBLINE_TOKEN;
+    if (!base || !token) {
+      console.error("Set PLUMBLINE_URL and PLUMBLINE_TOKEN first (the team page shows both).");
+      process.exit(1);
+    }
+    const headers = { authorization: `Bearer ${token}` };
+    if (cmd === "push") {
+      const res = await fetch(`${base}/api/plan`, { method: "PUT", headers, body: await fs.readFile(file, "utf8") });
+      const body: any = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        console.error(`Push failed (${res.status}): ${body.error ?? "unknown error"}`);
+        process.exit(1);
+      }
+      console.log(`Pushed ${file}. Imported ${body.imported.log} log entries and ${body.imported.questions} questions.`);
+    } else {
+      const res = await fetch(`${base}/api/plan`, { headers });
+      if (!res.ok) {
+        console.error(`Pull failed (${res.status}): ${((await res.json().catch(() => ({}))) as any).error ?? "unknown error"}`);
+        process.exit(1);
+      }
+      await fs.writeFile(file, await res.text());
+      console.log(`Wrote merged plan to ${file}`);
+    }
+    return;
   }
 
   if (cmd === "status") {

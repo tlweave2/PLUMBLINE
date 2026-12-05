@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { PlanStore, findBuildFile, SKELETON } from "../src/index.js";
+import { SKELETON } from "../src/index.js";
+import { PlanStore, findBuildFile } from "../src/store.js";
 
 test("concurrent writes never lose entries", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "pl-"));

@@ -6,7 +6,9 @@
   "license": "MIT",
   "workspaces": ["packages/*", "apps/*"],
   "scripts": {
-    "build": "npm run build -w packages/core && npm run build -w packages/mcp",
+    "build": "npm run build -w packages/core && npm run build -w packages/mcp && npm run build -w packages/server",
+    "build:web": "npm run build && npm run build -w apps/web",
+    "dev": "npm run build && npm run dev -w apps/web",
     "test": "npm run build && npm test --workspaces --if-present"
   },
   "engines": { "node": ">=20" }
