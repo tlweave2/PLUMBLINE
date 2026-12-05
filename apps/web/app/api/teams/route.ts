@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 
 /** Create a team. Returns the agent token ONCE; only its hash is stored. */
 export async function POST(req: Request) {
+  if (process.env.PLUMBLINE_OPEN_TEAMS !== "1") return Response.json({ error: "Sign up at /login to create a project, or set PLUMBLINE_OPEN_TEAMS=1 to allow anonymous creation (scripts and local testing)." }, { status: 403 });
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
   if (!rateLimit(`teams:${ip}`, 10, 3_600_000)) return Response.json({ error: "Too many teams created from this address. Try again later." }, { status: 429 });
   const body = await req.json().catch(() => ({}));

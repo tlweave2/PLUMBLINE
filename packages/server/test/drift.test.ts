@@ -89,6 +89,8 @@ function fakeGithub(files: PrFile[]) {
     async getFile(_r, path, ref) { return path === "BUILD.md" && ref === "main" ? PLAN_MD : undefined; },
     async getPull() { return { title: "Add Postgres", body: "", files }; },
     async upsertComment(_r, n, body) { comments.set(n, body); return "555"; },
+    async getRepoSnapshot() { return { tree: [], files: {}, commits: [] }; },
+    async proposePlanPr() { return "https://x/pr/1"; },
   };
   return { api, comments };
 }

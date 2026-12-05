@@ -1,0 +1,107 @@
+import { createHash, createHmac, randomBytes } from "node:crypto";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+const B = process.env.E2E_BASE ?? "http://localhost:3113"; let cookie = ""; const log = (...a) => console.log(...a);
+const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exit(1); } log("ok  ", m); };
+const req = async (path, o = {}) => { const r = await fetch(B + path, { redirect: "manual", ...o, headers: { origin: B, cookie, ...(o.headers ?? {}) } }); const sc = r.headers.getSetCookie?.() ?? []; for (const c of sc) { const kv = c.split(";")[0]; if (kv.endsWith("=")) continue; cookie = [cookie, kv].filter(Boolean).join("; "); } return r; };
+const form = (o) => ({ method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(o).toString() });
+
+// --- sign up, create project with AI plan from description + repo
+let r = await req("/api/auth/signup", form({ email: `tim${Date.now()}@example.com`, password: "a long password", next: "/dashboard" }));
+must(r.status === 303 && cookie.includes("plm_session"), "sign up sets a session");
+r = await req("/api/projects", form({ name: "Todo App", repo: "acme/app", description: "A todo app for students", generate: "1", from_repo: "1" }));
+const manage = r.headers.get("location"); must(manage.includes("/dashboard/t_") && /Plan%20written%20by%20AI/.test(manage), "project created, AI wrote the plan: " + decodeURIComponent(manage.split("msg=")[1]));
+const teamId = manage.match(/dashboard\/(t_[^?]+)/)[1];
+const seen = await (await fetch("http://localhost:3222/__seen")).json();
+must(seen[0].user.includes("better-sqlite3") && seen[0].user.includes("init todo app"), "plan prompt included the repo's package.json and commits");
+const html = await (await req(`/dashboard/${teamId}`)).text();
+const token = decodeURIComponent((cookie.match(/plm_flash=([^;]+)/) ?? [])[1] ?? "");
+must(token.startsWith("plm_") && html.includes("Persistence"), "manage page shows the plan and the one-time agent token");
+must((await req("/dashboard/t_other", {})).status === 404, "someone else's project id is a 404");
+must((await fetch(B + `/api/projects/${teamId}/plan`, { ...form({ plan: "x" }), headers: { origin: "http://evil.example.com", cookie, "content-type": "application/x-www-form-urlencoded" } })).status === 403, "cross-site form post is refused");
+
+// --- Claude custom connector flow
+r = await fetch(B + "/mcp", { method: "POST", body: "{}" });
+const ch = r.headers.get("www-authenticate"); must(r.status === 401 && ch.includes("/.well-known/oauth-protected-resource"), "unauthenticated /mcp -> 401 with resource_metadata challenge");
+const prm = await (await fetch(ch.match(/resource_metadata="([^"]+)"/)[1])).json(); must(prm.resource === B + "/mcp", "protected-resource metadata");
+const asm = await (await fetch(prm.authorization_servers[0] + "/.well-known/oauth-authorization-server")).json(); must(asm.code_challenge_methods_supported[0] === "S256", "authorization-server metadata");
+const cb = "https://claude.ai/api/mcp/auth_callback";
+const reg = await (await fetch(asm.registration_endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client_name: "Claude", redirect_uris: [cb], token_endpoint_auth_method: "none" }) })).json(); must(reg.client_id, "dynamic client registration");
+const verifier = randomBytes(32).toString("base64url"), challenge = createHash("sha256").update(verifier).digest("base64url");
+const qs = new URLSearchParams({ response_type: "code", client_id: reg.client_id, redirect_uri: cb, state: "st8", code_challenge: challenge, code_challenge_method: "S256" });
+const anon = await fetch(asm.authorization_endpoint + "?" + qs, { redirect: "manual" }); must(anon.status === 303 && anon.headers.get("location").includes("/login?next="), "authorize while logged out -> login");
+const consent = await (await req("/oauth/authorize?" + qs)).text(); must(consent.includes("Connect Claude") && consent.includes("Todo App"), "consent screen lists the user's projects");
+const blob = consent.match(/name=blob value="([^"]+)"/)[1].replace(/&amp;/g, "&");
+const allow = await req("/oauth/authorize", form({ blob, team_id: teamId, decision: "allow" })); const loc = new URL(allow.headers.get("location"));
+must(allow.status === 302 && loc.origin + loc.pathname === cb && loc.searchParams.get("state") === "st8", "approve redirects to Claude's callback with code+state");
+const tok = await (await fetch(asm.token_endpoint, form({ grant_type: "authorization_code", client_id: reg.client_id, code: loc.searchParams.get("code"), redirect_uri: cb, code_verifier: verifier }))).json(); must(tok.access_token?.startsWith("plmat_") && tok.refresh_token, "token exchange with PKCE");
+
+// --- real MCP client using the OAuth token
+const connect = async (t, who) => { const c = new Client({ name: who, version: "1" }); await c.connect(new StreamableHTTPClientTransport(new URL(B + "/mcp"), { requestInit: { headers: { authorization: `Bearer ${t}` } } })); return c; };
+const claude = await connect(tok.access_token, "claude"); const code = await connect(token, "claude-code");
+must((await claude.listTools()).tools.map((t) => t.name).sort().join() === "claim_milestone,get_plan,log_change,raise_question", "connector sees the 4 tools");
+const gp = await claude.callTool({ name: "get_plan", arguments: {} }); must(gp.content[0].text.includes("Todo App: 0/2") && !gp.content[0].text.includes("Plan health"), "get_plan returns the AI-written plan (complete plan, so no health gaps listed)");
+must(!(await claude.callTool({ name: "claim_milestone", arguments: { milestone: "M1", author: "claude.ai" } })).isError, "Claude claims M1");
+const clash = await code.callTool({ name: "claim_milestone", arguments: { milestone: "M1", author: "claude-code" } }); must(clash.isError && clash.content[0].text.includes("claimed by claude.ai"), "Claude Code is refused M1: " + clash.content[0].text.slice(0, 60));
+must(!(await code.callTool({ name: "claim_milestone", arguments: { milestone: "M2", author: "claude-code" } })).isError, "Claude Code claims M2 instead");
+await code.callTool({ name: "log_change", arguments: { summary: "started persistence", milestone: "M2", author: "claude-code", files: ["src/db.ts"] } });
+const ref = await (await fetch(asm.token_endpoint, form({ grant_type: "refresh_token", client_id: reg.client_id, refresh_token: tok.refresh_token }))).json(); must(ref.access_token && ref.access_token !== tok.access_token, "refresh token rotation");
+
+// --- merge -> log + proposal -> human applies
+const pay = JSON.stringify({ action: "closed", installation: { id: 42 }, repository: { full_name: "acme/app" }, pull_request: { number: 6, merged: true, user: { type: "User" }, base: { ref: "main" }, head: { sha: "abc" } } });
+const wh = await fetch(B + "/api/github", { method: "POST", headers: { "x-github-event": "pull_request", "x-hub-signature-256": "sha256=" + createHmac("sha256", "whsec").update(pay).digest("hex") }, body: pay });
+const whj = await wh.json(); must(whj.merged && whj.logged && whj.proposals === 1, "merge webhook logged the PR and filed 1 proposal: " + JSON.stringify(whj));
+const m2 = await (await req(`/dashboard/${teamId}`)).text(); must(m2.includes("Mark milestone done") && m2.includes("PR #6"), "manage page shows the proposal");
+const pid = m2.match(/name="proposal" value="(\d+)"/)[1];
+r = await req(`/api/projects/${teamId}/apply`, form({ proposal: pid })); must(decodeURIComponent(r.headers.get("location")).includes("Marked M1 done"), "human applies it: M1 marked done");
+const gp2 = await claude.callTool({ name: "get_plan", arguments: {} }); must(gp2.content[0].text.includes("1/2 milestones") && gp2.content[0].text.includes("Merged PR #6"), "agents now see M1 done and the merged PR in the log");
+const pub = await (await fetch(B + "/t/" + (await (await req(`/dashboard/${teamId}`)).text()).match(/\/t\/([\w-]+)/)[1])).text(); must(pub.includes("Who has what") && pub.includes("claude-code"), "public team page shows claims");
+
+// --- teammates, feed, AI review, delete
+const slug = (await (await req(`/dashboard/${teamId}`)).text()).match(/\/t\/([\w-]+)/)[1];
+const feed = await fetch(B + `/t/${slug}/feed.xml`); const feedTxt = await feed.text();
+must(feed.headers.get("content-type").includes("atom") && feedTxt.includes("started persistence"), "public Atom feed lists agent activity");
+r = await req(`/api/projects/${teamId}/review`, form({})); must(decodeURIComponent(r.headers.get("location")).includes("missing item"), "AI review proposes missing work");
+const m3 = await (await req(`/dashboard/${teamId}`)).text(); must(m3.includes("Add a milestone") && m3.includes("Deploy the todo app"), "review proposal shown as 'Add a milestone'");
+r = await req(`/api/projects/${teamId}/apply`, form({ proposal: m3.match(/name="proposal" value="(\d+)"/)[1] })); must(decodeURIComponent(r.headers.get("location")).includes("M3"), "applying it adds M3 to the plan");
+r = await req(`/api/projects/${teamId}/invite`, form({})); const inv = decodeURIComponent(cookie.match(/plm_invite=([^;]+)/)[1]); must(inv.startsWith("plminv_"), "owner creates a one-time invite");
+const ownerCookie = cookie; cookie = "";
+r = await req("/api/auth/signup", form({ email: `mate${Date.now()}@example.com`, password: "another long password", next: "/dashboard" }));
+r = await req(`/api/invite/${inv}`, form({})); must(r.headers.get("location").includes(`/dashboard/${teamId}`), "teammate joins through the invite");
+r = await req(`/api/invite/${inv}`, form({})); must(r.headers.get("location").includes("err="), "invite cannot be used twice");
+must((await (await req(`/dashboard/${teamId}`)).text()).includes("Todo App"), "teammate sees the shared project");
+r = await req(`/api/projects/${teamId}/delete`, form({ confirm: "Todo App" })); must(r.status === 404 || decodeURIComponent(r.headers.get("location") ?? "").includes("owner") || r.status >= 400 || (r.headers.get("location") ?? "").includes("err="), "teammate cannot delete the project");
+cookie = ownerCookie;
+r = await req(`/api/projects/${teamId}/delete`, form({ confirm: "wrong" })); must(decodeURIComponent(r.headers.get("location")).includes("exactly"), "delete needs the project name typed");
+r = await req(`/api/projects/${teamId}/delete`, form({ confirm: "Todo App" })); must(decodeURIComponent(r.headers.get("location")).includes("was deleted"), "owner deletes the project");
+must((await fetch(B + `/t/${slug}`)).status === 404, "deleted project's team page is gone");
+must((await fetch(B + "/mcp", { method: "POST", headers: { authorization: `Bearer ${tok.access_token}`, "content-type": "application/json" }, body: "{}" })).status === 401, "connector access died with the project");
+
+// --- GitHub sign-in, quick start, demo, digest, agent files
+cookie = "";
+r = await req("/api/auth/github?next=/dashboard"); const gl = r.headers.get("location");
+must(r.status === 303 && gl.startsWith("http://localhost:3222/login/oauth/authorize?client_id=Iv1.e2e") && cookie.includes("plm_gh="), "Continue with GitHub redirects to GitHub with a state cookie");
+const gstate = new URL(gl).searchParams.get("state");
+r = await req("/api/auth/github/callback?code=abc&state=forged"); must(r.headers.get("location").includes("/login?error="), "forged state is refused");
+cookie = ""; r = await req("/api/auth/github"); const gl2 = r.headers.get("location"); const gs2 = new URL(gl2).searchParams.get("state");
+r = await req(`/api/auth/github/callback?code=abc&state=${gs2}`); must(r.status === 303 && r.headers.get("location").endsWith("/dashboard") && cookie.includes("plm_session"), "GitHub callback signs the user in");
+const dash = await (await req("/dashboard")).text();
+must(dash.includes("octo-e2e") && dash.includes("acme/app2") && dash.includes("Quick start"), "dashboard shows the GitHub login and their repos to pick from");
+r = await req("/api/quickstart", form({ repo_pick: "acme/app2" })); const qs2 = decodeURIComponent(r.headers.get("location"));
+must(qs2.includes("Plan written by AI from acme/app2") && qs2.includes("First drift report: 1 recent pull request checked"), "quick start: plan + first drift report in one step: " + qs2.split("msg=")[1]);
+const qid = qs2.match(/dashboard\/(t_[^?]+)/)[1];
+const qpage = await (await req(`/dashboard/${qid}`)).text();
+must(qpage.includes("Persistence") && qpage.includes(".cursor/mcp.json") && qpage.includes(".vscode/mcp.json") && qpage.includes("sync-agents"), "project page has the plan and per-agent setup (Cursor, Copilot, Codex)");
+
+const demo = await fetch(B + "/demo", { redirect: "manual" }); must(demo.status === 303 && demo.headers.get("location").endsWith("/t/demo"), "/demo redirects to the sample project");
+const dpage = await (await fetch(B + "/t/demo")).text(); must(dpage.includes("sample project") && dpage.includes("ben/cursor") && dpage.includes("Out of scope"), "anyone can click through the demo without signing up");
+must((await fetch(B + "/t/demo/feed.xml")).status === 200, "demo has a feed too");
+must((await fetch(B + "/api/plan", { method: "PUT", body: "x", headers: { authorization: "Bearer plm_guess" } })).status === 401, "the demo cannot be edited from outside");
+
+r = await req(`/api/projects/${qid}/digest-setting`, form({ slack: "https://evil.example/hook" })); must(decodeURIComponent(r.headers.get("location")).includes("does not look like a Slack"), "digest refuses a non-Slack URL");
+r = await req(`/api/projects/${qid}/digest-setting`, form({ slack: "http://localhost:3222/slack/T/B/x" })); must(decodeURIComponent(r.headers.get("location")).includes("saved"), "digest channel saved");
+r = await req(`/api/projects/${qid}/digest-test`, form({})); must(decodeURIComponent(r.headers.get("location")).includes("Sent to slack"), "test digest is sent");
+const posted = await (await fetch("http://localhost:3222/__slack")).json(); must(posted.length === 1 && posted[0].text.includes("app2") && posted[0].text.includes("/t/"), "Slack received the digest with a link to the project page");
+must((await fetch(B + "/api/digest", { method: "POST" })).status === 401, "digest endpoint needs the admin token");
+const cron = await (await fetch(B + "/api/digest", { method: "POST", headers: { authorization: "Bearer admin-e2e" } })).json(); must(cron.projects === 1 && cron.sent === 0 && /20 hours/.test(cron.results[0].skipped), "daily run does not repeat a digest sent today");
+log("\nALL PASSED"); await claude.close(); await code.close();

@@ -4,8 +4,8 @@ import { execFileSync } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { parsePlan, progress, SKELETON } from "@plumbline/core";
-import { PlanStore, findBuildFile } from "@plumbline/core/store";
+import { parsePlan, progress, SKELETON, generatePlan, anthropicLlm, lintPlan, healthText, chooseSource, renderAgentFiles, inSync, mcpConfigs, codexToml, SOURCES } from "@plumbline/core";
+import { PlanStore, findBuildFile, snapshotDir } from "@plumbline/core/store";
 import { createServer, AGENT_SNIPPET } from "./server.js";
 
 const HELP = `plumbline-mcp — local MCP server for BUILD.md
@@ -13,15 +13,20 @@ const HELP = `plumbline-mcp — local MCP server for BUILD.md
 Usage:
   plumbline-mcp [--file BUILD.md]   run the MCP server on stdio (default)
   plumbline-mcp init [title]        create BUILD.md and add the agent snippet to CLAUDE.md and AGENTS.md
+  plumbline-mcp generate [--force] [--describe "text"]  have AI draft BUILD.md from this repo (needs ANTHROPIC_API_KEY)
+  plumbline-mcp health              list gaps in your plan (missing owners, stale questions, ...)
   plumbline-mcp status              print milestone progress and open questions
   plumbline-mcp push                upload BUILD.md to your hosted team (shares log + questions)
   plumbline-mcp pull                download the team's merged BUILD.md over the local one
   plumbline-mcp doctor              check your setup and say what to fix
+  plumbline-mcp sync-agents [--from CLAUDE.md|AGENTS.md]  write each agent's instructions file from one source
+  plumbline-mcp connect [--url URL]  write MCP config for Claude Code, Cursor and Copilot (prints the Codex line)
   plumbline-mcp snippet             print the snippet agents need in CLAUDE.md / AGENTS.md
 
 Environment:
   PLUMBLINE_URL      hosted app base URL, e.g. https://plumbline.example.com (push/pull)
   PLUMBLINE_TOKEN    your team's agent token (push/pull)
+  ANTHROPIC_API_KEY  for generate (optional ANTHROPIC_BASE_URL, PLUMBLINE_MODEL)
   PLUMBLINE_AUTHOR   name to log entries under (default: git user.name, else OS user)
 `;
 
@@ -52,6 +57,33 @@ async function addSnippet(dir: string, name: string): Promise<boolean> {
   return true;
 }
 
+const read = (f: string) => fs.readFile(f, "utf8").catch(() => undefined);
+
+/**
+ * Keep every agent's instruction file in step. Whichever of CLAUDE.md / AGENTS.md the repo already has is the
+ * source (CLAUDE.md if both are hand-written); Copilot's and Cursor's files and the other of the pair are generated.
+ */
+async function syncAgents(dir: string, prefer?: (typeof SOURCES)[number]): Promise<string[]> {
+  const notes: string[] = [];
+  const files = { "CLAUDE.md": await read(path.join(dir, "CLAUDE.md")), "AGENTS.md": await read(path.join(dir, "AGENTS.md")) };
+  const choice = chooseSource(files, prefer);
+  const source = choice.source ?? "CLAUDE.md";
+  if (choice.conflict) notes.push(`CLAUDE.md and AGENTS.md both exist and differ. Using ${source} as the source; the other is replaced (a copy is kept as <name>.bak).`);
+  if (await addSnippet(dir, source)) notes.push(`Added Plumbline snippet to ${source}`);
+  const content = (await read(path.join(dir, source))) ?? "";
+  for (const [rel, text] of Object.entries(renderAgentFiles(source, content))) {
+    const f = path.join(dir, rel);
+    const cur = await read(f);
+    if (cur === text) continue;
+    if (cur !== undefined && choice.conflict && SOURCES.includes(rel as any)) await fs.writeFile(f + ".bak", cur);
+    await fs.mkdir(path.dirname(f), { recursive: true });
+    await fs.writeFile(f, text);
+    notes.push(`${cur === undefined ? "Wrote" : "Updated"} ${rel} (generated from ${source})`);
+  }
+  if (!notes.length) notes.push(`Agent files already match ${source}`);
+  return notes;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const cmd = args[0] && !args[0].startsWith("--") ? args[0] : "serve";
@@ -69,8 +101,31 @@ async function main() {
       await fs.writeFile(file, SKELETON(args[1] ?? path.basename(dir)));
       console.log("Created BUILD.md");
     }
-    for (const n of ["CLAUDE.md", "AGENTS.md"]) console.log((await addSnippet(dir, n)) ? `Added Plumbline snippet to ${n}` : `${n} already has it`);
-    console.log(`\nNext: register the server with your agent:\n  claude mcp add plumbline -- node ${process.argv[1]}\n(any MCP client works: run that same command over stdio). Then: plumbline-mcp doctor`);
+    for (const n of await syncAgents(dir)) console.log(n);
+    console.log(`\nNext: register the server with your agent:\n  claude mcp add plumbline -- node ${process.argv[1]}\nor run: plumbline-mcp connect   (writes config for Cursor and Copilot too). Then: plumbline-mcp doctor`);
+    return;
+  }
+
+  if (cmd === "sync-agents") {
+    const i = args.indexOf("--from");
+    const from = i >= 0 ? args[i + 1] : undefined;
+    if (from && !SOURCES.includes(from as any)) { console.error("--from must be CLAUDE.md or AGENTS.md"); process.exit(1); }
+    for (const n of await syncAgents(process.cwd(), from as any)) console.log(n);
+    return;
+  }
+
+  if (cmd === "connect") {
+    const i = args.indexOf("--url");
+    const url = i >= 0 ? args[i + 1] : undefined;
+    const target = url ? { url } : { command: "node", args: [path.resolve(process.argv[1])] };
+    for (const c of mcpConfigs(target)) {
+      const f = path.join(process.cwd(), c.path);
+      if (await read(f)) { console.log(`${c.path} exists; add the plumbline server to it yourself (${c.agent}):\n${c.content}`); continue; }
+      await fs.mkdir(path.dirname(f), { recursive: true });
+      await fs.writeFile(f, c.content);
+      console.log(`Wrote ${c.path} for ${c.agent}`);
+    }
+    console.log(`\nCodex reads ~/.codex/config.toml. Add this there:\n${codexToml(target)}`);
     return;
   }
 
@@ -84,9 +139,17 @@ async function main() {
       const plan = parsePlan(await fs.readFile(f, "utf8"));
       plan.milestones.length ? ok(`BUILD.md found (${plan.milestones.length} milestones, ${plan.decisions.length} decisions)`) : no("BUILD.md has no milestones", "add lines like: - [ ] **M1** Title — owner: you");
       const dir = path.dirname(f);
-      for (const n of ["CLAUDE.md", "AGENTS.md"]) {
-        const t = await fs.readFile(path.join(dir, n), "utf8").catch(() => "");
-        t.includes("## Plumbline") ? ok(`${n} tells agents to use the plan`) : no(`${n} is missing the Plumbline snippet`, "run: plumbline-mcp init (it only adds what is missing)");
+      const files = { "CLAUDE.md": await read(path.join(dir, "CLAUDE.md")), "AGENTS.md": await read(path.join(dir, "AGENTS.md")) };
+      const choice = chooseSource(files);
+      if (!choice.source) no("No CLAUDE.md or AGENTS.md", "run: plumbline-mcp init");
+      else {
+        const src = files[choice.source]!;
+        src.includes("## Plumbline") ? ok(`${choice.source} tells agents to use the plan`) : no(`${choice.source} is missing the Plumbline snippet`, "run: plumbline-mcp sync-agents");
+        if (choice.conflict) no("CLAUDE.md and AGENTS.md are both hand-written and differ", "pick one: plumbline-mcp sync-agents --from CLAUDE.md");
+        const existing: Record<string, string | undefined> = {};
+        for (const rel of [".github/copilot-instructions.md", ".cursor/rules/plumbline.mdc", "AGENTS.md", "CLAUDE.md"]) existing[rel] = await read(path.join(dir, rel));
+        const stale = inSync(choice.source, src, existing);
+        stale.length ? no(`Out of date or missing: ${stale.join(", ")}`, "run: plumbline-mcp sync-agents") : ok("Codex, Copilot and Cursor instruction files match " + choice.source);
       }
     }
     const base = process.env.PLUMBLINE_URL?.replace(/\/$/, "");
@@ -103,6 +166,31 @@ async function main() {
     }
     console.log(bad ? `\n${bad} thing(s) to fix.` : "\nAll good.");
     process.exit(bad ? 1 : 0);
+  }
+
+  if (cmd === "generate") {
+    const key = process.env.ANTHROPIC_API_KEY;
+    if (!key) {
+      console.error("Set ANTHROPIC_API_KEY to let AI draft the plan, or write BUILD.md yourself (`plumbline-mcp init`).");
+      process.exit(1);
+    }
+    const target = path.join(process.cwd(), "BUILD.md");
+    if (!args.includes("--force") && (await fs.access(target).then(() => true, () => false))) {
+      console.error("BUILD.md already exists. Use --force to replace it (your current file is kept as BUILD.md.bak).");
+      process.exit(1);
+    }
+    const di = args.indexOf("--describe");
+    const snap = await snapshotDir(process.cwd());
+    const { formatSnapshot } = await import("@plumbline/core");
+    console.log(`Reading ${snap.tree.length} files and ${snap.commits.length} commits, asking the model...`);
+    const llm = anthropicLlm({ apiKey: key, model: process.env.PLUMBLINE_MODEL, baseUrl: process.env.ANTHROPIC_BASE_URL });
+    const { md, attempts } = await generatePlan(llm, { description: di >= 0 ? args[di + 1] : undefined, snapshot: formatSnapshot(snap), today: new Date().toISOString().slice(0, 10) });
+    if (await fs.access(target).then(() => true, () => false)) await fs.copyFile(target, target + ".bak");
+    await fs.writeFile(target, md);
+    const gaps = lintPlan(parsePlan(md)).filter((f) => f.level === "warn");
+    console.log(`Wrote BUILD.md (${attempts} attempt${attempts === 1 ? "" : "s"}). Review it before you rely on it.${gaps.length ? `\n${healthText(lintPlan(parsePlan(md)))}` : ""}`);
+    for (const n of await syncAgents(process.cwd())) console.log(n);
+    return;
   }
 
   const file = await resolveFile(args);
@@ -137,6 +225,12 @@ async function main() {
       console.log(`Wrote merged plan to ${file}`);
     }
     return;
+  }
+
+  if (cmd === "health") {
+    const findings = lintPlan(parsePlan(await fs.readFile(file, "utf8")));
+    console.log(healthText(findings));
+    process.exit(findings.some((f) => f.level === "warn") ? 1 : 0);
   }
 
   if (cmd === "status") {

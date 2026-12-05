@@ -3,6 +3,7 @@ import { parsePlan } from "@plumbline/core";
 import type { Hub } from "./hub.js";
 import { checkDrift, renderComment, shouldComment, MARKER, type Llm } from "./drift.js";
 import { verifySignature, type GithubApi } from "./github.js";
+import { handleMerged } from "./merge.js";
 
 export interface WebhookDeps {
   secret: string;
@@ -28,8 +29,14 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
     return json(400, { error: "bad json" });
   }
 
-  if (event === "installation") {
+  if (event === "installation" || event === "installation_repositories") {
     const id = p.installation?.id;
+    // link projects whose repo was just granted to the App
+    for (const r of [...(p.repositories ?? []), ...(p.repositories_added ?? [])]) {
+      const t = r?.full_name ? await hub.teamByRepo(r.full_name) : undefined;
+      if (t && id) await hub.setInstallation(t.id, id);
+    }
+    if (event === "installation_repositories") return json(200, { ok: true });
     if (p.action === "created" && id) {
       await hub.db.query(
         `insert into installs (installation_id, account, created_at) values ($1,$2,$3) on conflict (installation_id) do nothing`,
@@ -45,7 +52,8 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
   }
 
   if (event !== "pull_request") return json(200, { ignored: event });
-  if (!PR_ACTIONS.has(p.action) || p.pull_request?.draft || p.pull_request?.user?.type === "Bot") return json(200, { ignored: p.action });
+  const merged = p.action === "closed" && p.pull_request?.merged === true;
+  if ((!merged && !PR_ACTIONS.has(p.action)) || p.pull_request?.draft || p.pull_request?.user?.type === "Bot") return json(200, { ignored: p.action });
 
   const repo: string | undefined = p.repository?.full_name;
   const number: number | undefined = p.pull_request?.number;
@@ -55,14 +63,22 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
   const team = await hub.teamByRepo(repo);
   if (!team) return json(200, { ignored: "no team linked to this repo" });
 
+  if (team.installationId !== installationId) await hub.setInstallation(team.id, installationId);
+
   const gh = deps.github(installationId);
-  // Check against the plan on the base branch, so a PR cannot quietly rewrite the plan to pass.
+  // The hosted plan is the source of truth for a project. Only if none exists yet do we read BUILD.md
+  // from the base branch (never the PR's own copy, so a PR cannot quietly rewrite the plan to pass).
   const baseRef: string = p.pull_request?.base?.ref ?? "main";
-  const md = (await gh.getFile(repo, "BUILD.md", baseRef)) ?? team.planMd;
+  const md = team.planMd.trim() ? team.planMd : ((await gh.getFile(repo, "BUILD.md", baseRef)) ?? "");
   if (!md.trim()) return json(200, { ignored: "no BUILD.md" });
   const plan = parsePlan(md);
 
   const pr = await gh.getPull(repo, number);
+  if (merged) {
+    if (p.pull_request?.user?.type === "Bot") return json(200, { ignored: "bot merge" });
+    const r = await handleMerged(hub, team, plan, pr, number, deps.llm);
+    return json(200, { merged: true, ...r });
+  }
   let result;
   try {
     result = await checkDrift(deps.llm, plan, pr);

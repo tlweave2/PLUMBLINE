@@ -6,7 +6,7 @@
 
 **What the agent tools store:** each `log_change` entry (summary, milestone, file names, author label) and each question, plus your pushed `BUILD.md`. Don't put secrets in `BUILD.md`.
 
-**Usage counts we keep** (for the case study): when a team was created, plan pushes, tool calls, checks run and ratings, each with a timestamp and your team id. No source code.
+**Usage counts we keep** (to see whether the tool is being used): when a team was created, plan pushes, tool calls, checks run and ratings, each with a timestamp and your team id. No source code.
 
 **Tokens:** your agent token is stored only as a hash. The team page link is unguessable but not secret from anyone you give it to; share it only with people who should see your plan.
 

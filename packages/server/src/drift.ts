@@ -1,8 +1,7 @@
 import { z } from "zod";
-import type { Plan } from "@plumbline/core";
-
-/** One model call: system prompt + user content in, raw text out. Injectable so tests need no network. */
-export type Llm = (system: string, user: string) => Promise<string>;
+import type { Plan, Llm } from "@plumbline/core";
+export { anthropicLlm } from "@plumbline/core";
+export type { Llm } from "@plumbline/core";
 
 export const VERDICTS = ["ok", "contradiction", "out_of_scope", "no_milestone"] as const;
 export type Verdict = (typeof VERDICTS)[number] | "skipped";
@@ -26,6 +25,8 @@ export interface PrInfo {
   title: string;
   body: string;
   files: PrFile[];
+  author?: string;
+  merged?: boolean;
 }
 
 export const LIMITS = { diffChars: 24_000, perFileChars: 4_000, trivialLines: 5 };
@@ -172,21 +173,4 @@ export function renderComment(r: DriftResult, plan: Plan, links: { up: string; d
 ${r.reason}
 
 <sub>Advisory only. Plumbline never blocks a merge; if the plan is what’s wrong, update BUILD.md. Was this useful? [👍 yes](${links.up}) · [👎 no](${links.down})</sub>`;
-}
-
-/* ---------------------------- real model client ---------------------------- */
-
-export function anthropicLlm(opts: { apiKey: string; model?: string; fetchImpl?: typeof fetch }): Llm {
-  const f = opts.fetchImpl ?? fetch;
-  const model = opts.model ?? "claude-haiku-5-5";
-  return async (system, user) => {
-    const res = await f("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": opts.apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model, max_tokens: 400, system, messages: [{ role: "user", content: user }] }),
-    });
-    if (!res.ok) throw new Error(`Anthropic API ${res.status}`);
-    const body: any = await res.json();
-    return (body.content ?? []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
-  };
 }

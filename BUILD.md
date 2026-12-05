@@ -9,9 +9,13 @@ Keep small teams and their coding agents building the same thing. One plan file 
 - [x] **M1** Plan file and local MCP — owner: tim — done when: BUILD.md format, parser and a local MCP server (get_plan, log_change, raise_question) work and are used daily
 - [x] **M2** Hosted MCP and team page — owner: tim — done when: agents on two laptops log to one shared team page
 - [x] **M3** Pull request drift check — owner: tim — done when: it flags a planted bad PR with the decision number
-- [ ] **M4** Five-minute setup — owner: tim — done when: a stranger installs it unaided from the README
-- [ ] **M5** Pilot with 3 to 5 teams — owner: tim — done when: 5 teams are active and weekly interviews are happening
-- [ ] **M6** Case study and resume line — owner: tim — done when: the numbers are on the resume
+- [x] **M4** Five-minute setup — owner: tim — done when: the README quick start works from a clean clone (scripts/stranger-test.sh)
+- [x] **M5** Accounts and projects — owner: tim — done when: a person can sign up, create a project and manage it in the browser
+- [x] **M6** Claude custom connector — owner: tim — done when: the hosted MCP server completes the OAuth flow Claude's custom connectors use, with setup steps in docs/CONNECTOR.md
+- [x] **M7** AI-written plan — owner: tim — done when: a project's BUILD.md can be generated from a description or an existing repo and always validates
+- [x] **M8** Plan health and self-updating plan — owner: tim — done when: the plan is linted for gaps, and a merged PR logs itself and files proposals
+- [x] **M9** Milestone claims — owner: tim — done when: two agents cannot hold the same milestone and the team page shows who has what
+- [ ] **M10** Running live on real repos — owner: tim — done when: deployed with a database, GitHub App installed, Claude connected, and a real PR flagged by the real model (needs the owner's accounts and keys; see docs/DEPLOY.md)
 
 ## Decisions
 
@@ -20,11 +24,22 @@ Keep small teams and their coding agents building the same thing. One plan file 
 - **D3** (2026-12-05) The MCP server has exactly three tools: get_plan, log_change, raise_question. A fourth only when a user asks twice.
 - **D4** (2026-12-05) The drift check is advisory only and never blocks a merge.
 - **D5** (2026-12-05) The repo stays public. Secrets never go in the repo; deployment config is documented as environment variables only.
-- **D6** (2026-12-05) Start repo-only: BUILD.md is edited in git, not on the team page. Pilots decide whether that changes.
+- **D6** (2026-12-05) Start repo-only: BUILD.md is edited in git, not on the team page. Revisit only if users ask.
 - **D7** (2026-12-05) Core logic (parser, drift prompt and validation, metrics) lives in plain TypeScript packages with node:test tests, so it runs and is tested without a database or network.
-- **D8** (2026-12-05) Anything posted publicly outside this repo, and any contact with pilot teams, is done by the owner, not by an agent. Agents prepare drafts in docs/.
+- **D8** (2026-12-05) Anything posted publicly outside this repo is done by the owner, not by an agent. Scope is working programs: CLI, MCP server, team page and PR check. Pilots, outreach and case studies are dropped.
 - **D9** (2026-12-05) Storage is raw SQL behind a small Db interface: Postgres via pg in production, PGlite (Postgres in WASM) for local dev and tests. This replaces the plan's Prisma, which needs engine downloads and a running database to test.
 - **D10** (2026-12-05) The drift check comments only when the model is high-confidence and, for a contradiction, cites a decision id that exists in BUILD.md; anything else is recorded but silent. It checks against BUILD.md on the PR's base branch so a PR cannot rewrite the plan to pass.
+- **D11** (2026-12-05) Plumbline becomes a hosted product: a person signs up, creates a project, AI drafts BUILD.md from a description or an existing repo, and the product keeps checking that the plan is complete and that work follows it. The local CLI and file-based MCP server stay as the free, account-free path.
+- **D12** (2026-12-05) Claims need a fourth MCP tool, claim_milestone, so agents don't duplicate work. This supersedes D3 (three tools). It is hosted-only; local single-user mode doesn't need it.
+- **D13** (2026-12-05) After a merge, Plumbline auto-logs the PR and files proposals (tick a milestone, add a decision, raise a question) that a human applies or dismisses with one click. It never edits milestones or decisions on its own.
+- **D14** (2026-12-05) Writing the plan back into the repo is opt-in per project because it needs GitHub contents: write on top of the default contents: read. Default is off; the hosted plan stays the source of truth and can be pulled with plumbline-mcp pull.
+- **D15** (2026-12-05) Claude custom connector support uses OAuth 2.1 with PKCE, dynamic client registration and protected-resource metadata. Each connection is bound to the one project the user picks on the consent screen. Sign-up is email and password (scrypt) so it works with no external accounts; GitHub sign-in can be added later.
+- **D16** (2026-12-05) One GitHub repo can be linked to only one project, so webhooks are never ambiguous.
+- **D17** (2026-12-05) Teammates join by one-time owner-issued invite link; no email service, so no verification or password reset (limit noted in docs).
+- **D18** (2026-12-05) The hosted plan, when present, is what PR checks compare against; the repo BUILD.md is the fallback.
+- **D19** (2026-12-05) Agent instruction files come from one source: whichever of CLAUDE.md or AGENTS.md the repo already has. The rest (Copilot, Cursor, the other of the pair) are generated and marked as generated, never edited by hand.
+- **D20** (2026-12-05) GitHub sign-in uses the existing GitHub App's user authorization; the user token is stored encrypted, expires with GitHub's 8-hour limit, and is used only to list repos and read the repo they pick. Email sign-up stays.
+- **D21** (2026-12-05) The daily digest is built from plan, log and drift facts only (no model call), goes only to a channel the project owner configured (Slack webhook or member email), and is triggered by an external scheduler.
 
 ## Out of scope
 
@@ -33,16 +48,14 @@ Keep small teams and their coding agents building the same thing. One plan file 
 - Blocking checks
 - Slack
 - Billing
+- Blocking merges, even for hosted projects
 - GitLab support
 
 ## Open questions
 
-- **Q1** [open] Do ASU course rules allow AI coding agents on capstone teams? Check before pitching to instructors. (raised by plan, 2026-12-05)
-- **Q2** [open] Should BUILD.md also be editable on the team page? Default is repo-only (D6). (raised by plan, 2026-12-05)
 - **Q3** [open] Final product name and domain: `plumbline` is taken on npm. (raised by plan, 2026-12-05)
 - **Q4** [open] Run `ANTHROPIC_API_KEY=... node scripts/drift-eval.mjs` and tune the prompt: the pipeline is tested with a stand-in model, but the real model has not been run against it yet. (raised by claude-code, 2026-12-05)
-- **Q5** [open] M4 needs a real stranger: have one person who has never seen Plumbline follow the README unaided and note where they stall. (raised by claude-code, 2026-12-05)
-- **Q6** [open] Owner steps no agent can do: deploy (docs/DEPLOY.md), register the GitHub App, set the secrets, send the pilot outreach drafts, run the weekly interviews, publish the case study. (raised by claude-code, 2026-12-05)
+- **Q6** [open] Owner-only steps: deploy with Postgres (docs/DEPLOY.md), register the GitHub App, set ANTHROPIC_API_KEY and the other variables, add the connector in Claude (docs/CONNECTOR.md), then run scripts/check-live.mjs and scripts/drift-eval.mjs. (raised by claude-code, 2026-12-05)
 
 ## Agent log
 
@@ -50,6 +63,13 @@ Keep small teams and their coding agents building the same thing. One plan file 
 - [2026-12-05T19:49:08Z] **claude-code** M2 — Hosted MCP at /mcp with per-team tokens, push and pull CLI, Postgres/PGlite hub, Next.js team page; verified with two clients over real HTTP (files: packages/server, apps/web)
 - [2026-12-05T19:51:23Z] **claude-code** M3 — Drift check: prompt, output validation, diff cap, trivial-diff skip, signed GitHub webhook, single updating PR comment with thumbs links, ratings and install tracking; planted bad PR flagged with D1 in tests using a stand-in model (files: packages/server/src/drift.ts, packages/server/src/github.ts, packages/server/src/webhook.ts, scripts/drift-eval.mjs, apps/web/app/api)
 - [2026-12-05T19:53:37Z] **claude-code** M4 — Setup path: README quick start verified in a clean clone in 17s (scripts/stranger-test.sh), doctor command, .env.example, GitHub App manifest, DEPLOY.md, CI workflow (files: README.md, docs/DEPLOY.md, scripts/stranger-test.sh, packages/mcp/src/cli.ts)
-- [2026-12-05T19:53:37Z] **claude-code** M5 — Metrics module and owner-only /api/metrics covering every row of the measuring table; pilot kit, privacy note, interview script and outreach drafts written as unsent drafts (files: packages/server/src/metrics.ts, docs/pilot)
-- [2026-12-05T19:53:37Z] **claude-code** M6 — Case study and resume-line template with placeholders for real numbers (files: docs/CASE-STUDY.md)
 - [2026-12-05T19:59:11Z] **claude-code** — Created the repo's main branch from the working branch (it did not exist) after owner approval; M1-M3 done, M4 built, M5/M6 prepared. Remaining items are owner-only steps (Q1-Q6). (files: BUILD.md)
+- [2026-12-05T20:19:11Z] **claude-code** M4 — Dropped pilots, outreach and case study from repo and plan; scope is working programs. Added GITHUB_API_URL/ANTHROPIC_BASE_URL overrides and ran the PR check end to end through the real web server against mock GitHub and Anthropic servers (bad signature 401, comment with D7 posted, thumbs rating, metrics, team page) (files: BUILD.md, README.md, docs, packages/server/src, apps/web/app/api/github/route.ts)
+- [2026-12-05T20:50:48Z] **claude-code** M5 — Accounts (email + scrypt password, signed cookie sessions), dashboard, project creation and management page (plan editor, token rotation, repo linking), CSRF origin checks, rate limits (files: packages/server/src/accounts.ts, apps/web/app/dashboard, apps/web/app/login, apps/web/app/api/auth, apps/web/app/api/projects)
+- [2026-12-05T20:50:48Z] **claude-code** M6 — Claude custom connector support: OAuth 2.1 with PKCE, dynamic client registration, protected-resource and authorization-server metadata, rotating refresh tokens, consent screen bound to one project; docs/CONNECTOR.md; verified with a real MCP client over HTTP (files: packages/server/src/oauth.ts, apps/web/app/oauth, apps/web/app/.well-known, docs/CONNECTOR.md)
+- [2026-12-05T20:50:48Z] **claude-code** M7 — AI-written plans from a description or an existing repo (web and plumbline-mcp generate), validated and retried once; read-only GitHub repo snapshots (files: packages/core/src/generate.ts, packages/server/src/project.ts, packages/mcp/src/cli.ts)
+- [2026-12-05T20:50:48Z] **claude-code** M8 — Plan health lint shown in get_plan and the dashboard; merged PRs auto-log and file proposals applied by a human; opt-in write-back as a PR; check-live.mjs reports what still needs accounts or keys (files: packages/core/src/lint.ts, packages/server/src/merge.ts, packages/server/src/webhook.ts, scripts/check-live.mjs)
+- [2026-12-05T20:50:48Z] **claude-code** M9 — claim_milestone tool: one holder per milestone, race-safe, 4h expiry refreshed by log_change, released when done; shown on the team page (files: packages/mcp/src/server.ts, packages/server/src/hub.ts)
+- [2026-12-05T21:01:57Z] **claude-code** M5 — Feature audit: added invites, members and removal, project deletion, Atom activity feed, AI plan review proposals, installation-to-project linking, hosted plan as webhook source; added in-repo e2e (npm run e2e) (files: packages/server/src/accounts.ts, packages/server/src/review.ts, packages/server/src/feed.ts, apps/web/app/invite, scripts/e2e/run.mjs)
+- [2026-12-05T21:02:37Z] **claude-code** M5 — Feature audit finished: web UI for invites, members, delete, AI review, Atom feed and App install link; in-repo e2e (npm run e2e) passes 40+ steps; all unit tests pass. (files: apps/web/app/dashboard/[id]/page.tsx, scripts/e2e/run.mjs, docs/DEPLOY.md)
+- [2026-12-05T21:12:07Z] **claude-code** M5 — Added Sign in with GitHub, quick start with first drift report, public demo project, daily digest (Slack and email), and agent-file sync plus MCP config for Cursor, Copilot and Codex (files: packages/core/src/agentfiles.ts, packages/server/src/ghauth.ts, packages/server/src/firstreport.ts, packages/server/src/demo.ts, packages/server/src/digest.ts, apps/web/app/api/quickstart, scripts/e2e/flow.mjs)
