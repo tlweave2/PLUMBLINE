@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { progress } from "@plumbline/core";
+import { DEMO_SLUG, ensureDemo } from "@plumbline/server";
 import { getHub } from "../../../lib/hub";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +8,9 @@ export const metadata = { robots: { index: false, follow: false } };
 
 export default async function TeamPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const view = await (await getHub()).teamView(slug);
+  const hub = await getHub();
+  if (slug === DEMO_SLUG) await ensureDemo(hub);
+  const view = await hub.teamView(slug);
   if (!view) notFound();
   const { team, plan } = view;
 
@@ -22,6 +25,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
   const p = progress(plan);
   return (
     <>
+      {slug === DEMO_SLUG && <p className="card">This is a sample project, so you can see what a team sees. <a href="/login?mode=signup"><b>Start your own</b></a> in about two minutes.</p>}
       <p className="mute">{team.repo ? `${team.repo} · ` : ""}Plumbline</p>
       <h1>{team.name}</h1>
       <p>{plan.goal}</p>

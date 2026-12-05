@@ -16,6 +16,9 @@ export interface Team {
   createdAt: string;
   writeback: boolean;
   installationId: number | null;
+  digestSlack: string | null;
+  digestEmail: boolean;
+  lastDigestAt: string | null;
 }
 
 export const CLAIM_TTL_MS = 4 * 3600_000;
@@ -30,7 +33,7 @@ const iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
 export const MAX_PLAN_BYTES = 200_000;
 
 function rowToTeam(r: any): Team {
-  return { id: r.id, name: r.name, slug: r.slug, repo: r.repo, planMd: r.plan_md, planUpdatedAt: r.plan_updated_at, createdAt: r.created_at, writeback: Number(r.writeback) === 1, installationId: r.installation_id == null ? null : Number(r.installation_id) };
+  return { id: r.id, name: r.name, slug: r.slug, repo: r.repo, planMd: r.plan_md, planUpdatedAt: r.plan_updated_at, createdAt: r.created_at, writeback: Number(r.writeback) === 1, installationId: r.installation_id == null ? null : Number(r.installation_id), digestSlack: r.digest_slack ?? null, digestEmail: Number(r.digest_email) === 1, lastDigestAt: r.last_digest_at ?? null };
 }
 
 export class Hub {
@@ -39,13 +42,13 @@ export class Hub {
 
   /* ------------------------------ teams ------------------------------ */
 
-  async createTeam(name: string, repo?: string): Promise<{ team: Team; token: string }> {
+  async createTeam(name: string, repo?: string, opts: { slug?: string } = {}): Promise<{ team: Team; token: string }> {
     const clean = name.trim().slice(0, 80);
     if (!clean) throw new Error("Team name is required");
     if (repo?.trim() && (await this.teamByRepo(repo.trim()))) throw new Error(`${repo.trim()} is already linked to another project`);
     const token = `plm_${rand(24)}`;
     const id = `t_${rand(9)}`;
-    const slug = rand(12);
+    const slug = opts.slug ?? rand(12);
     await this.db.query(
       `insert into teams (id, name, slug, token_hash, repo, created_at) values ($1,$2,$3,$4,$5,$6)`,
       [id, clean, slug, sha(token), repo?.trim() || null, iso(this.now())],
@@ -154,6 +157,13 @@ export class Hub {
   async setTokenHash(teamId: string, token: string) {
     await this.db.query(`update teams set token_hash = $2 where id = $1`, [teamId, sha(token)]);
   }
+  async setDigest(teamId: string, slack: string | null, email: boolean) {
+    await this.db.query(`update teams set digest_slack = $2, digest_email = $3 where id = $1`, [teamId, slack, email ? 1 : 0]);
+  }
+  async markDigestSent(teamId: string, at: string) {
+    await this.db.query(`update teams set last_digest_at = $2 where id = $1`, [teamId, at]);
+  }
+
   async setWriteback(teamId: string, on: boolean) {
     await this.db.query(`update teams set writeback = $2 where id = $1`, [teamId, on ? 1 : 0]);
   }

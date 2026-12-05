@@ -76,4 +76,32 @@ r = await req(`/api/projects/${teamId}/delete`, form({ confirm: "wrong" })); mus
 r = await req(`/api/projects/${teamId}/delete`, form({ confirm: "Todo App" })); must(decodeURIComponent(r.headers.get("location")).includes("was deleted"), "owner deletes the project");
 must((await fetch(B + `/t/${slug}`)).status === 404, "deleted project's team page is gone");
 must((await fetch(B + "/mcp", { method: "POST", headers: { authorization: `Bearer ${tok.access_token}`, "content-type": "application/json" }, body: "{}" })).status === 401, "connector access died with the project");
+
+// --- GitHub sign-in, quick start, demo, digest, agent files
+cookie = "";
+r = await req("/api/auth/github?next=/dashboard"); const gl = r.headers.get("location");
+must(r.status === 303 && gl.startsWith("http://localhost:3222/login/oauth/authorize?client_id=Iv1.e2e") && cookie.includes("plm_gh="), "Continue with GitHub redirects to GitHub with a state cookie");
+const gstate = new URL(gl).searchParams.get("state");
+r = await req("/api/auth/github/callback?code=abc&state=forged"); must(r.headers.get("location").includes("/login?error="), "forged state is refused");
+cookie = ""; r = await req("/api/auth/github"); const gl2 = r.headers.get("location"); const gs2 = new URL(gl2).searchParams.get("state");
+r = await req(`/api/auth/github/callback?code=abc&state=${gs2}`); must(r.status === 303 && r.headers.get("location").endsWith("/dashboard") && cookie.includes("plm_session"), "GitHub callback signs the user in");
+const dash = await (await req("/dashboard")).text();
+must(dash.includes("octo-e2e") && dash.includes("acme/app2") && dash.includes("Quick start"), "dashboard shows the GitHub login and their repos to pick from");
+r = await req("/api/quickstart", form({ repo_pick: "acme/app2" })); const qs2 = decodeURIComponent(r.headers.get("location"));
+must(qs2.includes("Plan written by AI from acme/app2") && qs2.includes("First drift report: 1 recent pull request checked"), "quick start: plan + first drift report in one step: " + qs2.split("msg=")[1]);
+const qid = qs2.match(/dashboard\/(t_[^?]+)/)[1];
+const qpage = await (await req(`/dashboard/${qid}`)).text();
+must(qpage.includes("Persistence") && qpage.includes(".cursor/mcp.json") && qpage.includes(".vscode/mcp.json") && qpage.includes("sync-agents"), "project page has the plan and per-agent setup (Cursor, Copilot, Codex)");
+
+const demo = await fetch(B + "/demo", { redirect: "manual" }); must(demo.status === 303 && demo.headers.get("location").endsWith("/t/demo"), "/demo redirects to the sample project");
+const dpage = await (await fetch(B + "/t/demo")).text(); must(dpage.includes("sample project") && dpage.includes("ben/cursor") && dpage.includes("Out of scope"), "anyone can click through the demo without signing up");
+must((await fetch(B + "/t/demo/feed.xml")).status === 200, "demo has a feed too");
+must((await fetch(B + "/api/plan", { method: "PUT", body: "x", headers: { authorization: "Bearer plm_guess" } })).status === 401, "the demo cannot be edited from outside");
+
+r = await req(`/api/projects/${qid}/digest-setting`, form({ slack: "https://evil.example/hook" })); must(decodeURIComponent(r.headers.get("location")).includes("does not look like a Slack"), "digest refuses a non-Slack URL");
+r = await req(`/api/projects/${qid}/digest-setting`, form({ slack: "http://localhost:3222/slack/T/B/x" })); must(decodeURIComponent(r.headers.get("location")).includes("saved"), "digest channel saved");
+r = await req(`/api/projects/${qid}/digest-test`, form({})); must(decodeURIComponent(r.headers.get("location")).includes("Sent to slack"), "test digest is sent");
+const posted = await (await fetch("http://localhost:3222/__slack")).json(); must(posted.length === 1 && posted[0].text.includes("app2") && posted[0].text.includes("/t/"), "Slack received the digest with a link to the project page");
+must((await fetch(B + "/api/digest", { method: "POST" })).status === 401, "digest endpoint needs the admin token");
+const cron = await (await fetch(B + "/api/digest", { method: "POST", headers: { authorization: "Bearer admin-e2e" } })).json(); must(cron.projects === 1 && cron.sent === 0 && /20 hours/.test(cron.results[0].skipped), "daily run does not repeat a digest sent today");
 log("\nALL PASSED"); await claude.close(); await code.close();

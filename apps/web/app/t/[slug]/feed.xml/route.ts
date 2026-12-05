@@ -1,4 +1,4 @@
-import { renderAtom } from "@plumbline/server";
+import { DEMO_SLUG, ensureDemo, renderAtom } from "@plumbline/server";
 import { getHub, baseUrl } from "../../../../lib/hub";
 
 export const dynamic = "force-dynamic";
@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const hub = await getHub();
+  if (slug === DEMO_SLUG) await ensureDemo(hub);
   const team = await hub.teamBySlug(slug);
   if (!team) return new Response("Not found", { status: 404 });
   const b = baseUrl(req);

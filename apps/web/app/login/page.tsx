@@ -1,3 +1,5 @@
+import { ghAuth } from "../../lib/services";
+
 export const dynamic = "force-dynamic";
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ mode?: string; next?: string; error?: string }> }) {
@@ -6,6 +8,9 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <h1>{signup ? "Create your account" : "Log in"}</h1>
+      {ghAuth() && (
+        <p><a href={`/api/auth/github?next=${encodeURIComponent(q.next ?? "/dashboard")}`}><button type="button">Continue with GitHub</button></a> <span className="mute">or use email below</span></p>
+      )}
       <form method="post" action={`/api/auth/${signup ? "signup" : "login"}`} className="card">
         <input type="hidden" name="next" value={q.next ?? "/dashboard"} />
         <p><input name="email" type="email" placeholder="Email" required autoComplete="email" style={{ width: "100%" }} /></p>

@@ -99,12 +99,20 @@ const SCHEMA = [
    )`,
   `alter table teams add column if not exists writeback int not null default 0`,
   `alter table teams add column if not exists installation_id bigint`,
+  `alter table teams add column if not exists digest_slack text`,
+  `alter table teams add column if not exists digest_email int not null default 0`,
+  `alter table teams add column if not exists last_digest_at text`,
   `create table if not exists users (
      id text primary key,
      email text unique not null,
      pass_hash text not null,
      created_at text not null
    )`,
+  `alter table users add column if not exists github_id text`,
+  `alter table users add column if not exists github_login text`,
+  `alter table users add column if not exists gh_token_enc text`,
+  `alter table users add column if not exists gh_token_exp text`,
+  `create unique index if not exists users_github_id on users (github_id)`,
   `create table if not exists memberships (
      user_id text not null references users(id),
      team_id text not null references teams(id),

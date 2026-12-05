@@ -37,6 +37,9 @@ Keep small teams and their coding agents building the same thing. One plan file 
 - **D16** (2026-12-05) One GitHub repo can be linked to only one project, so webhooks are never ambiguous.
 - **D17** (2026-12-05) Teammates join by one-time owner-issued invite link; no email service, so no verification or password reset (limit noted in docs).
 - **D18** (2026-12-05) The hosted plan, when present, is what PR checks compare against; the repo BUILD.md is the fallback.
+- **D19** (2026-12-05) Agent instruction files come from one source: whichever of CLAUDE.md or AGENTS.md the repo already has. The rest (Copilot, Cursor, the other of the pair) are generated and marked as generated, never edited by hand.
+- **D20** (2026-12-05) GitHub sign-in uses the existing GitHub App's user authorization; the user token is stored encrypted, expires with GitHub's 8-hour limit, and is used only to list repos and read the repo they pick. Email sign-up stays.
+- **D21** (2026-12-05) The daily digest is built from plan, log and drift facts only (no model call), goes only to a channel the project owner configured (Slack webhook or member email), and is triggered by an external scheduler.
 
 ## Out of scope
 
@@ -69,3 +72,4 @@ Keep small teams and their coding agents building the same thing. One plan file 
 - [2026-12-05T20:50:48Z] **claude-code** M9 — claim_milestone tool: one holder per milestone, race-safe, 4h expiry refreshed by log_change, released when done; shown on the team page (files: packages/mcp/src/server.ts, packages/server/src/hub.ts)
 - [2026-12-05T21:01:57Z] **claude-code** M5 — Feature audit: added invites, members and removal, project deletion, Atom activity feed, AI plan review proposals, installation-to-project linking, hosted plan as webhook source; added in-repo e2e (npm run e2e) (files: packages/server/src/accounts.ts, packages/server/src/review.ts, packages/server/src/feed.ts, apps/web/app/invite, scripts/e2e/run.mjs)
 - [2026-12-05T21:02:37Z] **claude-code** M5 — Feature audit finished: web UI for invites, members, delete, AI review, Atom feed and App install link; in-repo e2e (npm run e2e) passes 40+ steps; all unit tests pass. (files: apps/web/app/dashboard/[id]/page.tsx, scripts/e2e/run.mjs, docs/DEPLOY.md)
+- [2026-12-05T21:12:07Z] **claude-code** M5 — Added Sign in with GitHub, quick start with first drift report, public demo project, daily digest (Slack and email), and agent-file sync plus MCP config for Cursor, Copilot and Codex (files: packages/core/src/agentfiles.ts, packages/server/src/ghauth.ts, packages/server/src/firstreport.ts, packages/server/src/demo.ts, packages/server/src/digest.ts, apps/web/app/api/quickstart, scripts/e2e/flow.mjs)

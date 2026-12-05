@@ -9,7 +9,7 @@ export default async function Home() {
       <h1>Plumbline</h1>
       <p>One shared build plan for your team and everyone's coding agents. Sign up, create a project, and AI drafts the plan (<code>BUILD.md</code>) from your idea or your existing repo. Then Plumbline keeps checking that the plan is complete and that the work follows it: agents read it at the start of a session and log at the end, claim milestones so they don't collide, and pull requests that drift get a comment citing the decision they break.</p>
       <p>Works as a <b>custom connector in Claude</b> and with Claude Code, Cursor and any MCP client. Free and open source; it only ever asks to read repo contents and comment on pull requests.</p>
-      <p>{user ? <a href="/dashboard"><button>Open your projects</button></a> : <><a href="/login?mode=signup"><button>Sign up</button></a> <a href="/login">Log in</a></>}</p>
+      <p>{user ? <a href="/dashboard"><button>Open your projects</button></a> : <><a href="/login?mode=signup"><button>Sign up</button></a> <a href="/login">Log in</a></>} <a href="/demo">See a live demo (no sign-up)</a></p>
       <h2>How it works</h2>
       <ol>
         <li>Create a project. AI writes <code>BUILD.md</code>: goal, milestones, decisions, out of scope.</li>

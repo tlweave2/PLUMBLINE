@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
-import { projectsFor } from "@plumbline/server";
+import { githubLogin, githubToken, projectsFor, userRepos } from "@plumbline/server";
 import { parsePlan, progress } from "@plumbline/core";
 import { getHub } from "../../lib/hub";
-import { currentUser } from "../../lib/auth";
-import { getLlm } from "../../lib/services";
+import { currentUser, sessionSecret } from "../../lib/auth";
+import { getLlm, ghAuth } from "../../lib/services";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +13,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const q = await searchParams;
   const projects = await projectsFor(await getHub(), user.id);
   const ai = !!getLlm();
+  const hub = await getHub();
+  const cfg = ghAuth();
+  const linked = await githubLogin(hub, user.id);
+  const tok = linked ? await githubToken(hub, user.id, sessionSecret()) : undefined;
+  const mine = cfg && tok ? await userRepos(cfg, tok).catch(() => [] as string[]) : [];
+  const taken = new Set(projects.map((p) => p.repo));
+  const pick = mine.filter((r) => !taken.has(r));
+  const app = process.env.GITHUB_APP_SLUG;
   return (
     <>
       <div className="row" style={{ justifyContent: "space-between" }}>
@@ -32,6 +40,20 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </a>
         );
       })}
+      <h2>Quick start</h2>
+      <form method="post" action="/api/quickstart" className="card">
+        <p>Point Plumbline at a repo. It reads the repo, writes the plan, and checks your latest pull requests against it. This takes a minute or so.</p>
+        <p>
+          {pick.length > 0 && <select name="repo_pick" style={{ width: "100%" }} defaultValue=""><option value="">Choose one of your repos…</option>{pick.map((r) => <option key={r} value={r}>{r}</option>)}</select>}
+        </p>
+        <p><input name="repo" placeholder={pick.length ? "…or type owner/name" : "GitHub repo, e.g. acme/app"} style={{ width: "100%" }} /></p>
+        <p><button disabled={!ai}>Set it up</button> {!ai && <span className="mute">Needs ANTHROPIC_API_KEY on this server.</span>}</p>
+        <p className="mute">
+          {linked ? `Signed in with GitHub as ${linked}. ` : cfg ? <><a href="/api/auth/github?next=/dashboard">Sign in with GitHub</a> to pick from your repos. </> : ""}
+          {app ? <>Private repo? <a href={`https://github.com/apps/${app}/installations/new`}>Install the GitHub App</a> on it first.</> : "Public repos work as they are; private repos need the GitHub App installed."}
+        </p>
+      </form>
+
       <h2>New project</h2>
       <form method="post" action="/api/projects" className="card">
         <p><input name="name" placeholder="Project name" required maxLength={80} style={{ width: "100%" }} /></p>

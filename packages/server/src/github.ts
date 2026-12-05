@@ -10,6 +10,8 @@ export interface GithubApi {
   upsertComment(repo: string, number: number, body: string, marker: string): Promise<string>;
   /** Read-only look at a repo (tree, README, manifests, recent commits) for plan generation. */
   getRepoSnapshot(repo: string): Promise<RepoSnapshot>;
+  /** Most recently updated pull requests, newest first (used for the first drift report). */
+  listRecentPulls?(repo: string, limit: number): Promise<{ number: number; title: string; merged: boolean }[]>;
   /** Opt-in write-back: branch + commit BUILD.md + open a PR. Needs contents: write. Returns the PR url. */
   proposePlanPr(repo: string, baseBranch: string, md: string, title: string, body: string): Promise<string>;
 }
@@ -97,6 +99,10 @@ function makeClient(o: ClientOpts): GithubApi {
       if (cr.ok) commits = ((await cr.json()) as any[]).map((c) => String(c.commit?.message ?? "").split("\n")[0]).filter(Boolean);
       return { tree, files, commits };
     },
+    async listRecentPulls(repo, limit) {
+      const list: any[] = await (await need(await gh(`/repos/${repo}/pulls?state=all&sort=updated&direction=desc&per_page=${Math.min(limit, 30)}`), "pulls")).json();
+      return list.map((x) => ({ number: x.number as number, title: String(x.title ?? ""), merged: !!x.merged_at }));
+    },
     async proposePlanPr(repo, base, md, title, body) {
       const baseRef: any = await (await need(await gh(`/repos/${repo}/git/ref/heads/${encodeURIComponent(base)}`), "ref")).json();
       const branch = `plumbline/plan-update-${Date.now()}`;
@@ -130,6 +136,11 @@ export function githubApp(opts: { appId: string; privateKey: string; installatio
       return token.value;
     },
   });
+}
+
+/** Client that acts as a signed-in user (their GitHub App user token), so it sees exactly what they can see. */
+export function githubWithToken(opts: { token: string; apiUrl?: string; fetchImpl?: typeof fetch }): GithubApi {
+  return makeClient({ apiUrl: opts.apiUrl, fetchImpl: opts.fetchImpl, token: async () => opts.token });
 }
 
 /** Unauthenticated client: can read public repos only (rate-limited by GitHub). */

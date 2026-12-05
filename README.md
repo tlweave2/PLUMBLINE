@@ -82,3 +82,9 @@ MIT licensed. Name and domain are still being settled (`plumbline` is taken on n
 ## Also in the hosted product
 
 Teammate invites, member removal, project deletion, an Atom activity feed per project, an "ask AI what the plan is missing" review (suggestions you accept or dismiss), and the hosted plan as the source of truth for PR checks. Run `npm run e2e` (after `npm run build:web`) to exercise all of it against mocks.
+
+## Works with any agent
+
+Plumbline is plain MCP, so Claude, Cursor, Copilot and Codex can all use it. `plumbline-mcp init` writes the instructions once and generates each agent's own file from it (`CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`, `.cursor/rules/plumbline.mdc`). Whichever of `CLAUDE.md` or `AGENTS.md` you already have is the source, so repos set up for OpenAI work the other way round. `plumbline-mcp connect` writes the MCP config for Claude Code, Cursor and Copilot, and prints the Codex line. The config shapes follow each tool's documented format but have not been run inside those tools.
+
+Try the hosted product without signing up: `/demo`.

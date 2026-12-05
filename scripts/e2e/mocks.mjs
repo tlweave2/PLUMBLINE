@@ -23,12 +23,20 @@ A tiny todo app students can host for free, with persistence.
 
 ## Agent log
 `;
-const comments = []; const seen = [];
+const comments = []; const seen = []; const slack = [];
 http.createServer(async (req, res) => {
   let body = ""; for await (const c of req) body += c;
   const send = (code, obj, raw) => { res.writeHead(code, { "content-type": raw ? "text/plain" : "application/json" }); res.end(raw ?? JSON.stringify(obj)); };
-  const u = req.url;
+  let u = req.url.replace("/repos/acme/app2", "/repos/acme/app");
   if (u === "/__seen") return send(200, seen);
+  if (u === "/__slack") return send(200, slack);
+  if (u.startsWith("/slack/")) { slack.push(JSON.parse(body)); return send(200, null, "ok"); }
+  if (u === "/login/oauth/access_token") return send(200, { access_token: "ghu_e2e", expires_in: 28800 });
+  if (u === "/user/emails") return send(200, [{ email: "octo-e2e@example.com", primary: true, verified: true }]);
+  if (u === "/user/installations/9/repositories?per_page=100") return send(200, { repositories: [{ full_name: "acme/app2" }, { full_name: "acme/app" }] });
+  if (u === "/user/installations?per_page=30") return send(200, { installations: [{ id: 9 }] });
+  if (u === "/user") return send(200, { id: 4242, login: "octo-e2e" });
+  if (u.startsWith("/repos/acme/app/pulls?")) return send(200, [{ number: 6, title: "Render the todo list", merged_at: "2026-12-01T00:00:00Z" }]);
   if (u.startsWith("/app/installations/")) return send(201, { token: "ghs_x", expires_at: new Date(Date.now() + 3600e3).toISOString() });
   if (u === "/repos/acme/app") return send(200, { default_branch: "main" });
   if (u.startsWith("/repos/acme/app/git/trees/")) return send(200, { tree: [{ type: "blob", path: "package.json" }, { type: "blob", path: "src/index.ts" }, { type: "blob", path: "README.md" }] });

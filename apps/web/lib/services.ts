@@ -15,3 +15,22 @@ export function githubFor(team?: Team): GithubApi {
   if (appId && key && team?.installationId) return githubApp({ appId, privateKey: key.includes("\\n") ? key.replace(/\\n/g, "\n") : key, installationId: team.installationId, apiUrl });
   return githubPublic({ apiUrl });
 }
+
+import type { GhAuthConfig, DigestDeps } from "@plumbline/server";
+
+/** "Sign in with GitHub" is on only when the GitHub App's OAuth client id and secret are set. */
+export function ghAuth(): GhAuthConfig | undefined {
+  const { GITHUB_APP_CLIENT_ID: clientId, GITHUB_APP_CLIENT_SECRET: clientSecret } = process.env;
+  if (!clientId || !clientSecret) return undefined;
+  return { clientId, clientSecret, webUrl: process.env.GITHUB_WEB_URL, apiUrl: process.env.GITHUB_API_URL };
+}
+
+export function digestDeps(baseUrl: string): DigestDeps {
+  return {
+    baseUrl,
+    resendKey: process.env.RESEND_API_KEY,
+    from: process.env.DIGEST_FROM,
+    resendUrl: process.env.RESEND_API_URL,
+    extraWebhookPrefixes: (process.env.PLUMBLINE_DIGEST_ALLOW ?? "").split(",").map((s) => s.trim()).filter(Boolean),
+  };
+}

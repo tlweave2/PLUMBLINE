@@ -1,7 +1,8 @@
-import { createInvite, deleteProject, generateProjectPlan, removeMember, reviewProject, rotateToken, writebackPlan } from "@plumbline/server";
-import { getHub } from "../../../../../lib/hub";
+import { sendDigest, validWebhook, createInvite, deleteProject, generateProjectPlan, removeMember, reviewProject, rotateToken, writebackPlan } from "@plumbline/server";
+import { baseUrl, getHub } from "../../../../../lib/hub";
+import { rateLimit } from "../../../../../lib/ratelimit";
 import { memberOf, redirect } from "../../../../../lib/auth";
-import { getLlm, githubFor } from "../../../../../lib/services";
+import { digestDeps, getLlm, githubFor } from "../../../../../lib/services";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -67,6 +68,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         if (f.get("confirm") !== team.name) return back(`Type the project name exactly (${team.name}) to delete it.`, true);
         await deleteProject(hub, user.id, id);
         return redirect("/dashboard?msg=" + encodeURIComponent(`${team.name} was deleted.`), req);
+      }
+      case "digest-setting": {
+        const url = (f.get("slack") ?? "").trim();
+        const deps = digestDeps(baseUrl(req));
+        if (url && !validWebhook(url, deps.extraWebhookPrefixes)) return back("That does not look like a Slack incoming-webhook URL (it should start with https://hooks.slack.com/services/).", true);
+        const slack = f.get("clear_slack") === "1" ? null : url || team.digestSlack;
+        await hub.setDigest(id, slack, f.get("email") === "1");
+        return back("Digest settings saved.");
+      }
+      case "digest-test": {
+        if (!rateLimit(`digest:${id}`, 5, 3_600_000)) return back("Too many test sends. Try again later.", true);
+        const r = await sendDigest(hub, team, digestDeps(baseUrl(req)), true);
+        return r.sent.length ? back(`Sent to ${r.sent.join(" and ")}.${r.errors.length ? " Problems: " + r.errors.join("; ") : ""}`) : back(r.errors.join("; ") || r.skipped || "Nothing was sent.", true);
       }
       case "writeback-setting":
         await hub.setWriteback(id, f.get("on") === "1");

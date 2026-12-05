@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { isMember, isOwner, listMembers } from "@plumbline/server";
-import { progress } from "@plumbline/core";
+import { codexToml, mcpConfigs, progress } from "@plumbline/core";
 import { getHub, baseUrl } from "../../../lib/hub";
 import { currentUser } from "../../../lib/auth";
 import { appConfigured, getLlm } from "../../../lib/services";
@@ -56,6 +56,17 @@ export default async function Manage({ params, searchParams }: { params: Promise
         )}
       </div>
 
+      <details className="card">
+        <summary><b>Cursor, GitHub Copilot, Codex and other agents</b></summary>
+        <p className="mute">Any MCP client works. Put these in the repo (replace the placeholder with your agent token). Not tested against each tool's current release; if a setting moved, the URL and the Authorization header are what matter.</p>
+        {mcpConfigs({ url: `${base}/mcp`, headers: { Authorization: "Bearer <agent token>" } }).filter((c) => c.agent !== "Claude Code").map((c) => (
+          <div key={c.path}><p className="mute">{c.agent}: <code>{c.path}</code></p><pre>{c.content}</pre></div>
+        ))}
+        <p className="mute">Codex: <code>~/.codex/config.toml</code></p>
+        <pre>{codexToml({ url: `${base}/mcp` })}</pre>
+        <p>Then give every agent the same instructions under its own file name. In the repo run <code>plumbline-mcp sync-agents</code>: whichever of <code>CLAUDE.md</code> or <code>AGENTS.md</code> you already have is the source, and the other, Copilot's <code>.github/copilot-instructions.md</code> and Cursor's <code>.cursor/rules/plumbline.mdc</code> are generated from it.</p>
+      </details>
+
       <h2>2 · The plan</h2>
       {warns.length > 0 && (
         <div className="card flag"><b>Plan health: {warns.length} gap{warns.length === 1 ? "" : "s"}</b><ul>{warns.map((f) => <li key={f.code}>{f.message}</li>)}</ul></div>
@@ -109,7 +120,18 @@ export default async function Manage({ params, searchParams }: { params: Promise
         <p className="mute">Everyone sees the same plan, claims and agent log. Follow along without logging in: <a href={`/t/${team.slug}/feed.xml`}>activity feed</a> (Atom).</p>
       </div>
 
-      <h2>5 · GitHub</h2>
+      <h2>5 · Daily digest</h2>
+      <form method="post" action={`/api/projects/${id}/digest-setting`} className="card">
+        <p className="mute">A short note of what moved, what drifted and who is waiting. Sent about once a day, only when there is something to say.</p>
+        <p><input name="slack" placeholder={team.digestSlack ? "Slack webhook set (paste a new URL to change, or clear it)" : "Slack incoming-webhook URL (https://hooks.slack.com/services/…)"} style={{ width: "100%" }} /> {team.digestSlack && <label><input type="checkbox" name="clear_slack" value="1" /> remove it</label>}</p>
+        <p><label><input type="checkbox" name="email" value="1" defaultChecked={team.digestEmail} /> Email it to everyone on the project {process.env.RESEND_API_KEY && process.env.DIGEST_FROM ? "" : "(this server has no email sender set up, so this does nothing yet)"}</label></p>
+        <p><button className="ghost">Save</button></p>
+      </form>
+      {(team.digestSlack || team.digestEmail) && (
+        <form method="post" action={`/api/projects/${id}/digest-test`}><p><button className="ghost">Send one now to test</button> <span className="mute">{team.lastDigestAt ? `Last sent ${team.lastDigestAt}.` : "Not sent yet."}</span></p></form>
+      )}
+
+      <h2>6 · GitHub</h2>
       <div className="card">
         <form method="post" action={`/api/projects/${id}/repo`}>
           <p><input name="repo" defaultValue={team.repo ?? ""} placeholder="owner/name" style={{ width: "60%" }} /> <button className="ghost">Link repo</button></p>
