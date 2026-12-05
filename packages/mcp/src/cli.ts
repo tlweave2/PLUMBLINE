@@ -1,0 +1,96 @@
+#!/usr/bin/env node
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { execFileSync } from "node:child_process";
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { PlanStore, findBuildFile, parsePlan, progress, SKELETON } from "@plumbline/core";
+import { createServer, AGENT_SNIPPET } from "./server.js";
+
+const HELP = `plumbline-mcp — local MCP server for BUILD.md
+
+Usage:
+  plumbline-mcp [--file BUILD.md]   run the MCP server on stdio (default)
+  plumbline-mcp init [title]        create BUILD.md and add the agent snippet to CLAUDE.md and AGENTS.md
+  plumbline-mcp status              print milestone progress and open questions
+  plumbline-mcp snippet             print the snippet agents need in CLAUDE.md / AGENTS.md
+
+Environment:
+  PLUMBLINE_AUTHOR   name to log entries under (default: git user.name, else OS user)
+`;
+
+function author(): string {
+  if (process.env.PLUMBLINE_AUTHOR) return process.env.PLUMBLINE_AUTHOR;
+  try {
+    const n = execFileSync("git", ["config", "user.name"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    if (n) return `${n}/agent`;
+  } catch {}
+  return `${os.userInfo().username}/agent`;
+}
+
+async function resolveFile(args: string[]): Promise<string | undefined> {
+  const i = args.indexOf("--file");
+  if (i >= 0 && args[i + 1]) return path.resolve(args[i + 1]);
+  if (process.env.PLUMBLINE_FILE) return path.resolve(process.env.PLUMBLINE_FILE);
+  return findBuildFile(process.cwd());
+}
+
+async function addSnippet(dir: string, name: string): Promise<boolean> {
+  const f = path.join(dir, name);
+  let cur = "";
+  try {
+    cur = await fs.readFile(f, "utf8");
+  } catch {}
+  if (cur.includes("## Plumbline")) return false;
+  await fs.writeFile(f, cur ? cur.replace(/\n*$/, "\n\n") + AGENT_SNIPPET : AGENT_SNIPPET);
+  return true;
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const cmd = args[0] && !args[0].startsWith("--") ? args[0] : "serve";
+  if (args.includes("-h") || args.includes("--help") || cmd === "help") return void process.stdout.write(HELP);
+
+  if (cmd === "snippet") return void process.stdout.write(AGENT_SNIPPET);
+
+  if (cmd === "init") {
+    const dir = process.cwd();
+    const file = path.join(dir, "BUILD.md");
+    try {
+      await fs.access(file);
+      console.log("BUILD.md already exists, leaving it alone.");
+    } catch {
+      await fs.writeFile(file, SKELETON(args[1] ?? path.basename(dir)));
+      console.log("Created BUILD.md");
+    }
+    for (const n of ["CLAUDE.md", "AGENTS.md"]) console.log((await addSnippet(dir, n)) ? `Added Plumbline snippet to ${n}` : `${n} already has it`);
+    console.log(`\nNext: register the server with your agent, e.g.\n  claude mcp add plumbline -- npx plumbline-mcp\n(or point any MCP client at: node ${process.argv[1]})`);
+    return;
+  }
+
+  const file = await resolveFile(args);
+  if (!file) {
+    console.error("No BUILD.md found here or in a parent folder. Run `plumbline-mcp init` first, or pass --file.");
+    process.exit(1);
+  }
+
+  if (cmd === "status") {
+    const plan = parsePlan(await fs.readFile(file, "utf8"));
+    const p = progress(plan);
+    console.log(`${plan.title}: ${p.done}/${p.total} milestones (${p.percent}%)`);
+    for (const m of plan.milestones) console.log(`  [${m.done ? "x" : " "}] ${m.id} ${m.title}${m.owner ? ` — ${m.owner}` : ""}`);
+    const open = plan.questions.filter((q) => q.status === "open");
+    if (open.length) console.log(`\nOpen questions:\n${open.map((q) => `  ${q.id} ${q.text}`).join("\n")}`);
+    return;
+  }
+
+  // serve: stdout is the protocol channel, so log to stderr only
+  const server = createServer(new PlanStore(file), { defaultAuthor: author() });
+  await server.connect(new StdioServerTransport());
+  console.error(`plumbline-mcp serving ${file}`);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

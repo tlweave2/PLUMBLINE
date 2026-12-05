@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, writeFile, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { PlanStore, SKELETON, parsePlan } from "@plumbline/core";
+import { createServer } from "../src/server.js";
+
+async function setup() {
+  const dir = await mkdtemp(path.join(tmpdir(), "plm-"));
+  const file = path.join(dir, "BUILD.md");
+  await writeFile(file, SKELETON("Demo"));
+  const server = createServer(new PlanStore(file), { defaultAuthor: "tester/agent", now: () => new Date("2026-12-05T10:00:00.123Z") });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: "t", version: "0" });
+  await Promise.all([server.connect(a), client.connect(b)]);
+  return { client, file, dir };
+}
+const textOf = (r: any) => r.content[0].text as string;
+
+test("lists the three tools", async () => {
+  const { client } = await setup();
+  const names = (await client.listTools()).tools.map((t) => t.name).sort();
+  assert.deepEqual(names, ["get_plan", "log_change", "raise_question"]);
+});
+
+test("get_plan returns summary and markdown", async () => {
+  const { client } = await setup();
+  const r = await client.callTool({ name: "get_plan", arguments: {} });
+  assert.match(textOf(r), /Demo: 0\/1 milestones/);
+  assert.match(textOf(r), /## Out of scope/);
+});
+
+test("log_change appends to BUILD.md and validates milestone", async () => {
+  const { client, file } = await setup();
+  const ok = await client.callTool({ name: "log_change", arguments: { summary: "Added thing", milestone: "M1", files: ["a.ts"] } });
+  assert.ok(!ok.isError);
+  const plan = parsePlan(await readFile(file, "utf8"));
+  assert.deepEqual(plan.log[0], { time: "2026-12-05T10:00:00Z", author: "tester/agent", milestone: "M1", summary: "Added thing", files: ["a.ts"] });
+  const bad = await client.callTool({ name: "log_change", arguments: { summary: "x", milestone: "M9" } });
+  assert.equal(bad.isError, true);
+  assert.equal(parsePlan(await readFile(file, "utf8")).log.length, 1);
+});
+
+test("raise_question adds a numbered question", async () => {
+  const { client, file } = await setup();
+  await client.callTool({ name: "raise_question", arguments: { question: "Which database?", author: "ana/claude" } });
+  const q = parsePlan(await readFile(file, "utf8")).questions[0];
+  assert.equal(q.id, "Q1");
+  assert.equal(q.raisedBy, "ana/claude");
+});
+
+test("real stdio process end to end (the way an agent runs it)", async () => {
+  const { file, dir } = await setup();
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [path.resolve("dist/src/cli.js"), "--file", file],
+    env: { ...(process.env as Record<string, string>), PLUMBLINE_AUTHOR: "stdio/agent" },
+    cwd: dir,
+  });
+  const client = new Client({ name: "t", version: "0" });
+  await client.connect(transport);
+  await client.callTool({ name: "log_change", arguments: { summary: "via stdio" } });
+  await client.close();
+  assert.equal(parsePlan(await readFile(file, "utf8")).log[0].author, "stdio/agent");
+});

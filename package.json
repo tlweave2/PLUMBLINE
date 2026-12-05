@@ -1,0 +1,13 @@
+{
+  "name": "plumbline",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A shared build plan (BUILD.md) that small teams and their coding agents both follow.",
+  "license": "MIT",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "build": "npm run build -w packages/core && npm run build -w packages/mcp",
+    "test": "npm run build && npm test --workspaces --if-present"
+  },
+  "engines": { "node": ">=20" }
+}
