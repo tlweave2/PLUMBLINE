@@ -1,0 +1,68 @@
+<!--
+TEMPLATE: AGENTS.md — the one instructions file every coding agent shares.
+Codex reads it natively; Claude Code reads it through the `@AGENTS.md` line in CLAUDE.md.
+Copy to the repo root as AGENTS.md (this template is named .tmpl so no agent loads it as instructions).
+Rules for this file (sources in templates/agent-files/GUIDANCE.md):
+- Under 200 lines [A1]. Codex stops loading at 32 KiB for all files combined [O2].
+- Only what an agent can't work out from the code [A2]. Every line should answer a real mistake or question [A3][O3].
+- No secrets, keys or connection strings [A3].
+- Delete these comments when you fill it in (Codex reads them; Claude strips them).
+- Add the sections for your build type from templates/agent-files/build-types.md.
+-->
+
+# <Project name>
+
+<!-- One or two sentences: what this is and who it's for. Details live in SPEC.md. -->
+<What it is, in one sentence.> Full spec: SPEC.md. Build order: BUILD_STEPS.md. Status: PROGRESS.md.
+
+## Commands
+<!-- Exact commands, copy-paste ready. The single most useful part of the file [A2]. -->
+- Install: `<command>`
+- Run locally: `<command>`
+- Build: `<command>`
+- Test (all): `<command>`
+- Test (one file): `<command> path/to/file`
+- Lint / format: `<command>`
+- Typecheck: `<command>`
+
+## Done means
+<!-- What must be true before a step counts as done, and how to show it [O3][A2]. -->
+- `<test command>` and `<lint/typecheck command>` pass.
+- The step's own check in BUILD_STEPS.md passes.
+- PROGRESS.md is updated, with the command you ran and its result.
+- Show the command and its output when you say a step is done. Don't claim "tests pass" without it.
+
+## Environment
+<!-- What has to exist before anything runs. Never paste real values here. -->
+- Runtime: <language + version, e.g. Node 22>
+- Copy `.env.example` to `.env` and fill it in. Required: `<VAR_A>`, `<VAR_B>`.
+- External services needed locally: <none | database | emulator | ...>
+
+## Layout
+<!-- Only what's not obvious from the tree: misleading names, live "legacy" folders, generated code. [A2] -->
+- `<path>`: <why it matters>
+- `<path>`: generated, never edit by hand.
+
+## Conventions
+<!-- Only where you differ from the language's normal defaults. -->
+- <convention>
+- Commits: <format>. PRs: <expectations>.
+
+## Never
+<!-- Hard limits. If one must never be broken, also enforce it with a hook or CI [A2]. -->
+- Never commit secrets or `.env`.
+- Never skip, disable or delete a test to get green.
+- <project-specific limit>
+
+## Gotchas
+<!-- Things that have tripped up an agent or a person before. Add one every time something is corrected twice [A1][O3]. -->
+- <gotcha>
+
+## Working on a step
+1. Read the step in BUILD_STEPS.md and its row in PROGRESS.md.
+2. Do one step at a time. If the plan doesn't answer something, stop and ask instead of guessing.
+3. Run its check, then update PROGRESS.md.
+
+<!-- Optional, for long or complex work: OpenAI's ExecPlan pattern [O4]
+## ExecPlans
+For complex features or big refactors, write an ExecPlan as described in PLANS.md before coding. -->
