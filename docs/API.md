@@ -1,0 +1,53 @@
+# onplan HTTP API
+
+The contract for every HTTP route in `apps/web/app`. Update this file in the same commit as any route change. Errors are JSON `{ "error": "message" }` with a 4xx or 5xx status unless noted. Browser routes use the signed session cookie and check the request's Origin (CSRF). Agent routes use `Authorization: Bearer` with the project's agent token or an OAuth access token.
+
+## Health and admin
+| Method | Path | Auth | What it does |
+|---|---|---|---|
+| GET | `/api/health` | none | Booleans for what this deployment has configured (database kind, secrets present, App configured). Never values. |
+| GET | `/api/metrics` | `PLUMBLINE_ADMIN_TOKEN` bearer | Usage counts for the owner. |
+| POST | `/api/digest` | `PLUMBLINE_ADMIN_TOKEN` bearer | Sends due daily digests (called by a scheduler once a day). |
+
+## Accounts
+| Method | Path | Auth | What it does |
+|---|---|---|---|
+| POST | `/api/auth/signup`, `/api/auth/login`, `/api/auth/logout` | form post | Email and password accounts (scrypt), session cookie. |
+| GET | `/api/auth/github` | none | Starts Sign in with GitHub (GitHub App user authorization). |
+| GET | `/api/auth/github/callback` | GitHub | Finishes GitHub sign-in. |
+| POST | `/api/invite/[token]` | session | Joins a project with a one-time invite. |
+
+## Projects
+| Method | Path | Auth | What it does |
+|---|---|---|---|
+| POST | `/api/projects` | session | Creates a project. |
+| POST | `/api/projects/[id]/[action]` | session, member | `plan` save, `generate` AI plan, `rotate` agent token, `repo` link, `apply` or `dismiss` a proposal, `review` AI plan review, `invite`, `remove-member`, `delete`, `digest-setting`, `digest-test`, `writeback-setting`, `writeback`. |
+| POST | `/api/quickstart` | session | Creates a project from a repo, writes the plan with AI, checks recent PRs. |
+| POST | `/api/teams` | open only when `PLUMBLINE_OPEN_TEAMS=1` | Anonymous team creation for scripts and local tests. |
+| GET, PUT | `/api/plan` | agent token | Read or replace the hosted BUILD.md (CLI `push` and `pull`). |
+| GET | `/api/feedback` | none | Thumbs up or down on a drift comment (links in the PR comment). |
+
+## GitHub
+| Method | Path | Auth | What it does |
+|---|---|---|---|
+| POST | `/api/github` | `x-hub-signature-256` with `GITHUB_WEBHOOK_SECRET` | GitHub App webhook: installations, pull requests (drift check), merges (auto-log and proposals). |
+
+## MCP and OAuth (Claude custom connector)
+| Method | Path | Auth | What it does |
+|---|---|---|---|
+| GET, POST, DELETE | `/mcp` | agent token or OAuth bearer | Hosted MCP server: `get_plan`, `log_change`, `raise_question`, `claim_milestone`. |
+| GET | `/.well-known/oauth-protected-resource`, `/.well-known/oauth-protected-resource/mcp` | none | Protected-resource metadata. |
+| GET | `/.well-known/oauth-authorization-server` | none | Authorization-server metadata. |
+| POST | `/oauth/register` | none | Dynamic client registration. |
+| GET, POST | `/oauth/authorize` | session | Consent screen; binds the connection to one project. |
+| POST | `/oauth/token`, `/oauth/revoke` | client | PKCE token exchange, refresh, revoke. |
+
+## Public pages and feeds
+| Method | Path | Auth | What it does |
+|---|---|---|---|
+| GET | `/t/[slug]` | none | Public team page. |
+| GET | `/t/[slug]/feed.xml` | none | Atom feed of the agent log, drift flags and questions. |
+| GET | `/demo` | none | Read-only demo project. |
+
+## Rate limits
+Sign-up, login and other abuse-prone routes use the in-memory limiter in `apps/web/lib/ratelimit.ts` (per IP or per account, fixed window). A limited request gets status 429.

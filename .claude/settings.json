@@ -65,7 +65,10 @@
       "Bash(curl *)",
       "Bash(wget *)",
       "Bash(ssh *)",
-      "Bash(scp *)"
+      "Bash(scp *)",
+      "Edit(./Dockerfile)",
+      "Bash(git push*lucid-mayer*)",
+      "Bash(git merge *)"
     ],
     "allow": [
       "Read",
@@ -96,9 +99,6 @@
       "Edit(./PROGRESS.md)",
       "Edit(./BUILD.md)",
       "Edit(./README.md)",
-      "Edit(./Dockerfile)",
-      "Edit(./.dockerignore)",
-      "Edit(./docker-compose.yml)",
       "Edit(./.env.example)",
       "Edit(./.gitignore)",
       "Edit(./package.json)",
@@ -143,8 +143,6 @@
       "Bash(gh pr view*)",
       "Bash(gh pr list*)",
       "Bash(docker --version)",
-      "Bash(docker build*)",
-      "Bash(docker compose*)",
       "Bash(ls*)",
       "Bash(cat *)",
       "Bash(head *)",

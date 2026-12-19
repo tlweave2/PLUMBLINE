@@ -30,4 +30,4 @@ for run in $(seq 1 "$MAX"); do
     sleep 60
   fi
 done
-echo "Read PROGRESS.md: Run status, Blocked, Needs Tim. Session logs are in .overnight/."
+echo "Read PROGRESS.md: Run status, Blocked, Needs a person. Session logs are in .overnight/."
