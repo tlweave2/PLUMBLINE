@@ -190,8 +190,8 @@ The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, th
 - **Decisions:** DEC-27, DEC-38, DEC-55, DEC-56, DEC-57, DEC-62, Q8
 - **Files:** `packages/core/src/intake.ts` (new), `scripts/gen-templates.mjs` (also copies `templates/agent-files/intake.json`), `packages/core/src/templates.ts` (regenerated), `packages/server/src/db.ts` (`plan_sessions`), `packages/server/src/plansession.ts` (new: load, save, state changes), `apps/web/app/dashboard/[id]/plan/page.tsx` (new, Intake section), `apps/web/app/api/projects/[id]/plan-step/route.ts` (new, step `intake`), `apps/web/app/dashboard/[id]/page.tsx` (link), tests in `packages/core/test` and `packages/server/test`, `docs/API.md`.
 - **Do:** first create the branch: `git switch -c overnight/4-planning` while on overnight/3-git-only. Implement DEC-55 to DEC-57 and DEC-62.
-- **Check:** `npm test` and `npm run build:web` pass; tests show a Next.js repo gets the common, web, api, full-stack and deploy questions in group order with defaults filled, and saved answers record `source: "default"` for untouched defaults.
-- **Tests:** detection to question list for three repo shapes; ordering; saving answers.
+- **Check:** `npm test` and `npm run build:web` pass; tests show a Next.js repo gets the common, web, api, full-stack and deploy questions in group order with defaults filled, and saved answers record `source: "default"` for untouched defaults; a description "a command-line tool" with no repo suggests the CLI type, and its question list has no `missing_keys` or `secrets` question and shows the CLI wording of `hosting`.
+- **Tests:** detection to question list for three repo shapes and one description with no repo; `only_for` and `type_overrides`; ordering; saving answers.
 - **Safe to repeat:** yes; the migration only adds a table.
 - **Needs a person:** Tim's answer to Q8 before the run.
 
@@ -222,9 +222,9 @@ The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, th
 - **Covers:** R20
 - **Decisions:** DEC-58, DEC-65, DEC-61
 - **Files:** `packages/core/src/agentlint.ts` (add B6, B7, B8 and F12 from the checklist), `packages/core/src/planflow.ts` (Stranger call), `packages/server/src/plansession.ts`, the plan page (Check section), the `plan-step` route (step `check`), tests.
-- **Do:** add checklist rules F12 and B6 to B8 to agentLint (B6 uses DEC-61's phrases), and implement workflow step 5 with DEC-65.
-- **Check:** `npm test` passes; this repo's own plan files pass B6 to B8 and F12 in the complete-repo fixture; a plan with a gap returns to `deciding` with the gap saved.
-- **Tests:** each new rule; the gap loop.
+- **Do:** add checklist rules F12 and B6 to B8 to agentLint (B6 uses DEC-61's phrases), add the checklist's "New repos" rule to F8, A9 and A10 as DEC-65 says, and implement workflow step 5 with DEC-65.
+- **Check:** `npm test` passes; this repo's own plan files pass B6 to B8 and F12 in the complete-repo fixture; a plan with a gap returns to `deciding` with the gap saved; a plan for an empty repo whose AGENTS.md names `src/cli.ts` and `npm test` passes A9 and A10 when step 1's Files line creates `src/cli.ts` and `package.json`.
+- **Tests:** each new rule; the New repos rule; the gap loop.
 - **Safe to repeat:** yes.
 - **Needs a person:** none.
 

@@ -1,5 +1,5 @@
 {
-  "about": "Intake questions for onplan's planning workflow (docs/PLANNING-WORKFLOW.md step 1). Groups are asked in the order listed. A question with a default shows it filled in; the person can change it. null means the person must answer.",
+  "about": "Intake questions for onplan's planning workflow (docs/PLANNING-WORKFLOW.md step 1). Groups are asked in the order listed. A question with a default shows it filled in; the person can change it. null means the person must answer. A common question with \"only_for\" is asked only when one of those types is detected. \"type_overrides\" (type -> question id -> fields) replace that common question's wording or default for projects of that type; when two detected types override the same question, the first type in \"types\" order wins.",
   "groups": [
     "purpose",
     "stack",
@@ -47,6 +47,13 @@
       "spec_section": "Tech stack"
     },
     {
+      "id": "versions",
+      "group": "libraries",
+      "question": "How are dependency versions pinned?",
+      "default": "Exact versions in the manifest (no ^ or ~ ranges) and the lock file committed; install with the lock file (npm ci or the language's equivalent).",
+      "spec_section": "Tech stack"
+    },
+    {
       "id": "data_store",
       "group": "data",
       "question": "Where is data stored?",
@@ -65,14 +72,34 @@
       "group": "quality",
       "question": "What happens when an API key or setting is missing?",
       "default": "The feature shows what's missing and the rest keeps working; nothing crashes at startup.",
-      "spec_section": "Edge cases and failure modes"
+      "spec_section": "Edge cases and failure modes",
+      "only_for": [
+        "web",
+        "api",
+        "mobile",
+        "game",
+        "data_ml",
+        "ai",
+        "hardware",
+        "deploy"
+      ]
     },
     {
       "id": "secrets",
       "group": "deploy",
       "question": "Where do secrets live?",
       "default": "Environment variables only; .env.example lists every one with no real values.",
-      "spec_section": "Security and privacy"
+      "spec_section": "Security and privacy",
+      "only_for": [
+        "web",
+        "api",
+        "mobile",
+        "game",
+        "data_ml",
+        "ai",
+        "hardware",
+        "deploy"
+      ]
     },
     {
       "id": "hosting",
@@ -205,7 +232,7 @@
         "id": "exit_codes",
         "group": "api",
         "question": "Exit codes?",
-        "default": "0 ok, 1 error, 2 bad usage",
+        "default": "0 no problems found, 1 problems found (the check failed), 2 bad usage, 3 the tool itself failed (network setup, unreadable input, crash)",
         "spec_section": "Interfaces"
       },
       {
@@ -219,7 +246,7 @@
         "id": "output",
         "group": "ui",
         "question": "Output formats?",
-        "default": "Plain text by default; --json for scripts",
+        "default": "Plain text by default, with the exact line format written in the spec; --json for scripts",
         "spec_section": "Interfaces"
       }
     ],
@@ -435,5 +462,25 @@
       "default": "The server; the client may repeat checks for speed",
       "spec_section": "Decisions"
     }
-  ]
+  ],
+  "type_overrides": {
+    "cli": {
+      "hosting": {
+        "question": "Where does it run, and how is it published (registry, who publishes, from which branch)?",
+        "default": "Runs on the user's machine or in CI; a person publishes releases by hand from the main branch; agents never publish."
+      },
+      "agents_never": {
+        "default": "Never publish, deploy, merge, push to the main branch, or commit secrets."
+      }
+    },
+    "library": {
+      "hosting": {
+        "question": "Where does it run, and how is it published (registry, who publishes, from which branch)?",
+        "default": "Runs on the user's machine or in CI; a person publishes releases by hand from the main branch; agents never publish."
+      },
+      "agents_never": {
+        "default": "Never publish, deploy, merge, push to the main branch, or commit secrets."
+      }
+    }
+  }
 }

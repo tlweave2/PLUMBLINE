@@ -8,6 +8,8 @@ What Plumbline can check before any coding model starts work in a repo.
 
 Build-type checks (T-WEB, T-API, T-MOB and so on) are in build-types.md and are all `[ours]`.
 
+**New repos:** when a plan is checked before its code exists, F8, A9 and A10 count a file, path, test or script as present if some step's Files line in BUILD_STEPS.md creates it (an npm script counts when the step that creates `package.json` lists it in its Do line or Interfaces). F7 applies only when the plan or code uses environment variables. Once the build starts, these checks run against the real repo. `[ours]`
+
 ## 1. Files present
 
 | Id | Check | Level | How | Source |
