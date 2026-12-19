@@ -80,6 +80,8 @@ Build-type checks (T-WEB, T-API, T-MOB and so on) are in build-types.md and are 
 | B6 | No step leaves a decision to the agent: none of "choose", "decide", "pick", "e.g.", "for example", "such as", "as needed", "if needed", "appropriate", "TBD", "TODO", "if it fits", "or similar", "something like", "optional" (whole phrases, any case) in SPEC.md or a step's Goal or Do lines. A plan isn't complete while any step contains an unmade decision | block | D | [ours] |
 | B7 | Every step has a Decisions line, and every id on it exists in DECISIONS.md or SPEC.md Decisions | warn | D | [ours] |
 | B8 | DECISIONS.md has no open question marked `[open]` before an unattended run starts | block | D | [ours] |
+| B9 | Every step that creates something a later step or a test uses has an Interfaces line with signatures or shapes, and none says "not decided yet" | warn | D | [ours] |
+| B10 | Every requirement's check names a test file that appears in some step's Files | warn | D | [ours] |
 
 ## 6. PROGRESS.md truth checks
 

@@ -22,7 +22,15 @@ Each step says whether it is plain code (deterministic, no model) or an AI call.
 
 ## The workflow in onplan
 
-The same eleven moves become seven product steps. The person sees steps 1, 4 and 6; the rest run when they press a button.
+The same eleven moves become seven product steps, plus an import step for repos that already have a plan. The person sees steps 1, 4 and 6; the rest run when they press a button. Steps 3 to 5 are a loop: tested by hand on 2026-12-19 (docs/WORKFLOW-TEST.md), a small CLI plan that passed every lint rule still had 39 gaps on its first stranger read, so expect two or three rounds, with most gaps settled as defaults the person accepts in one click.
+
+### Step 0: Import an existing plan (code, then AI call `[onplan:import]`)
+- **When:** the linked repo already has plan files (SPEC.md, BUILD_STEPS.md, BUILD.md, PLAN.md, or a docs folder holding them). Import replaces steps 1 and 2.
+- **Code first:** collect those files and every file they reference by path that exists in the repo (up to 60,000 characters, plan files first).
+- **Prompt (system):**
+  > [onplan:import] Rewrite this project's existing plan into the SPEC.md, BUILD_STEPS.md and AGENTS.md templates below without changing what it means. Keep every requirement, step, number, limit and decision. Map the existing sections to the template headings. If the plan defines a check that applies to every step (for example a test loop), write it into each step's Check line. Where the old plan leaves something open, write "not decided yet" at that spot. List every place you had to interpret. Return JSON only.
+- **Output JSON:** `{ "spec_md": string, "build_steps_md": string, "agents_md": string, "interpretations": [ { "where": "string", "note": "string" } ] }`
+- **Validation (code):** the step count matches the source; every number in the source plan's limits appears in the result. Interpretations become choice candidates.
 
 ### Step 1: Intake (code)
 - **Reads:** the project's description, and the repo's file tree and manifests if one is linked (existing `getRepoSnapshot`).
@@ -33,16 +41,16 @@ The same eleven moves become seven product steps. The person sees steps 1, 4 and
 ### Step 2: Draft (AI call `[onplan:draft]`)
 - **Input:** intake answers, detected build types, repo snapshot text (if any), and the text of `SPEC.md.tmpl`, `BUILD_STEPS.md.tmpl` and the matching build-type sections.
 - **Prompt (system):**
-  > [onplan:draft] You write a build plan for coding agents. Fill the SPEC.md and BUILD_STEPS.md templates given below using only the person's answers and the repo facts. Keep every template section. Number requirements R1, R2... and give each a check. Write steps small enough for one agent session, each with Goal, Covers, Decisions (leave as "none" for now), Files, Do, Check (an exact command in backticks), Tests, Safe to repeat and Needs a person. Where the answers don't settle something, do not decide it: write the sentence so the choice is visible, for example "the data store is not decided yet". Return JSON only.
-- **Output JSON:** `{ "spec_md": string, "build_steps_md": string }`
-- **Validation (code):** checklist groups S and B (agentLint) on the result; one retry with the findings.
+  > [onplan:draft] You write a build plan for coding agents. Fill the SPEC.md and BUILD_STEPS.md templates given below using only the person's answers and the repo facts. Keep every template section. Also fill the AGENTS.md template, with the commands from the answers. Number requirements R1, R2... and give each a check that names its test file. Write steps small enough for one agent session, each with Goal, Covers, Decisions (leave as "none" for now), Files, Interfaces (every function, type, command or file format this step creates that a later step or a test uses, with its signature or shape), Do, Check (an exact command in backticks that runs offline), Tests, Safe to repeat and Needs a person. Include the step that wires the parts together and the test setup (build layout, fixtures, how tests run without the network). Where the answers don't settle something, do not decide it: write the words "not decided yet" at that spot, so the choice is visible. Return JSON only.
+- **Output JSON:** `{ "spec_md": string, "build_steps_md": string, "agents_md": string }`
+- **Validation (code):** checklist groups S, B and A (agentLint) on the result; one retry with the findings.
 - **Replaces by-hand move:** 3.
 
 ### Step 3: Find open choices (code, then AI call `[onplan:choices]`)
-- **Code first:** the word scan (checklist B6 phrases) over every step's Goal and Do lines and over SPEC.md, plus every `Decisions: none` step. Each hit becomes a candidate with its location.
+- **Code first:** the word scan over every step's Goal, Files, Interfaces and Do lines and over SPEC.md, skipping fenced code blocks, quoted prompts and the Open questions section: the checklist B6 phrases, the marker "not decided yet", and a parenthesis offering alternatives such as "(OpenCV or detector matching)". Then the structure checks: an Interfaces entry that is missing or says "not decided yet" for a file a later step uses; a requirement whose check names no test file in any step's Files; a file a step uses that no step creates and the repo doesn't have. Each hit becomes a candidate with its location. Scan hits in SPEC.md prose are only candidates; a hit can be dismissed as not a choice.
 - **AI input:** SPEC.md, BUILD_STEPS.md, DECISIONS.md so far, the candidates from the scan, the gaps from step 5's stranger read (if any), the differences from the two-model outlines (upgrade A, if any), and a repo excerpt bundle (schema, route list, env names, existing helpers by name and signature) when a repo is linked.
 - **Prompt (system):**
-  > [onplan:choices] You find every choice a coding agent would have to make on its own while following this plan. For each step ask: what would two developers do differently here? Look at names, file paths, data shapes, endpoints, error handling, behavior when a key or setting is missing, thresholds, page layout, external API fields and command flags. Include every scan hit. For each choice, say whether the repo excerpts or an existing decision already answer it (give the answer and the evidence), whether it is a fact to look up (say where), or whether the person must decide. For a person-decision give 2 or 3 options, what each one changes, and your recommended option with a one-line reason. Never mark anything decided. Return JSON only.
+  > [onplan:choices] You find every choice a coding agent would have to make on its own while following this plan. For each step ask: what would two developers do differently here? Look at names, file paths, data shapes, endpoints, error handling, behavior when a key or setting is missing, thresholds, page layout, external API fields and command flags. Include every scan hit. Also check module interfaces, file formats, error messages and reason strings, URL or path normalisation, test setup, and anything two files say differently. For each choice, say whether the repo excerpts or an existing decision already answer it (give the answer and the evidence); whether it is a fact to find out, from docs or by measuring (say where, and where the plan records the result); whether a common, safe default settles it (write it as the proposed decision); whether a scan hit is not a choice at all (say why); or whether the person must decide, because it changes what users get, cost, safety or an earlier decision. For a person-decision give 2 or 3 options, each with the decision written as a full sentence and what it changes, and your recommended option with a one-line reason. Never mark anything decided. Return JSON only.
 - **Output JSON:**
   ```json
   { "choices": [ {
@@ -50,29 +58,32 @@ The same eleven moves become seven product steps. The person sees steps 1, 4 and
       "question": "string",
       "steps": [3, 7],
       "group": "purpose|stack|libraries|data|api|ui|quality|deploy",
-      "kind": "answered_by_repo|answered_by_decision|look_up|person",
-      "evidence": "string (file and symbol, or decision id; empty for person)",
-      "proposed_decision": "string (the choice written so nothing is left to pick; for person: empty)",
-      "look_up_where": "string (docs to read; only for look_up)",
-      "options": [ { "label": "string", "changes": "string" } ],
+      "kind": "answered_by_repo|answered_by_decision|find_out|default|not_a_choice|person",
+      "evidence": "string (file and symbol, or decision id; empty otherwise)",
+      "proposed_decision": "string (the choice written so nothing is left to pick; empty for person and not_a_choice)",
+      "find_out_where": "string (docs to read or what to measure, and where the plan records it; only for find_out)",
+      "options": [ { "label": "string", "decision": "string (full sentence)", "changes": "string" } ],
       "recommended": 0,
       "reason": "string"
   } ] }
   ```
   `options` and `recommended` are present only for `kind: "person"`.
-- **Validation (code):** every scan hit is covered by some choice; `options` has 2 or 3 items for person choices; evidence for `answered_by_repo` names a file that exists in the repo tree.
+- **Validation (code):** every scan hit and structure hit is covered by some choice; `options` has 2 or 3 items for person choices; evidence for `answered_by_repo` names a file that exists in the repo tree.
 - **Replaces by-hand moves:** 6 and 7.
 
 ### Step 4: Decide (code; the person acts)
-- **Shows:** choices in dependency order (by `group`). Choices answered by the repo or a decision show the proposed decision and evidence with an Accept button and an Edit box. Look-up choices show the instruction that will be written. Person choices show the options with "recommended" next to one; **nothing is preselected**.
-- **Writes (code only):** DECISIONS.md, from the template: each accepted or picked choice becomes `DEC-nn` with the decision text and its reason; look-ups become an instruction decision; unanswered person choices become `Qn [open]` with the recommended answer. The steps' Decisions lines are filled from each choice's `steps`.
+- **Shows:** choices in dependency order (by `group`). Person choices come first, with the options and "recommended" next to one; **nothing is preselected**. Below them, one list of defaults, repo answers and decision answers, each with Accept and an edit box, plus "Accept all of these". Find-out choices show the instruction that will be written. Not-a-choice items show the reason with Dismiss.
+- **Writes (code only):** DECISIONS.md, from the template: each accepted or picked choice becomes `DEC-nn` with the decision sentence and its reason; find-outs become an instruction decision; unanswered person choices become `Qn [open]` with the recommended answer. The steps' Decisions lines are filled from each choice's `steps`.
+- **Then revise (AI call `[onplan:revise]`):**
+  > [onplan:revise] Update SPEC.md, BUILD_STEPS.md and AGENTS.md so they agree with DECISIONS.md. Replace each "not decided yet" with the decision's words or a reference to its id. Where a requirement or step contradicts a decision, change it to match and say so. Don't add requirements or steps and don't change anything a decision doesn't touch. Return JSON only.
+  Output: `{ "spec_md": string, "build_steps_md": string, "agents_md": string, "changes": [ { "where": "string", "decision": "DEC-nn", "what": "string" } ] }`. Validation: requirement ids and step count unchanged; every change cites a decision that exists; no "not decided yet" left for a decided choice.
 - **Replaces by-hand moves:** 8, 9 and 11.
 
 ### Step 5: Check (code, then AI call `[onplan:stranger]`)
 - **Code first:** agentLint on all plan files, including B6 (no choice-handing phrases), B7 (every step's decision ids exist) and B8 (no open questions).
-- **AI input:** every plan file, and nothing else.
+- **AI input:** every plan file and, for a linked repo, the repo files the plan references (same 60,000-character cap as import). Nothing else.
 - **Prompt (system):**
-  > [onplan:stranger] You have never seen this project and have nothing but these files. Could you build every step without asking anyone? List each thing you would have to ask or guess: missing facts, undefined terms, interfaces used but not specified, steps whose Check can't be run as written. Don't suggest answers. Return JSON only.
+  > [onplan:stranger] You have never seen this project and have nothing but these files. Could you build every step without asking anyone? List each thing you would have to ask or guess: missing facts, undefined terms, interfaces used but not specified, file formats, error messages, test setup, anything two files say differently, and steps whose Check can't be run offline as written. Don't suggest answers. Return JSON only.
 - **Output JSON:** `{ "could_build": boolean, "gaps": [ { "where": "FILE: step N or section", "missing": "string" } ] }`
 - **Loop:** any lint finding at block level or any gap sends the person back to step 3 with the gaps as input. The plan can't be locked until lint has no block findings and `could_build` is true.
 - **Replaces by-hand moves:** 4 and 5.

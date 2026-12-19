@@ -198,10 +198,10 @@ The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, th
 ## Step 15: Draft
 - **Goal:** one button turns the intake answers into SPEC.md and BUILD_STEPS.md.
 - **Covers:** R17
-- **Decisions:** DEC-07, DEC-58, DEC-59, DEC-60, Q6
+- **Decisions:** DEC-07, DEC-58, DEC-59, DEC-60, DEC-72, Q6
 - **Files:** `packages/core/src/planflow.ts` (new: the workflow's AI calls and their validators), `packages/server/src/plansession.ts`, the plan page (Draft section), the `plan-step` route (step `draft`), `scripts/e2e/mocks.mjs` (tag routing), `.env.example` and `docs/COOLIFY.md` (`PLUMBLINE_PLAN_MODEL`), tests.
-- **Do:** implement the Draft call from docs/PLANNING-WORKFLOW.md step 2 with DEC-58, the mock routing in DEC-59 and the model setting in DEC-60. Also fill AGENTS.md, CLAUDE.md and PROGRESS.md in the session's docs from their templates (code, no AI call), with PROGRESS rows from the drafted steps.
-- **Check:** `npm test` passes; tests with a fake `Llm` cover a valid answer, an answer that fails S/B lint and is retried once, and a second failure that changes nothing.
+- **Do:** implement the Draft call from docs/PLANNING-WORKFLOW.md step 2 and the Import call from step 0 (DEC-72) with DEC-58, the mock routing in DEC-59 and the model setting in DEC-60. Draft and import return AGENTS.md too; code writes CLAUDE.md (`@AGENTS.md`) and PROGRESS.md (rows from the steps).
+- **Check:** `npm test` passes; tests with a fake `Llm` cover a valid draft, a draft that fails lint and is retried once, a second failure that changes nothing, and an import whose step count doesn't match the source and is rejected.
 - **Tests:** as in the Check.
 - **Safe to repeat:** yes.
 - **Needs a person:** Tim's answer to Q6 before the run.
@@ -211,8 +211,8 @@ The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, th
 - **Covers:** R18, R19
 - **Decisions:** DEC-58, DEC-61, DEC-63, DEC-64
 - **Files:** `packages/core/src/planflow.ts` (word scan, Choices call, DECISIONS.md renderer, Decisions-line rewriter), `packages/server/src/plansession.ts`, the plan page (Choices section), the `plan-step` route (steps `choices` and `decide`), tests.
-- **Do:** implement workflow step 3 and step 4 from docs/PLANNING-WORKFLOW.md with DEC-61, DEC-63 and DEC-64. The repo excerpt bundle for a linked repo is: the tree, the manifest files (as `getRepoSnapshot` returns them), and every `process.env` name found in the tree's source files (read with `getFile` from at most 40 source files in tree order, skipping tests, `dist` and `node_modules`).
-- **Check:** `npm test` passes; tests show every scan hit lands in a choice, a person choice can't be saved with nothing picked, DECISIONS.md renders in this repo's format, and Decisions lines are rewritten.
+- **Do:** implement workflow step 3 (word scan, structure checks, Choices call) and step 4 (Decide screen, DECISIONS.md renderer, Revise call) from docs/PLANNING-WORKFLOW.md with DEC-61, DEC-63 and DEC-64. The repo excerpt bundle for a linked repo is: the tree, the manifest files (as `getRepoSnapshot` returns them), and every `process.env` name found in the tree's source files (read with `getFile` from at most 40 source files in tree order, skipping tests, `dist` and `node_modules`).
+- **Check:** `npm test` passes; tests show every scan and structure hit lands in a choice, a person choice can't be saved with nothing picked, "Accept all of these" accepts only non-person choices, DECISIONS.md renders in this repo's format, Decisions lines are rewritten, and a Revise answer that changes a requirement id is rejected.
 - **Tests:** as in the Check, plus a validator test that rejects `answered_by_repo` evidence naming a file not in the tree.
 - **Safe to repeat:** yes.
 - **Needs a person:** none.
