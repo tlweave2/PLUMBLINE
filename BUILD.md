@@ -16,6 +16,10 @@ Keep small teams and their coding agents building the same thing. One plan file 
 - [x] **M8** Plan health and self-updating plan — owner: tim — done when: the plan is linted for gaps, and a merged PR logs itself and files proposals
 - [x] **M9** Milestone claims — owner: tim — done when: two agents cannot hold the same milestone and the team page shows who has what
 - [ ] **M10** Running live on real repos — owner: tim — done when: deployed with a database, GitHub App installed, Claude connected, and a real PR flagged by the real model (needs the owner's accounts and keys; see docs/DEPLOY.md)
+- [ ] **M11** Agent-file monitor — owner: tim — done when: `plumbline-mcp doctor` and the dashboard report agent-file readiness using templates/agent-files/CHECKLIST.md
+- [ ] **M12** Git-only changes — owner: tim — done when: every write Plumbline makes to a user's repo is a branch plus a PR, and agent-file fixes can be proposed as PRs
+- [ ] **M13** Mission control — owner: tim — done when: one page shows each linked repo's open PRs, CI state and the commit each deployment runs
+- [ ] **M14** Multi-model runs — owner: tim — done when: `plumbline-mcp race` runs one step with Claude Code and Codex and the project page shows the scoreboard
 
 ## Decisions
 
@@ -75,3 +79,4 @@ Keep small teams and their coding agents building the same thing. One plan file 
 - [2026-12-05T21:02:37Z] **claude-code** M5 — Feature audit finished: web UI for invites, members, delete, AI review, Atom feed and App install link; in-repo e2e (npm run e2e) passes 40+ steps; all unit tests pass. (files: apps/web/app/dashboard/[id]/page.tsx, scripts/e2e/run.mjs, docs/DEPLOY.md)
 - [2026-12-05T21:12:07Z] **claude-code** M5 — Added Sign in with GitHub, quick start with first drift report, public demo project, daily digest (Slack and email), and agent-file sync plus MCP config for Cursor, Copilot and Codex (files: packages/core/src/agentfiles.ts, packages/server/src/ghauth.ts, packages/server/src/firstreport.ts, packages/server/src/demo.ts, packages/server/src/digest.ts, apps/web/app/api/quickstart, scripts/e2e/flow.mjs)
 - [2026-12-19T05:20:00Z] **claude** — Added agent-file templates (AGENTS, CLAUDE, SPEC, BUILD_STEPS, PROGRESS, env, Stop hook), per-build-type sections, a completeness checklist with git-control checks, and integration notes; docs only, no code changes (files: templates/agent-files/, BUILD.md)
+- [2026-12-19T05:55:00Z] **claude** — Planned the overnight build of M10 (Coolify deploy-readiness) and new milestones M11-M14: SPEC.md, BUILD_STEPS.md, PROGRESS.md, OVERNIGHT-PROMPT.md, guard hook; AGENTS.md is now the main instructions file with CLAUDE.md importing it, as proposed in Q7 (files: SPEC.md, BUILD_STEPS.md, PROGRESS.md, OVERNIGHT-PROMPT.md, AGENTS.md, CLAUDE.md, .claude/, scripts/overnight.sh, scripts/overnight-prompt.txt, BUILD.md)

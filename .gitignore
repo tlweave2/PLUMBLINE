@@ -6,3 +6,5 @@ dist/
 !.env.example
 *.tsbuildinfo
 .plumbline/
+.overnight/
+CLAUDE.local.md
