@@ -40,3 +40,13 @@ test("signatures that differ only in spacing or keywords are the same", () => {
   const r = collectItems({ outlines: { a, b }, planSteps, repoTree: [], lint: [], dismissed: [] });
   assert.equal(r.items.length, 0);
 });
+
+test("an outline that wouldn't satisfy a confirmed example is an item, and so is a disagreement on it", () => {
+  const a: any = outline("a");
+  const b: any = outline("b");
+  a.examples = [{ id: "E1", satisfied: true, output: "words: 2" }];
+  b.examples = [{ id: "E1", satisfied: false, output: "2", why: "the plan prints only the number" }];
+  const r = collectItems({ outlines: { a, b }, planSteps, repoTree: [], lint: [], dismissed: [] });
+  assert.ok(r.items.some((i) => i.source === "example" && /E1/.test(i.text) && /only the number/.test(i.text)));
+  assert.ok(r.items.some((i) => i.source === "diff" && /E1: a says satisfied, b says not satisfied/.test(i.text)));
+});

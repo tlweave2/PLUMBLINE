@@ -5,7 +5,7 @@ export const SPEC = `# demo spec
 A command-line tool that counts words in a file.
 
 ## Requirements
-- **R1** Prints the word count of a file — check: \`test/count.test.ts\`.
+- **R1** Prints the word count of a file — check: \`test/count.test.ts\`. (S1, E1)
 
 ## Interfaces
 - \`countWords(text: string): number\` in \`src/count.ts\`.
@@ -30,7 +30,7 @@ export const STEPS = `# Build steps
 - **Interfaces:** \`countWords(text: string): number\` in \`src/count.ts\`
 - **Do:** write \`src/count.ts\` and its test.
 - **Check:** \`npm test\` passes
-- **Tests:** \`test/count.test.ts\`
+- **Tests:** \`test/count.test.ts\` (E1, E2, E3)
 - **Safe to repeat:** yes
 - **Needs a person:** none
 `;

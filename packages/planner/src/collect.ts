@@ -17,12 +17,14 @@ export interface Outline {
     guesses?: { what: string; assumed?: string }[];
   }[];
   missing?: { where?: string; question: string }[];
+  /** Whether this reading of the plan produces each confirmed example's result. */
+  examples?: { id: string; satisfied: boolean; output?: string; why?: string }[];
 }
 
 /** Anything a builder would have to guess. Code decides what is an item; no model call does. */
 export interface Item {
   id: string;
-  source: "guess" | "missing" | "diff" | "files" | "lint" | "catalog";
+  source: "guess" | "missing" | "diff" | "files" | "lint" | "catalog" | "example" | "preview";
   /** Outliner ids that raised it (for guesses, missing questions and file additions). */
   models: string[];
   step?: number;
@@ -34,7 +36,12 @@ export function validateOutline(o: unknown): string[] {
   const x = o as Outline;
   if (!x || typeof x !== "object") return ["The answer is not a JSON object."];
   if (!Array.isArray(x.steps)) errs.push('"steps" must be an array.');
-  else x.steps.forEach((s, i) => typeof s?.step !== "number" && errs.push(`steps[${i}].step must be a number.`));
+  else
+    x.steps.forEach((s: any, i) => {
+      // A final check written as "F" or "Final" keeps its guesses under a step number no real step uses.
+      if (typeof s?.step === "string") s.step = /^\d+$/.test(s.step) ? Number(s.step) : 1000 + i;
+      if (typeof s?.step !== "number") errs.push(`steps[${i}].step must be a number.`);
+    });
   if (x.missing !== undefined && !Array.isArray(x.missing)) errs.push('"missing" must be an array.');
   return errs;
 }
@@ -66,6 +73,19 @@ export function collectItems(input: CollectInput): { items: Item[]; dismissedHit
       for (const g of s.guesses ?? []) add({ source: "guess", models: [id], step: s.step, text: `${norm(g.what)}${g.assumed ? ` (assumed: ${norm(g.assumed)})` : ""}` });
     }
     for (const m of o.missing ?? []) add({ source: "missing", models: [id], step: stepFrom(m.where), text: `${m.where ? `${norm(m.where)}: ` : ""}${norm(m.question)}` });
+  }
+
+  // Confirmed examples a reading of the plan wouldn't satisfy, or that the readers disagree on.
+  const exIds = [...new Set(ids.flatMap((id) => (input.outlines[id].examples ?? []).map((e) => e.id)))];
+  for (const ex of exIds) {
+    const per = ids.map((id) => ({ id, e: (input.outlines[id].examples ?? []).find((x) => x.id === ex) }));
+    for (const { id, e } of per) {
+      if (e && e.satisfied === false) add({ source: "example", models: [id], text: `${ex} wouldn't come out as confirmed: ${norm(e.why ?? "no reason given")}${e.output ? ` (would produce: ${norm(e.output).slice(0, 300)})` : ""}` });
+    }
+    const answered = per.filter((p) => p.e);
+    if (answered.length >= 2 && new Set(answered.map((p) => p.e!.satisfied)).size > 1) {
+      add({ source: "diff", models: ids, text: `${ex}: ${answered.map((p) => `${p.id} says ${p.e!.satisfied ? "satisfied" : "not satisfied"}`).join(", ")}.` });
+    }
   }
 
   // Files an outliner would touch that the plan's Files lines don't list.

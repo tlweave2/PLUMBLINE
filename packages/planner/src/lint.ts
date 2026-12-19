@@ -1,7 +1,7 @@
 import { PlanFiles, STEP_FIELDS, Step, backticked, decisionIds, looksLikePath, parseSteps, requirementIds, sections, withoutFences } from "./planfiles.js";
 
 export interface Finding {
-  rule: "slot" | "files" | "either" | "schema" | "lockfile" | "gitignore" | "cover" | "open";
+  rule: "slot" | "files" | "either" | "schema" | "lockfile" | "gitignore" | "cover" | "open" | "trace";
   /** block: the plan can't pass; every finding also becomes a choice item. */
   level: "block" | "warn";
   where: string;

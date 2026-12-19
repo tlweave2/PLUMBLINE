@@ -20,6 +20,8 @@ const USAGE = `onplan planning tool
   npm run plan -- --apply --dir plans/NAME
       Read your answers file, write the decisions, revise the plan, outline again.
   npm run plan -- --status --dir plans/NAME
+  npm run plan -- --upgrade-prompts --dir plans/NAME
+      Switch a run to the newest prompt versions from its next call (recorded in the run log).
   npm run plan -- --merge-catalog --dir plans/NAME
       Add the run's proposed catalog questions to templates/agent-files/gap-catalog.json (then open a PR).
   npm run plan -- --write --dir plans/NAME
@@ -45,6 +47,7 @@ interface Args {
   recheck?: boolean;
   mergeCatalog?: boolean;
   write?: boolean;
+  upgradePrompts?: boolean;
   help?: boolean;
 }
 
@@ -68,6 +71,7 @@ export function parseArgs(argv: string[]): Args {
     else if (t === "--recheck") a.recheck = true;
     else if (t === "--merge-catalog") a.mergeCatalog = true;
     else if (t === "--write") a.write = true;
+    else if (t === "--upgrade-prompts") a.upgradePrompts = true;
     else if (t === "--help" || t === "-h") a.help = true;
     else if (t.startsWith("--")) throw new Error(`Unknown option ${t}`);
     else if (a.positional) throw new Error(`Only one idea file or repo folder, got "${a.positional}" and "${t}"`);
@@ -128,6 +132,16 @@ export async function main(argv: string[]): Promise<number> {
     const dir = a.dir ?? defaultDir(repo, "-replan");
     const run = PlanRun.adopt(dir, repo, found.files, listTree(repo), items, { config: loadConfig(a.config) });
     print(await run.run());
+    return 0;
+  }
+
+  if (a.upgradePrompts) {
+    if (!a.dir) {
+      console.error("onplan: --upgrade-prompts needs --dir");
+      return 2;
+    }
+    const changed = PlanRun.open(a.dir, {}).upgradePrompts();
+    console.log(changed.length ? `From the next call on, this run uses: ${changed.join(", ")}` : "This run already uses the newest prompts.");
     return 0;
   }
 
