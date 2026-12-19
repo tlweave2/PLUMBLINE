@@ -6,9 +6,9 @@ This file is self-contained: a person or agent with no other context should be a
 
 ## Purpose
 
-onplan is for people and small teams who build software with coding agents (Claude Code, Codex, Cursor, Copilot) across several repos. Agents drift: they forget the plan, contradict earlier decisions, start without the files they need, and leave a pile of branches and pull requests nobody can see at once. onplan keeps one plan per repo (BUILD.md), checks every pull request against it, tells you whether a repo's agent files are ready before an agent starts, fixes those files only through pull requests, shows every repo's branches, pull requests and live deployment on one screen, and lets you hand the same build step to two agents and compare the results. It is also Tim Weaver's portfolio project, built on Claude, so it must work for real on his own server.
+onplan is for people and small teams who build software with coding agents (Claude Code, Codex, Cursor, Copilot) across several repos. Its core is a planning workflow: before any agent starts, onplan walks the person from an idea to a plan that two different models would build the same way, with every choice made by the person and pinned in DECISIONS.md (docs/PLANNING-WORKFLOW.md). Agents drift: they forget the plan, contradict earlier decisions, start without the files they need, and leave a pile of branches and pull requests nobody can see at once. onplan keeps one plan per repo (BUILD.md), checks every pull request against it, tells you whether a repo's agent files are ready before an agent starts, fixes those files only through pull requests, shows every repo's branches, pull requests and live deployment on one screen, and lets you hand the same build step to two agents and compare the results. It is also Tim Weaver's portfolio project, built on Claude, so it must work for real on his own server.
 
-Tim sees it working when: he signs in at https://onplan.dev, links a repo, and sees the plan, a readiness report for its agent files, a "Propose fix" button that opens a pull request, a mission control page listing all his repos with what is live, and a scoreboard from a race between Claude Code and Codex.
+Tim sees it working when: he signs in at https://onplan.dev, plans a new project from a description through intake, open choices and lock, links a repo, and sees the plan, a readiness report for its agent files, a "Propose fix" button that opens a pull request, a mission control page listing all his repos with what is live, and a scoreboard from a race between Claude Code and Codex.
 
 ## Background: what already exists
 
@@ -28,7 +28,9 @@ Not yet done: running live on real repos (M10), and everything in Requirements R
 2. A user opens a project → sees whether the repo's agent files (AGENTS.md, CLAUDE.md, SPEC.md, BUILD_STEPS.md, PROGRESS.md) are ready for agents, with a list of what is missing or stale.
 3. A user clicks "Propose fix" → onplan opens a pull request with the fixed files; nothing is written to the default branch.
 4. A user opens Mission control → sees every linked repo on one screen: default-branch head, open, stale and unmergeable pull requests, CI state, drift flags, and which commit each deployment is running.
-5. A user runs `plumbline-mcp race --step 3` in a repo → the same step goes to Claude Code and Codex in separate git worktrees, each result is checked with the step's own Check command, and a scoreboard (pass, time, cost) appears in the terminal and on the project page.
+5. A user plans a project → answers the intake questions for its build types, gets a drafted SPEC.md and BUILD_STEPS.md, settles every open choice on one screen, passes the completeness check and locks the plan as a pull request before any agent starts.
+6. An agent hits a choice the locked plan doesn't cover → it calls `raise_question`, stops, and the choice comes back to the person.
+7. A user runs `plumbline-mcp race --step 3` in a repo → the same step goes to Claude Code and Codex in separate git worktrees, each result is checked with the step's own Check command, and a scoreboard (pass, time, cost) appears in the terminal and on the project page.
 
 ## Requirements
 - **R1** The production server starts with the Railpack commands Coolify uses and reports which commit it runs — check: `scripts/start-check.mjs` builds, starts the server and sees `/api/health` answer with `ok` and a `commit` field.
@@ -46,6 +48,16 @@ Not yet done: running live on real repos (M10), and everything in Requirements R
 - **R13** Mission control shows which commit each deployment runs, from Coolify's API or notifications, or GitHub Deployments, and how far it is behind the default branch — check: tests with a mock Coolify server.
 - **R14** `plumbline-mcp race` runs one step with two or more agent commands in separate git worktrees from the same commit and records the step Check's pass or fail, wall time, cost or tokens when the agent reports them, and diff size — check: tests with fake agent scripts.
 - **R15** Race results upload to the hosted project and show as a scoreboard — check: server test and an e2e step.
+- **R16** Intake asks the fixed questions for the project's build types, with defaults, in dependency order — check: intake tests.
+- **R17** One AI call drafts SPEC.md and BUILD_STEPS.md from the answers and the result passes checklist groups S and B — check: tests with a fake model.
+- **R18** onplan lists every open choice (word scan plus an AI call), each answered from the repo, from a decision, marked as a look-up, or given 2 or 3 options with one marked recommended — check: tests.
+- **R19** The person settles choices on one screen with nothing preselected, and code (never the AI) writes DECISIONS.md and the steps' Decisions lines — check: tests.
+- **R20** A plan passes only when agentLint has no block findings (including no unmade decisions) and a stranger-read AI call finds no gap; gaps loop back to R18 — check: tests.
+- **R21** Locking sends all plan files as one pull request, and `get_plan` warns while a plan isn't locked — check: e2e step.
+- **R22** A `raise_question` on a locked plan becomes an open choice and tells the agent to stop — check: tests.
+- **R23** Two models outline the build from the plan and every difference becomes an open choice — check: tests with two fake models.
+- **R24** Each step gets acceptance criteria, schema and API shapes in ACCEPTANCE.md before code, plus failing test stubs for JavaScript and TypeScript repos — check: tests.
+- **R25** Choices that came up mid-build become intake questions in the same person's next plan, never another person's — check: tests.
 
 ## Out of scope
 - Deploying, setting env var values, changing DNS, or buying anything (Tim does these).
@@ -88,10 +100,10 @@ Not yet done: running live on real repos (M10), and everything in Requirements R
 - Output: plain text lines by default; `--json` where noted.
 
 ## AI features
-- The model drafts plans, flags drift in PRs, proposes plan updates after merges, and reviews plans. It never applies a change by itself (D13), and a PR comment needs high confidence and a real decision id (D10).
+- The model drafts plans, finds open choices and proposes options, reads plans as a stranger, outlines builds, writes acceptance criteria, flags drift in PRs, proposes plan updates after merges, and reviews plans. It never records a decision or applies a change by itself (D13, DECISIONS.md DEC-63), and a PR comment needs high confidence and a real decision id (D10). The workflow's prompts and output shapes are in docs/PLANNING-WORKFLOW.md.
 - Tools it can call: the hosted and local MCP tools listed in `docs/API.md`; agents call them, not the model inside onplan.
 - Eval: `node scripts/drift-eval.mjs` runs planted PRs against the real model; the pass bar is every planted bad PR flagged with the right decision and no clean PR flagged. Needs a real key, so Tim runs it.
-- Cost budget: one small-model call per checked PR or merge on a diff capped near 24,000 characters; trivial diffs make no call.
+- Cost budget: one small-model call per checked PR or merge on a diff capped near 24,000 characters; trivial diffs make no call. Planning calls use `PLUMBLINE_PLAN_MODEL` (DECISIONS.md Q6) and run only when the person presses a button.
 - Safety limits: never send secrets or `.env` content to the model; never auto-apply model output.
 
 ## Environments
@@ -103,6 +115,7 @@ Not yet done: running live on real repos (M10), and everything in Requirements R
 - Env var names set in Coolify (values are Tim's and never in the repo): `DATABASE_URL` (set), `PLUMBLINE_PUBLIC_URL` (set), `PLUMBLINE_MODEL` (set), and still empty: `PLUMBLINE_SESSION_SECRET`, `ANTHROPIC_API_KEY`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `PLUMBLINE_ADMIN_TOKEN`, `RESEND_API_KEY`, `DIGEST_FROM`.
 
 ## Interfaces
+- `packages/core/src/intake.ts` and `packages/core/src/planflow.ts` (new): intake questions and the workflow's AI calls, validators and renderers (DEC-57 to DEC-69).
 - `packages/core/src/agentlint.ts` (new): `agentLint(input, options)` and `readiness(findings)`, shapes in DECISIONS.md DEC-22.
 - `GithubApi` in `packages/server/src/github.ts`: gains `proposeFilesPr` plus reads for branches, PRs with mergeable state, check runs, commits by path and compare.
 - `packages/server/src/deploys.ts` (new): Coolify and GitHub Deployments readers returning environment, commit, deployed-at time and status (DEC-42).

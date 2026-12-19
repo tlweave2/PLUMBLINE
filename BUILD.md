@@ -20,6 +20,8 @@ Keep small teams and their coding agents building the same thing. One plan file 
 - [ ] **M12** Git-only changes — owner: tim — done when: every write Plumbline makes to a user's repo is a branch plus a PR, and agent-file fixes can be proposed as PRs
 - [ ] **M13** Mission control — owner: tim — done when: one page shows each linked repo's open PRs, CI state and the commit each deployment runs
 - [ ] **M14** Multi-model runs — owner: tim — done when: `plumbline-mcp race` runs one step with Claude Code and Codex and the project page shows the scoreboard
+- [ ] **M15** Planning workflow — owner: tim — done when: a person goes from a description to a locked plan through intake, AI draft, open choices they decide, a completeness check and a lock PR (docs/PLANNING-WORKFLOW.md)
+- [ ] **M16** Plan upgrades — owner: tim — done when: two-model outline differences, acceptance criteria per step and lessons from earlier builds feed the planning workflow
 
 ## Decisions
 

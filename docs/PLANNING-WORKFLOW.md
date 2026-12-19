@@ -1,0 +1,121 @@
+# onplan planning workflow
+
+How onplan turns an idea or an existing repo into a plan that any coding agent, or two different ones, would build the same way. This is the process Claude followed by hand on 2026-12-19 to plan onplan's own overnight build (SPEC.md, DECISIONS.md, BUILD_STEPS.md in this repo are its output), written down so onplan can run it for any project.
+
+The rule underneath every step: **code and AI write and find; the person decides.** An AI call may draft text, list open choices, propose options and a recommended pick, and say what's missing. It never records a decision, never marks a question answered, and never picks for the person. Only the person's own action on the Decide screen does that.
+
+Each step says whether it is plain code (deterministic, no model) or an AI call. AI calls use the `Llm` function in `packages/core/src/llm.ts`, return JSON only, are validated in code, and are retried once with the validation errors appended (the pattern `generatePlan` already uses). Every system prompt starts with a tag line such as `[onplan:draft]` so the test mock can route it.
+
+## What Claude did by hand, in order
+
+1. **Gathered the facts.** Read the existing plan (BUILD.md and its numbered decisions), the open pull requests' descriptions, the templates and checklist, the file tree, every `package.json` script, the database schema, the main server modules and routes, how existing tests are built, every `process.env` the code reads, and the deploy setup Tim described in chat (Coolify, Railpack commands, branch, env var names).
+2. **Proved the commands are real.** Ran install, tests, web build and the end-to-end suite, and recorded the test count (79) as a floor.
+3. **Drafted the plan files from the templates,** section by section: AGENTS.md (with a section for every build type the repo is), a one-line CLAUDE.md, SPEC.md, BUILD_STEPS.md and PROGRESS.md.
+4. **Checked the draft against the checklist** with a script: placeholders left, paths in code spans that don't exist, npm scripts that don't exist, missing sections, requirement coverage, a pass/fail Check on every step, PROGRESS rows matching steps. Fixed each failure. (Real bugs found this way: a `<name>` placeholder, a wrong CLI path, a status phrase that would have ended the run early.)
+5. **Read it as a stranger.** Asked "could someone with nothing but these files build this?" and listed every fact that lived only in the chat (the product idea, the deploy setup, the deploy branch, the rules). Moved each into SPEC.md or AGENTS.md.
+6. **Found every open choice,** three ways: a word scan for phrases that hand a choice to the reader ("choose", "e.g.", "for example", "such as", "as needed", "if needed", "appropriate", "if it fits", "or inline", "optional"); a per-step question, "what would two developers do differently here?" (names, file paths, data shapes, endpoints, error handling, behavior when a key is missing, thresholds, page layout, external API fields, CLI flags); and interfaces that steps used but nothing specified.
+7. **Settled each choice in a fixed order:** (a) the existing code already does it → copy that pattern and cite it (token sealing, the migration list, injected `fetch`, the error-redirect helper, the token-authenticated plan API); (b) an existing document already decides it → cite it (BUILD.md D-numbers, checklist levels, build-type detection rules); (c) it is a fact to look up, not a choice (an external API's field names, a CLI's flags) → write an instruction to look it up in named docs and record what was used; (d) it changes product behavior, cost, safety, or an earlier decision → a question for the person, with options and a recommended answer; (e) anything else → pick the conservative option and write the reason.
+8. **Wrote each settled choice as a decision** (DEC-nn) that states the choice so nothing is left to pick, plus a one-line reason. Wrote each person-question as Qn with a recommended answer and the decisions that depend on it.
+9. **Linked steps to decisions.** Gave every step a Decisions line, rewrote each step's Do line to "exactly as DEC-x says", checked that every referenced id exists, and rescanned for choice-handing phrases until none were left.
+10. **Locked the run behind the questions.** The run and its start script refuse to begin while any question is open.
+11. **Brought the person the questions**: numbered, plain words, what each answer changes, the recommended answer. Recorded the answers only after the person gave them. (A mistake to guard against: Claude once drafted the answers file as if Tim had already answered. The safety check stopped it. In onplan, only the Decide screen can write an answer.)
+
+## The workflow in onplan
+
+The same eleven moves become seven product steps. The person sees steps 1, 4 and 6; the rest run when they press a button.
+
+### Step 1: Intake (code)
+- **Reads:** the project's description, and the repo's file tree and manifests if one is linked (existing `getRepoSnapshot`).
+- **Does:** detects build types with the checklist's detection rules (DEC-27), then shows the fixed questions for those types from `templates/agent-files/intake.json`, grouped and ordered by dependency: purpose, stack, libraries, data, API, UI, quality, deploy. A question with a default (from the same file) shows the default filled in and marked "default"; the person can change it. Questions without defaults must be answered.
+- **Replaces by-hand moves:** 1 and the chat context.
+- **Stores:** answers in the project's plan session.
+
+### Step 2: Draft (AI call `[onplan:draft]`)
+- **Input:** intake answers, detected build types, repo snapshot text (if any), and the text of `SPEC.md.tmpl`, `BUILD_STEPS.md.tmpl` and the matching build-type sections.
+- **Prompt (system):**
+  > [onplan:draft] You write a build plan for coding agents. Fill the SPEC.md and BUILD_STEPS.md templates given below using only the person's answers and the repo facts. Keep every template section. Number requirements R1, R2... and give each a check. Write steps small enough for one agent session, each with Goal, Covers, Decisions (leave as "none" for now), Files, Do, Check (an exact command in backticks), Tests, Safe to repeat and Needs a person. Where the answers don't settle something, do not decide it: write the sentence so the choice is visible, for example "the data store is not decided yet". Return JSON only.
+- **Output JSON:** `{ "spec_md": string, "build_steps_md": string }`
+- **Validation (code):** checklist groups S and B (agentLint) on the result; one retry with the findings.
+- **Replaces by-hand move:** 3.
+
+### Step 3: Find open choices (code, then AI call `[onplan:choices]`)
+- **Code first:** the word scan (checklist B6 phrases) over every step's Goal and Do lines and over SPEC.md, plus every `Decisions: none` step. Each hit becomes a candidate with its location.
+- **AI input:** SPEC.md, BUILD_STEPS.md, DECISIONS.md so far, the candidates from the scan, the gaps from step 5's stranger read (if any), the differences from the two-model outlines (upgrade A, if any), and a repo excerpt bundle (schema, route list, env names, existing helpers by name and signature) when a repo is linked.
+- **Prompt (system):**
+  > [onplan:choices] You find every choice a coding agent would have to make on its own while following this plan. For each step ask: what would two developers do differently here? Look at names, file paths, data shapes, endpoints, error handling, behavior when a key or setting is missing, thresholds, page layout, external API fields and command flags. Include every scan hit. For each choice, say whether the repo excerpts or an existing decision already answer it (give the answer and the evidence), whether it is a fact to look up (say where), or whether the person must decide. For a person-decision give 2 or 3 options, what each one changes, and your recommended option with a one-line reason. Never mark anything decided. Return JSON only.
+- **Output JSON:**
+  ```json
+  { "choices": [ {
+      "id": "C1",
+      "question": "string",
+      "steps": [3, 7],
+      "group": "purpose|stack|libraries|data|api|ui|quality|deploy",
+      "kind": "answered_by_repo|answered_by_decision|look_up|person",
+      "evidence": "string (file and symbol, or decision id; empty for person)",
+      "proposed_decision": "string (the choice written so nothing is left to pick; for person: empty)",
+      "look_up_where": "string (docs to read; only for look_up)",
+      "options": [ { "label": "string", "changes": "string" } ],
+      "recommended": 0,
+      "reason": "string"
+  } ] }
+  ```
+  `options` and `recommended` are present only for `kind: "person"`.
+- **Validation (code):** every scan hit is covered by some choice; `options` has 2 or 3 items for person choices; evidence for `answered_by_repo` names a file that exists in the repo tree.
+- **Replaces by-hand moves:** 6 and 7.
+
+### Step 4: Decide (code; the person acts)
+- **Shows:** choices in dependency order (by `group`). Choices answered by the repo or a decision show the proposed decision and evidence with an Accept button and an Edit box. Look-up choices show the instruction that will be written. Person choices show the options with "recommended" next to one; **nothing is preselected**.
+- **Writes (code only):** DECISIONS.md, from the template: each accepted or picked choice becomes `DEC-nn` with the decision text and its reason; look-ups become an instruction decision; unanswered person choices become `Qn [open]` with the recommended answer. The steps' Decisions lines are filled from each choice's `steps`.
+- **Replaces by-hand moves:** 8, 9 and 11.
+
+### Step 5: Check (code, then AI call `[onplan:stranger]`)
+- **Code first:** agentLint on all plan files, including B6 (no choice-handing phrases), B7 (every step's decision ids exist) and B8 (no open questions).
+- **AI input:** every plan file, and nothing else.
+- **Prompt (system):**
+  > [onplan:stranger] You have never seen this project and have nothing but these files. Could you build every step without asking anyone? List each thing you would have to ask or guess: missing facts, undefined terms, interfaces used but not specified, steps whose Check can't be run as written. Don't suggest answers. Return JSON only.
+- **Output JSON:** `{ "could_build": boolean, "gaps": [ { "where": "FILE: step N or section", "missing": "string" } ] }`
+- **Loop:** any lint finding at block level or any gap sends the person back to step 3 with the gaps as input. The plan can't be locked until lint has no block findings and `could_build` is true.
+- **Replaces by-hand moves:** 4 and 5.
+
+### Step 6: Lock (code; the person presses Lock)
+- **Writes:** AGENTS.md, CLAUDE.md (`@AGENTS.md`), SPEC.md, BUILD_STEPS.md, DECISIONS.md, PROGRESS.md (rows from the steps) and ACCEPTANCE.md (upgrade B) as one pull request with `proposeFilesPr`. Records the lock with the PR link and time.
+- **After:** the hosted and local `get_plan` say whether the plan is locked; an unlocked plan's `get_plan` starts with "Plan not locked: don't start building yet."
+- **Replaces by-hand move:** 10.
+
+### Step 7: New choices during the build (code, then step 3)
+- **Trigger:** an agent calls the existing `raise_question` MCP tool on a project with a locked plan, or the PR check flags a contradiction with a decision.
+- **Does:** the question becomes a new candidate for step 3; the person decides it on the Decide screen; the updated DECISIONS.md goes out as a new pull request (a new lock version). The agent is told in the tool's reply: "Recorded. Stop work on this step until the plan is updated."
+
+## The four upgrades
+
+### Upgrade A: Two models outline the build (AI calls `[onplan:outline]` on two models, then `[onplan:outline-diff]`)
+- **Why:** where two different models read the same plan differently, the plan is unclear. This finds gaps no checklist can.
+- **Outline input:** every plan file. Same prompt to both models:
+  > [onplan:outline] Without writing code, say how you would build each step of this plan: the files you would create or change, your approach in two sentences, and every assumption you are making that the plan doesn't state. Return JSON only.
+- **Outline output:** `{ "steps": [ { "step": 1, "files": ["string"], "approach": "string", "assumptions": ["string"] } ] }`
+- **Diff (code first):** per step, compare the two file sets; any file in one and not the other is a difference.
+- **Diff (AI):**
+  > [onplan:outline-diff] Here are two outlines of the same plan by different builders. List every place where they would build something different (approach or assumption), as a question the plan should answer. Ignore wording differences. Return JSON only.
+- **Diff output:** `{ "differences": [ { "step": 1, "a": "string", "b": "string", "question": "string" } ] }`
+- **Feeds:** each difference and each file-set difference becomes a candidate for step 3.
+
+### Upgrade B: Tests are the plan (AI call `[onplan:acceptance]`)
+- **Why:** prose can be read two ways; a test can't.
+- **Input:** SPEC.md, DECISIONS.md, one step at a time.
+- **Prompt:**
+  > [onplan:acceptance] For this step, write acceptance criteria as Given / When / Then lines that a test can check, the data schema it adds or changes, and the API shapes it adds or changes (method, path, request JSON, response JSON, error cases). Use only names already in the plan and decisions. If a criterion needs a choice the plan hasn't made, list it under open_choices instead of choosing. Return JSON only.
+- **Output:** `{ "criteria": [ { "given": "string", "when": "string", "then": "string" } ], "schema": "string", "api": [ { "method": "string", "path": "string", "request": "string", "response": "string", "errors": ["string"] } ], "open_choices": ["string"] }`
+- **Writes (code):** ACCEPTANCE.md with a section per step. For JavaScript or TypeScript repos whose `package.json` uses `node:test`, Vitest or Jest, also one failing test stub file per step with one test per criterion. `open_choices` go to step 3.
+
+### Upgrade C: Defaults, so the person answers only real tradeoffs (code)
+- `templates/agent-files/intake.json` gives each build type's questions a default where there is a common, safe answer (accessibility target, error format, exit codes, secrets in env vars). Questions with real tradeoffs (stack, data store, cost budget) have none.
+- Questions and choices are always shown in dependency order: purpose, stack, libraries, data, API, UI, quality, deploy, so the person never decides a library before the stack.
+
+### Upgrade D: Learning from runs (code)
+- **Records:** every new choice from step 7 and every drift flag that cites a decision is stored as a lesson: build types, the question text and the step's title. No repo content.
+- **Uses:** when the same person starts intake for a project with an overlapping build type, lessons from their own earlier projects are added as extra intake questions under "Earlier builds needed to decide". Lessons never cross between accounts.
+
+## Models
+- Draft, choices, stranger read, outline-diff and acceptance use `PLUMBLINE_PLAN_MODEL`.
+- The second outline uses the second model settings (`PLUMBLINE_SECOND_BASE_URL`, `PLUMBLINE_SECOND_API_KEY`, `PLUMBLINE_SECOND_MODEL`), called through the same Anthropic-format client. Without them, upgrade A shows "Needs PLUMBLINE_SECOND_MODEL" and the rest of the workflow runs.
+- Without `ANTHROPIC_API_KEY`, steps 1, 4 and 6 still work by hand and the AI buttons show "Needs ANTHROPIC_API_KEY".

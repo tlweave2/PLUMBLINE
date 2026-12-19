@@ -25,11 +25,20 @@ Not started. When the run finishes it replaces this paragraph with: start and fi
 | 11 Branch, commit, PR only | not started | | | |
 | 12 Fixes as pull requests | not started | | | |
 | 13 Repo copy as source of truth | not started | | | |
-| 14 Repo state from GitHub | not started | | | |
-| 15 What's live | not started | | | |
-| 16 Mission control page | not started | | | |
-| 17 Race runner | not started | | | |
-| 18 Scoreboard | not started | | | |
+| 14 Intake | not started | | | |
+| 15 Draft | not started | | | |
+| 16 Find open choices and decide | not started | | | |
+| 17 Check the plan | not started | | | |
+| 18 Lock | not started | | | |
+| 19 New choices during the build | not started | | | |
+| 20 Two models outline the build | not started | | | |
+| 21 Acceptance criteria per step | not started | | | |
+| 22 Learning from earlier builds | not started | | | |
+| 23 Repo state from GitHub | not started | | | |
+| 24 What's live | not started | | | |
+| 25 Mission control page | not started | | | |
+| 26 Race runner | not started | | | |
+| 27 Scoreboard | not started | | | |
 | F Final check | not started | | | |
 
 Status is one of: not started; in progress (what's done / what's left); done; blocked. A done row names the short commit hash and the check command with "pass".
@@ -41,8 +50,10 @@ Status is one of: not started; in progress (what's done / what's left); done; bl
 | 1 Deploy-ready | overnight/1-deploy | claude/overnight-build | not opened |
 | 2 Agent-file monitor | overnight/2-agent-files | overnight/1-deploy | not opened |
 | 3 Git-only changes | overnight/3-git-only | overnight/2-agent-files | not opened |
-| 4 Mission control | overnight/4-mission-control | overnight/3-git-only | not opened |
-| 5 Multi-model runs | overnight/5-multi-model | overnight/4-mission-control | not opened |
+| 4 Planning workflow | overnight/4-planning | overnight/3-git-only | not opened |
+| 5 Plan upgrades | overnight/5-plan-upgrades | overnight/4-planning | not opened |
+| 6 Mission control | overnight/6-mission-control | overnight/5-plan-upgrades | not opened |
+| 7 Multi-model runs | overnight/7-multi-model | overnight/6-mission-control | not opened |
 
 ## Blocked
 
@@ -50,8 +61,8 @@ Nothing yet. Each entry: the step, the error as seen (a few lines), what was tri
 
 ## Needs a person
 
-- Tim: answer Q1 to Q5 in DECISIONS.md before the run. The run stops before step 1 while any is still open.
-- Tim: merge in this order: PR #1, PR #2, the plan PR (branch claude/overnight-build), then each phase PR from 1 to 5.
+- Tim: answer Q6 to Q9 in DECISIONS.md before the run (Q1 to Q5 are answered). The run stops before step 1 while any is still open.
+- Tim: merge in this order: PR #1, PR #2, the plan PR (branch claude/overnight-build), then each phase PR from 1 to 7.
 - Tim: fill the empty env vars in Coolify (list in SPEC.md, Environments) and deploy; then run `node scripts/check-live.mjs https://onplan.dev`, `node scripts/live-smoke.mjs https://onplan.dev` (after phase 1) and `node scripts/drift-eval.mjs` with a real Anthropic key in the shell.
 - Tim: turn on Coolify's scheduled Postgres backups.
 - Tim: decide when to rename the repo, packages and CLI to onplan (SPEC.md Q-O2).

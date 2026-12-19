@@ -90,6 +90,7 @@
       "WebFetch(domain:nextjs.org)",
       "WebFetch(domain:nodejs.org)",
       "WebFetch(domain:agents.md)",
+      "WebFetch(domain:api-docs.deepseek.com)",
       "Edit(./packages/**)",
       "Edit(./apps/**)",
       "Edit(./scripts/**)",

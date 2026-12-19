@@ -1,0 +1,439 @@
+{
+  "about": "Intake questions for onplan's planning workflow (docs/PLANNING-WORKFLOW.md step 1). Groups are asked in the order listed. A question with a default shows it filled in; the person can change it. null means the person must answer.",
+  "groups": [
+    "purpose",
+    "stack",
+    "libraries",
+    "data",
+    "api",
+    "ui",
+    "quality",
+    "deploy"
+  ],
+  "common": [
+    {
+      "id": "purpose",
+      "group": "purpose",
+      "question": "Who is it for, and what problem does it solve?",
+      "default": null,
+      "spec_section": "Purpose"
+    },
+    {
+      "id": "flows",
+      "group": "purpose",
+      "question": "What are the 2 to 5 main things a user does, and what does each get them?",
+      "default": null,
+      "spec_section": "Users and main flows"
+    },
+    {
+      "id": "out_of_scope",
+      "group": "purpose",
+      "question": "What should not be built?",
+      "default": null,
+      "spec_section": "Out of scope"
+    },
+    {
+      "id": "language",
+      "group": "stack",
+      "question": "Language, runtime version and framework?",
+      "default": null,
+      "spec_section": "Tech stack"
+    },
+    {
+      "id": "libraries",
+      "group": "libraries",
+      "question": "Which libraries are required or ruled out?",
+      "default": "No new libraries beyond the framework without a written reason.",
+      "spec_section": "Tech stack"
+    },
+    {
+      "id": "data_store",
+      "group": "data",
+      "question": "Where is data stored?",
+      "default": null,
+      "spec_section": "Tech stack"
+    },
+    {
+      "id": "tests",
+      "group": "quality",
+      "question": "Test framework and the command that runs all tests?",
+      "default": null,
+      "spec_section": "Tech stack"
+    },
+    {
+      "id": "missing_keys",
+      "group": "quality",
+      "question": "What happens when an API key or setting is missing?",
+      "default": "The feature shows what's missing and the rest keeps working; nothing crashes at startup.",
+      "spec_section": "Edge cases and failure modes"
+    },
+    {
+      "id": "secrets",
+      "group": "deploy",
+      "question": "Where do secrets live?",
+      "default": "Environment variables only; .env.example lists every one with no real values.",
+      "spec_section": "Security and privacy"
+    },
+    {
+      "id": "hosting",
+      "group": "deploy",
+      "question": "Where does it run, and from which branch does it deploy?",
+      "default": null,
+      "spec_section": "Tech stack"
+    },
+    {
+      "id": "agents_never",
+      "group": "deploy",
+      "question": "What must agents never do?",
+      "default": "Never deploy, merge, push to the deploy branch, or commit secrets."
+    }
+  ],
+  "types": {
+    "web": [
+      {
+        "id": "pages",
+        "group": "ui",
+        "question": "Which pages or screens, and what is on each?",
+        "default": null,
+        "spec_section": "Pages"
+      },
+      {
+        "id": "design_source",
+        "group": "ui",
+        "question": "Design source (Figma link or none)?",
+        "default": "none",
+        "spec_section": "Pages"
+      },
+      {
+        "id": "accessibility",
+        "group": "ui",
+        "question": "Accessibility target?",
+        "default": "WCAG 2.1 AA",
+        "spec_section": "Pages"
+      },
+      {
+        "id": "browsers",
+        "group": "ui",
+        "question": "Browsers and devices to support?",
+        "default": "Current Chrome, Safari, Firefox and Edge, on desktop and phone",
+        "spec_section": "Pages"
+      },
+      {
+        "id": "styling",
+        "group": "ui",
+        "question": "Styling approach?",
+        "default": "The framework's own styling; no UI library",
+        "spec_section": "Pages"
+      }
+    ],
+    "api": [
+      {
+        "id": "endpoints",
+        "group": "api",
+        "question": "Endpoints, or the contract file that lists them?",
+        "default": null,
+        "spec_section": "Interfaces"
+      },
+      {
+        "id": "data_model",
+        "group": "data",
+        "question": "Data model: tables or collections and their main fields?",
+        "default": null,
+        "spec_section": "Interfaces"
+      },
+      {
+        "id": "auth",
+        "group": "api",
+        "question": "How are requests authenticated?",
+        "default": null,
+        "spec_section": "Security and privacy"
+      },
+      {
+        "id": "rate_limits",
+        "group": "api",
+        "question": "Rate limits?",
+        "default": "A fixed window per IP on sign-in and write routes; limited requests get 429",
+        "spec_section": "Interfaces"
+      },
+      {
+        "id": "error_format",
+        "group": "api",
+        "question": "Error format?",
+        "default": "JSON {\"error\": \"message\"} with a 4xx or 5xx status",
+        "spec_section": "Interfaces"
+      }
+    ],
+    "mobile": [
+      {
+        "id": "platforms",
+        "group": "stack",
+        "question": "Platforms and minimum OS versions?",
+        "default": null,
+        "spec_section": "Tech stack"
+      },
+      {
+        "id": "device_features",
+        "group": "ui",
+        "question": "Device features used (camera, GPS, Bluetooth)?",
+        "default": null,
+        "spec_section": "Interfaces"
+      },
+      {
+        "id": "distribution",
+        "group": "deploy",
+        "question": "Store or sideload?",
+        "default": null,
+        "spec_section": "Tech stack"
+      },
+      {
+        "id": "offline",
+        "group": "quality",
+        "question": "What works offline?",
+        "default": null,
+        "spec_section": "Edge cases and failure modes"
+      }
+    ],
+    "cli": [
+      {
+        "id": "commands",
+        "group": "api",
+        "question": "Commands and their flags?",
+        "default": null,
+        "spec_section": "Interfaces"
+      },
+      {
+        "id": "exit_codes",
+        "group": "api",
+        "question": "Exit codes?",
+        "default": "0 ok, 1 error, 2 bad usage",
+        "spec_section": "Interfaces"
+      },
+      {
+        "id": "config_location",
+        "group": "data",
+        "question": "Config file locations?",
+        "default": null,
+        "spec_section": "Interfaces"
+      },
+      {
+        "id": "output",
+        "group": "ui",
+        "question": "Output formats?",
+        "default": "Plain text by default; --json for scripts",
+        "spec_section": "Interfaces"
+      }
+    ],
+    "library": [
+      {
+        "id": "public_api",
+        "group": "api",
+        "question": "Public API surface (which module exports it)?",
+        "default": null,
+        "spec_section": "Interfaces"
+      },
+      {
+        "id": "versioning",
+        "group": "quality",
+        "question": "Versioning policy?",
+        "default": "Semver; a CHANGELOG entry for every change; agents never publish",
+        "spec_section": "Decisions"
+      },
+      {
+        "id": "runtimes",
+        "group": "stack",
+        "question": "Supported runtimes and versions?",
+        "default": null,
+        "spec_section": "Tech stack"
+      }
+    ],
+    "game": [
+      {
+        "id": "core_loop",
+        "group": "purpose",
+        "question": "Core loop in one or two sentences?",
+        "default": null,
+        "spec_section": "Purpose"
+      },
+      {
+        "id": "controls",
+        "group": "ui",
+        "question": "Controls?",
+        "default": null,
+        "spec_section": "Interfaces"
+      },
+      {
+        "id": "performance",
+        "group": "quality",
+        "question": "Target platforms and frame rate?",
+        "default": null,
+        "spec_section": "Tech stack"
+      },
+      {
+        "id": "assets",
+        "group": "libraries",
+        "question": "Art and audio sources and their licenses?",
+        "default": null,
+        "spec_section": "Decisions"
+      }
+    ],
+    "data_ml": [
+      {
+        "id": "datasets",
+        "group": "data",
+        "question": "Datasets and their licenses?",
+        "default": null,
+        "spec_section": "Decisions"
+      },
+      {
+        "id": "metrics",
+        "group": "quality",
+        "question": "Metrics and the baseline to beat?",
+        "default": null,
+        "spec_section": "Requirements"
+      },
+      {
+        "id": "compute",
+        "group": "deploy",
+        "question": "Compute budget?",
+        "default": null,
+        "spec_section": "Tech stack"
+      },
+      {
+        "id": "privacy",
+        "group": "data",
+        "question": "Privacy limits on the data?",
+        "default": null,
+        "spec_section": "Security and privacy"
+      }
+    ],
+    "ai": [
+      {
+        "id": "model_role",
+        "group": "purpose",
+        "question": "What does the model decide, and what does it never decide?",
+        "default": null,
+        "spec_section": "Purpose"
+      },
+      {
+        "id": "tools",
+        "group": "api",
+        "question": "Which tools can the model call?",
+        "default": null,
+        "spec_section": "Interfaces"
+      },
+      {
+        "id": "evals",
+        "group": "quality",
+        "question": "Eval set and pass bar?",
+        "default": null,
+        "spec_section": "Requirements"
+      },
+      {
+        "id": "cost_budget",
+        "group": "quality",
+        "question": "Cost budget per run or per month?",
+        "default": null,
+        "spec_section": "Decisions"
+      },
+      {
+        "id": "ai_safety",
+        "group": "quality",
+        "question": "Safety limits?",
+        "default": "The model proposes and a person applies anything that changes the world; tests use a fake model; keys and personal data are never logged",
+        "spec_section": "Security and privacy"
+      }
+    ],
+    "hardware": [
+      {
+        "id": "device",
+        "group": "stack",
+        "question": "Device and SDK version?",
+        "default": null,
+        "spec_section": "Tech stack"
+      },
+      {
+        "id": "hard_limits",
+        "group": "quality",
+        "question": "Hard safety limits (speed, distance, power)?",
+        "default": null,
+        "spec_section": "Decisions"
+      },
+      {
+        "id": "simulator",
+        "group": "quality",
+        "question": "Simulator or bench test before real hardware?",
+        "default": null,
+        "spec_section": "Requirements"
+      }
+    ],
+    "monorepo": [
+      {
+        "id": "package_map",
+        "group": "stack",
+        "question": "Packages and apps, one line each?",
+        "default": null,
+        "spec_section": "Interfaces"
+      },
+      {
+        "id": "cross_package",
+        "group": "quality",
+        "question": "Rule for changes across packages?",
+        "default": "Change the shared package first, then its users",
+        "spec_section": "Decisions"
+      }
+    ],
+    "deploy": [
+      {
+        "id": "environments",
+        "group": "deploy",
+        "question": "Environments (local, staging, production)?",
+        "default": null,
+        "spec_section": "Environments"
+      },
+      {
+        "id": "deploy_branch",
+        "group": "deploy",
+        "question": "Deploy branch?",
+        "default": null,
+        "spec_section": "Environments"
+      },
+      {
+        "id": "health_check",
+        "group": "deploy",
+        "question": "Health check?",
+        "default": "GET /health returns 200 with no secrets in the body",
+        "spec_section": "Environments"
+      },
+      {
+        "id": "backups",
+        "group": "deploy",
+        "question": "Backups?",
+        "default": null,
+        "spec_section": "Environments"
+      },
+      {
+        "id": "rollback",
+        "group": "deploy",
+        "question": "Rollback?",
+        "default": "Redeploy the previous build",
+        "spec_section": "Environments"
+      }
+    ]
+  },
+  "fullstack_extra": [
+    {
+      "id": "run_everything",
+      "group": "stack",
+      "question": "One command that runs everything locally?",
+      "default": null,
+      "spec_section": "Tech stack"
+    },
+    {
+      "id": "validation_owner",
+      "group": "api",
+      "question": "Which side owns validation?",
+      "default": "The server; the client may repeat checks for speed",
+      "spec_section": "Decisions"
+    }
+  ]
+}

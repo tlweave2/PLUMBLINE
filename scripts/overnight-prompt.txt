@@ -1,19 +1,21 @@
-You are building the next five layers of onplan (code name Plumbline), unattended,
+You are building the next layers of onplan (code name Plumbline), unattended,
 overnight, on Tim's own computer. Nobody will answer questions until morning. Work
 through the build one step at a time and leave an honest record in PROGRESS.md.
 
 WHAT THIS IS: onplan keeps small teams and their coding agents building the same thing.
 It keeps one plan per repo (BUILD.md), checks pull requests against it, and is now gaining:
 a check that a repo's agent files are ready (phase 2), fixes to those files that arrive
-only as pull requests (phase 3), one screen with every repo's PRs and what is live
-(phase 4), and races that hand one build step to Claude Code and Codex with a scoreboard
-(phase 5). Phase 1 makes the existing app ready to run live on Tim's Coolify server at
+only as pull requests (phase 3), its core planning workflow, which takes a person from an
+idea to a locked plan where every choice is theirs (phases 4 and 5, spec in
+docs/PLANNING-WORKFLOW.md), one screen with every repo's PRs and what is live (phase 6),
+and races that hand one build step to Claude Code and Codex with a scoreboard (phase 7). Phase 1 makes the existing app ready to run live on Tim's Coolify server at
 https://onplan.dev. SPEC.md has the full picture: read it before anything else.
 
 READ FIRST, in this order: SPEC.md, DECISIONS.md, AGENTS.md, BUILD_STEPS.md, PROGRESS.md,
 BUILD.md (the product plan and its numbered decisions D1 to D21), then
 templates/agent-files/CHECKLIST.md, templates/agent-files/PLUMBLINE-INTEGRATION.md and
-templates/agent-files/build-types.md (phases 2 and 3 build these).
+templates/agent-files/build-types.md (phases 2 and 3 build these), and
+docs/PLANNING-WORKFLOW.md (phases 4 and 5 build it).
 
 DECISIONS FIRST: if DECISIONS.md has any question whose line starts "- **Q" and says
 [open], write those questions under "Blocked" in PROGRESS.md, commit, and stop the run.
@@ -103,7 +105,8 @@ add it with npm install in the right workspace, and say why in "Notes from the r
 
 DOCS YOU MAY READ: coolify.io (Coolify API and deploy docs), docs.github.com (REST API),
 code.claude.com and docs.claude.com (Claude Code headless flags and JSON output),
-developers.openai.com (Codex exec), nextjs.org, nodejs.org. Write which endpoints, fields
+developers.openai.com (Codex exec), api-docs.deepseek.com (the second model's
+endpoint), nextjs.org, nodejs.org. Write which endpoints, fields
 and flags you used under "Notes from the run".
 
 WHEN EVERY STEP IS DONE OR BLOCKED: do the Final check from BUILD_STEPS.md on the last

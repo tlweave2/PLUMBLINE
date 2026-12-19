@@ -29,7 +29,8 @@ onplan (code name Plumbline; the repo, packages and CLI still use that name) kee
 - `packages/server`: hub (SQL behind a small Db interface), GitHub client, webhook, drift check, OAuth, digest.
 - `packages/mcp`: the `plumbline-mcp` CLI and the stdio MCP server.
 - `apps/web`: Next.js app: team pages, dashboard, OAuth, API routes.
-- `templates/agent-files`: agent-file templates and the completeness checklist. Files end in `.tmpl` so no agent loads them as instructions.
+- `docs/PLANNING-WORKFLOW.md`: the planning workflow onplan runs for a project (spec for build phases 4 and 5).
+- `templates/agent-files`: agent-file templates, intake questions and the completeness checklist. Files end in `.tmpl` so no agent loads them as instructions.
 - `.github/copilot-instructions.md` and `.cursor/rules/plumbline.mdc`: generated from this file by `plumbline-mcp sync-agents`. Never edit them by hand.
 - Tests live in each package's `test` folder and compile to each package's dist/test folder.
 
