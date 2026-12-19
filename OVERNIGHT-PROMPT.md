@@ -63,7 +63,7 @@ It works the same, but stops for good when that one session ends.
 | 1 Deploy-ready | Start check for the Railpack commands, health check with commit, env coverage test, docs/COOLIFY.md, live smoke script | Filling env vars and deploying in Coolify, `drift-eval.mjs` with your Anthropic key |
 | 2 Agent-file monitor | AGENTS.md-as-source fix, `agentLint` (about 60 checks), build-type checks, git checks, `doctor`, hosted checks, dashboard block | Adding the `push` event to the GitHub App |
 | 3 Git-only changes | One branch-commit-PR path for every repo write, "Propose fix" PRs, `plumbline-mcp fix`, repo-or-hosted source of truth | The D14/D18 decision |
-| 4 Planning workflow | Intake by build type, AI draft, open-choice finder, the Decide screen, completeness check, lock as a PR, mid-build choices | Answering Q6 to Q9 in DECISIONS.md first |
+| 4 Planning workflow | Intake by build type, AI draft, open-choice finder, the Decide screen, completeness check, lock as a PR, mid-build choices | Answering Q6 to Q10 in DECISIONS.md first (Q10 may drop this phase) |
 | 5 Plan upgrades | Two-model outline comparison, ACCEPTANCE.md and test stubs, lessons from earlier builds | A key for the second model |
 | 6 Mission control | Branches, PRs, CI and drift per repo; Coolify and GitHub Deployments adapters; `/mission` page | A Coolify API token and notification URL |
 | 7 Multi-model runs | `plumbline-mcp race` with worktrees, scoreboard on the dashboard | The first real race with Claude Code and Codex signed in |

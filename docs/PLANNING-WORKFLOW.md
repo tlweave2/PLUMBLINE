@@ -1,5 +1,7 @@
 # onplan planning workflow
 
+> **Now built as a tool (2026-12-19).** The workflow runs as `npm run plan` in `packages/planner`, and [ONPLAN.md](ONPLAN.md) describes it as it is. That version changed three things from this document: model outline rounds (not one AI call) find the choices; a confirmed-examples step comes before the draft; and onplan is a command-line tool first, so the web-page steps below wait for Q10 in DECISIONS.md. Where this file and ONPLAN.md differ, ONPLAN.md and the tool win.
+
 How onplan turns an idea or an existing repo into a plan that any coding agent, or two different ones, would build the same way. This is the process Claude followed by hand on 2026-12-19 to plan onplan's own overnight build (SPEC.md, DECISIONS.md, BUILD_STEPS.md in this repo are its output), written down so onplan can run it for any project.
 
 The rule underneath every step: **code and AI write and find; the person decides.** An AI call may draft text, list open choices, propose options and a recommended pick, and say what's missing. It never records a decision, never marks a question answered, and never picks for the person. Only the person's own action on the Decide screen does that.

@@ -61,7 +61,7 @@ Nothing yet. Each entry: the step, the error as seen (a few lines), what was tri
 
 ## Needs a person
 
-- Tim: answer Q6 to Q9 in DECISIONS.md before the run (Q1 to Q5 are answered). The run stops before step 1 while any is still open.
+- Tim: answer Q6 to Q10 in DECISIONS.md before the run (Q1 to Q5 are answered; Q10 is which web steps to drop now that onplan is a CLI first, see docs/ONPLAN.md). The run stops before step 1 while any is still open.
 - Tim: merge in this order: PR #1, PR #2, the plan PR (branch claude/overnight-build), then each phase PR from 1 to 7.
 - Tim: fill the empty env vars in Coolify (list in SPEC.md, Environments) and deploy; then run `node scripts/check-live.mjs https://onplan.dev`, `node scripts/live-smoke.mjs https://onplan.dev` (after phase 1) and `node scripts/drift-eval.mjs` with a real Anthropic key in the shell.
 - Tim: turn on Coolify's scheduled Postgres backups.

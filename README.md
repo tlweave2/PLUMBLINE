@@ -24,6 +24,19 @@ node ~/plumbline/packages/mcp/dist/src/cli.js doctor
 
 Using Cursor or another client? Point it at the same stdio command: `node ~/plumbline/packages/mcp/dist/src/cli.js`.
 
+## How to run the planning tool
+
+`npm run plan` turns an idea file or a repo into a build plan that different coding agents would build the same way. It confirms what you're building with examples, drafts the plan, has several models outline the build, turns every guess into a choice for you, and repeats until the outlines agree. Full description: [docs/ONPLAN.md](docs/ONPLAN.md).
+
+```bash
+npm ci
+npm run plan -- path/to/idea.md --dir plans/myproject   # start; it stops with a file for you to answer
+npm run plan -- --apply --dir plans/myproject           # after you fill in that file; repeat until it says done
+npm run plan -- --check path/to/repo                    # later: does the code still match the plan?
+```
+
+Models and keys: Claude and DeepSeek by default, with keys from `ANTHROPIC_API_KEY` and `DEEPSEEK_API_KEY`. With no key set, the tool writes each prompt to a file for you to paste into any chat and reads the answer back from a file beside it. `npm run plan -- --help` lists every command.
+
 ## Sharing it with your team
 
 Run the web app (see [docs/DEPLOY.md](docs/DEPLOY.md)), create a project, then each teammate adds the Claude connector or runs the one `claude mcp add --transport http ...` line the project page shows. `plumbline-mcp push` uploads `BUILD.md`; everyone's log entries and questions land on one page.

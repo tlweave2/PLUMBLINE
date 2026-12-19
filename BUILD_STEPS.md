@@ -182,6 +182,8 @@ Every step: write the tests first and see them fail, then make them pass. `npm t
 
 ## Phase 4: Planning workflow
 
+> Waits on Q10: `npm run plan` (DEC-73) already does this workflow as a command-line tool. Tim decides whether these web steps are dropped.
+
 The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, the inputs and the output JSON shapes. Build them exactly as written there and in the decisions each step lists.
 
 ## Step 14: Intake
@@ -255,6 +257,8 @@ The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, th
 ---
 
 ## Phase 5: Plan upgrades
+
+> Waits on Q10: the tool already has outline rounds by several models, confirmed examples as acceptance tests, and the catalog's learning step (DEC-73).
 
 ## Step 20: Two models outline the build
 - **Goal:** differences between two models' readings of the plan become open choices.

@@ -1,6 +1,6 @@
 # Planning workflow: hand test, 2026-12-19
 
-Claude ran docs/PLANNING-WORKFLOW.md by hand on two projects that aren't onplan, playing each AI call with the doc's own prompts, and used a fresh helper with no context for the stranger reads and a second outline. The person's answers used the recommended picks, including the then-open DECISIONS.md Q6 to Q9, so treat those parts as provisional. Gemini then ran the packet (test C below); ChatGPT and DeepSeek haven't yet. The packet is in the project folder `workflow-test-packet`.
+Claude ran docs/PLANNING-WORKFLOW.md by hand on two projects that aren't onplan, playing each AI call with the doc's own prompts, and used a fresh helper with no context for the stranger reads and a second outline. The person's answers used the recommended picks, including the then-open DECISIONS.md Q6 to Q9, so treat those parts as provisional. Gemini, DeepSeek, ChatGPT and Grok then ran the packet (tests C and D below), and the workflow became a tool that was run on three projects (test E). The packet is in the project folder `workflow-test-packet`.
 
 ## Result in one line
 
@@ -95,8 +95,48 @@ Both runs went intake → choices → files → stranger read in one pass. Run 1
 
 Still open from test C: a check for a library used by several steps that no step owns (the drone map library), and for file locations named only by purpose. They're in the finder's prompt through "anything two developers would do differently", but no code check finds them yet.
 
+## Test D: DeepSeek, ChatGPT and Grok (2026-12-19)
+
+Tim ran the same three packet prompts on three more models. DeepSeek ran through Claude Code; its files call it "Claude Sonnet-class", which is the model's guess about itself. It ran twice: once with all three prompts in one session, so its prompt-3 answer had seen the reference plan from prompt 1, and once in fresh sessions. The comparison below uses the fresh runs. ChatGPT ran all three prompts in one chat. Grok answered all three in one reply.
+
+| Model | Prompt 1: linkwatch outline | Prompt 2: drone outline | Prompt 3: ran the workflow | Picked person choices itself? |
+|---|---|---|---|---|
+| Gemini (from test C) | not run | could not build; 6 questions | 2 runs: could not build; 5 and 6 gaps | Yes, as the prompt allowed |
+| DeepSeek (fresh) | could build; 6 questions | could build; 29 questions | said it could build after 2 rounds (reading its own files) | Yes, as the prompt allowed |
+| ChatGPT | could not build; 14 questions | could not build; 30 questions | could not build; left 3 person choices open (check or scan, whether file mode crawls, exit codes) | **No** |
+| Grok | could not build; 18 questions | could not build; 21 questions | could not build; 4 gaps | Yes, and said so |
+
+Gaps every model raised on the linkwatch plan: robots.txt failure handling; non-http and fragment links; which step parses the extra flags (steps 3 and 4 change `src/cli.ts` without listing it); exact text report lines; pinned versions and the lock file `npm ci` needs; reason strings. Also raised by two or more: the fixture server in no step's Files, no `.gitignore`, an injectable timeout for tests, which elements count as links, empty or invalid `--file` input, what `startUrl` holds in file mode (ChatGPT), URL normalisation in full (ChatGPT), and a TypeScript layout that can't emit both `dist/cli.js` and `dist/test/` from one build (Grok).
+
+Gaps every model raised on the drone plan: the tracker left as "OpenCV or detector matching"; no map component; unpinned Android toolchain and library versions; LogEvent and world-model JSON described only in prose. Grok found the velocity-frame contradiction that Claude's hand test found. Others: no formula for the ground measurement or clip scores, nowhere named for flight history, and nobody named to record the provider fixtures.
+
+ChatGPT also noted the packet referred to an agentLint program it didn't include. The planning tool now has those checks in code (`packages/planner/src/lint.ts`).
+
+What changed from test D: these findings became the gap catalog (every question lists its sources), the Files-list, either-or, schema, lock file and `.gitignore` checks, and the rule that a model never picks for the person. Instead of patching the linkwatch plan by hand, the workflow itself changed and regenerates plans (test E).
+
+## Test E: the workflow as a tool, on three kinds of project (2026-12-19)
+
+`npm run plan` ran in manual mode with a fresh Claude session answering each prompt file (no session saw another's work), and every person choice answered with its recommended option as a test stand-in (logged per run as test picks). Two outliners per round, both fresh Claude sessions, so this tests the loop, not cross-company agreement.
+
+| Project | Round 0 (draft) | Outline round 1 | Outline round 2 |
+|---|---|---|---|
+| linkwatch (new CLI, from the idea) | 82 items, 31 choices (10 person, 18 default) | 262 items (177 guesses, 24 questions, 14 Files misses, 34 differences, 13 lint); 71 choices; one outliner could build | 207 items (121 guesses, 11 questions, 1 Files miss, 55 differences, 19 lint); both could build |
+| teamnotes (made-up web app: Postgres, emailed sign-in links, teams) | 112 items, 36 choices (13 person) | 355 items (222 guesses, 45 questions); 118 choices; neither could build | 300 items (186 guesses, 22 questions); both could build |
+| Drone app (existing repo, its own plan format) | 62 choices (6 person) | 606 items (253 guesses, 61 questions, 233 differences); 169 choices | not reached: the revise answer for a 150 KB plan was cut off |
+
+**The catalog's effect**, the same linkwatch run with an empty catalog: round 1 had 326 items (217 guesses, 41 questions). With the catalog: 262 items, 177 guesses, 24 questions. The catalog removed 20% of first-round items, 18% of guesses and 41% of missing questions.
+
+Findings:
+
+1. The loop runs end to end on a new CLI, a web app and an existing repo, with nothing build-type-specific deciding what counts as a choice.
+2. It converges but slowly: items fell 21% (linkwatch) and 15% (teamnotes) per round; missing questions halved each round; every outliner could build by round 2. Zero guesses wasn't reached in two rounds and would take several more. Round 1 used outline prompt v1 (every assumption); round 2 used v2 (only guesses a user or test would notice), so part of the drop is the narrower prompt.
+3. Round 1 sorting turned 262 to 606 items into 71 to 169 choices, almost all defaults; the person picks were 6 to 16 per round.
+4. A big plan breaks the revise call: it must return edits, not whole files.
+5. The exit rule needs Tim's call: zero guesses, or zero questions and differences with remaining guesses accepted once as defaults (docs/ONPLAN.md).
+6. The intent stage (confirmed examples, playback, traceability, preview) was added after these runs began; it is tested with fake models only.
+
 ## Still to test
 
-- The same prompts on ChatGPT and DeepSeek (packet in `workflow-test-packet`), and the updated prompt 3 on any model, to see the gaps drop across rounds.
-- A second full round on linkwatch after the fixes, to see whether the stranger read's gaps drop toward zero.
-- The drone import with the repo files included.
+- `npm run plan` with Claude and DeepSeek through their APIs (real cross-company outlines), including the intent stage.
+- More outline rounds on linkwatch and teamnotes, to see where the guesses level off.
+- The drone import once revise returns edits instead of whole files.
