@@ -1,0 +1,611 @@
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { PlanConfig, validateConfig } from "./config.js";
+import { ModelClient, NeedsManualAnswer, anthropicClient, manualClient } from "./models.js";
+import { Prompt, loadPrompt } from "./prompts.js";
+import { extractJson } from "./json.js";
+import { Catalog, CatalogAddition, loadCatalog, normalise, questionsFor } from "./catalog.js";
+import { Finding, blocking, lintPlanFiles } from "./lint.js";
+import { Item, Outline, collectItems, validateOutline } from "./collect.js";
+import { Choice, appendDecisions, coverLeftovers, parseAnswers, renderAnswers, resolve, validateChoices } from "./choices.js";
+import { PLAN_FILE_NAMES, PlanFiles, backticked, looksLikePath, parseSteps } from "./planfiles.js";
+import { templatesDir } from "./paths.js";
+import type { Source } from "./source.js";
+
+export const PROMPT_NAMES = ["draft", "import", "outline", "sort", "revise", "generalize"] as const;
+export type PromptName = (typeof PROMPT_NAMES)[number];
+
+export interface RoundRecord {
+  round: number;
+  items: number;
+  bySource: Record<string, number>;
+  dismissedHits: number;
+  choices?: number;
+  byKind?: Record<string, number>;
+}
+
+export interface State {
+  version: 1;
+  source: { kind: Source["kind"] | "locked"; path: string; buildTypes: string[]; tree: string[] };
+  phase: "draft" | "sort" | "answer" | "outline" | "done" | "stopped";
+  round: number;
+  /** Steps the next outline round reads; empty means all. */
+  onlySteps: number[];
+  dismissed: string[];
+  rounds: RoundRecord[];
+  /** Set when the round limit is reached: the leftovers go to the person once more, then the run ends without another outline round. */
+  lastAnswers?: boolean;
+  /** Tokens per model; "estimated" counts manual answers whose tokens were estimated from length. */
+  usage: Record<string, { calls: number; input: number; output: number; estimated: number }>;
+  /** Exact versions that made this plan, so it can be re-checked under newer rules. */
+  record: { prompts: Record<string, { file: string; sha256: string }>; catalogVersion: number; catalogSha256: string; catalogFile?: string; models: Record<string, string> };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RunResult {
+  phase: State["phase"];
+  message: string;
+  /** Files the person should open next. */
+  files: string[];
+}
+
+export interface Deps {
+  config: PlanConfig;
+  /** Clients by model id; when omitted, built from the config (API key from the env, else manual). */
+  clients?: Record<string, ModelClient>;
+  env?: NodeJS.ProcessEnv;
+  today?: () => string;
+  catalogFile?: string;
+  promptsDir?: string;
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+const j = (x: unknown) => JSON.stringify(x, null, 2) + "\n";
+const sha = (s: string) => crypto.createHash("sha256").update(s).digest("hex");
+
+export class PlanRun {
+  readonly dir: string;
+  state!: State;
+  private clients: Record<string, ModelClient>;
+  private prompts = new Map<string, Prompt>();
+  private catalog!: Catalog;
+  private manualWaits: NeedsManualAnswer[] = [];
+
+  constructor(dir: string, private deps: Deps) {
+    this.dir = path.resolve(dir);
+    validateConfig(deps.config);
+    this.clients = deps.clients ?? buildClients(deps.config, path.join(this.dir, "manual"), deps.env ?? process.env);
+  }
+
+  /* ---------- files ---------- */
+  p(...parts: string[]) {
+    return path.join(this.dir, ...parts);
+  }
+  write(rel: string, text: string) {
+    fs.mkdirSync(path.dirname(this.p(rel)), { recursive: true });
+    fs.writeFileSync(this.p(rel), text);
+  }
+  read(rel: string) {
+    return fs.readFileSync(this.p(rel), "utf8");
+  }
+  exists(rel: string) {
+    return fs.existsSync(this.p(rel));
+  }
+  roundDir(r = this.state.round) {
+    return `rounds/${String(r).padStart(2, "0")}`;
+  }
+  planFiles(): PlanFiles {
+    return Object.fromEntries(PLAN_FILE_NAMES.map((n) => [n, this.exists(`plan/${n}`) ? this.read(`plan/${n}`) : ""])) as unknown as PlanFiles;
+  }
+  savePlan(files: Partial<PlanFiles>) {
+    for (const [n, t] of Object.entries(files)) if (typeof t === "string") this.write(`plan/${n}`, t.endsWith("\n") ? t : t + "\n");
+  }
+  save() {
+    this.state.updatedAt = new Date().toISOString();
+    this.write("state.json", j(this.state));
+    this.write("run-log.md", runLog(this.state, this.deps.config));
+  }
+
+  /* ---------- start ---------- */
+  static start(dir: string, source: Source, deps: Deps): PlanRun {
+    const run = new PlanRun(dir, deps);
+    if (run.exists("state.json")) throw new Error(`${run.dir} already holds a plan run. Continue it with: npm run plan -- --dir ${dir}`);
+    const { catalog, sha256 } = loadCatalog(deps.catalogFile);
+    const now = new Date().toISOString();
+    run.state = {
+      version: 1,
+      source: { kind: source.kind, path: source.path, buildTypes: source.buildTypes, tree: source.tree },
+      phase: "draft",
+      round: 0,
+      onlySteps: [],
+      dismissed: [],
+      rounds: [],
+      usage: {},
+      record: { prompts: {}, catalogVersion: catalog.version, catalogSha256: sha256, catalogFile: deps.catalogFile ? path.resolve(deps.catalogFile) : undefined, models: Object.fromEntries(deps.config.models.map((m) => [m.id, `${m.api}:${m.model ?? ""}`])) },
+      createdAt: now,
+      updatedAt: now,
+    };
+    run.write("config.json", j(deps.config));
+    run.write("input/source.txt", source.text);
+    if (Object.keys(source.existingPlan).length) run.write("input/existing-plan.json", j(source.existingPlan));
+    run.save();
+    return run;
+  }
+
+  /** Start from a repo whose plan files are already locked, to settle new choices (blocked notes, drift). */
+  static adopt(dir: string, repoPath: string, files: PlanFiles, tree: string[], items: Omit<Item, "id">[], deps: Deps): PlanRun {
+    const run = new PlanRun(dir, deps);
+    const { catalog, sha256 } = loadCatalog(deps.catalogFile);
+    const now = new Date().toISOString();
+    run.state = {
+      version: 1,
+      source: { kind: "locked", path: path.resolve(repoPath), buildTypes: [], tree },
+      phase: "sort",
+      round: 0,
+      onlySteps: [],
+      dismissed: [],
+      rounds: [],
+      usage: {},
+      record: { prompts: {}, catalogVersion: catalog.version, catalogSha256: sha256, catalogFile: deps.catalogFile ? path.resolve(deps.catalogFile) : undefined, models: Object.fromEntries(deps.config.models.map((m) => [m.id, `${m.api}:${m.model ?? ""}`])) },
+      createdAt: now,
+      updatedAt: now,
+    };
+    run.write("config.json", j(deps.config));
+    run.savePlan(files);
+    const its = items.map((it, i) => ({ id: `I${i + 1}`, ...it }));
+    run.write(`${run.roundDir()}/items.json`, j(its));
+    run.state.rounds.push({ round: 0, items: its.length, bySource: countBy(its, (i) => i.source), dismissedHits: 0 });
+    run.save();
+    return run;
+  }
+
+  static open(dir: string, deps: Omit<Deps, "config"> & { config?: PlanConfig }): PlanRun {
+    const abs = path.resolve(dir);
+    const stateFile = path.join(abs, "state.json");
+    if (!fs.existsSync(stateFile)) throw new Error(`No plan run in ${abs}. Start one with: npm run plan -- <idea file or repo folder> --dir ${dir}`);
+    const config = deps.config ?? (JSON.parse(fs.readFileSync(path.join(abs, "config.json"), "utf8")) as PlanConfig);
+    const state = JSON.parse(fs.readFileSync(stateFile, "utf8")) as State;
+    const run = new PlanRun(abs, { ...deps, config, catalogFile: deps.catalogFile ?? state.record.catalogFile });
+    run.state = state;
+    return run;
+  }
+
+  /** For a plan about an existing repo: the repo files the plan names, so readers see the real interfaces. */
+  repoContext(files: PlanFiles, cap = 40_000): string {
+    if (this.state.source.kind === "idea") return "";
+    const tree = new Set(this.state.source.tree);
+    const named = [...new Set(backticked(`${files["BUILD_STEPS.md"]}\n${files["SPEC.md"]}`).filter(looksLikePath))].filter((f) => tree.has(f));
+    const parts: string[] = [];
+    let used = 0;
+    for (const rel of named) {
+      let body: string;
+      try {
+        body = fs.readFileSync(path.join(this.state.source.path, rel), "utf8");
+      } catch {
+        continue;
+      }
+      if (used + body.length > cap) continue;
+      used += body.length;
+      parts.push(`===== REPO FILE: ${rel} =====\n${body}`);
+    }
+    return parts.length ? `\n\n## Repo files the plan names (they already exist)\n\n${parts.join("\n\n")}` : "";
+  }
+
+  /* ---------- model calls ---------- */
+  private prompt(name: PromptName): Prompt {
+    if (!this.prompts.has(name)) {
+      const pinned = this.state.record.prompts[name]?.file;
+      const pr = loadPrompt(name, pinned, this.deps.promptsDir);
+      if (pinned && pr.sha256 !== this.state.record.prompts[name].sha256) {
+        throw new Error(`Prompt ${pinned} changed since this run started. Prompts are versioned: add a new ${name}.vN.md file instead of editing one in use.`);
+      }
+      this.state.record.prompts[name] = { file: pr.file, sha256: pr.sha256 };
+      this.prompts.set(name, pr);
+    }
+    return this.prompts.get(name)!;
+  }
+
+  private async call(name: PromptName, modelId: string, user: string, suffix = ""): Promise<string> {
+    const pr = this.prompt(name);
+    const callId = `r${this.state.round}-${name}-${modelId}${suffix}`;
+    const rec = `calls/${callId}.json`;
+    if (this.exists(rec)) return JSON.parse(this.read(rec)).response as string;
+    const client = this.clients[modelId];
+    if (!client) throw new Error(`No client for model "${modelId}"`);
+    const budget = this.deps.config.budgetUsd;
+    const spent = costOf(this.state, this.deps.config);
+    if (budget !== undefined && client.spec.api === "anthropic" && spent >= budget) {
+      throw new BudgetReached(`This run has spent about $${spent.toFixed(2)}, which reaches budgetUsd ($${budget}). Raise budgetUsd in config.json and run the same command again to go on.`);
+    }
+    const result = await client.call({ callId, system: pr.text, user });
+    const response = result.text;
+    const u = (this.state.usage[modelId] ??= { calls: 0, input: 0, output: 0, estimated: 0 });
+    u.calls += 1;
+    if (result.usage) {
+      u.input += result.usage.input;
+      u.output += result.usage.output;
+    } else {
+      u.input += Math.ceil((pr.text.length + user.length) / 4);
+      u.output += Math.ceil(response.length / 4);
+      u.estimated += 1;
+    }
+    this.write(rec, j({ callId, prompt: pr.file, promptSha256: pr.sha256, model: client.spec, userSha256: sha(user), user, response, usage: result.usage ?? null, at: new Date().toISOString() }));
+    return response;
+  }
+
+  /** Call, parse JSON, validate; on a validation failure retry once with the errors appended. */
+  private async callJson<T>(name: PromptName, modelId: string, user: string, validate: (x: unknown) => string[]): Promise<T> {
+    let raw = await this.call(name, modelId, user);
+    let parsed: unknown;
+    let errs: string[];
+    try {
+      parsed = extractJson(raw);
+      errs = validate(parsed);
+    } catch (e) {
+      errs = [(e as Error).message];
+    }
+    if (!errs.length) return parsed as T;
+    raw = await this.call(name, modelId, `${user}\n\n## Your previous answer had these problems; fix them and answer again\n${errs.map((e) => `- ${e}`).join("\n")}`, "-retry");
+    parsed = extractJson(raw);
+    errs = validate(parsed);
+    if (errs.length) throw new Error(`${name} answer from ${modelId} is still invalid after a retry:\n${errs.join("\n")}`);
+    return parsed as T;
+  }
+
+  /* ---------- the loop ---------- */
+  async run(): Promise<RunResult> {
+    this.catalog = loadCatalog(this.deps.catalogFile).catalog;
+    for (let guard = 0; guard < 50; guard++) {
+      let stop: RunResult | undefined;
+      try {
+        if (this.state.phase === "draft") stop = await this.doDraft();
+        else if (this.state.phase === "sort") stop = await this.doSort();
+        else if (this.state.phase === "outline") stop = await this.doOutline();
+        else if (this.state.phase === "answer") stop = this.answerStop();
+        else return this.finishedResult();
+      } catch (e) {
+        if (e instanceof NeedsManualAnswer) {
+          this.save();
+          return this.manualStop([e]);
+        }
+        if (e instanceof BudgetReached) {
+          this.save();
+          return { phase: this.state.phase, message: e.message, files: [this.p("run-log.md")] };
+        }
+        throw e;
+      }
+      this.save();
+      if (stop) return stop;
+    }
+    throw new Error("The loop didn't settle; see run-log.md");
+  }
+
+  private async doDraft(): Promise<RunResult | undefined> {
+    const existing = this.exists("input/existing-plan.json") ? (JSON.parse(this.read("input/existing-plan.json")) as Record<string, string>) : {};
+    const importing = Object.keys(existing).length > 0;
+    const questions = questionsFor(this.catalog, this.state.source.buildTypes);
+    const templates = ["SPEC.md.tmpl", "BUILD_STEPS.md.tmpl", "AGENTS.md.tmpl", "DECISIONS.md.tmpl"]
+      .map((t) => `### ${t}\n\n${fs.readFileSync(path.join(templatesDir, "files", t), "utf8")}`)
+      .join("\n\n");
+    const user = [
+      `## Build types detected\n${this.state.source.buildTypes.join(", ") || "none detected"}`,
+      `## Catalog questions (answer every one)\n${questions.map((q) => `- ${q.id}: ${q.question}`).join("\n")}`,
+      `## Templates\n\n${templates}`,
+      importing
+        ? `## Repo files\n${this.state.source.tree.slice(0, 600).join("\n")}\n\n## Existing plan files\n\n${Object.entries(existing).map(([k, v]) => `===== FILE: ${k} =====\n${v}`).join("\n\n")}`
+        : `## ${this.state.source.kind === "repo" ? "The repo" : "The idea"}\n\n${this.read("input/source.txt")}`,
+    ].join("\n\n");
+    type Draft = { spec_md: string; build_steps_md: string; agents_md: string; decisions_md: string; catalog: { id: string; status: string; answer?: string; where?: string }[]; interpretations?: { where: string; note: string }[] };
+    const name: PromptName = importing ? "import" : "draft";
+    const validate = (x: unknown) => {
+      const d = x as Draft;
+      const errs: string[] = [];
+      for (const k of ["spec_md", "build_steps_md", "agents_md", "decisions_md"] as const) if (typeof d?.[k] !== "string" || !d[k].trim()) errs.push(`${k} is missing.`);
+      if (!Array.isArray(d?.catalog)) errs.push('"catalog" must list every catalog question with its status.');
+      else {
+        const got = new Set(d.catalog.map((c) => c.id));
+        const missing = questions.filter((q) => !got.has(q.id)).map((q) => q.id);
+        if (missing.length) errs.push(`These catalog questions have no entry: ${missing.join(", ")}.`);
+      }
+      if (!errs.length) {
+        const slots = lintPlanFiles(toFiles(d), { repoTree: this.state.source.tree }).filter((f) => f.rule === "slot");
+        errs.push(...slots.map((f) => `${f.where}: ${f.text}`));
+      }
+      return errs;
+    };
+    const d = await this.callJson<Draft>(name, this.deps.config.drafter, user, validate);
+    this.savePlan(toFiles(d));
+    this.write(`${this.roundDir()}/draft-catalog.json`, j(d.catalog));
+    const items: Omit<Item, "id">[] = d.catalog
+      .filter((c) => c.status !== "answered")
+      .map((c) => ({ source: "catalog" as const, models: [this.deps.config.drafter], text: `${questions.find((q) => q.id === c.id)?.question ?? c.id}${c.where ? ` (${c.where})` : ""}` }));
+    for (const it of d.interpretations ?? []) items.push({ source: "catalog", models: [this.deps.config.drafter], text: `Import interpreted ${it.where}: ${it.note}` });
+    const lint = lintPlanFiles(this.planFiles(), { repoTree: this.state.source.tree });
+    for (const f of lint) items.push({ source: "lint", models: [], step: f.step, text: `${f.where}: ${f.text}` });
+    const its = dedupe(items).filter((i) => !this.state.dismissed.includes(normalise(i.text))).map((it, i) => ({ id: `I${i + 1}`, ...it }));
+    this.write(`${this.roundDir()}/items.json`, j(its));
+    this.write(`${this.roundDir()}/lint.json`, j(lint));
+    this.state.rounds.push({ round: 0, items: its.length, bySource: countBy(its, (i) => i.source), dismissedHits: 0 });
+    if (its.length) this.state.phase = "sort";
+    else {
+      this.state.phase = "outline";
+      this.state.round = 1;
+    }
+    return undefined;
+  }
+
+  private async doSort(): Promise<RunResult | undefined> {
+    const items = JSON.parse(this.read(`${this.roundDir()}/items.json`)) as Item[];
+    const user = `${planText(this.planFiles())}${this.repoContext(this.planFiles())}\n\n## Items\n${items.map((i) => `- ${i.id} [${i.source}${i.models.length ? `; ${i.models.join(", ")}` : ""}${i.step ? `; step ${i.step}` : ""}]: ${i.text}`).join("\n")}`;
+    let choices: Choice[];
+    try {
+      const raw = await this.callJson<unknown>("sort", this.deps.config.sorter, user, (x) => validateChoices(x, items).errors.filter((e) => !e.startsWith("Every item")));
+      choices = validateChoices(raw, items).choices;
+    } catch (e) {
+      if (e instanceof NeedsManualAnswer) throw e;
+      throw e;
+    }
+    choices = coverLeftovers(choices, items);
+    this.write(`${this.roundDir()}/choices.json`, j(choices));
+    const rel = path.relative(process.cwd(), this.dir) || ".";
+    this.write(`${this.roundDir()}/answers.md`, renderAnswers(this.state.round, rel, choices, items));
+    const rec = this.state.rounds.find((r) => r.round === this.state.round)!;
+    rec.choices = choices.length;
+    rec.byKind = countBy(choices, (c) => c.kind);
+    this.state.phase = "answer";
+    return this.answerStop();
+  }
+
+  private answerStop(): RunResult {
+    const file = this.p(this.roundDir(), "answers.md");
+    const choices = JSON.parse(this.read(`${this.roundDir()}/choices.json`)) as Choice[];
+    const person = choices.filter((c) => c.kind === "person").length;
+    return {
+      phase: "answer",
+      message: `Round ${this.state.round}: ${choices.length} choices (${person} need your decision; the rest have a proposed answer filled in).${this.state.lastAnswers ? " This is the last round (maxRounds reached): after you apply these, the plan is finished without another outline check." : ""} Fill in ${file}, then run: npm run plan -- --apply --dir ${path.relative(process.cwd(), this.dir) || "."}`,
+      files: [file],
+    };
+  }
+
+  /** Read the person's answers, write the decisions, have the plan revised, then outline again. */
+  async apply(): Promise<RunResult> {
+    this.catalog = loadCatalog(this.deps.catalogFile).catalog;
+    if (this.state.phase !== "answer") throw new Error(`Nothing to apply: this run is at "${this.state.phase}".`);
+    const choices = JSON.parse(this.read(`${this.roundDir()}/choices.json`)) as Choice[];
+    const items = JSON.parse(this.read(`${this.roundDir()}/items.json`)) as Item[];
+    const { answers, errors } = parseAnswers(this.read(`${this.roundDir()}/answers.md`), choices);
+    if (errors.length) throw new Error(`The answers file isn't finished:\n${errors.map((e) => `- ${e}`).join("\n")}`);
+    const files = this.planFiles();
+    const res = resolve(choices, answers, files["DECISIONS.md"]);
+    for (const id of res.dismissedItemIds) {
+      const it = items.find((i) => i.id === id);
+      if (it) this.state.dismissed.push(normalise(it.text));
+    }
+    const decisionsMd = appendDecisions(files["DECISIONS.md"], this.state.round, (this.deps.today ?? today)(), res);
+    this.savePlan({ "DECISIONS.md": decisionsMd });
+    this.write(`${this.roundDir()}/resolution.json`, j(res));
+    const before = parseSteps(files["BUILD_STEPS.md"]);
+    if (res.decisions.length || res.clarifications.length) {
+      const user = `${planText({ ...files, "DECISIONS.md": decisionsMd })}${this.repoContext(files)}\n\n## New decisions\n${res.decisions.map((d) => `- ${d.id} (steps ${d.steps.join(", ") || "any"}): ${d.text}`).join("\n") || "None."}\n\n## Clarifications\n${res.clarifications.map((c) => `- (steps ${c.steps.join(", ") || "any"}): ${c.text}`).join("\n") || "None."}`;
+      try {
+        type Rev = { spec_md: string; build_steps_md: string; agents_md: string; changes?: unknown[] };
+        const rev = await this.callJson<Rev>("revise", this.deps.config.reviser, user, (x) => {
+          const r = x as Rev;
+          return (["spec_md", "build_steps_md", "agents_md"] as const).filter((k) => typeof r?.[k] !== "string" || !r[k].trim()).map((k) => `${k} is missing.`);
+        });
+        this.savePlan({ "SPEC.md": rev.spec_md, "BUILD_STEPS.md": rev.build_steps_md, "AGENTS.md": rev.agents_md });
+        this.write(`${this.roundDir()}/revise-changes.json`, j(rev.changes ?? []));
+      } catch (e) {
+        if (e instanceof NeedsManualAnswer) {
+          this.save();
+          return this.manualStop([e]);
+        }
+        throw e;
+      }
+    }
+    // A plan adopted from a repo re-outlines only the steps that changed.
+    if (this.state.source.kind === "locked") {
+      const after = parseSteps(this.read("plan/BUILD_STEPS.md"));
+      const changed = after.filter((s) => JSON.stringify(s) !== JSON.stringify(before.find((b) => b.n === s.n))).map((s) => s.n);
+      const touched = [...new Set([...changed, ...res.decisions.flatMap((d) => d.steps)])].sort((a, b) => a - b);
+      this.state.onlySteps = touched;
+    }
+    if (this.state.lastAnswers) {
+      this.save();
+      return this.finish("stopped");
+    }
+    this.state.round += 1;
+    this.state.phase = "outline";
+    this.save();
+    return this.run();
+  }
+
+  private async doOutline(): Promise<RunResult | undefined> {
+    const files = this.planFiles();
+    const only = this.state.onlySteps;
+    const scope = only.length ? `\n\n## Outline only these steps\nSteps ${only.join(", ")}. Read the rest of the plan for context but leave other steps out of "steps".` : "";
+    const user = `${planText(files)}${this.repoContext(files)}${scope}`;
+    const outlines: Record<string, Outline> = {};
+    const waits: NeedsManualAnswer[] = [];
+    for (const id of this.deps.config.outliners) {
+      const rel = `${this.roundDir()}/outline-${id}.json`;
+      if (this.exists(rel)) {
+        outlines[id] = JSON.parse(this.read(rel));
+        continue;
+      }
+      try {
+        const o = await this.callJson<Outline>("outline", id, user, validateOutline);
+        if (only.length) o.steps = o.steps.filter((s) => only.includes(s.step));
+        outlines[id] = o;
+        this.write(rel, j(o));
+      } catch (e) {
+        if (e instanceof NeedsManualAnswer) waits.push(e);
+        else throw e;
+      }
+    }
+    if (waits.length) return this.manualStop(waits);
+
+    const tree = this.state.source.tree;
+    const lint = lintPlanFiles(files, { repoTree: tree }).filter((f) => !only.length || f.step === undefined || only.includes(f.step));
+    const planSteps = parseSteps(files["BUILD_STEPS.md"]);
+    const { items, dismissedHits } = collectItems({ outlines, planSteps, repoTree: tree, lint, dismissed: this.state.dismissed });
+    this.write(`${this.roundDir()}/items.json`, j(items));
+    this.write(`${this.roundDir()}/lint.json`, j(lint));
+    this.state.rounds.push({ round: this.state.round, items: items.length, bySource: countBy(items, (i) => i.source), dismissedHits });
+    if (!items.length) return this.finish("done");
+    if (this.state.round >= this.deps.config.maxRounds) this.state.lastAnswers = true;
+    this.state.phase = "sort";
+    return undefined;
+  }
+
+  private async finish(phase: "done" | "stopped"): Promise<RunResult> {
+    const files = this.planFiles();
+    for (const n of PLAN_FILE_NAMES) this.write(`final/${n}`, files[n]);
+    const steps = parseSteps(files["BUILD_STEPS.md"]);
+    this.write("final/CLAUDE.md", "@AGENTS.md\n");
+    this.write(
+      "final/PROGRESS.md",
+      `# Progress\n\n| Step | Title | Status | Commit | Check run |\n|---|---|---|---|---|\n${steps.map((s) => `| ${s.n} | ${s.title} | not started | | |`).join("\n")}\n\n## Blocked\n\nNone.\n`,
+    );
+    this.write("final/onplan-record.json", j({ ...this.state.record, buildTypes: this.state.source.buildTypes, finishedAt: new Date().toISOString(), rounds: this.state.rounds, result: phase }));
+    this.state.phase = phase;
+    // Learning loop: generalise what the outliners still had to guess into catalog questions for a reviewed PR.
+    const leftovers = this.state.rounds
+      .filter((r) => r.round > 0)
+      .flatMap((r) => (this.exists(`${this.roundDir(r.round)}/items.json`) ? (JSON.parse(this.read(`${this.roundDir(r.round)}/items.json`)) as Item[]) : []))
+      .filter((i) => i.source === "guess" || i.source === "missing");
+    if (leftovers.length) {
+      try {
+        const all = [...this.catalog.common.map((q) => `- common/${q.id}: ${q.question}`), ...Object.entries(this.catalog.types).flatMap(([t, qs]) => qs.map((q) => `- ${t}/${q.id}: ${q.question}`))];
+        const user = `## Build types\n${this.state.source.buildTypes.join(", ") || "none"}\n\n## Catalog\n${all.join("\n")}\n\n## Raised items\n${leftovers.map((i) => `- ${i.text}`).join("\n")}`;
+        const g = await this.callJson<{ additions: Omit<CatalogAddition, "source">[] }>("generalize", this.deps.config.generalizer, user, (x) =>
+          Array.isArray((x as { additions?: unknown })?.additions) ? [] : ['"additions" must be an array.'],
+        );
+        const src = `${path.basename(this.state.source.path)} plan run, ${(this.deps.today ?? today)()}`;
+        this.write("catalog-additions.json", j(g.additions.map((a) => ({ ...a, source: src }))));
+      } catch (e) {
+        if (e instanceof NeedsManualAnswer) {
+          this.save();
+          return this.manualStop([e]);
+        }
+        throw e;
+      }
+    }
+    this.save();
+    return this.finishedResult();
+  }
+
+  private finishedResult(): RunResult {
+    const last = this.state.rounds[this.state.rounds.length - 1];
+    const files = [this.p("final"), this.p("run-log.md")];
+    if (this.exists("catalog-additions.json")) files.push(this.p("catalog-additions.json"));
+    const rel = path.relative(process.cwd(), this.dir) || ".";
+    if (this.state.phase === "done") {
+      return { phase: "done", message: `The outlines agree with no guesses after ${this.state.round} outline round(s). The plan is in ${this.p("final")}.${this.exists("catalog-additions.json") ? ` Proposed catalog questions are in catalog-additions.json; review them and run: npm run plan -- --merge-catalog --dir ${rel}` : ""}`, files };
+    }
+    return { phase: "stopped", message: `Reached maxRounds (${this.deps.config.maxRounds}). You decided the last ${last?.items ?? 0} item(s) yourself and the plan was revised, but no outline round has checked that revision. The plan is in ${this.p("final")}; see run-log.md. To check it again, raise maxRounds in config.json and run: npm run plan -- --dir ${rel}`, files };
+  }
+
+  private manualStop(waits: NeedsManualAnswer[]): RunResult {
+    return {
+      phase: this.state.phase,
+      message: `Waiting for ${waits.length} pasted answer(s). For each prompt file: paste it into the model it names, save the whole answer as the .answer.md file beside it, then run the same command again.`,
+      files: waits.map((w) => w.promptFile),
+    };
+  }
+
+  /** Resume after the person raised maxRounds or added answers. */
+  async resume(): Promise<RunResult> {
+    if (this.state.phase === "stopped" && this.state.round < this.deps.config.maxRounds) {
+      this.state.lastAnswers = false;
+      this.state.round += 1;
+      this.state.phase = "outline";
+      this.save();
+    }
+    return this.run();
+  }
+}
+
+export class BudgetReached extends Error {}
+
+export function costOf(s: State, cfg: PlanConfig): number {
+  let usd = 0;
+  for (const [id, u] of Object.entries(s.usage ?? {})) {
+    const price = cfg.models.find((m) => m.id === id)?.pricePerMTok;
+    if (price) usd += (u.input * price.input + u.output * price.output) / 1e6;
+  }
+  return usd;
+}
+
+export function buildClients(cfg: PlanConfig, manualDir: string, env: NodeJS.ProcessEnv): Record<string, ModelClient> {
+  const out: Record<string, ModelClient> = {};
+  for (const m of cfg.models) {
+    if (m.api === "manual") out[m.id] = manualClient(m, manualDir);
+    else if (m.api === "anthropic") {
+      const key = m.keyEnv ? env[m.keyEnv] : undefined;
+      if (key) out[m.id] = anthropicClient(m, key);
+      else if (cfg.whenKeyMissing === "manual") out[m.id] = manualClient(m, manualDir);
+      else throw new Error(`Model "${m.id}" needs ${m.keyEnv} set, or set "whenKeyMissing": "manual" in the config`);
+    } else throw new Error(`Model "${m.id}" has api "${m.api}"; fake clients are passed in by tests`);
+  }
+  return out;
+}
+
+function toFiles(d: { spec_md: string; build_steps_md: string; agents_md: string; decisions_md: string }): PlanFiles {
+  return { "SPEC.md": d.spec_md, "BUILD_STEPS.md": d.build_steps_md, "AGENTS.md": d.agents_md, "DECISIONS.md": d.decisions_md };
+}
+
+export function planText(files: PlanFiles): string {
+  return `## The plan files\n\n${PLAN_FILE_NAMES.map((n) => `===== FILE: ${n} =====\n\n${files[n]}`).join("\n\n")}`;
+}
+
+function countBy<T>(xs: T[], key: (x: T) => string): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const x of xs) out[key(x)] = (out[key(x)] ?? 0) + 1;
+  return out;
+}
+
+function dedupe(items: Omit<Item, "id">[]): Omit<Item, "id">[] {
+  const seen = new Set<string>();
+  return items.filter((i) => {
+    const k = `${i.source}|${i.step ?? ""}|${normalise(i.text)}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+export function runLog(s: State, cfg?: PlanConfig): string {
+  const usageRows = Object.entries(s.usage ?? {}).map(([id, u]) => {
+    const price = cfg?.models.find((m) => m.id === id)?.pricePerMTok;
+    const usd = price ? `$${((u.input * price.input + u.output * price.output) / 1e6).toFixed(2)}` : "price not set";
+    return `| ${id} | ${u.calls} | ${u.input} | ${u.output} | ${usd}${u.estimated ? ` (${u.estimated} pasted, tokens estimated)` : ""} |`;
+  });
+  const total = cfg ? `Known total: $${costOf(s, cfg).toFixed(2)}${cfg.budgetUsd !== undefined ? ` of a $${cfg.budgetUsd} budget` : ""}.` : "";
+  const rows = s.rounds.map((r) => `| ${r.round} | ${r.items} | ${Object.entries(r.bySource).map(([k, v]) => `${k} ${v}`).join(", ") || "none"} | ${r.dismissedHits} | ${r.choices ?? ""} | ${r.byKind ? Object.entries(r.byKind).map(([k, v]) => `${k} ${v}`).join(", ") : ""} |`);
+  return `# Plan run log
+
+Source: ${s.source.kind} ${s.source.path}
+Build types: ${s.source.buildTypes.join(", ") || "none detected"}
+Phase: ${s.phase}, round ${s.round}${s.onlySteps.length ? `, outlining steps ${s.onlySteps.join(", ")}` : ""}
+Catalog: version ${s.record.catalogVersion} (${s.record.catalogSha256.slice(0, 12)})
+Prompts: ${Object.entries(s.record.prompts).map(([k, v]) => `${v.file} (${v.sha256.slice(0, 12)})`).join(", ") || "none used yet"}
+Models: ${Object.entries(s.record.models).map(([k, v]) => `${k} = ${v}`).join(", ")}
+
+Round 0 is the draft (catalog questions it couldn't answer, plus code checks). Rounds 1 and up are outline rounds; a round with 0 items means the outlines agreed with no guesses.
+
+| Round | Items | By source | Dismissed again | Choices | By kind |
+|---|---|---|---|---|---|
+${rows.join("\n")}
+
+## Tokens and cost
+
+| Model | Calls | Input tokens | Output tokens | Cost |
+|---|---|---|---|---|
+${usageRows.join("\n") || "| none yet | | | | |"}
+
+${total}
+`;
+}

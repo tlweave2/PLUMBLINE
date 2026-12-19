@@ -1,0 +1,174 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { PlanRun } from "../src/engine.js";
+import { DEFAULT_CONFIG, PlanConfig } from "../src/config.js";
+import { CallRequest, fakeClient, ModelClient } from "../src/models.js";
+import { readSource } from "../src/source.js";
+import { AGENTS, DECISIONS, SPEC, STEPS, fence, outline } from "./fixtures.js";
+
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "onplan-"));
+
+const config: PlanConfig = {
+  ...structuredClone(DEFAULT_CONFIG),
+  drafter: "a",
+  sorter: "a",
+  reviser: "a",
+  generalizer: "a",
+  outliners: ["a", "b"],
+  models: [
+    { id: "a", api: "fake", pricePerMTok: { input: 1, output: 1 } },
+    { id: "b", api: "fake" },
+  ],
+  maxRounds: 4,
+};
+
+/** What each fake model answers, by the prompt's tag line and the round in the call id. */
+function brain(id: string, calls: CallRequest[]) {
+  return (req: CallRequest): string => {
+    calls.push(req);
+    const tag = /^\[onplan:(\w+)\]/.exec(req.system)?.[1];
+    const round = Number(/^r(\d+)/.exec(req.callId)?.[1]);
+    if (tag === "draft") {
+      const ids = [...req.user.matchAll(/^- ([a-z_]+): /gm)].map((m) => m[1]);
+      return fence({ spec_md: SPEC, build_steps_md: STEPS, agents_md: AGENTS, decisions_md: DECISIONS, catalog: ids.map((q) => (q === "versions" ? { id: q, status: "open", where: "the idea names no versions" } : { id: q, status: "answered", answer: "x", where: "idea" })) });
+    }
+    if (tag === "sort") {
+      const items = [...req.user.matchAll(/^- (I\d+) \[/gm)].map((m) => m[1]);
+      return fence({ choices: [{ item_ids: items, question: "Which TypeScript version?", steps: [1], kind: "person", options: [{ label: "5.7.2", decision: "Pin typescript 5.7.2.", changes: "Newest." }, { label: "5.6.3", decision: "Pin typescript 5.6.3.", changes: "Older." }], recommended: 0, reason: "Newest stable." }] });
+    }
+    if (tag === "revise") return fence({ spec_md: SPEC.replace("## Interfaces", "Pinned: typescript 5.7.2 (DEC-01).\n\n## Interfaces"), build_steps_md: STEPS.replace("**Decisions:** none", "**Decisions:** DEC-01"), agents_md: AGENTS, changes: [] });
+    if (tag === "outline") return fence(round === 1 && id === "a" ? outline(id, [{ what: "Exit code when the file is missing", assumed: "1" }]) : outline(id));
+    if (tag === "generalize") return fence({ additions: [{ type: "cli", id: "cli_missing_input_code", question: "Which exit code does a missing input file give?", why: "Asked in an outline round." }] });
+    throw new Error(`unexpected prompt ${tag}`);
+  };
+}
+
+function clients(calls: CallRequest[]): Record<string, ModelClient> {
+  return { a: fakeClient(config.models[0], brain("a", calls)), b: fakeClient(config.models[1], brain("b", calls)) };
+}
+
+function answer(file: string, value: string) {
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/^Answer:[ \t]*$/gm, `Answer: ${value}`));
+}
+
+test("idea to agreed plan: draft, choices, apply, outlines, apply, outlines agree", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool that counts words in a file.");
+  const calls: CallRequest[] = [];
+  const source = await readSource(idea);
+  assert.deepEqual(source.buildTypes, ["cli"]);
+  const run = PlanRun.start(path.join(dir, "run"), source, { config, clients: clients(calls), today: () => "2026-12-19" });
+
+  let r = await run.run();
+  assert.equal(r.phase, "answer");
+  const answers0 = path.join(dir, "run", "rounds", "00", "answers.md");
+  assert.match(fs.readFileSync(answers0, "utf8"), /\[person\] Which TypeScript version\?/);
+  await assert.rejects(() => run.apply(), /no answer yet/);
+
+  answer(answers0, "1");
+  r = await run.apply();
+  assert.equal(r.phase, "answer", "round 1 outline found a guess, so it stops for the person again");
+  const dec = fs.readFileSync(path.join(dir, "run", "plan", "DECISIONS.md"), "utf8");
+  assert.match(dec, /\*\*DEC-01\*\* Pin typescript 5\.7\.2\. Why: The person picked "5\.7\.2" \(the recommended option\)/);
+  assert.match(fs.readFileSync(path.join(dir, "run", "rounds", "01", "answers.md"), "utf8"), /Exit code when the file is missing/);
+
+  answer(path.join(dir, "run", "rounds", "01", "answers.md"), "2");
+  r = await run.apply();
+  assert.equal(r.phase, "done", r.message);
+  for (const f of ["SPEC.md", "BUILD_STEPS.md", "AGENTS.md", "DECISIONS.md", "CLAUDE.md", "PROGRESS.md", "onplan-record.json"]) assert.ok(fs.existsSync(path.join(dir, "run", "final", f)), f);
+  const record = JSON.parse(fs.readFileSync(path.join(dir, "run", "final", "onplan-record.json"), "utf8"));
+  assert.equal(record.prompts.outline.file, "outline.v1.md");
+  assert.equal(typeof record.catalogVersion, "number");
+  const log = fs.readFileSync(path.join(dir, "run", "run-log.md"), "utf8");
+  assert.match(log, /\| 2 \| 0 \|/);
+  assert.match(log, /Known total: \$/);
+  assert.ok(fs.existsSync(path.join(dir, "run", "catalog-additions.json")));
+  // The model never decided: every DEC came from an answers file.
+  assert.ok(calls.every((c) => !/\[onplan:(sort|draft)\]/.test(c.system) || !/Answer:/.test(c.user)));
+});
+
+test("calls are saved and reused, so a continued run repeats nothing", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool that counts words in a file.");
+  const calls: CallRequest[] = [];
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(idea), { config, clients: clients(calls) });
+  await run.run();
+  const n = calls.length;
+  const again = PlanRun.open(path.join(dir, "run"), { config, clients: clients(calls) });
+  const r = await again.run();
+  assert.equal(r.phase, "answer");
+  assert.equal(calls.length, n);
+  assert.ok(fs.readdirSync(path.join(dir, "run", "calls")).some((f) => f.startsWith("r0-draft-a")));
+});
+
+test("manual mode writes a prompt file and reads the pasted answer back", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool that counts words in a file.");
+  const manual: PlanConfig = { ...config, models: [{ id: "a", api: "manual" }, { id: "b", api: "manual" }] };
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(idea), { config: manual });
+  const r = await run.run();
+  assert.equal(r.phase, "draft");
+  assert.equal(r.files.length, 1);
+  const prompt = fs.readFileSync(r.files[0], "utf8");
+  assert.match(prompt, /\[onplan:draft\]/);
+  const answerFile = r.files[0].replace(".prompt.md", ".answer.md");
+  const calls: CallRequest[] = [];
+  fs.writeFileSync(answerFile, `Here you go:\n${brain("a", calls)({ callId: "r0-draft-a", system: "[onplan:draft]", user: prompt })}`);
+  const r2 = await PlanRun.open(path.join(dir, "run"), {}).run();
+  assert.equal(r2.phase, "sort");
+  assert.match(r2.files[0], /r0-sort-a\.prompt\.md$/);
+});
+
+test("a draft with an empty slot is refused after one retry", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool.");
+  const bad = (req: CallRequest) => {
+    const ids = [...req.user.matchAll(/^- ([a-z_]+): /gm)].map((m) => m[1]);
+    return fence({ spec_md: SPEC, build_steps_md: STEPS.replace(/- \*\*Files:\*\*.*\n/, ""), agents_md: AGENTS, decisions_md: DECISIONS, catalog: ids.map((q) => ({ id: q, status: "answered", answer: "x", where: "idea" })) });
+  };
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(idea), { config, clients: { a: fakeClient(config.models[0], bad), b: fakeClient(config.models[1], bad) } });
+  await assert.rejects(() => run.run(), /still invalid after a retry[\s\S]*Files line/);
+});
+
+test("the round limit hands the leftovers to the person, then ends", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool that counts words in a file.");
+  const calls: CallRequest[] = [];
+  const always = (id: string) => (req: CallRequest) => {
+    const tag = /^\[onplan:(\w+)\]/.exec(req.system)?.[1];
+    if (tag === "outline") return fence(outline(id, [{ what: `Guess ${req.callId}`, assumed: "x" }]));
+    return brain(id, calls)(req);
+  };
+  const cfg = { ...config, maxRounds: 1 };
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(idea), { config: cfg, clients: { a: fakeClient(cfg.models[0], always("a")), b: fakeClient(cfg.models[1], always("b")) } });
+  await run.run();
+  answer(path.join(dir, "run", "rounds", "00", "answers.md"), "1");
+  let r = await run.apply();
+  assert.equal(r.phase, "answer");
+  assert.match(r.message, /last round/);
+  answer(path.join(dir, "run", "rounds", "01", "answers.md"), "1");
+  r = await run.apply();
+  assert.equal(r.phase, "stopped");
+  assert.ok(fs.existsSync(path.join(dir, "run", "final", "SPEC.md")));
+});
+
+test("the budget stops the run before the next API call", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool that counts words in a file.");
+  const calls: CallRequest[] = [];
+  const cfg: PlanConfig = { ...config, budgetUsd: 0, models: [{ id: "a", api: "anthropic", pricePerMTok: { input: 1000, output: 1000 } }, { id: "b", api: "fake" }] };
+  const a = fakeClient(cfg.models[0], brain("a", calls));
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(idea), { config: cfg, clients: { a, b: fakeClient(cfg.models[1], brain("b", calls)) } });
+  const r = await run.run();
+  assert.match(r.message, /reaches budgetUsd/);
+  assert.equal(calls.length, 0);
+});
