@@ -6,7 +6,7 @@ alwaysApply: true
 
 # onplan
 
-onplan (code name Plumbline; the repo, packages and CLI still use that name) keeps a small team and its coding agents building the same thing, and tells you whether each repo is ready for agents. Product plan and numbered decisions: BUILD.md. Full spec for the current build: SPEC.md. Build order: BUILD_STEPS.md. Status: PROGRESS.md.
+onplan (code name Plumbline; the repo, packages and CLI still use that name) keeps a small team and its coding agents building the same thing, and tells you whether each repo is ready for agents. Product plan and numbered decisions: BUILD.md. Full spec for the current build: SPEC.md. Every detailed choice: DECISIONS.md. Build order: BUILD_STEPS.md. Status: PROGRESS.md.
 
 ## Commands
 - Install: `npm ci`
@@ -37,7 +37,7 @@ onplan (code name Plumbline; the repo, packages and CLI still use that name) kee
 - `apps/web`: Next.js app: team pages, dashboard, OAuth, API routes.
 - `templates/agent-files`: agent-file templates and the completeness checklist. Files end in `.tmpl` so no agent loads them as instructions.
 - `.github/copilot-instructions.md` and `.cursor/rules/plumbline.mdc`: generated from this file by `plumbline-mcp sync-agents`. Never edit them by hand.
-- Tests live in each package's `test` folder and compile to `dist/test`.
+- Tests live in each package's `test` folder and compile to each package's dist/test folder.
 
 ## Conventions
 - Raw SQL behind the Db interface; no ORM (D9).
@@ -49,7 +49,7 @@ onplan (code name Plumbline; the repo, packages and CLI still use that name) kee
 - Never commit secrets, `.env` or real keys, and never print an environment variable's value.
 - Never skip, disable or delete a test to get green, and never change an expected value to make a test pass.
 - Never write to a user's default branch from onplan. Changes to a user's repo go out as a branch plus a pull request.
-- Never push to, merge into or rebase `main` or the deploy branch `claude/lucid-mayer-p3san4`.
+- Never push to, merge into or rebase `main` or the deploy branch claude/lucid-mayer-p3san4.
 - Never deploy, change DNS or touch the production database. A person does those.
 - Never post anything publicly outside this repo (D8).
 - Never run `plumbline-mcp sync-agents` on this repo before BUILD_STEPS step 5 is done: today it would overwrite this file.
@@ -57,11 +57,11 @@ onplan (code name Plumbline; the repo, packages and CLI still use that name) kee
 ## Gotchas
 - CLAUDE.md is only an import of this file plus Claude notes. Edit this file, not CLAUDE.md.
 - `npm test` builds first, so a type error shows up as a failed test run.
-- The default branch is `claude/lucid-mayer-p3san4`, not `main`; `main` is behind.
+- The default branch is claude/lucid-mayer-p3san4, not `main`; `main` is behind.
 
 ## Working on a step
 1. Read the step in BUILD_STEPS.md and its row in PROGRESS.md.
-2. Do one step at a time. If SPEC.md and BUILD.md don't answer something, write the question in PROGRESS.md instead of guessing.
+2. Do one step at a time and build exactly what the DECISIONS.md entries it lists say. If a step needs a choice that DECISIONS.md, SPEC.md and BUILD.md don't settle, don't make it: mark the step blocked in PROGRESS.md with the question.
 3. Run its Check, commit, then update PROGRESS.md.
 
 ## Front end
@@ -89,7 +89,7 @@ onplan (code name Plumbline; the repo, packages and CLI still use that name) kee
 - Supported: Windows (Git Bash or PowerShell), macOS, Linux.
 
 ## Library
-- `packages/core`, `packages/server` and `packages/mcp` are internal workspace packages. Their public surface is each package's `src/index.ts`.
+- `packages/core`, `packages/server` and `packages/mcp` are internal workspace packages. Their public surface is `packages/core/src/index.ts`, `packages/server/src/index.ts` and `packages/mcp/src/index.ts`.
 - They are not published (D1). If that changes, bump the version and add a CHANGELOG entry for every breaking change. Agents never publish.
 
 ## AI features
@@ -105,7 +105,7 @@ onplan (code name Plumbline; the repo, packages and CLI still use that name) kee
 - Cross-package changes: change `packages/core` first, then its users, then `apps/web`.
 
 ## Deploy
-- Production runs on Coolify on Tim's Contabo VPS at https://onplan.dev, built with Railpack from branch `claude/lucid-mayer-p3san4`: install `npm ci`, build `npm run build:web`, start `npm run start -w apps/web`, port 3000. Postgres 18 runs as a Coolify resource in the same Coolify project.
+- Production runs on Coolify on Tim's Contabo VPS at https://onplan.dev, built with Railpack from branch claude/lucid-mayer-p3san4: install `npm ci`, build `npm run build:web`, start `npm run start -w apps/web`, port 3000. Postgres 18 runs as a Coolify resource in the same Coolify project.
 - Production env vars are set in Coolify's app settings; `.env.example` lists every one.
 - Deploys, env var values, DNS and database changes are done by a person, never by an agent.
 - Rollback: in Coolify, redeploy the previous deployment, or revert the commit on the deploy branch and redeploy.

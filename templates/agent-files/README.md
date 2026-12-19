@@ -13,6 +13,7 @@ The templates end in `.tmpl` on purpose: a file named `AGENTS.md` or `CLAUDE.md`
   - `SPEC.md.tmpl` → `SPEC.md`: what and why.
   - `BUILD_STEPS.md.tmpl` → `BUILD_STEPS.md`: numbered steps, each with a pass/fail check.
   - `PROGRESS.md.tmpl` → `PROGRESS.md`: where it stands, with commit and check per done step.
+  - `DECISIONS.md.tmpl` → `DECISIONS.md`: every choice the build needs, made in advance, plus open questions to answer before a run.
   - `env.example.tmpl` → `.env.example`: every env var, no real values.
   - `claude-settings.json.tmpl` → `.claude/settings.json` (optional): a Stop hook that runs your tests before Claude can finish.
 - `build-types.md`: extra sections for web, API, full-stack, mobile, CLI, library, game, data/ML, AI apps, hardware, monorepos and deploy.

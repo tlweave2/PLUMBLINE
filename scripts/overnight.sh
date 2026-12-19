@@ -8,6 +8,11 @@ set -u
 cd "$(dirname "$0")/.."
 MAX="${1:-12}"
 mkdir -p .overnight
+if tr -d '\r' < DECISIONS.md | grep -Eq '^- \*\*Q[0-9]+\*\* \[open\]'; then
+  echo "DECISIONS.md still has open questions. Answer them before starting the run:"
+  tr -d '\r' < DECISIONS.md | grep -E '^- \*\*Q[0-9]+\*\* \[open\]'
+  exit 1
+fi
 for run in $(seq 1 "$MAX"); do
   if tr -d '\r' < PROGRESS.md | grep -qx "RUN COMPLETE"; then
     echo "PROGRESS.md says the run is complete. Done."

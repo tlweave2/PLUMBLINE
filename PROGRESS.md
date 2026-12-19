@@ -50,7 +50,7 @@ Nothing yet. Each entry: the step, the error as seen (a few lines), what was tri
 
 ## Needs a person
 
-- Tim: answer BUILD.md Q7 (AGENTS.md as the source when CLAUDE.md imports it, changing D19; the repo copy winning over the hosted copy for new projects, changing D14 and D18). The run builds as if both are yes (SPEC.md D-O1); a no means reverting steps 5 and 13.
+- Tim: answer Q1 to Q5 in DECISIONS.md before the run. The run stops before step 1 while any is still open.
 - Tim: merge in this order: PR #1, PR #2, the plan PR (branch claude/overnight-build), then each phase PR from 1 to 5.
 - Tim: fill the empty env vars in Coolify (list in SPEC.md, Environments) and deploy; then run `node scripts/check-live.mjs https://onplan.dev`, `node scripts/live-smoke.mjs https://onplan.dev` (after phase 1) and `node scripts/drift-eval.mjs` with a real Anthropic key in the shell.
 - Tim: turn on Coolify's scheduled Postgres backups.
@@ -62,7 +62,7 @@ None yet. Each entry: date, what was unexpected, and short evidence.
 
 ## Decision log
 
-- 2026-12-19 Build as if the Q7 proposals are accepted — why: Tim wants agent files git-controlled — by: claude (plan), pending Tim
+- 2026-12-19 Pin every build choice in DECISIONS.md before the run — why: choices left to the run aren't reliable across runs or models — by: Tim
 - 2026-12-19 Keep Coolify's Railpack build, no Dockerfile — why: it is already set up and fits the npm-workspaces repo — by: claude (plan)
 - 2026-12-19 Product name onplan, code keeps Plumbline names for now — why: Tim's call to build it as onplan; a rename mid-build breaks paths — by: Tim and claude
 

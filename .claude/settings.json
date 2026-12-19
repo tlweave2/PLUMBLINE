@@ -14,6 +14,7 @@
       "Edit(./CLAUDE.md)",
       "Edit(./SPEC.md)",
       "Edit(./BUILD_STEPS.md)",
+      "Edit(./DECISIONS.md)",
       "Edit(./.claude/**)",
       "Edit(./scripts/overnight.sh)",
       "Edit(./scripts/overnight-prompt.txt)",

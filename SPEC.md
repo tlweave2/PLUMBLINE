@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-19
 
-This file is self-contained: a person or agent with no other context should be able to read it and know what onplan is, what already exists, what to build next, what to assume, and what not to touch. The numbered product decisions D1 to D21 are in BUILD.md; the decisions for this build are below.
+This file is self-contained: a person or agent with no other context should be able to read it and know what onplan is, what already exists, what to build next, what to assume, and what not to touch. The numbered product decisions D1 to D21 are in BUILD.md; the high-level decisions for this build are below, and every detailed choice (names, shapes, rules, error handling) is pinned in DECISIONS.md.
 
 ## Purpose
 
@@ -56,7 +56,7 @@ Not yet done: running live on real repos (M10), and everything in Requirements R
 - The hosted app running agents. Races run only on the user's own machine through the CLI.
 
 ## Decisions
-- **D-O1** (2026-12-19) Build as if both proposals in BUILD.md Q7 are accepted: AGENTS.md is the source when CLAUDE.md only imports it (changes D19), and the repo copy wins over the hosted copy for new projects (changes D14 and D18) — because Tim wants agent files git-controlled. Not final until Tim answers Q7; BUILD.md decisions are not rewritten.
+- **D-O1** (2026-12-19) Build as if both proposals in BUILD.md Q7 are accepted: AGENTS.md is the source when CLAUDE.md only imports it (changes D19), and the repo copy wins over the hosted copy for new projects (changes D14 and D18) — because Tim wants agent files git-controlled. These are DECISIONS.md Q1 and Q2; the run does not start until Tim has answered them. BUILD.md decisions are not rewritten.
 - **D-O2** (2026-12-19) Agent-file checks are advisory like the PR check (D4), and model-based checks comment only when confident (D10) — because a noisy or blocking checker gets switched off. Deterministic checks run first and need no model.
 - **D-O3** (2026-12-19) Race results go to a REST endpoint authenticated with the project's agent token, not a new MCP tool — because D3 and D12 keep the MCP tool count small.
 - **D-O4** (2026-12-19) Production is built by Coolify's Railpack with `npm ci`, `npm run build:web` and `npm run start -w apps/web` on port 3000; no Dockerfile — because that setup already exists and works for this npm-workspaces repo.
@@ -75,16 +75,16 @@ Not yet done: running live on real repos (M10), and everything in Requirements R
 - Accessibility target: WCAG 2.1 AA. Supported browsers: current Chrome, Safari, Firefox and Edge.
 
 ## API, data and auth
-- Endpoint contract: `docs/API.md`. New endpoints in this build: `POST /api/projects/[id]/races` (agent token), the Coolify notification route `POST /api/coolify` (per-project secret), and new project actions for "propose fix" and the source-of-truth setting.
-- Data model (tables in `packages/server/src/db.ts`): teams (projects), users, memberships, invites, log_entries, questions, events, installs, drift_checks, claims, proposals, oauth_clients, oauth_codes, oauth_tokens. This build adds tables for agent-file findings, repo state cache, deployments and races.
-- Auth: session cookie (signed with `PLUMBLINE_SESSION_SECRET`) for browsers, agent token or OAuth bearer for agents, HMAC signature for the GitHub webhook, per-project secret for Coolify notifications.
+- Endpoint contract: `docs/API.md`. New endpoints in this build: `POST /api/races` (agent token, DEC-49), `POST /api/coolify/[token]` (DEC-43), `POST /api/mission/refresh` (DEC-44), and the project actions `propose-fix`, `source-setting` and `deploy-setting`.
+- Data model (tables in `packages/server/src/db.ts`): teams (projects), users, memberships, invites, log_entries, questions, events, installs, drift_checks, claims, proposals, oauth_clients, oauth_codes, oauth_tokens. This build adds the tables `agent_checks`, `repo_state` and `races`, and project columns for the source of truth and the deploy source (DECISIONS.md).
+- Auth: session cookie (signed with `PLUMBLINE_SESSION_SECRET`) for browsers, agent token or OAuth bearer for agents, HMAC signature for the GitHub webhook, a per-project URL token for Coolify notifications.
 - Rate limits: in-memory fixed window in `apps/web/lib/ratelimit.ts`; limited requests get status 429.
 - Error format: JSON with an `error` message and a 4xx or 5xx status.
 
 ## CLI
 - Commands today: `plumbline-mcp` (stdio MCP server), init, generate, health, status, push, pull, doctor, sync-agents, connect, snippet. New: `doctor --json`, `fix`, `race --step N` with `--agents`, `--timeout` and `--upload`.
 - Exit codes: 0 ok, 1 problems found or bad usage.
-- Config: `.mcp.json` for the MCP server, `plumbline.race.json` (new) for race agent commands; environment variables `PLUMBLINE_URL`, `PLUMBLINE_TOKEN`, `PLUMBLINE_AUTHOR`, `PLUMBLINE_FILE`.
+- Config: `.mcp.json` for the MCP server, `plumbline.race.json` (new, DEC-46) for race agent commands; environment variables `PLUMBLINE_URL`, `PLUMBLINE_TOKEN`, `PLUMBLINE_AUTHOR`, `PLUMBLINE_FILE`.
 - Output: plain text lines by default; `--json` where noted.
 
 ## AI features
@@ -103,10 +103,10 @@ Not yet done: running live on real repos (M10), and everything in Requirements R
 - Env var names set in Coolify (values are Tim's and never in the repo): `DATABASE_URL` (set), `PLUMBLINE_PUBLIC_URL` (set), `PLUMBLINE_MODEL` (set), and still empty: `PLUMBLINE_SESSION_SECRET`, `ANTHROPIC_API_KEY`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `PLUMBLINE_ADMIN_TOKEN`, `RESEND_API_KEY`, `DIGEST_FROM`.
 
 ## Interfaces
-- `packages/core/src/agentlint.ts` (new): `agentLint(files, tree, options)` takes a map of path to file text and the list of paths, and returns findings with `level` (`block`, `warn` or `info`), `code` (the checklist id), `message` and an optional `path`. `readiness(findings)` is ready when there are no `block` findings.
+- `packages/core/src/agentlint.ts` (new): `agentLint(input, options)` and `readiness(findings)`, shapes in DECISIONS.md DEC-22.
 - `GithubApi` in `packages/server/src/github.ts`: gains `proposeFilesPr` plus reads for branches, PRs with mergeable state, check runs, commits by path and compare.
-- `DeploySource` in `packages/server/src/deploys.ts` (new): lists deployments as environment, commit, deployed-at time, status and URL, with Coolify and GitHub Deployments implementations.
-- Race result (new): step id, agent name, pass or fail, wall seconds, cost in USD or token counts when reported, files changed, lines added and removed, branch name.
+- `packages/server/src/deploys.ts` (new): Coolify and GitHub Deployments readers returning environment, commit, deployed-at time and status (DEC-42).
+- Race result (new): the fields in DEC-48.
 
 ## Edge cases and failure modes
 - Repo with no agent files at all → findings say so; "Propose fix" adds them from templates with placeholders left for a person to fill.
@@ -122,6 +122,5 @@ Not yet done: running live on real repos (M10), and everything in Requirements R
 - Repo content is sent to the model only for the features that need it, capped, and never with `.env` files.
 
 ## Open questions
-- **Q-O1** [open] Should the agent-file monitor accept BUILD.md in place of SPEC.md, BUILD_STEPS.md and PROGRESS.md everywhere (checklist F5 and F6 allow it), or push every repo toward the three-file set? Building with "either is fine". (raised 2026-12-19)
-- **Q-O2** [open] When to rename the repo, npm packages, CLI and Coolify app from Plumbline to onplan. Building with the old names. (raised 2026-12-19)
-- **Q-O3** [open] BUILD.md Q7 (D19, D14, D18 changes). Building as D-O1 says. (raised 2026-12-19)
+- **Q-O2** [open] When to rename the repo, npm packages, CLI and Coolify app from Plumbline to onplan. Not needed for this build, which keeps the old names. (raised 2026-12-19)
+- Questions the run needs answered first are in DECISIONS.md (Q1 to Q5).

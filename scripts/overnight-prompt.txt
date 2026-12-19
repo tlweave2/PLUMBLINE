@@ -10,10 +10,16 @@ only as pull requests (phase 3), one screen with every repo's PRs and what is li
 (phase 5). Phase 1 makes the existing app ready to run live on Tim's Coolify server at
 https://onplan.dev. SPEC.md has the full picture: read it before anything else.
 
-READ FIRST, in this order: SPEC.md, AGENTS.md, BUILD_STEPS.md, PROGRESS.md, BUILD.md (the
-product plan and its numbered decisions D1 to D21), then
+READ FIRST, in this order: SPEC.md, DECISIONS.md, AGENTS.md, BUILD_STEPS.md, PROGRESS.md,
+BUILD.md (the product plan and its numbered decisions D1 to D21), then
 templates/agent-files/CHECKLIST.md, templates/agent-files/PLUMBLINE-INTEGRATION.md and
 templates/agent-files/build-types.md (phases 2 and 3 build these).
+
+DECISIONS FIRST: if DECISIONS.md has any question whose line starts "- **Q" and says
+[open], write those questions under "Blocked" in PROGRESS.md, commit, and stop the run.
+Every choice the build needs is pinned in DECISIONS.md and each step lists the entries
+it depends on. Build exactly what they say. If a step needs a choice no decision covers,
+don't make it: mark the step blocked with the question and move on.
 
 WHERE TO START: PROGRESS.md has a row per step. Start at the first step whose Status is
 "not started" or "in progress". "done" and "blocked" steps are finished business unless a
@@ -30,7 +36,8 @@ branches. The default and deploy branch is claude/lucid-mayer-p3san4: Coolify de
 to onplan.dev, so never commit to it, push to it or merge into it. The same goes for main.
 
 FOR EACH STEP, use a fresh subagent so your own context stays clean. Give it this brief:
-  1. Read the step in BUILD_STEPS.md, the SPEC.md requirements it covers, and AGENTS.md.
+  1. Read the step in BUILD_STEPS.md, the SPEC.md requirements it covers, every
+     DECISIONS.md entry it lists, and AGENTS.md.
   2. Write the step's tests first. Build and run them and see them fail.
   3. Write the code until they pass. Keep to the existing style: pure logic in
      packages/core, injectable clients for GitHub, Coolify and models, raw SQL behind the
@@ -78,7 +85,7 @@ NEVER, whatever happens:
     GitHub, Anthropic, Coolify, OpenAI or Resend.
   - Run `claude` or `codex`, deploy anything, change DNS, touch the production database,
     ssh anywhere, or call Coolify, GitHub or Anthropic with real credentials.
-  - Edit AGENTS.md, CLAUDE.md, SPEC.md, BUILD_STEPS.md, anything in .claude/, or
+  - Edit AGENTS.md, CLAUDE.md, SPEC.md, DECISIONS.md, BUILD_STEPS.md, anything in .claude/, or
     scripts/overnight*. If one of them is wrong, write why in PROGRESS.md under
     "Notes from the run".
   - Skip, disable, .only, or delete a test, or change an expected value, to get green.

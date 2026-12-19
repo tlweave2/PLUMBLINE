@@ -1,6 +1,6 @@
 # onplan
 
-onplan (code name Plumbline; the repo, packages and CLI still use that name) keeps a small team and its coding agents building the same thing, and tells you whether each repo is ready for agents. Product plan and numbered decisions: BUILD.md. Full spec for the current build: SPEC.md. Build order: BUILD_STEPS.md. Status: PROGRESS.md.
+onplan (code name Plumbline; the repo, packages and CLI still use that name) keeps a small team and its coding agents building the same thing, and tells you whether each repo is ready for agents. Product plan and numbered decisions: BUILD.md. Full spec for the current build: SPEC.md. Every detailed choice: DECISIONS.md. Build order: BUILD_STEPS.md. Status: PROGRESS.md.
 
 ## Commands
 - Install: `npm ci`
@@ -55,7 +55,7 @@ onplan (code name Plumbline; the repo, packages and CLI still use that name) kee
 
 ## Working on a step
 1. Read the step in BUILD_STEPS.md and its row in PROGRESS.md.
-2. Do one step at a time. If SPEC.md and BUILD.md don't answer something, write the question in PROGRESS.md instead of guessing.
+2. Do one step at a time and build exactly what the DECISIONS.md entries it lists say. If a step needs a choice that DECISIONS.md, SPEC.md and BUILD.md don't settle, don't make it: mark the step blocked in PROGRESS.md with the question.
 3. Run its Check, commit, then update PROGRESS.md.
 
 ## Front end

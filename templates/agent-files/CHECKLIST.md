@@ -23,6 +23,7 @@ Build-type checks (T-WEB, T-API, T-MOB and so on) are in build-types.md and are 
 | F9 | `CLAUDE.local.md` is in `.gitignore` if present | warn | D | [A1][A2] |
 | F10 | A committed `CLAUDE.local.md` doesn't exist in a repo that relies on AGENTS.md | warn | D | It stops Claude reading AGENTS.md directly [A1] |
 | F11 | If `AGENTS.override.md` exists, warn that Claude ignores it | warn | D | Codex reads it [O2]; Claude doesn't [A1] |
+| F12 | `DECISIONS.md` exists (or SPEC.md has a Decisions section) when BUILD_STEPS.md exists | warn | D | [ours] |
 
 ## 2. AGENTS.md content
 
@@ -76,6 +77,9 @@ Build-type checks (T-WEB, T-API, T-MOB and so on) are in build-types.md and are 
 | B3 | Every step names the files it touches | warn | D | Plan of work names files [O4] |
 | B4 | Every step says which requirements it covers, and every requirement is covered by some step | warn | D | [ours] |
 | B5 | Steps that need a person are marked | info | D | [ours] |
+| B6 | No step leaves a decision to the agent: none of "choose", "decide", "pick", "e.g.", "for example", "such as", "as needed", "if needed", "appropriate", "TBD" in a step's Goal or Do lines. A plan isn't complete while any step contains an unmade decision | block | D | [ours] |
+| B7 | Every step has a Decisions line, and every id on it exists in DECISIONS.md or SPEC.md Decisions | warn | D | [ours] |
+| B8 | DECISIONS.md has no open question marked `[open]` before an unattended run starts | block | D | [ours] |
 
 ## 6. PROGRESS.md truth checks
 
