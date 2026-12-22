@@ -103,6 +103,17 @@ export function parseAgentOutput(stdout: string): { costUsd: number | null; inpu
   return { costUsd, inputTokens, outputTokens };
 }
 
+/** Quote the prompt for the shell that runs the agent command so plan text is never treated as shell syntax. */
+export function quotePrompt(prompt: string, platform: NodeJS.Platform = process.platform): string {
+  if (platform === "win32") {
+    // cmd.exe does not expand backticks or $(), so double quotes protect them. Escape embedded quotes,
+    // put every % outside quotes as ^% so %VAR% is never expanded, and flatten newlines to stay on one line.
+    const flat = prompt.replace(/\r?\n/g, "\\n");
+    return flat.split("%").map((part) => `"${part.replace(/"/g, '\\"')}"`).join("^%");
+  }
+  return `'${prompt.replace(/'/g, "'\\''")}'`;
+}
+
 function runCommand(cmd: string, cwd: string, timeoutMs?: number): Promise<{ code: number; stdout: string; timedOut: boolean }> {
   return new Promise((resolve) => {
     const child = spawn(cmd, { cwd, shell: true, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" });
@@ -137,7 +148,7 @@ export async function runRace(options: RaceOptions): Promise<RaceResult[]> {
     git(repoDir, ["worktree", "add", worktree, "-b", branch]);
     const rawCmd = commands[agent] ?? DEFAULT_AGENT_COMMANDS[agent];
     if (!rawCmd) throw new Error(`No command for agent ${agent}`);
-    const cmd = rawCmd.replace(/\{prompt\}/g, JSON.stringify(prompt));
+    const cmd = rawCmd.replace(/\{prompt\}/g, () => quotePrompt(prompt));
     const t0 = Date.now();
     const agentRun = await runCommand(cmd, worktree, Math.max(1, options.timeoutMinutes * 60_000));
     const seconds = Math.round((Date.now() - t0) / 1000);
