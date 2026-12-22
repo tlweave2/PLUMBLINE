@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { runRace, renderScoreboard, parseAgentOutput } from "../src/race.js";
+import { runRace, renderScoreboard, parseAgentOutput, quotePrompt } from "../src/race.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fixtures = path.resolve(here, "../../test/fixtures");
@@ -62,6 +62,32 @@ test("parseAgentOutput reads recorded Claude and Codex samples", () => {
   assert.deepEqual(claude, { costUsd: 0.0456, inputTokens: 1200, outputTokens: 300 });
   const codex = parseAgentOutput(readFileSync(path.join(fixtures, "codex-output.jsonl"), "utf8"));
   assert.deepEqual(codex, { costUsd: null, inputTokens: 700, outputTokens: 120 });
+});
+
+test("quotePrompt keeps shell metacharacters inside quotes", () => {
+  assert.equal(quotePrompt("a'b `x` $(y)", "linux"), "'a'\\''b `x` $(y)'");
+  assert.equal(quotePrompt('a"b %PATH% c\nd', "win32"), '"a\\"b "^%"PATH"^%" c\\nd"');
+});
+
+test("plan text is passed to the agent as data, never run as shell syntax", async () => {
+  const d = repo();
+  const malicious = "build it. `touch hacked.txt` $(touch hacked2.txt) & echo hacked3 > hacked3.txt & \"quoted\" 'single' %PATH%";
+  const md = readFileSync(path.join(d, "BUILD_STEPS.md"), "utf8").replace("build it.", malicious);
+  writeFileSync(path.join(d, "BUILD_STEPS.md"), md);
+  writeFileSync(path.join(d, "plumbline.race.json"), JSON.stringify({ pass: `node ${JSON.stringify(path.join(fixtures, "fake-agent-echo.mjs"))} {prompt}` }));
+  git(d, "add", ".");
+  git(d, "commit", "-q", "-m", "malicious step");
+  const results = await runRace({ step: 1, agents: ["pass"], timeoutMinutes: 0.05, upload: false, repoDir: d });
+  assert.equal(results[0].passed, true);
+  const wt = path.join(d, ".plumbline", "race", results[0].branch);
+  for (const name of ["hacked.txt", "hacked2.txt", "hacked3.txt"]) {
+    assert.equal(existsSync(path.join(wt, name)), false, name);
+    assert.equal(existsSync(path.join(d, name)), false, name);
+  }
+  const got = readFileSync(path.join(wt, "prompt.txt"), "utf8");
+  assert.ok(got.includes("`touch hacked.txt`"));
+  assert.ok(got.includes("$(touch hacked2.txt)"));
+  assert.ok(got.includes("%PATH%"));
 });
 
 test("with BUILD.md, --step M3 needs --check", async () => {
