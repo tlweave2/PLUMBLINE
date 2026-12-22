@@ -9,7 +9,7 @@ Nothing in this file contains real secrets. Put every value in Coolify's Environ
 - A Contabo VPS with Coolify installed and ports 80 and 443 reachable from the internet.
 - The GitHub repo `tlweave2/PLUMBLINE` and the branch to deploy (`claude/overnight-build` now, or `main` after merge).
 - The domain `onplan.dev` at your registrar.
-- An Anthropic API key (Claude Sonnet 5.5 writes plans, Claude Haiku 5.5 runs outline checks) and a DeepSeek API key (second outline model). Both go in Coolify as environment variables: `ANTHROPIC_API_KEY` and `DEEPSEEK_API_KEY`.
+- An Anthropic API key (Claude Sonnet 5.6 writes plans, Claude Haiku 5.5 runs outline checks) and a DeepSeek API key (second outline model). Both go in Coolify as environment variables: `ANTHROPIC_API_KEY` and `DEEPSEEK_API_KEY`.
 - Optional: a Resend API key and verified sender for email digests.
 
 ## How the server runs
@@ -74,7 +74,7 @@ Required for production:
 | `ANTHROPIC_API_KEY` | Anthropic Console → API keys; used for plan drafting, PR drift checks and merge proposals |
 | `DEEPSEEK_API_KEY` | DeepSeek console → API keys; used for the second outline model in the planning engine |
 | `PLUMBLINE_MODEL` | `claude-haiku-5-5` (small model for the first pass and PR checks) |
-| `PLUMBLINE_PLAN_MODEL` | `claude-sonnet-5-5` (model that writes and checks plans, Q6) |
+| `PLUMBLINE_PLAN_MODEL` | `claude-sonnet-5-6` (model that writes and checks plans, Q6) |
 | `PLUMBLINE_SECOND_BASE_URL` | `https://api.deepseek.com/anthropic` (second outline model endpoint, Q7) |
 | `PLUMBLINE_SECOND_API_KEY` | The same DeepSeek key as `DEEPSEEK_API_KEY` |
 | `PLUMBLINE_SECOND_MODEL` | `deepseek-chat` |

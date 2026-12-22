@@ -133,7 +133,7 @@ Every dependency in every `package.json`, at the version its manifest pins:
 ## AI features
 
 - The model drafts plans, finds open choices and proposes options, reads plans as a stranger, outlines builds, writes acceptance criteria, flags drift in PRs, proposes plan updates after merges, and reviews plans. It never records a decision or applies a change by itself (D13, DECISIONS.md DEC-63), and a PR comment needs high confidence and a real decision id (D10). The workflow's prompts and output shapes are in docs/PLANNING-WORKFLOW.md and `packages/planner/prompts/`.
-- Models: per Q6 and Q7, Claude Sonnet 5.5 writes plans, Claude Haiku 5.5 runs the outline checks, and DeepSeek is the second outline model (DEC-77). Keys are environment variables set in Coolify.
+- Models: per Q6 and Q7, Claude Sonnet 5.6 writes plans, Claude Haiku 5.5 runs the outline checks, and DeepSeek is the second outline model (DEC-77). Keys are environment variables set in Coolify.
 - Tools it can call: the hosted and local MCP tools listed in `docs/API.md`; agents call them, not the model inside onplan.
 - Eval: `node scripts/drift-eval.mjs` runs planted PRs against the real model; the pass bar is every planted bad PR flagged with the right decision and no clean PR flagged. Needs a real key, so Tim runs it.
 - Cost budget: one small-model call per checked PR or merge on a diff capped near 24,000 characters; trivial diffs make no call. Planning calls use the models in `packages/planner/src/config.ts` and run only when the person runs `npm run plan` or the website calls the engine.

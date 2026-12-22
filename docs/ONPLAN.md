@@ -118,7 +118,7 @@ npm run plan -- --check path/to/repo
 npm run plan -- --replan path/to/repo --dir plans/myrepo-replan
 ```
 
-Models are set in a config file passed with `--config` (defaults in `packages/planner/src/config.ts`): per Q6 and Q7, Claude Sonnet 5.5 drafts, sorts, revises and previews; Claude Haiku 5.5 runs the outline checks and DeepSeek is the second outline model. The revise call returns patches to sections, not whole files, so a large plan fits in one answer. Keys come only from `ANTHROPIC_API_KEY` and `DEEPSEEK_API_KEY`. A model whose key isn't set switches to manual mode: the tool writes the prompt to `manual/<call>.prompt.md` for pasting into any chat (ChatGPT, Gemini, Grok, anything) and reads the answer back from `manual/<call>.answer.md`. Cost controls: a per-model output cap and effort, a round limit (4), a budget in dollars that stops the run before the next API call ($20 default), and a token and cost table in `run-log.md`. Every call's input and output is saved under `calls/`, so a run can be repeated and audited.
+Models are set in a config file passed with `--config` (defaults in `packages/planner/src/config.ts`): per Q6 and Q7, Claude Sonnet 5.6 drafts, sorts, revises and previews; Claude Haiku 5.5 runs the outline checks and DeepSeek is the second outline model. The revise call returns patches to sections, not whole files, so a large plan fits in one answer. Keys come only from `ANTHROPIC_API_KEY` and `DEEPSEEK_API_KEY`. A model whose key isn't set switches to manual mode: the tool writes the prompt to `manual/<call>.prompt.md` for pasting into any chat (ChatGPT, Gemini, Grok, anything) and reads the answer back from `manual/<call>.answer.md`. Cost controls: a per-model output cap and effort, a round limit (4), a budget in dollars that stops the run before the next API call ($20 default), and a token and cost table in `run-log.md`. Every call's input and output is saved under `calls/`, so a run can be repeated and audited.
 
 ## Built, and still to build
 
@@ -130,7 +130,7 @@ Built (pull request #3, `packages/planner`, fake-model tests):
 
 Still to build or decide:
 
-- **A real cross-company run:** the proof used fresh Claude sessions for every model; the next run uses Claude (Sonnet 5.5 writes plans, Haiku 5.5 outlines) and DeepSeek through their APIs, as the default config does.
+- **A real cross-company run:** the proof used fresh Claude sessions for every model; the next run uses Claude (Sonnet 5.6 writes plans, Haiku 5.5 outlines) and DeepSeek through their APIs, as the default config does.
 - **The intent stage with real models.**
 - **onplan's own plan:** updated files are prepared in `docs/plan-updates/` (Q6 to Q9 and the exit rule recorded, Q10 reversed by DEC-81 with the web-product framing, DEC-75 to DEC-82, all build steps 1 to 27 active again plus step 28 for the `--check` GitHub Action and drift report, Interfaces on every step, Exact strings and Data shapes, Dependencies). A scratch copy of the repo with those files passes `--check` ("The plan and the code agree."). They still need to be copied over `SPEC.md`, `BUILD_STEPS.md` and `DECISIONS.md` (those files were permission-denied for this run).
 
@@ -138,7 +138,7 @@ Still to build or decide:
 
 DECISIONS.md holds the build decisions. Tim answered these on 2026-12-21:
 
-1. **Q6 [answered]:** Sonnet writes plans, Haiku runs the outline checks. Defaults in `packages/planner/src/config.ts` now use Claude Sonnet 5.5 for plan calls and Claude Haiku 5.5 for outline checks.
+1. **Q6 [answered]:** Sonnet writes plans, Haiku runs the outline checks. Defaults in `packages/planner/src/config.ts` now use Claude Sonnet 5.6 for plan calls and Claude Haiku 5.5 for outline checks.
 2. **Q7 [answered]:** DeepSeek is the second outline model.
 3. **Q8 [answered]:** keep the intake defaults as they are.
 4. **Q9 [answered]:** test stubs for JavaScript and TypeScript only.

@@ -143,7 +143,7 @@ This tests the planning engine (`npm run plan`), the backend the onplan website 
 
 ## Still to test
 
-- `npm run plan` with Claude (Sonnet 5.5 writes, Haiku 5.5 outlines) and DeepSeek through their APIs (real cross-company outlines), including the intent stage.
+- `npm run plan` with Claude (Sonnet 5.6 writes, Haiku 5.5 outlines) and DeepSeek through their APIs (real cross-company outlines), including the intent stage.
 - More outline rounds on linkwatch and teamnotes, to see where the guesses level off.
 - The drone import once revise returns edits instead of whole files.
 - The web product flow end to end with real keys: sign up on onplan.dev, describe an idea, answer the questions, approve the plan, the plan goes to the repo, Claude Code builds from it and pulls the next step through the Claude connector, and `--check` runs on every pull request and reports drift back to the site.
