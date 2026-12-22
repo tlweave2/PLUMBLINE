@@ -105,7 +105,7 @@ export async function generatePlan(llm: Llm, input: GenerateInput): Promise<Gene
   let feedback: string | undefined;
   let lastErrs: string[] = [];
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const raw = await llm(GENERATE_SYSTEM, buildGeneratePrompt(input, feedback), { maxTokens: 2500 });
+    const raw = await llm(GENERATE_SYSTEM, buildGeneratePrompt(input, feedback), { maxTokens: 8000 });
     const md = extractMarkdown(raw);
     lastErrs = validateGenerated(md);
     if (!lastErrs.length) return { md, attempts: attempt };
@@ -159,7 +159,7 @@ export async function draftDesign(llm: Llm, input: DesignInput): Promise<DesignD
   let feedback: string | undefined;
   let last = "";
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const raw = await llm(DESIGN_SYSTEM, designPrompt(input, feedback), { maxTokens: 1800 });
+    const raw = await llm(DESIGN_SYSTEM, designPrompt(input, feedback), { maxTokens: 6000 });
     try {
       const j = extractJsonObject(raw);
       const designRaw = Array.isArray(j?.design) ? j.design : Array.isArray(j?.items) ? j.items : [];
@@ -192,7 +192,7 @@ ${approved}
 ${answers ? `<answers>\n${answers.slice(0, 4000)}\n</answers>\n` : ""}
 ${feedback ? `\nYour previous answer had problems. Fix them and answer again:\n${feedback}\n` : ""}
 Write BUILD.md now, keeping the approved Design section exactly as given and making every milestone list the Design items it delivers and a runnable check.`;
-    const raw = await llm(GENERATE_SYSTEM, user, { maxTokens: 2500 });
+    const raw = await llm(GENERATE_SYSTEM, user, { maxTokens: 8000 });
     const md = extractMarkdown(raw);
     lastErrs = validateGenerated(md);
     if (!lastErrs.length) {

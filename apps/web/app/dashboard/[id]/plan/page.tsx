@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { isMember, loadPlanSession, intakeForTeam } from "@onplan/server";
+import { isMember, loadPlanSession, intakeForTeam, latestJob, jobLabel, spentThisMonth, budgetUsd } from "@onplan/server";
 import { readEnv } from "@onplan/core";
 import { getHub } from "../../../../lib/hub";
 import { currentUser } from "../../../../lib/auth";
@@ -20,6 +20,11 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const ai = !!getLlm();
   const secondModel = !!(readEnv("SECOND_BASE_URL") && readEnv("SECOND_API_KEY") && readEnv("SECOND_MODEL"));
   const state = session?.state ?? "intake";
+  const job = await latestJob(hub, id);
+  const active = job && (job.status === "queued" || job.status === "running") ? job : undefined;
+  const busy = !!active;
+  const spent = await spentThisMonth(hub, id);
+  const budget = budgetUsd();
   const saved = session?.answers ?? {};
   const choices = (session?.choices ?? []) as any[];
   const gaps = (session?.gaps ?? []) as any[];
@@ -29,9 +34,12 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
     <>
       <p className="mute"><a href={`/dashboard/${id}`}>← {team.name}</a></p>
       <h1>Plan with onplan</h1>
+      {active && <meta httpEquiv="refresh" content="5" />}
       {q.msg && <p className="done">{q.msg}</p>}
       {q.err && <p style={{ color: "var(--warn)" }}>{q.err}</p>}
-      <p className="mute">State: {state}</p>
+      {active && <p className="card"><b>Working: {jobLabel(active)}. This page refreshes by itself.</b></p>}
+      {job && !active && job.message && <p className={job.status === "failed" ? "card flag" : "done"}>{job.status === "failed" ? `Error: ${job.message}` : job.message}</p>}
+      <p className="mute">State: {state} · AI spend this month: {"$" + spent.toFixed(2)} of {"$" + budget.toFixed(2)}</p>
 
       <h2>Intake</h2>
       <form method="post" action={`/api/projects/${id}/plan-step`} className="card">
@@ -48,7 +56,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
             ))}
           </div>
         ))}
-        <button>Save intake</button>
+        <button disabled={busy}>Save intake</button>
       </form>
 
       <h2>Draft</h2>
@@ -56,12 +64,12 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         <p className="mute">The AI drafts SPEC.md, BUILD_STEPS.md and AGENTS.md from the intake answers.{ai ? "" : " Needs ANTHROPIC_API_KEY on this server."}</p>
         <form method="post" action={`/api/projects/${id}/plan-step`}>
           <input type="hidden" name="step" value="draft" />
-          <button disabled={!ai}>Draft with AI</button>
+          <button disabled={busy || !ai}>Draft with AI</button>
         </form>
         {team.repo && (
           <form method="post" action={`/api/projects/${id}/plan-step`} style={{ marginTop: 8 }}>
             <input type="hidden" name="step" value="import" />
-            <button className="ghost" disabled={!ai}>Import the existing plan from {team.repo}</button> <span className="mute">or keep using the intake above to start fresh.</span>
+            <button className="ghost" disabled={busy || !ai}>Import the existing plan from {team.repo}</button> <span className="mute">or keep using the intake above to start fresh.</span>
           </form>
         )}
         {Object.keys(session?.docs ?? {}).length > 0 && <p className="done">Draft documents ready: {Object.keys(session!.docs).join(", ")}</p>}
@@ -71,11 +79,11 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       <div className="card">
         <form method="post" action={`/api/projects/${id}/plan-step`}>
           <input type="hidden" name="step" value="choices" />
-          <button disabled={!ai || !session?.docs["SPEC.md"]}>Find open choices</button> {!ai && <span className="mute">Needs ANTHROPIC_API_KEY</span>}
+          <button disabled={busy || !ai || !session?.docs["SPEC.md"]}>Find open choices</button> {!ai && <span className="mute">Needs ANTHROPIC_API_KEY</span>}
         </form>
         <form method="post" action={`/api/projects/${id}/plan-step`} style={{ marginTop: 8 }}>
           <input type="hidden" name="step" value="outline" />
-          <button className="ghost" disabled={!ai || !secondModel || !session?.docs["SPEC.md"]}>Outline with two models</button> {!secondModel && <span className="mute">Needs ONPLAN_SECOND_MODEL</span>}
+          <button className="ghost" disabled={busy || !ai || !secondModel || !session?.docs["SPEC.md"]}>Outline with two models</button> {!secondModel && <span className="mute">Needs ONPLAN_SECOND_MODEL</span>}
         </form>
         {choices.length > 0 && (
           <form method="post" action={`/api/projects/${id}/plan-step`} style={{ marginTop: 12 }}>
@@ -101,7 +109,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
               </div>
             ))}
             <p><label><input type="checkbox" name="accept_all" value="1" /> Accept all of these (non-person choices)</label></p>
-            <button>Save decisions</button>
+            <button disabled={busy}>Save decisions</button>
           </form>
         )}
       </div>
@@ -110,7 +118,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       <div className="card">
         <form method="post" action={`/api/projects/${id}/plan-step`}>
           <input type="hidden" name="step" value="check" />
-          <button disabled={!ai || !session?.docs["SPEC.md"]}>Check the plan</button> {!ai && <span className="mute">Needs ANTHROPIC_API_KEY</span>}
+          <button disabled={busy || !ai || !session?.docs["SPEC.md"]}>Check the plan</button> {!ai && <span className="mute">Needs ANTHROPIC_API_KEY</span>}
         </form>
         {gaps.length > 0 && (
           <div className="card flag">
@@ -121,7 +129,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         {state === "checked" && <p className="done">Check passed: no blocking findings and the plan can be built.</p>}
         <form method="post" action={`/api/projects/${id}/plan-step`} style={{ marginTop: 8 }}>
           <input type="hidden" name="step" value="acceptance" />
-          <button className="ghost" disabled={!ai || !session?.docs["BUILD_STEPS.md"]}>Write acceptance criteria and test stubs</button> {!ai && <span className="mute">Needs ANTHROPIC_API_KEY</span>}
+          <button className="ghost" disabled={busy || !ai || !session?.docs["BUILD_STEPS.md"]}>Write acceptance criteria and test stubs</button> {!ai && <span className="mute">Needs ANTHROPIC_API_KEY</span>}
         </form>
       </div>
 
@@ -130,7 +138,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         <p className="mute">Locking sends the plan files to the repo as one pull request.</p>
         <form method="post" action={`/api/projects/${id}/plan-step`}>
           <input type="hidden" name="step" value="lock" />
-          <button disabled={state !== "checked"}>Lock the plan</button> {state !== "checked" && <span className="mute">Run the check first.</span>}
+          <button disabled={busy || state !== "checked"}>Lock the plan</button> {state !== "checked" && <span className="mute">Run the check first.</span>}
         </form>
         {Object.keys(session?.docs ?? {}).length > 0 && (
           <details style={{ marginTop: 10 }}>

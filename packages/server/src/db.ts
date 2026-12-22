@@ -263,6 +263,30 @@ const SCHEMA = [
      question text not null,
      step_title text
    )`,
+  `create table if not exists llm_usage (
+     id serial primary key,
+     team_id text not null references teams(id),
+     at text not null,
+     model text not null,
+     input_tokens int not null default 0,
+     output_tokens int not null default 0,
+     usd double precision not null default 0,
+     source text not null
+   )`,
+  `create index if not exists llm_usage_team_at_idx on llm_usage(team_id, at)`,
+  `create table if not exists jobs (
+     id serial primary key,
+     team_id text not null references teams(id),
+     kind text not null,
+     payload text not null default '{}',
+     status text not null default 'queued',
+     message text,
+     created_at text not null,
+     started_at text,
+     finished_at text,
+     heartbeat_at text
+   )`,
+  `create index if not exists jobs_team_idx on jobs(team_id, id)`,
 ];
 
 export async function migrate(db: Db): Promise<void> {

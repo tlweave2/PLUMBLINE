@@ -85,6 +85,9 @@ http.createServer(async (req, res) => {
   if (u === "/v1/messages") {
     const j = JSON.parse(body); seen.push({ system: j.system.slice(0, 40), user: j.messages[0].content.slice(0, 2000) });
     const tag = (t) => j.system.startsWith(`[onplan:${t}]`);
+    if ((tag("draft") || tag("revise") || tag("import")) && !(Number(j.max_tokens) >= 16000)) {
+      return send(400, { type: "error", error: { type: "invalid_request_error", message: `max_tokens ${j.max_tokens} is too small for ${j.system.slice(0, 24)}` } });
+    }
     if (tag("import")) return send(200, { content: [{ type: "text", text: IMPORT_ANSWER }] });
     if (tag("draft")) return send(200, { content: [{ type: "text", text: DRAFT_ANSWER }] });
     if (tag("choices")) return send(200, { content: [{ type: "text", text: CHOICES_ANSWER }] });

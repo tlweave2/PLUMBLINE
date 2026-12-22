@@ -5,16 +5,27 @@ const B = process.env.E2E_BASE ?? "http://localhost:3113"; let cookie = ""; cons
 const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exit(1); } log("ok  ", m); };
 const req = async (path, o = {}) => { const r = await fetch(B + path, { redirect: "manual", ...o, headers: { origin: B, cookie, ...(o.headers ?? {}) } }); const sc = r.headers.getSetCookie?.() ?? []; for (const c of sc) { const kv = c.split(";")[0]; if (kv.endsWith("=")) continue; cookie = [cookie, kv].filter(Boolean).join("; "); } return r; };
 const form = (o) => ({ method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(o).toString() });
+const waitPage = async (path, text, label) => {
+  const end = Date.now() + 30000;
+  let html = "";
+  for (;;) {
+    html = await (await req(path)).text();
+    if (html.includes(text)) return html;
+    if (Date.now() > end) { console.error("FAIL:", label, "(never saw: " + text + ")"); const ps = [...html.matchAll(/<p[^>]*>([^<]*)<\/p>/g)].map((m) => m[1]).filter((s) => /working|error|saved|choice|started|already|failed|draft/i.test(s)); console.error("page says:", ps.slice(0, 10).join(" | ")); process.exit(1); }
+    await new Promise((r) => setTimeout(r, 120));
+  }
+};
 
 // --- sign up, create project with AI plan from description + repo
 let r = await req("/api/auth/signup", form({ email: `tim${Date.now()}@example.com`, password: "a long password", next: "/dashboard" }));
 must(r.status === 303 && cookie.includes("plm_session"), "sign up sets a session");
 r = await req("/api/projects", form({ name: "Todo App", repo: "acme/app", description: "A todo app for students", generate: "1", from_repo: "1" }));
-const manage = r.headers.get("location"); must(manage.includes("/dashboard/t_") && /Plan%20written%20by%20AI/.test(manage), "project created, AI wrote the plan: " + decodeURIComponent(manage.split("msg=")[1]));
+const manage = r.headers.get("location"); must(manage.includes("/dashboard/t_"), "project created and plan job started: " + manage);
 const teamId = manage.match(/dashboard\/(t_[^?]+)/)[1];
+await waitPage(`/dashboard/${teamId}`, "Plan written by AI", "project created, AI wrote the plan");
 const seen = await (await fetch("http://localhost:3222/__seen")).json();
 must(seen[0].user.includes("better-sqlite3") && seen[0].user.includes("init todo app"), "plan prompt included the repo's package.json and commits");
-const html = await (await req(`/dashboard/${teamId}`)).text();
+const html = await waitPage(`/dashboard/${teamId}`, "Persistence", "manage page shows the plan");
 const token = decodeURIComponent((cookie.match(/plm_flash=([^;]+)/) ?? [])[1] ?? "");
 must(token.startsWith("plm_") && html.includes("Persistence"), "manage page shows the plan and the one-time agent token");
 must((await req("/dashboard/t_other", {})).status === 404, "someone else's project id is a 404");
@@ -88,23 +99,24 @@ r = await req(`/api/auth/github/callback?code=abc&state=${gs2}`); must(r.status 
 const dash = await (await req("/dashboard")).text();
 must(dash.includes("octo-e2e") && dash.includes("acme/app2") && dash.includes("Quick start"), "dashboard shows the GitHub login and their repos to pick from");
 r = await req("/api/quickstart", form({ repo_pick: "acme/app2" })); const qs2 = decodeURIComponent(r.headers.get("location"));
-must(qs2.includes("Plan written by AI from acme/app2") && qs2.includes("First drift report: 1 recent pull request checked"), "quick start: plan + first drift report in one step: " + qs2.split("msg=")[1]);
+must(qs2.includes("/dashboard/t_"), "quick start creates a project and starts the plan job: " + qs2);
 const qid = qs2.match(/dashboard\/(t_[^?]+)/)[1];
 const qtoken = decodeURIComponent((cookie.match(/plm_flash=([^;]+)/) ?? [])[1] ?? "");
-const qpage = await (await req(`/dashboard/${qid}`)).text();
+const qpage = await waitPage(`/dashboard/${qid}`, "First drift report: 1 recent pull request checked", "quick start: plan + first drift report in one step");
+must(qpage.includes("Plan written by AI from acme/app2") && qpage.includes("First drift report: 1 recent pull request checked"), "quick start: plan + first drift report in one step");
 must(qpage.includes("Persistence") && qpage.includes(".cursor/mcp.json") && qpage.includes(".vscode/mcp.json") && qpage.includes("sync-agents"), "project page has the plan and per-agent setup (Cursor, Copilot, Codex)");
 must(qpage.includes("Design") && qpage.includes("not built"), "project page shows which Design items are built and not built");
 r = await req(`/api/projects/${qid}/generate`, form({ description: "a todo app", overwrite: "1" }));
-let dmsg = decodeURIComponent(r.headers.get("location") ?? "");
-must(dmsg.includes("Design drafted") && dmsg.includes("Answer 1 question"), "AI drafts Design and asks unclear points before milestones: " + dmsg.split("msg=")[1]);
-const draftPage = await (await req(`/dashboard/${qid}`)).text();
+must((r.headers.get("location") ?? "").includes("Working"), "design draft job started");
+const draftPage = await waitPage(`/dashboard/${qid}`, "Design drafted", "AI drafts Design and asks unclear points before milestones");
+must(draftPage.includes("Design drafted") && draftPage.includes("Answer 1 question"), "AI drafts Design and asks unclear points before milestones");
 must(draftPage.includes("Design draft") && draftPage.includes("Which database should store the todos?"), "project page shows the Design draft and its questions");
 r = await req(`/api/projects/${qid}/design-answer`, form({ answers: "Use SQLite." }));
-dmsg = decodeURIComponent(r.headers.get("location") ?? "");
-must(dmsg.includes("Design updated") && dmsg.includes("approve the Design"), "answering updates the Design and milestones wait for approval: " + dmsg.split("msg=")[1]);
+const answeredPage = await waitPage(`/dashboard/${qid}`, "Design updated", "answering updates the Design");
+must(answeredPage.includes("Design updated") && answeredPage.includes("approve the Design"), "answering updates the Design and milestones wait for approval");
 r = await req(`/api/projects/${qid}/design-approve`, form({}));
-dmsg = decodeURIComponent(r.headers.get("location") ?? "");
-must(dmsg.includes("Design approved and plan written by AI"), "user approval writes the milestones: " + dmsg.split("msg=")[1]);
+const approvedPage = await waitPage(`/dashboard/${qid}`, "Design approved and plan written by AI", "user approval writes the milestones");
+must(approvedPage.includes("Design approved and plan written by AI"), "user approval writes the milestones");
 
 const demo = await fetch(B + "/demo", { redirect: "manual" }); must(demo.status === 303 && demo.headers.get("location").endsWith("/t/demo"), "/demo redirects to the sample project");
 const dpage = await (await fetch(B + "/t/demo")).text(); must(dpage.includes("sample project") && dpage.includes("ben/cursor") && dpage.includes("Out of scope"), "anyone can click through the demo without signing up");
@@ -135,17 +147,18 @@ must(!agentWrites.some((w) => w.body?.ref === "refs/heads/main" || w.body?.branc
 
 // --- planning workflow: intake, draft, choices, answers, check, lock
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "intake", description: "a todo web app" }));
-must(decodeURIComponent(r.headers.get("location") ?? "").includes("Intake saved"), "plan intake saved");
+must((r.headers.get("location") ?? "").includes("Working"), "plan intake job started");
+await waitPage(`/dashboard/${qid}/plan`, "Intake saved", "plan intake saved");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "draft" }));
-must(decodeURIComponent(r.headers.get("location") ?? "").includes("Draft written"), "plan draft written");
+await waitPage(`/dashboard/${qid}/plan`, "Draft written", "plan draft written");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "choices" }));
-must(decodeURIComponent(r.headers.get("location") ?? "").includes("open choice"), "plan choices found");
+await waitPage(`/dashboard/${qid}/plan`, "open choices.", "plan choices found");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "decide", answer_C1: "1", accept_all: "1" }));
-must(decodeURIComponent(r.headers.get("location") ?? "").includes("Decisions saved"), "person's answers saved as DECISIONS.md");
+await waitPage(`/dashboard/${qid}/plan`, "Decisions saved", "person's answers saved as DECISIONS.md");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "check" }));
-must(decodeURIComponent(r.headers.get("location") ?? "").includes("Check passed"), "plan check passed");
+await waitPage(`/dashboard/${qid}/plan`, "Check passed", "plan check passed");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "lock" }));
-must(decodeURIComponent(r.headers.get("location") ?? "").includes("stays unlocked until the pull request is merged"), "plan PR opened and stays unlocked until merged");
+await waitPage(`/dashboard/${qid}/plan`, "stays unlocked until the pull request is merged", "plan PR opened and stays unlocked until merged");
 const allWrites = (await (await fetch("http://localhost:3222/__writes")).json()).map(parseW);
 const lockPrs = allWrites.filter((w) => w.url.endsWith("/repos/acme/agents/pulls") && w.body?.title === "Plan: lock");
 must(lockPrs.length === 1, "mock GitHub received one Plan: lock pull request");

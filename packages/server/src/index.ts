@@ -19,3 +19,5 @@ export * from "./agentcheck.js";
 export * from "./plansession.js";
 export * from "./mission.js";
 export * from "./deploys.js";
+export * from "./usage.js";
+export * from "./jobs.js";

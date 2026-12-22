@@ -62,7 +62,7 @@ function validateDraft(r: any): string[] {
 export async function draftPlan(input: DraftInput, llm: Llm): Promise<DraftResult> {
   let feedback: string | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const raw = await llm(DRAFT_SYSTEM, buildDraftUser(input, feedback));
+    const raw = await llm(DRAFT_SYSTEM, buildDraftUser(input, feedback), { maxTokens: 32000 });
     let parsed: any;
     try {
       parsed = extractJson(raw);
@@ -108,7 +108,7 @@ function limitNumbers(planFiles: Record<string, string>): string[] {
 export async function importPlan(input: ImportInput, llm: Llm): Promise<ImportResult> {
   let feedback: string | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const raw = await llm(IMPORT_SYSTEM, feedback ? `${buildImportUser(input)}\n\n## validation errors\n\n${feedback}` : buildImportUser(input));
+    const raw = await llm(IMPORT_SYSTEM, feedback ? `${buildImportUser(input)}\n\n## validation errors\n\n${feedback}` : buildImportUser(input), { maxTokens: 32000 });
     let parsed: any;
     try {
       parsed = extractJson(raw);
@@ -294,7 +294,7 @@ export async function findChoices(input: ChoicesInput, llm: Llm): Promise<Choice
   let feedback: string | undefined;
   let parsed: any;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const raw = await llm(CHOICES_SYSTEM, feedback ? `${user}\n\n## validation errors\n\n${feedback}` : user);
+    const raw = await llm(CHOICES_SYSTEM, feedback ? `${user}\n\n## validation errors\n\n${feedback}` : user, { maxTokens: 16000 });
     try { parsed = extractJson(raw); } catch (e: any) { feedback = `Not valid JSON: ${e?.message ?? e}`; continue; }
     const list = parsed?.choices;
     const errors = validateChoices(list, input.tree);
@@ -423,7 +423,7 @@ export async function revisePlan(
   const decIds = new Set([...input.decisionsMd.matchAll(/\*\*(DEC-\d+)\*\*/g)].map((m) => m[1]));
   let feedback: string | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const raw = await llm(REVISE_SYSTEM, feedback ? `${user}\n\n## validation errors\n\n${feedback}` : user);
+    const raw = await llm(REVISE_SYSTEM, feedback ? `${user}\n\n## validation errors\n\n${feedback}` : user, { maxTokens: 32000 });
     let parsed: any;
     try { parsed = extractJson(raw); } catch (e: any) { feedback = `Not valid JSON: ${e?.message ?? e}`; continue; }
     const errors: string[] = [];
@@ -480,7 +480,7 @@ export async function strangerRead(input: StrangerInput, llm: Llm): Promise<Stra
   const user = buildStrangerUser(input);
   let feedback: string | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const raw = await llm(STRANGER_SYSTEM, feedback ? `${user}\n\n## validation errors\n\n${feedback}` : user);
+    const raw = await llm(STRANGER_SYSTEM, feedback ? `${user}\n\n## validation errors\n\n${feedback}` : user, { maxTokens: 8000 });
     let parsed: any;
     try { parsed = extractJson(raw); } catch (e: any) { feedback = `Not valid JSON: ${e?.message ?? e}`; continue; }
     if (typeof parsed?.could_build !== "boolean" || !Array.isArray(parsed?.gaps)) {
@@ -525,7 +525,7 @@ export async function outlineBuild(input: OutlineInput, llm: Llm, model = "model
   const user = headings({ planFiles: Object.entries(input.planFiles).map(([k, v]) => `### ${k}\n${v}`).join("\n\n") });
   let feedback: string | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const raw = await llm(OUTLINE_SYSTEM, feedback ? `${user}\n\n## validation errors\n\n${feedback}` : user);
+    const raw = await llm(OUTLINE_SYSTEM, feedback ? `${user}\n\n## validation errors\n\n${feedback}` : user, { maxTokens: 16000 });
     let parsed: any;
     try { parsed = extractJson(raw); } catch (e: any) { feedback = `Not valid JSON: ${e?.message ?? e}`; continue; }
     const errors: string[] = [];
@@ -566,7 +566,7 @@ export async function outlineDiff(a: OutlineResult, b: OutlineResult, llm: Llm):
   const user = headings({ outlineA: JSON.stringify(a), outlineB: JSON.stringify(b) });
   let feedback: string | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const raw = await llm(OUTLINE_DIFF_SYSTEM, feedback ? `${user}\n\n## validation errors\n\n${feedback}` : user);
+    const raw = await llm(OUTLINE_DIFF_SYSTEM, feedback ? `${user}\n\n## validation errors\n\n${feedback}` : user, { maxTokens: 8000 });
     let parsed: any;
     try { parsed = extractJson(raw); } catch (e: any) { feedback = `Not valid JSON: ${e?.message ?? e}`; continue; }
     if (!Array.isArray(parsed?.differences)) { feedback = "differences must be an array"; continue; }
@@ -646,7 +646,7 @@ export async function writeAcceptance(input: AcceptanceInput, llm: Llm): Promise
 
 // Keep the call shape simple and consistent with the other calls.
 function llmSafe(llm: Llm, system: string, user: string): Promise<string> {
-  return llm(system, user);
+  return llm(system, user, { maxTokens: 8000 });
 }
 
 /** One failing test stub per criterion for JS/TS repos using node:test, Vitest or Jest (DEC-69). */

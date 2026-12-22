@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { isMember, isOwner, listMembers, loadDesignDraft } from "@onplan/server";
+import { isMember, isOwner, listMembers, loadDesignDraft, latestJob, jobLabel, spentThisMonth, budgetUsd } from "@onplan/server";
 import { codexToml, designProgress, isFixable, mcpConfigs, progress } from "@onplan/core";
 import { getHub, baseUrl } from "../../../lib/hub";
 import { currentUser } from "../../../lib/auth";
@@ -42,13 +42,22 @@ export default async function Manage({ params, searchParams }: { params: Promise
   for (const r of races) raceByStep.set(String(r.step), [...(raceByStep.get(String(r.step)) ?? []), r]);
   const designDraft = await loadDesignDraft(hub, team.id);
   const design = plan ? designProgress(plan) : [];
+  const job = await latestJob(hub, team.id);
+  const active = job && (job.status === "queued" || job.status === "running") ? job : undefined;
+  const busy = !!active;
+  const spent = await spentThisMonth(hub, team.id);
+  const budget = budgetUsd();
 
   return (
     <>
       <p className="mute"><a href="/dashboard">← Projects</a></p>
       <h1>{team.name}</h1>
+      {active && <meta httpEquiv="refresh" content="5" />}
       {q.msg && <p className="done">{q.msg}</p>}
       {q.err && <p style={{ color: "var(--warn)" }}>{q.err}</p>}
+      {active && <p className="card"><b>Working: {jobLabel(active)}. This page refreshes by itself.</b></p>}
+      {job && !active && job.message && <p className={job.status === "failed" ? "card flag" : "done"}>{job.status === "failed" ? `Error: ${job.message}` : job.message}</p>}
+      <p className="mute">AI spend this month: {"$" + spent.toFixed(2)} of {"$" + budget.toFixed(2)}</p>
       {p && <p className="mute">{p.done} of {p.total} milestones done · <a href={`/t/${team.slug}`}>public read-only page</a></p>}
       <p><a href={`/dashboard/${id}/plan`}><b>Plan with onplan</b></a> <span className="mute">— intake, AI draft, open choices, check and lock</span></p>
 
@@ -65,7 +74,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
             <pre>{`ONPLAN_URL=${base} ONPLAN_TOKEN=${token} onplan-mcp push`}</pre>
           </>
         ) : (
-          <form method="post" action={`/api/projects/${id}/rotate`}><p className="mute">The agent token is shown once. Need a new one? (the old one stops working)</p><button className="ghost">Create a new agent token</button></form>
+          <form method="post" action={`/api/projects/${id}/rotate`}><p className="mute">The agent token is shown once. Need a new one? (the old one stops working)</p><button className="ghost" disabled={busy}>Create a new agent token</button></form>
         )}
       </div>
 
@@ -99,7 +108,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
           </div>
         )}
         {fixable && (team.installationId && appConfigured()
-          ? <form method="post" action={`/api/projects/${id}/propose-fix`}><p><button>Propose fix</button> <span className="mute">Opens one pull request with the automatic fixes.</span></p></form>
+          ? <form method="post" action={`/api/projects/${id}/propose-fix`}><p><button disabled={busy}>Propose fix</button> <span className="mute">Opens one pull request with the automatic fixes.</span></p></form>
           : <p className="mute">Needs Contents: write on the GitHub App</p>)}
       </div>
       {plan && design.length > 0 && (
@@ -118,13 +127,13 @@ export default async function Manage({ params, searchParams }: { params: Promise
               <p><b>Unclear points to answer before milestones are made:</b></p>
               <ul>{designDraft.questions.map((q, i) => <li key={i}>{q}</li>)}</ul>
               <p><textarea name="answers" rows={4} placeholder="Answer each question here" style={{ width: "100%" }} /></p>
-              <button>Send answers</button>
+              <button disabled={busy}>Send answers</button>
             </form>
           )}
           {designDraft.status === "awaiting_approval" && (
             <form method="post" action={`/api/projects/${id}/design-approve`}>
               <p className="mute">Milestones are not written until you approve this Design.</p>
-              <button>Approve Design and write milestones</button>
+              <button disabled={busy}>Approve Design and write milestones</button>
             </form>
           )}
         </div>
@@ -136,12 +145,12 @@ export default async function Manage({ params, searchParams }: { params: Promise
           <label><input type="checkbox" name="from_repo" value="1" defaultChecked={!!team.repo} /> Read the linked repo ({team.repo ?? "none linked"})</label>
           {team.planMd.trim() && <><br /><label><input type="checkbox" name="overwrite" value="1" /> Replace the existing plan</label></>}
         </p>
-        <button disabled={!ai}>Generate</button>
+        <button disabled={busy || !ai}>Generate</button>
       </form>
       <form method="post" action={`/api/projects/${id}/plan`} className="card">
         <p><b>BUILD.md</b> <span className="mute">Edit freely. Agents see changes right away.</span></p>
         <textarea name="plan" rows={22} style={{ width: "100%", fontFamily: "ui-monospace,Menlo,monospace", fontSize: 13 }} defaultValue={team.planMd} />
-        <p><button>Save plan</button></p>
+        <p><button disabled={busy}>Save plan</button></p>
       </form>
 
       {races.length > 0 && (
@@ -172,15 +181,15 @@ export default async function Manage({ params, searchParams }: { params: Promise
 
       <h2>3 · Keeping up</h2>
       <form method="post" action={`/api/projects/${id}/review`}>
-        <p><button className="ghost" disabled={!ai || !team.planMd.trim()}>Ask AI what the plan is missing</button> <span className="mute">Proposes milestones, decisions and questions it thinks are missing. You decide what to apply.</span></p>
+        <p><button className="ghost" disabled={busy || !ai || !team.planMd.trim()}>Ask AI what the plan is missing</button> <span className="mute">Proposes milestones, decisions and questions it thinks are missing. You decide what to apply.</span></p>
       </form>
       {view.proposals.length > 0 ? view.proposals.map((pr) => (
         <div className="card" key={pr.id}>
           <b>{KIND[pr.kind]}</b> <span className="tag">{pr.source}</span>
           <div>{pr.payload.milestone ?? pr.payload.text ?? pr.payload.title}</div>
           <div className="mute">{pr.reason}</div>
-          <form method="post" action={`/api/projects/${id}/apply`} style={{ display: "inline" }}><input type="hidden" name="proposal" value={pr.id} /><button>Apply</button></form>{" "}
-          <form method="post" action={`/api/projects/${id}/dismiss`} style={{ display: "inline" }}><input type="hidden" name="proposal" value={pr.id} /><button className="ghost">Dismiss</button></form>
+          <form method="post" action={`/api/projects/${id}/apply`} style={{ display: "inline" }}><input type="hidden" name="proposal" value={pr.id} /><button disabled={busy}>Apply</button></form>{" "}
+          <form method="post" action={`/api/projects/${id}/dismiss`} style={{ display: "inline" }}><input type="hidden" name="proposal" value={pr.id} /><button className="ghost" disabled={busy}>Dismiss</button></form>
         </div>
       )) : <p className="mute">No proposed plan changes. After a merge, onplan logs the PR and suggests updates here; nothing changes until you click Apply.</p>}
       <p><b>Who has what</b></p>
@@ -190,14 +199,14 @@ export default async function Manage({ params, searchParams }: { params: Promise
       <div className="card">
         <ul>{members.map((mem) => (
           <li key={mem.userId}>{mem.email} <span className="tag">{mem.role}</span>{owner && mem.role !== "owner" && (
-            <form method="post" action={`/api/projects/${id}/remove-member`} style={{ display: "inline" }}><input type="hidden" name="user" value={mem.userId} /> <button className="ghost">Remove</button></form>
+            <form method="post" action={`/api/projects/${id}/remove-member`} style={{ display: "inline" }}><input type="hidden" name="user" value={mem.userId} /> <button className="ghost" disabled={busy}>Remove</button></form>
           )}</li>
         ))}</ul>
         {owner ? (
           inviteTok ? (
             <><p className="done">Send this link to your teammate (works once, expires in 7 days):</p><pre>{`${base}/invite/${decodeURIComponent(inviteTok)}`}</pre></>
           ) : (
-            <form method="post" action={`/api/projects/${id}/invite`}><button className="ghost">Invite a teammate</button></form>
+            <form method="post" action={`/api/projects/${id}/invite`}><button className="ghost" disabled={busy}>Invite a teammate</button></form>
           )
         ) : <p className="mute">Only the owner can invite people.</p>}
         <p className="mute">Everyone sees the same plan, claims and agent log. Follow along without logging in: <a href={`/t/${team.slug}/feed.xml`}>activity feed</a> (Atom).</p>
@@ -208,16 +217,16 @@ export default async function Manage({ params, searchParams }: { params: Promise
         <p className="mute">A short note of what moved, what drifted and who is waiting. Sent about once a day, only when there is something to say.</p>
         <p><input name="slack" placeholder={team.digestSlack ? "Slack webhook set (paste a new URL to change, or clear it)" : "Slack incoming-webhook URL (https://hooks.slack.com/services/…)"} style={{ width: "100%" }} /> {team.digestSlack && <label><input type="checkbox" name="clear_slack" value="1" /> remove it</label>}</p>
         <p><label><input type="checkbox" name="email" value="1" defaultChecked={team.digestEmail} /> Email it to everyone on the project {process.env.RESEND_API_KEY && process.env.DIGEST_FROM ? "" : "(this server has no email sender set up, so this does nothing yet)"}</label></p>
-        <p><button className="ghost">Save</button></p>
+        <p><button className="ghost" disabled={busy}>Save</button></p>
       </form>
       {(team.digestSlack || team.digestEmail) && (
-        <form method="post" action={`/api/projects/${id}/digest-test`}><p><button className="ghost">Send one now to test</button> <span className="mute">{team.lastDigestAt ? `Last sent ${team.lastDigestAt}.` : "Not sent yet."}</span></p></form>
+        <form method="post" action={`/api/projects/${id}/digest-test`}><p><button className="ghost" disabled={busy}>Send one now to test</button> <span className="mute">{team.lastDigestAt ? `Last sent ${team.lastDigestAt}.` : "Not sent yet."}</span></p></form>
       )}
 
       <h2>6 · GitHub</h2>
       <div className="card">
         <form method="post" action={`/api/projects/${id}/repo`}>
-          <p><input name="repo" defaultValue={team.repo ?? ""} placeholder="owner/name" style={{ width: "60%" }} /> <button className="ghost">Link repo</button></p>
+          <p><input name="repo" defaultValue={team.repo ?? ""} placeholder="owner/name" style={{ width: "60%" }} /> <button className="ghost" disabled={busy}>Link repo</button></p>
         </form>
         <p className="mute">
           PR check: {appConfigured() ? "the GitHub App is configured on this server." : "the GitHub App is not configured on this server yet (docs/DEPLOY.md)."}{" "}
@@ -227,16 +236,16 @@ export default async function Manage({ params, searchParams }: { params: Promise
           <p><b>Source of truth:</b>{" "}
             <label><input type="radio" name="source" value="hosted" defaultChecked={team.sourceOfTruth === "hosted"} /> the hosted copy</label>{" "}
             <label><input type="radio" name="source" value="repo" defaultChecked={team.sourceOfTruth === "repo"} /> the repo</label>{" "}
-            <button className="ghost">Save</button>
+            <button className="ghost" disabled={busy}>Save</button>
           </p>
           <p className="mute">New projects default to the repo: PR checks read BUILD.md from the repo and saving the plan opens a pull request when the App has Contents: write.</p>
         </form>
         <form method="post" action={`/api/projects/${id}/writeback-setting`}>
           <input type="hidden" name="on" value={team.writeback ? "0" : "1"} />
-          <p>Write the plan back to the repo as a pull request: <b>{team.writeback ? "on" : "off"}</b> <button className="ghost">{team.writeback ? "Turn off" : "Turn on"}</button></p>
+          <p>Write the plan back to the repo as a pull request: <b>{team.writeback ? "on" : "off"}</b> <button className="ghost" disabled={busy}>{team.writeback ? "Turn off" : "Turn on"}</button></p>
           <p className="mute">Off by default. Needs the App to have Contents: write; onplan never pushes to your main branch, it opens a PR.</p>
         </form>
-        {team.writeback && <form method="post" action={`/api/projects/${id}/writeback`}><button>Open a plan-update PR now</button></form>}
+        {team.writeback && <form method="post" action={`/api/projects/${id}/writeback`}><button disabled={busy}>Open a plan-update PR now</button></form>}
         <form method="post" action={`/api/projects/${id}/deploy-setting`}>
           <p><b>Deploy source:</b>{" "}
             <select name="kind" defaultValue={team.deployKind}>
@@ -248,7 +257,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
           <p><label>Coolify URL <input name="coolify_url" defaultValue={team.coolifyUrl ?? ""} placeholder="https://coolify.example.com" /></label></p>
           <p><label>Coolify API token <input name="coolify_token" type="password" placeholder={team.coolifyTokenEnc ? "token set (leave empty to keep)" : "read token"} /></label></p>
           <p><label>Coolify application UUID <input name="coolify_app_uuid" defaultValue={team.coolifyAppUuid ?? ""} /></label></p>
-          <p><button className="ghost">Save deploy settings</button></p>
+          <p><button className="ghost" disabled={busy}>Save deploy settings</button></p>
         </form>
         {coolifyHook && <p className="done">Coolify notification URL (shown once): <code>{`${base}/api/coolify/${decodeURIComponent(coolifyHook)}`}</code></p>}
       </div>
@@ -258,7 +267,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
           <h2>Danger zone</h2>
           <form method="post" action={`/api/projects/${id}/delete`} className="card flag">
             <p>Deleting removes the plan, log, claims, members and connector access for good.</p>
-            <p><input name="confirm" placeholder={`Type “${team.name}” to confirm`} style={{ width: "60%" }} /> <button className="ghost">Delete project</button></p>
+            <p><input name="confirm" placeholder={`Type “${team.name}” to confirm`} style={{ width: "60%" }} /> <button className="ghost" disabled={busy}>Delete project</button></p>
           </form>
         </>
       )}

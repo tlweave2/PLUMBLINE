@@ -6,6 +6,7 @@ import { verifySignature, type GithubApi } from "./github.js";
 import { handleMerged } from "./merge.js";
 import { changedAgentFiles, runAgentCheck, newBlockFindings, renderAgentSection } from "./agentcheck.js";
 import { recordLesson, markPlanLockMerged } from "./plansession.js";
+import { meteredLlm, overBudget } from "./usage.js";
 
 export interface WebhookDeps {
   secret: string;
@@ -120,9 +121,13 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
     const r = await handleMerged(hub, team, plan, pr, number, deps.llm);
     return json(200, { merged: true, ...(locked ? { planLocked: true } : {}), ...r });
   }
+  if (await overBudget(hub, team.id)) {
+    await hub.event(team.id, "drift_budget_skipped");
+    return json(200, { skipped: "budget" });
+  }
   let result;
   try {
-    result = await checkDrift(deps.llm, plan, pr);
+    result = await checkDrift(meteredLlm(hub, team.id, "drift", deps.llm), plan, pr);
   } catch (e: any) {
     await hub.event(team.id, "drift_error", { message: String(e?.message ?? e).slice(0, 200) });
     return json(200, { error: "model unavailable; no check run" }); // advisory: fail open, never retry-storm GitHub

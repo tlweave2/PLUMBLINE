@@ -73,6 +73,7 @@ Not yet done: running live on real repos (M10), and requirements R4 onward.
 - **R31** `get_plan` returns the next unbuilt design item or failing check and `log_change` says what is left — check: MCP server tests.
 - **R32** The project page shows built and unbuilt design items, and old plans without a Design section keep working with a prompt to add one — check: e2e step and server tests.
 - **R33** The product is named onplan everywhere: packages, CLI, copy, docs, agent files and env vars `ONPLAN_*`, with the old `PLUMBLINE_*` names still read as a fallback and a one-line warning — check: rename tests for `readEnv`, `templates.test.ts`, `env.test.ts` and a full grep with only the repo URL and compatibility strings left.
+- **R34** Model calls stream with a 10-minute timeout, pass `max_tokens`, throw when cut off and report token usage; a monthly project AI budget is enforced and shown; AI generate, Design and plan steps run as background jobs with progress on the project and plan pages — check: core `llm.test.ts` and `max-tokens.test.ts`, server `usage.test.ts` and `jobs.test.ts`, and the e2e flow polling pages for job results.
 
 ## Design section
 
@@ -100,6 +101,7 @@ Not yet done: running live on real repos (M10), and requirements R4 onward.
 - **D-O4** (2026-12-19) Production is built by Coolify's Railpack with `npm ci`, `npm run build:web` and `npm run start -w apps/web` on port 3000; no Dockerfile — because that setup already exists and works for this npm-workspaces repo.
 - **D-O5** (2026-12-19) The product name is onplan and the domain is onplan.dev (answers BUILD.md Q3 for the product); code kept the old name until the rename step. Renamed on 2026-12-22 (DEC-84).
 - **D-O6** (2026-12-19) The default model stays Claude Haiku through the Anthropic API. Another provider can be tried later through `ANTHROPIC_BASE_URL` if it speaks Anthropic's format, only after `scripts/drift-eval.mjs` passes against it — because onplan has only been tested with Claude.
+- **D-O10** (2026-12-22) Model calls stream with a 10-minute timeout and pass explicit `max_tokens`; every website model call records tokens and cost in `llm_usage` under a per-project monthly budget (`ONPLAN_PROJECT_BUDGET_USD`, default 25, prices overridable by `ONPLAN_PRICES`); long AI work runs as a background job in `jobs` with one job per kind per project, a 15-second heartbeat and resume after restart — because real answers are bigger than 400 tokens and form POSTs cannot carry minutes-long work (DEC-85).
 - **D-O9** (2026-12-22) The product is renamed from the old code name to onplan everywhere, with `ONPLAN_*` env vars and a temporary fallback that reads `PLUMBLINE_*` with a one-line warning; the GitHub repo name and URLs stay for Tim to settle later — because the product is onplan at onplan.dev (DEC-84).
 - **D-O8** (2026-12-21) onplan is a web product. "CLI" meant a coding CLI (Claude Code, Codex, Cursor) does the programming, while onplan plans the project and keeps the coding CLI on track. All build steps 1 to 27 are active; the `--check` GitHub Action is an addition, not a replacement. This reverses Q10 and D-O7. The planning engine (`packages/planner`, `npm run plan`) is the backend the website runs, plus the check that watches the coding CLI's pull requests — because Tim corrected the product framing on 2026-12-21.
 
@@ -134,7 +136,7 @@ Every dependency in every `package.json`, at the version its manifest pins:
 ## API, data and auth
 
 - Endpoint contract: `docs/API.md`. New endpoints in this build: `POST /api/races` (agent token, DEC-49), `POST /api/coolify/[token]` (DEC-43), `POST /api/mission/refresh` (DEC-44), `POST /api/projects/[id]/plan-step` (DEC-56), `POST /api/plan-check` (agent token, DEC-82), and the project actions `propose-fix`, `source-setting` and `deploy-setting`.
-- Data model (tables in `packages/server/src/db.ts`): teams (projects), users, memberships, invites, log_entries, questions, events, installs, drift_checks, claims, proposals, oauth_clients, oauth_codes, oauth_tokens. This build adds the tables `agent_checks`, `repo_state`, `races`, `plan_sessions`, `plan_locks`, `lessons` and `design_drafts`, and project columns for the source of truth and the deploy source (DECISIONS.md).
+- Data model (tables in `packages/server/src/db.ts`): teams (projects), users, memberships, invites, log_entries, questions, events, installs, drift_checks, claims, proposals, oauth_clients, oauth_codes, oauth_tokens. This build adds the tables `agent_checks`, `repo_state`, `races`, `plan_sessions`, `plan_locks`, `lessons`, `design_drafts`, `llm_usage` and `jobs`, and project columns for the source of truth and the deploy source (DECISIONS.md).
 - Auth: session cookie (signed with `ONPLAN_SESSION_SECRET`) for browsers, agent token or OAuth bearer for agents, HMAC signature for the GitHub webhook, a per-project URL token for Coolify notifications.
 - Rate limits: in-memory fixed window in `apps/web/lib/ratelimit.ts`; limited requests get status 429.
 - Error format: JSON with an `error` message and a 4xx or 5xx status.
@@ -144,7 +146,7 @@ Every dependency in every `package.json`, at the version its manifest pins:
 - Commands today: `onplan-mcp` (stdio MCP server), init, generate, health, status, push, pull, doctor, sync-agents, connect, snippet; and `npm run plan` with `--dir`, `--apply`, `--status`, `--upgrade-prompts`, `--merge-catalog`, `--write`, `--check`, `--json`, `--replan`, `--recheck`, `--config`, `--catalog`. `npm run plan` is the planning engine the website runs.
 - New in this build: `doctor --json`, `fix`, `race --step N` with `--agents`, `--timeout` and `--upload`.
 - Exit codes: 0 ok, 1 problems found or bad usage (the planning tool uses 2 for bad usage and 3 for a tool failure).
-- Config: `.mcp.json` for the MCP server, `onplan.race.json` (new, DEC-46) for race agent commands; environment variables `ONPLAN_URL`, `ONPLAN_TOKEN`, `ONPLAN_AUTHOR`, `ONPLAN_FILE`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`. The old `PLUMBLINE_*` names are still read as a fallback with a one-line warning (DEC-84).
+- Config: `.mcp.json` for the MCP server, `onplan.race.json` (new, DEC-46) for race agent commands; environment variables `ONPLAN_URL`, `ONPLAN_TOKEN`, `ONPLAN_AUTHOR`, `ONPLAN_FILE`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`, `ONPLAN_PROJECT_BUDGET_USD`, `ONPLAN_PRICES`. The old `PLUMBLINE_*` names are still read as a fallback with a one-line warning (DEC-84).
 - Output: plain text lines by default; `--json` where noted.
 
 ## AI features

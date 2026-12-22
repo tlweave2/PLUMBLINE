@@ -2,6 +2,7 @@ import { z } from "zod";
 import { formatSnapshot, lintPlan, type Llm, type Plan } from "@onplan/core";
 import type { Hub, Team } from "./hub.js";
 import type { GithubApi } from "./github.js";
+import { meteredLlm } from "./usage.js";
 
 export const REVIEW_SYSTEM = `You review a team's build plan (BUILD.md) for what is MISSING, so it stays complete as the project grows.
 Compare the plan with the repository snapshot if one is given. Propose at most 5 additions, only ones that are clearly missing:
@@ -53,7 +54,7 @@ export async function reviewProject(hub: Hub, team: Team, llm: Llm, github?: Git
   }
   const gaps = lintPlan(plan, hub.now()).filter((f) => f.level === "warn");
   const user = `<input>\n<plan>\n${md.slice(0, 12_000)}\n</plan>\n${snapshot ? `<repository>\n${snapshot}\n</repository>\n` : ""}${gaps.length ? `<known_gaps>\n${gaps.map((g) => g.message).join("\n")}\n</known_gaps>\n` : ""}</input>`;
-  const items = validateReview(await llm(REVIEW_SYSTEM, user, { maxTokens: 900 }), plan);
+  const items = validateReview(await meteredLlm(hub, fresh.id, "review", llm)(REVIEW_SYSTEM, user, { maxTokens: 900 }), plan);
   let proposed = 0;
   for (const it of items) if (await hub.addProposal(fresh.id, it.kind, it.payload, "Found by the plan review", "review")) proposed++;
   await hub.event(fresh.id, "plan_reviewed", { proposed });

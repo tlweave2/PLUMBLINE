@@ -1,6 +1,7 @@
 import { intakeQuestions, intakeTypes, draftPlan, importPlan, progressFromSteps, formatSnapshot, TEMPLATES, findChoices, renderDecisions, rewriteDecisionsLines, revisePlan, validateChoiceAnswers, acceptAllNonPerson, strangerRead, agentLint, outlineBuild, diffOutlines, outlineDiff, writeAcceptance, writeTestStubs, detectRepoShape, type IntakeQuestion, type Llm, type ChoiceCandidate, type ChoiceAnswer } from "@onplan/core";
 import type { Hub, Team } from "./hub.js";
 import { repoDefaultBranch, type GithubApi } from "./github.js";
+import { meteredLlm } from "./usage.js";
 
 export type PlanState = "intake" | "drafted" | "deciding" | "checked" | "locked";
 
@@ -119,6 +120,8 @@ export async function runPlanStep(
   const team = await hub.teamById(projectId);
   if (!team) throw new Error("Project not found");
   const session = await ensurePlanSession(hub, projectId);
+  if (deps.llm) deps.llm = meteredLlm(hub, projectId, `plan:${step}`, deps.llm);
+  if (deps.secondLlm) deps.secondLlm = meteredLlm(hub, projectId, `plan:${step}:second`, deps.secondLlm);
 
   if (step === "intake") {
     const description = typeof payload.description === "string" && payload.description.trim() ? payload.description.trim() : team.name;

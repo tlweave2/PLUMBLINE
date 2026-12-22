@@ -1,6 +1,7 @@
 import { formatSnapshot, generatePlan, generatedGaps, draftDesign, completeDesignPlan, type DesignItem, type Finding, type Llm } from "@onplan/core";
 import type { Hub, Team } from "./hub.js";
 import { repoDefaultBranch, type GithubApi } from "./github.js";
+import { meteredLlm } from "./usage.js";
 
 export interface GenerateOptions {
   description?: string;
@@ -43,7 +44,7 @@ export async function startDesignDraft(hub: Hub, team: Team, llm: Llm, o: Genera
   const fresh = (await hub.teamById(team.id)) ?? team;
   if (fresh.planMd.trim() && !o.overwrite) throw new Error("This project already has a plan. Edit it, or choose to replace it.");
   const snapshot = await readPlanSnapshot(fresh, o);
-  const d = await draftDesign(llm, { description: o.description, snapshot, today: hub.today() });
+  const d = await draftDesign(meteredLlm(hub, fresh.id, "design-draft", llm), { description: o.description, snapshot, today: hub.today() });
   const status: DesignDraftRecord["status"] = d.questions.length ? "questions" : "awaiting_approval";
   const now = hub.now().toISOString().replace(/\.\d+Z$/, "Z");
   await hub.db.query(
@@ -63,7 +64,7 @@ export async function answerDesignQuestions(hub: Hub, team: Team, llm: Llm, answ
   if (!cur) throw new Error("Start a design draft first");
   const allAnswers = [cur.answers, answers].filter(Boolean).join("\n").trim();
   if (!allAnswers) throw new Error("Write answers to the design questions first");
-  const d = await draftDesign(llm, { description: cur.description, snapshot: cur.snapshot, answers: allAnswers, today: hub.today() });
+  const d = await draftDesign(meteredLlm(hub, fresh.id, "design-answer", llm), { description: cur.description, snapshot: cur.snapshot, answers: allAnswers, today: hub.today() });
   const status: DesignDraftRecord["status"] = d.questions.length ? "questions" : "awaiting_approval";
   await hub.db.query(`update design_drafts set updated_at = $2, design = $3, questions = $4, answers = $5, status = $6 where team_id = $1`, [fresh.id, hub.now().toISOString().replace(/\.\d+Z$/, "Z"), JSON.stringify(d.design), JSON.stringify(d.questions), allAnswers, status]);
   await hub.event(fresh.id, "design_answered", { items: d.design.length, questions: d.questions.length });
@@ -76,7 +77,7 @@ export async function approveDesign(hub: Hub, team: Team, llm: Llm): Promise<{ a
   const cur = await loadDesignDraft(hub, fresh.id);
   if (!cur) throw new Error("Start a design draft first");
   if (cur.status === "questions" || cur.questions.length) throw new Error("Answer the design questions before approving the design");
-  const { md, attempts } = await completeDesignPlan(llm, { description: cur.description, snapshot: cur.snapshot, today: hub.today() }, cur.design, cur.answers);
+  const { md, attempts } = await completeDesignPlan(meteredLlm(hub, fresh.id, "design-approve", llm), { description: cur.description, snapshot: cur.snapshot, today: hub.today() }, cur.design, cur.answers);
   await hub.pushPlan(fresh, md);
   await hub.db.query(`update design_drafts set updated_at = $2, status = 'approved' where team_id = $1`, [fresh.id, hub.now().toISOString().replace(/\.\d+Z$/, "Z")]);
   await hub.event(fresh.id, "design_approved", { attempts });
@@ -89,7 +90,7 @@ export async function generateProjectPlan(hub: Hub, team: Team, llm: Llm, o: Gen
   const fresh = (await hub.teamById(team.id)) ?? team;
   if (fresh.planMd.trim() && !o.overwrite) throw new Error("This project already has a plan. Edit it, or choose to replace it.");
   const snapshot = await readPlanSnapshot(fresh, o);
-  const { md, attempts } = await generatePlan(llm, { description: o.description, snapshot, today: hub.today() });
+  const { md, attempts } = await generatePlan(meteredLlm(hub, fresh.id, "generate", llm), { description: o.description, snapshot, today: hub.today() });
   await hub.pushPlan(fresh, md);
   await hub.event(fresh.id, "plan_generated", { fromRepo: !!o.fromRepo, attempts });
   return { attempts, gaps: generatedGaps(md) };
