@@ -1,4 +1,4 @@
-import { intakeQuestions, draftPlan, importPlan, progressFromSteps, formatSnapshot, TEMPLATES, findChoices, renderDecisions, rewriteDecisionsLines, revisePlan, validateChoiceAnswers, acceptAllNonPerson, strangerRead, agentLint, outlineBuild, diffOutlines, outlineDiff, type IntakeQuestion, type Llm, type ChoiceCandidate, type ChoiceAnswer } from "@plumbline/core";
+import { intakeQuestions, draftPlan, importPlan, progressFromSteps, formatSnapshot, TEMPLATES, findChoices, renderDecisions, rewriteDecisionsLines, revisePlan, validateChoiceAnswers, acceptAllNonPerson, strangerRead, agentLint, outlineBuild, diffOutlines, outlineDiff, writeAcceptance, writeTestStubs, detectRepoShape, type IntakeQuestion, type Llm, type ChoiceCandidate, type ChoiceAnswer } from "@plumbline/core";
 import type { Hub, Team } from "./hub.js";
 import type { GithubApi } from "./github.js";
 
@@ -277,6 +277,36 @@ export async function runPlanStep(
     const next = await savePlanSession(hub, projectId, { state: "deciding", docs, choices: [...existing, ...added] });
     await hub.event(projectId, "plan_outline", { differences: added.length });
     return { state: next.state, docs: next.docs, choices: next.choices, message: `Two outlines compared: ${added.length} difference${added.length === 1 ? "" : "s"} added as choices.` };
+  }
+
+  if (step === "acceptance") {
+    if (!deps.llm) throw new Error("Needs ANTHROPIC_API_KEY");
+    const docs = session.docs;
+    if (!docs["SPEC.md"] || !docs["BUILD_STEPS.md"]) throw new Error("Draft the plan first.");
+    let tree: string[] = [];
+    let manifests: Record<string, string> = {};
+    if (team.repo && deps.github) {
+      try { const snap = await deps.github.getRepoSnapshot(team.repo); tree = snap.tree; manifests = snap.files; } catch {}
+    }
+    const planFiles: Record<string, string> = {};
+    for (const name of ["AGENTS.md", "CLAUDE.md", "SPEC.md", "BUILD_STEPS.md", "DECISIONS.md", "PROGRESS.md"]) if (docs[name] !== undefined) planFiles[name] = docs[name];
+    const stepNums = [...docs["BUILD_STEPS.md"].matchAll(/^##\s+Step\s+(\d+):/gm)].map((m) => Number(m[1]));
+    if (!stepNums.length) throw new Error("BUILD_STEPS.md has no numbered steps.");
+    const shape = detectRepoShape(tree, manifests);
+    const sections: string[] = [];
+    const stubs: Record<string, string> = {};
+    const openChoices: ChoiceCandidate[] = [];
+    for (const n of stepNums) {
+      const a = await writeAcceptance({ planFiles, step: n }, deps.llm);
+      sections.push(a.markdown);
+      Object.assign(stubs, writeTestStubs(a, shape));
+      a.openChoices.forEach((q, i) => openChoices.push({ id: `acceptance-${n}-${i + 1}`, source: "acceptance", question: q, kind: "person", steps: [n] }));
+    }
+    const nextDocs = { ...docs, "ACCEPTANCE.md": `# Acceptance criteria\n\n${sections.join("\n\n")}\n`, ...stubs };
+    const choices = [...(session.choices as ChoiceCandidate[]), ...openChoices];
+    const next = await savePlanSession(hub, projectId, { state: openChoices.length ? "deciding" : session.state, docs: nextDocs, choices });
+    await hub.event(projectId, "plan_acceptance", { steps: stepNums.length, stubs: Object.keys(stubs).length });
+    return { state: next.state, docs: next.docs, choices: next.choices, message: `Acceptance criteria written for ${stepNums.length} step${stepNums.length === 1 ? "" : "s"}${Object.keys(stubs).length ? ` and ${Object.keys(stubs).length} test stub file${Object.keys(stubs).length === 1 ? "" : "s"}` : ""}.` };
   }
 
   throw new Error(`Unknown plan step: ${step}`);

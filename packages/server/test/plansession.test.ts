@@ -182,3 +182,19 @@ test("outline runs two models, stores both outlines and adds file and assumption
   assert.ok(s.docs["outline-a.json"] && s.docs["outline-b.json"]);
   await assert.rejects(() => runPlanStep(hub, team.id, "outline", {}, { llm: planLlm }), /Needs PLUMBLINE_SECOND_MODEL/);
 });
+
+test("acceptance writes ACCEPTANCE.md, test stubs for a node:test repo, and open choices as candidates", async () => {
+  const db = await openPglite(); dbs.push(db); await migrate(db);
+  const hub = new Hub(db);
+  const { team } = await hub.createTeam("Acc", "acme/acc");
+  await savePlanSession(hub, team.id, { state: "checked", docs: validDocs(), choices: [] });
+  const gh = {
+    async getRepoSnapshot() { return { tree: ["package.json", "src/a.ts"], files: { "package.json": JSON.stringify({ scripts: { test: "node --test" } }) }, commits: [] }; },
+  } as unknown as GithubApi;
+  const llm: Llm = async () => JSON.stringify({ criteria: [{ given: "a", when: "b", then: "c" }], schema: "create table a (id int);", api: [], open_choices: ["Which auth?"] });
+  const r = await runPlanStep(hub, team.id, "acceptance", {}, { github: gh, llm });
+  assert.match(r.docs["ACCEPTANCE.md"], /## Step 1: A/);
+  assert.ok(r.docs["tests/acceptance/step-1.test.js"]?.includes("not built yet"));
+  assert.ok((r.choices as any[]).some((c) => c.source === "acceptance" && c.question === "Which auth?"));
+  assert.equal(r.state, "deciding");
+});

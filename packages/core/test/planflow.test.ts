@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { draftPlan, importPlan, progressFromSteps, strangerRead, outlineBuild, diffOutlines, type Llm } from "../src/index.js";
+import { draftPlan, importPlan, progressFromSteps, strangerRead, outlineBuild, diffOutlines, writeAcceptance, writeTestStubs, detectRepoShape, type Llm } from "../src/index.js";
 
 const SPEC = `# Demo spec
 
@@ -139,4 +139,30 @@ test("outlineBuild validates the outline and diffOutlines reports file-set diffe
   assert.equal(diffs[0].a, "src/b.ts");
   assert.equal(diffs[0].b, "src/c.ts");
   assert.deepEqual(diffOutlines(a, { ...a, model: "b" }), []);
+});
+
+test("writeAcceptance renders Given/When/Then, a sql schema block and an API table", async () => {
+  let system = "";
+  const llm: Llm = async (s) => ((system = s), JSON.stringify({ criteria: [{ given: "a repo", when: "the test runs", then: "it passes" }], schema: "create table items (id int);", api: [{ method: "GET", path: "/api/items", request: "", response: "[]", errors: ["401"] }], open_choices: ["Which auth?"] }));
+  const r = await writeAcceptance({ planFiles: { "BUILD_STEPS.md": STEPS }, step: 1 }, llm);
+  assert.match(system, /^\[onplan:acceptance\]/);
+  assert.match(r.markdown, /^## Step 1: Build the app/);
+  assert.match(r.markdown, /\*\*Given\*\* a repo \*\*When\*\* the test runs \*\*Then\*\* it passes/);
+  assert.match(r.markdown, /```sql\ncreate table items \(id int\);\n```/);
+  assert.match(r.markdown, /\| GET \| \/api\/items \|/);
+  assert.deepEqual(r.openChoices, ["Which auth?"]);
+});
+
+test("writeTestStubs writes failing stubs only for node:test, Vitest and Jest", async () => {
+  const llm: Llm = async () => JSON.stringify({ criteria: [{ given: "a", when: "b", then: "c" }], schema: "", api: [], open_choices: [] });
+  const a = await writeAcceptance({ planFiles: { "BUILD_STEPS.md": STEPS }, step: 1 }, llm);
+  const node = writeTestStubs(a, { hasTsconfig: false, testRunner: "node" });
+  assert.match(Object.keys(node)[0], /^tests\/acceptance\/step-1\.test\.js$/);
+  assert.match(node["tests/acceptance/step-1.test.js"], /not built yet/);
+  const vitest = writeTestStubs(a, { hasTsconfig: true, testRunner: "vitest" });
+  assert.match(Object.keys(vitest)[0], /\.ts$/);
+  assert.deepEqual(writeTestStubs(a, { hasTsconfig: false, testRunner: "other" }), {});
+  assert.equal(detectRepoShape(["package.json"], { "package.json": JSON.stringify({ scripts: { test: "node --test" } }) }).testRunner, "node");
+  assert.equal(detectRepoShape(["package.json"], { "package.json": JSON.stringify({ devDependencies: { vitest: "1" } }) }).testRunner, "vitest");
+  assert.equal(detectRepoShape(["tsconfig.json"], {}).hasTsconfig, true);
 });

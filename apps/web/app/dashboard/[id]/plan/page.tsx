@@ -118,6 +118,10 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           </div>
         )}
         {state === "checked" && <p className="done">Check passed: no blocking findings and the plan can be built.</p>}
+        <form method="post" action={`/api/projects/${id}/plan-step`} style={{ marginTop: 8 }}>
+          <input type="hidden" name="step" value="acceptance" />
+          <button className="ghost" disabled={!ai || !session?.docs["BUILD_STEPS.md"]}>Write acceptance criteria and test stubs</button> {!ai && <span className="mute">Needs ANTHROPIC_API_KEY</span>}
+        </form>
       </div>
 
       <h2>Lock</h2>

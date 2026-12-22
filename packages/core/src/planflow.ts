@@ -574,3 +574,107 @@ export async function outlineDiff(a: OutlineResult, b: OutlineResult, llm: Llm):
   }
   throw new Error("The AI's answer didn't fit; try again");
 }
+
+/* ------------------------------ acceptance criteria (step 21) ------------------------------ */
+
+export interface AcceptanceCriterion {
+  given: string;
+  when: string;
+  then: string;
+}
+export interface AcceptanceApiShape {
+  method: string;
+  path: string;
+  request: string;
+  response: string;
+  errors: string[];
+}
+export interface AcceptanceInput {
+  planFiles: Record<string, string>;
+  step: number;
+}
+export interface AcceptanceResult {
+  markdown: string;
+  openChoices: string[];
+  criteria?: AcceptanceCriterion[];
+}
+export interface RepoShape {
+  hasTsconfig: boolean;
+  testRunner: "node" | "vitest" | "jest" | "other";
+}
+
+export const ACCEPTANCE_SYSTEM = `[onplan:acceptance] For this step, write acceptance criteria as Given / When / Then lines that a test can check, the data schema it adds or changes, and the API shapes it adds or changes (method, path, request JSON, response JSON, error cases). Use only names already in the plan and decisions. If a criterion needs a choice the plan hasn't made, list it under open_choices instead of choosing. Return JSON only.`;
+
+function stepTitleFrom(buildStepsMd: string, step: number): string {
+  const m = new RegExp(`^##\\s+Step\\s+${step}:\\s*(.*)$`, "m").exec(buildStepsMd);
+  return m?.[1]?.trim() || `Step ${step}`;
+}
+
+export async function writeAcceptance(input: AcceptanceInput, llm: Llm): Promise<AcceptanceResult> {
+  const user = headings({
+    planFiles: Object.entries(input.planFiles).map(([k, v]) => `### ${k}\n${v}`).join("\n\n"),
+    step: String(input.step),
+  });
+  let feedback: string | undefined;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const raw = await llmSafe(llm, ACCEPTANCE_SYSTEM, feedback ? `${user}\n\n## validation errors\n\n${feedback}` : user);
+    let parsed: any;
+    try { parsed = extractJson(raw); } catch (e: any) { feedback = `Not valid JSON: ${e?.message ?? e}`; continue; }
+    const errors: string[] = [];
+    if (!Array.isArray(parsed?.criteria)) errors.push("criteria must be an array");
+    else for (const c of parsed.criteria) if (typeof c?.given !== "string" || typeof c?.when !== "string" || typeof c?.then !== "string") errors.push("each criterion needs given, when, then");
+    if (typeof parsed?.schema !== "string") errors.push("schema must be a string");
+    if (!Array.isArray(parsed?.api)) errors.push("api must be an array");
+    if (!Array.isArray(parsed?.open_choices)) errors.push("open_choices must be an array");
+    if (!errors.length) {
+      const criteria: AcceptanceCriterion[] = parsed.criteria.map((c: any) => ({ given: c.given, when: c.when, then: c.then }));
+      const api: AcceptanceApiShape[] = parsed.api.map((a: any) => ({ method: String(a.method ?? ""), path: String(a.path ?? ""), request: String(a.request ?? ""), response: String(a.response ?? ""), errors: Array.isArray(a.errors) ? a.errors.map(String) : [] }));
+      const title = stepTitleFrom(input.planFiles["BUILD_STEPS.md"] ?? "", input.step);
+      const lines: string[] = [`## Step ${input.step}: ${title}`, "", "### Acceptance criteria", ""];
+      for (const c of criteria) lines.push(`- **Given** ${c.given} **When** ${c.when} **Then** ${c.then}`);
+      lines.push("", "### Schema", "", "```sql", parsed.schema, "```");
+      if (api.length) {
+        lines.push("", "### API shapes", "", "| Method | Path | Request | Response | Errors |", "|---|---|---|---|---|");
+        for (const a of api) lines.push(`| ${a.method} | ${a.path} | ${a.request} | ${a.response} | ${a.errors.join("; ")} |`);
+      }
+      return { markdown: lines.join("\n"), openChoices: parsed.open_choices.map(String), criteria };
+    }
+    feedback = errors.join("\n");
+  }
+  throw new Error("The AI's answer didn't fit; try again");
+}
+
+// Keep the call shape simple and consistent with the other calls.
+function llmSafe(llm: Llm, system: string, user: string): Promise<string> {
+  return llm(system, user);
+}
+
+/** One failing test stub per criterion for JS/TS repos using node:test, Vitest or Jest (DEC-69). */
+export function writeTestStubs(acceptance: AcceptanceResult, repoShape: RepoShape): Record<string, string> {
+  if (repoShape.testRunner === "other") return {};
+  const n = /^##\s+Step\s+(\d+):/m.exec(acceptance.markdown)?.[1] ?? "1";
+  const criteria = acceptance.criteria ?? [...acceptance.markdown.matchAll(/^- \*\*Given\*\* (.*?) \*\*When\*\* (.*?) \*\*Then\*\* (.*)$/gm)].map((m) => ({ given: m[1], when: m[2], then: m[3] }));
+  if (!criteria.length) return {};
+  const ext = repoShape.hasTsconfig ? "ts" : "js";
+  const header = repoShape.testRunner === "node" ? 'import { test } from "node:test";\n' : repoShape.testRunner === "vitest" ? 'import { test } from "vitest";\n' : "";
+  const body = criteria.map((c) => {
+    const name = `Given ${c.given} When ${c.when} Then ${c.then}`.replace(/"/g, '\\"');
+    return `test("${name}", () => {\n  throw new Error("not built yet");\n});`;
+  }).join("\n\n");
+  return { [`tests/acceptance/step-${n}.test.${ext}`]: `${header}\n${body}\n` };
+}
+
+/** Detect the repo's test runner from its tree and package.json (DEC-69). */
+export function detectRepoShape(tree: string[], manifests: Record<string, string>): RepoShape {
+  const hasTsconfig = tree.includes("tsconfig.json") || manifests["tsconfig.json"] !== undefined;
+  let runner: RepoShape["testRunner"] = "other";
+  try {
+    const pkg = JSON.parse(manifests["package.json"] ?? "{}");
+    const deps = { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
+    const testScript = String(pkg.scripts?.test ?? "");
+    if (deps.vitest) runner = "vitest";
+    else if (deps.jest) runner = "jest";
+    else if (/node\s+--test/.test(testScript)) runner = "node";
+  } catch {}
+  return { hasTsconfig, testRunner: runner };
+}
