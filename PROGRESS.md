@@ -39,6 +39,7 @@ None.
 
 - **Plan files:** applied on 2026-12-21 from `docs/plan-updates/` with PowerShell `Copy-Item -Force`; `npm run plan -- --check .` now passes on the repo itself.
 - **Push to `claude/overnight-build`:** `.claude/settings.json` denies `git push*claude/*`; Tim said he will push this branch himself.
+- **Guard update blocked:** `.claude/settings.json` denies `Edit(./.claude/**)`, so `.claude/hooks/pins.sha256` and `.claude/hooks/stop-check.sh` could not be updated from this session even though Tim asked for it. New hashes for the updated plan files: SPEC.md `6e43e0faeb342b6d20ef2ca253707d807de9634f44dec9e3f479ae240a7f4cf1`, BUILD_STEPS.md `344bbbcd68d5b16640c16ffd4ee4dc1a2dd885d890985652e01ead68223a094b`, DECISIONS.md `c7ffac31769f04d8b0e94a9fc9c293ccf686e62140ec2fcba88e8d2505d95927` (hash = `tr -d '\r' < FILE | sha256sum`). stop-check.sh line 63 should use `grep -E '^(#|ℹ) tests [0-9]+'`; its own pin hash must be recomputed after that edit.
 - **Things I chose in the restored plan that DECISIONS.md does not settle yet (please confirm):**
   - Step 28's drift report endpoint: `POST /api/plan-check`, body `PlanCheckReport` `{ repo, commit, summary, findings }`, auth with the project's agent token, response `{ "stored": true }` (401 bad token, 400 bad body). Where the report is stored (reuse `agent_checks` or a new table) is left to the step; DEC-82 says "stores the result".
   - The GitHub Actions secret name for the agent token is `PLUMBLINE_TOKEN`; phase 8's branch is `overnight/8-plan-check`.
