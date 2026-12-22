@@ -8,6 +8,7 @@ import { parsePlan, progress, SKELETON, generatePlan, anthropicLlm, lintPlan, he
 import { runGitChecks } from "./gitchecks.js";
 import { PlanStore, findBuildFile, snapshotDir } from "@plumbline/core/store";
 import { createServer, AGENT_SNIPPET } from "./server.js";
+import { runRace } from "./race.js";
 
 const HELP = `plumbline-mcp — local MCP server for BUILD.md
 
@@ -21,6 +22,8 @@ Usage:
   plumbline-mcp pull                download the team's merged BUILD.md over the local one
   plumbline-mcp doctor [--json]     check your setup and say what to fix
   plumbline-mcp fix                 apply the automatic agent-file fixes on a new local branch
+  plumbline-mcp race --step N [--agents claude,codex] [--timeout 30] [--check "CMD"] [--upload]
+                                    run one build step with several agents in separate git worktrees
   plumbline-mcp sync-agents [--from CLAUDE.md|AGENTS.md]  write each agent's instructions file from one source
   plumbline-mcp connect [--url URL]  write MCP config for Claude Code, Cursor and Copilot (prints the Codex line)
   plumbline-mcp snippet             print the snippet agents need in CLAUDE.md / AGENTS.md
@@ -270,6 +273,34 @@ async function main() {
     console.log(`git push -u origin ${branch}`);
     console.log(`git switch ${original}`);
     return;
+  }
+
+  if (cmd === "race") {
+    const flag = (name: string) => {
+      const i = args.indexOf(name);
+      return i >= 0 ? args[i + 1] : undefined;
+    };
+    const stepRaw = flag("--step");
+    if (!stepRaw) { console.error('Usage: plumbline-mcp race --step N [--agents claude,codex] [--timeout 30] [--check "CMD"] [--upload]'); process.exit(1); }
+    const stepVal: number | string = /^\d+$/.test(stepRaw) ? Number(stepRaw) : stepRaw;
+    const agents = (flag("--agents") ?? "claude,codex").split(",").map((x) => x.trim()).filter(Boolean);
+    const timeoutMinutes = Number(flag("--timeout") ?? 30) || 30;
+    try {
+      const results = await runRace({ step: stepVal, agents, timeoutMinutes, check: flag("--check"), upload: args.includes("--upload"), repoDir: process.cwd() });
+      if (args.includes("--upload")) {
+        const base = process.env.PLUMBLINE_URL?.replace(/\/$/, "");
+        const token = process.env.PLUMBLINE_TOKEN;
+        if (!base || !token) console.error("Set PLUMBLINE_URL and PLUMBLINE_TOKEN to upload race results.");
+        else {
+          const r = await fetch(`${base}/api/races`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ results }) });
+          if (!r.ok) console.error(`Race upload failed (${r.status})`);
+        }
+      }
+      process.exit(results.every((r) => r.passed) ? 0 : 1);
+    } catch (e: any) {
+      console.error(e?.message ?? String(e));
+      process.exit(1);
+    }
   }
 
   if (cmd === "generate") {

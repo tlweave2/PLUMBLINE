@@ -101,3 +101,7 @@ Teammate invites, member removal, project deletion, an Atom activity feed per pr
 Plumbline is plain MCP, so Claude, Cursor, Copilot and Codex can all use it. `plumbline-mcp init` writes the instructions once and generates each agent's own file from it (`CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`, `.cursor/rules/plumbline.mdc`). Whichever of `CLAUDE.md` or `AGENTS.md` you already have is the source, so repos set up for OpenAI work the other way round. `plumbline-mcp connect` writes the MCP config for Claude Code, Cursor and Copilot, and prints the Codex line. The config shapes follow each tool's documented format but have not been run inside those tools.
 
 Try the hosted product without signing up: `/demo`.
+
+## Races
+
+`plumbline-mcp race --step 3` hands one step of `BUILD_STEPS.md` to two or more agents (Claude Code and Codex by default) in separate git worktrees from the same commit, commits what each changed, runs the step's Check command in each worktree, and prints a scoreboard with pass/fail, time, cost or tokens, files and lines. `--agents`, `--timeout` (minutes), `--check "CMD"` and `--upload` (sends results to `POST /api/races` with `PLUMBLINE_URL` and `PLUMBLINE_TOKEN`) are optional. Agent commands come from `plumbline.race.json` at the repo root when present. Worktrees are kept and the command to remove each one is printed. With a `BUILD.md` plan, pass `--step M3` and `--check`.
