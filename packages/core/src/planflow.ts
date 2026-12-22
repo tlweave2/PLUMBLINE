@@ -147,3 +147,296 @@ export function progressFromSteps(buildStepsMd: string, today: string): string {
 }
 
 export type { AgentFinding };
+
+/* ------------------------------ choices and decide (step 16) ------------------------------ */
+
+export interface ChoiceCandidate {
+  id: string;
+  source: string;
+  question: string;
+  kind: string;
+  options?: string[];
+  proposedDecision?: string;
+  steps: number[];
+  // Extra fields used by the Decide screen and renderer.
+  group?: string;
+  evidence?: string;
+  reason?: string;
+  optionDecisions?: string[];
+  recommended?: number;
+  findOutWhere?: string;
+}
+export interface ChoiceAnswer {
+  choiceId: string;
+  action: string;
+  text?: string;
+}
+export interface ChoicesInput {
+  planFiles: Record<string, string>;
+  tree: string[];
+  existingChoices: ChoiceCandidate[];
+}
+
+const CHOICE_PHRASES = [
+  "choose", "decide", "pick", "e.g.", "for example", "such as", "as needed", "if needed", "appropriate", "TBD", "TODO",
+  "if it fits", "or similar", "something like", "optional", "not decided yet",
+];
+
+function stripOpenQuestions(text: string): string {
+  const lines = text.split(/\r?\n/);
+  const out: string[] = [];
+  let inOpen = false;
+  for (const l of lines) {
+    if (/^##\s+Open questions\b/i.test(l)) { inOpen = true; continue; }
+    if (inOpen && /^##\s/.test(l)) inOpen = false;
+    if (!inOpen) out.push(l);
+  }
+  return out.join("\n");
+}
+
+function scanText(text: string): { line: number; phrase: string; text: string }[] {
+  const hits: { line: number; phrase: string; text: string }[] = [];
+  const lines = stripOpenQuestions(text).split(/\r?\n/);
+  let fence = false;
+  lines.forEach((l, i) => {
+    if (/^\s*```/.test(l)) { fence = !fence; return; }
+    if (fence || /^\s*>/.test(l)) return;
+    for (const p of CHOICE_PHRASES) {
+      const esc = p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const re = new RegExp(`(^|[^A-Za-z0-9])${esc}([^A-Za-z0-9]|$)`, "i");
+      if (re.test(l)) { hits.push({ line: i + 1, phrase: p, text: l.trim().slice(0, 160) }); break; }
+    }
+    if (/\([^)]+\bor\b[^)]+\)/i.test(l)) hits.push({ line: i + 1, phrase: "(or)", text: l.trim().slice(0, 160) });
+  });
+  return hits;
+}
+
+interface StepBlock { n: number; title: string; fields: Record<string, string> }
+function stepBlocks(md: string): StepBlock[] {
+  const out: StepBlock[] = [];
+  const lines = md.split(/\r?\n/);
+  let cur: StepBlock | undefined;
+  for (const l of lines) {
+    const m = /^##\s+Step\s+(\d+):\s*(.*)$/.exec(l);
+    if (m) { cur = { n: Number(m[1]), title: m[2].trim(), fields: {} }; out.push(cur); continue; }
+    if (/^##\s/.test(l)) { cur = undefined; continue; }
+    if (cur) {
+      const f = /^\s*[-*]\s*\*\*([A-Za-z ]+):\*\*\s*(.*)$/.exec(l);
+      if (f) cur.fields[f[1].trim()] = f[2];
+    }
+  }
+  return out;
+}
+
+export function scanChoices(planFiles: Record<string, string>): ChoiceCandidate[] {
+  const out: ChoiceCandidate[] = [];
+  let n = 0;
+  const add = (source: string, question: string, steps: number[] = []) => out.push({ id: `scan-${++n}`, source, question, kind: "person", steps });
+  const spec = planFiles["SPEC.md"] ?? "";
+  for (const h of scanText(spec)) add("scan", `SPEC.md line ${h.line}: "${h.phrase}" in: ${h.text}`);
+  const stepsMd = planFiles["BUILD_STEPS.md"] ?? "";
+  for (const s of stepBlocks(stepsMd)) {
+    for (const field of ["Goal", "Files", "Interfaces", "Do"]) {
+      const val = s.fields[field];
+      if (!val) continue;
+      for (const h of scanText(val)) add("scan", `BUILD_STEPS.md step ${s.n} ${field}: "${h.phrase}" in: ${h.text}`, [s.n]);
+    }
+    const decisions = (s.fields["Decisions"] ?? "").trim().toLowerCase();
+    if (decisions === "none" && !/baseline|final check/i.test(s.title)) add("scan", `BUILD_STEPS.md step ${s.n} (${s.title}) has Decisions: none`, [s.n]);
+  }
+  // Structure checks: requirement check with no test file in any Files line; file used but never created.
+  const created = new Set<string>();
+  for (const s of stepBlocks(stepsMd)) for (const m of (s.fields["Files"] ?? "").matchAll(/`([^`]+)`/g)) created.add(m[1]);
+  const specReq = spec.split(/\r?\n/).filter((l) => /^[-*]\s+\*\*R\d+\*\*/.test(l));
+  for (const l of specReq) {
+    const id = /\bR\d+\b/.exec(l)?.[0] ?? "";
+    const checkPath = /check:\s*`([^`]+)`/i.exec(l)?.[1];
+    if (!checkPath || !/\.(test|spec)\.[cm]?[jt]sx?$|tests?\//.test(checkPath) || ![...created].some((c) => c === checkPath || checkPath.endsWith(c))) {
+      add("structure", `Requirement ${id}'s check names no test file in any step's Files line`, []);
+    }
+  }
+  for (const s of stepBlocks(stepsMd)) {
+    const interfaces = s.fields["Interfaces"] ?? "";
+    if (/not decided yet/i.test(interfaces)) add("structure", `Step ${s.n} Interfaces says "not decided yet"`, [s.n]);
+  }
+  return out;
+}
+
+export const CHOICES_SYSTEM = `[onplan:choices] You find every choice a coding agent would have to make on its own while following this plan. For each step ask: what would two developers do differently here? Look at names, file paths, data shapes, endpoints, error handling, behavior when a key or setting is missing, thresholds, page layout, external API fields and command flags. Include every scan hit. Also check module interfaces, file formats, error messages and reason strings, URL or path normalisation, test setup, and anything two files say differently. Check every default and intake answer against the main flows and requirements, and list each conflict as a person choice (for example exit codes that can't tell "problems found" from "the tool itself failed" when a flow runs in CI, or an output format that doesn't fit where a flow sends the output). Always cover these, which other models' stranger reads found missing in tested plans: exact package versions and whether the lock file is committed; the module system and compiler settings (for TypeScript: ESM or CommonJS, module and moduleResolution); test command globs that behave differently across shells; the exact line format of every text output, including empty sections; the exact wording of every reason or error string; what happens when a file the program fetches or reads for control (robots.txt, a config file, a schema) is missing, unreadable or times out; elements or records missing a field the program reads (an image with no src); unexpected content types; which flags and rules apply in each mode; and which exit code each failure gets. For each choice, say whether the repo excerpts or an existing decision already answer it (give the answer and the evidence); whether it is a fact to find out, from docs or by measuring (say where, and where the plan records the result); whether a common, safe default settles it (write it as the proposed decision); whether a scan hit is not a choice at all (say why); or whether the person must decide, because it changes what users get, cost, safety or an earlier decision. For a person-decision give 2 or 3 options, each with the decision written as a full sentence and what it changes, and your recommended option with a one-line reason. Never mark anything decided. Return JSON only.`;
+
+function validateChoices(list: any[], tree: string[]): string[] {
+  const errors: string[] = [];
+  if (!Array.isArray(list)) return ["choices must be an array"];
+  for (const c of list) {
+    if (!c || typeof c.id !== "string" || typeof c.question !== "string" || typeof c.kind !== "string") { errors.push("Every choice needs id, question and kind"); continue; }
+    if (c.kind === "person") {
+      const opts = c.options;
+      if (!Array.isArray(opts) || opts.length < 2 || opts.length > 3) errors.push(`${c.id}: person choice needs 2 or 3 options`);
+    }
+    if (c.kind === "answered_by_repo") {
+      const ev = String(c.evidence ?? "");
+      if (!ev || !tree.some((p) => ev.includes(p))) errors.push(`${c.id}: answered_by_repo evidence must name a file in the repo tree`);
+    }
+  }
+  return errors;
+}
+
+export async function findChoices(input: ChoicesInput, llm: Llm): Promise<ChoiceCandidate[]> {
+  const local = scanChoices(input.planFiles);
+  const candidates = [...input.existingChoices, ...local];
+  const user = headings({
+    planFiles: Object.entries(input.planFiles).map(([k, v]) => `### ${k}\n${v}`).join("\n\n"),
+    candidates: candidates.map((c) => `- [${c.id}] ${c.source}: ${c.question}`).join("\n"),
+    repoTree: input.tree.slice(0, 500).join("\n"),
+  });
+  let feedback: string | undefined;
+  let parsed: any;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const raw = await llm(CHOICES_SYSTEM, feedback ? `${user}\n\n## validation errors\n\n${feedback}` : user);
+    try { parsed = extractJson(raw); } catch (e: any) { feedback = `Not valid JSON: ${e?.message ?? e}`; continue; }
+    const list = parsed?.choices;
+    const errors = validateChoices(list, input.tree);
+    if (!errors.length) { parsed = list; break; }
+    feedback = errors.join("\n");
+    parsed = undefined;
+  }
+  if (!parsed) throw new Error("The AI's answer didn't fit; try again");
+  const out: ChoiceCandidate[] = (parsed as any[]).map((c) => ({
+    id: c.id,
+    source: c.source ?? "ai",
+    question: c.question,
+    kind: c.kind,
+    ...(Array.isArray(c.options) ? { options: c.options.map((o: any) => String(o.label ?? o)) } : {}),
+    ...(Array.isArray(c.options) && c.options.some((o: any) => o && typeof o === "object") ? { optionDecisions: c.options.map((o: any) => String(o.decision ?? o.label ?? o)) } : {}),
+    ...(typeof c.recommended === "number" ? { recommended: c.recommended } : {}),
+    ...(c.proposed_decision ? { proposedDecision: String(c.proposed_decision) } : {}),
+    ...(c.reason ? { reason: String(c.reason) } : {}),
+    ...(c.evidence ? { evidence: String(c.evidence) } : {}),
+    ...(c.group ? { group: String(c.group) } : {}),
+    ...(c.find_out_where ? { findOutWhere: String(c.find_out_where) } : {}),
+    steps: Array.isArray(c.steps) ? c.steps.map(Number) : [],
+  }));
+  // Guarantee every local scan/structure hit lands in a choice.
+  const seen = new Set(out.map((c) => `${c.question}`));
+  for (const c of local) {
+    if (!out.some((o) => o.id === c.id || o.question.includes(c.question) || c.question.includes(o.question))) {
+      if (!seen.has(c.question)) out.push(c);
+    }
+  }
+  return out;
+}
+
+/** Validate answers before saving the Decide screen (DEC-63). */
+export function validateChoiceAnswers(choices: ChoiceCandidate[], answers: ChoiceAnswer[]): string[] {
+  const errors: string[] = [];
+  for (const c of choices) {
+    if (c.kind !== "person") continue;
+    const a = answers.find((x) => x.choiceId === c.id);
+    if (!a || a.action === "dismiss" || !String(a.text ?? "").trim()) errors.push(`${c.id}: pick an option or write your own answer`);
+  }
+  return errors;
+}
+
+/** "Accept all of these" only accepts non-person choices (DEC-63). */
+export function acceptAllNonPerson(choices: ChoiceCandidate[], answers: ChoiceAnswer[]): ChoiceAnswer[] {
+  const out = [...answers];
+  for (const c of choices) {
+    if (c.kind === "person" || out.some((a) => a.choiceId === c.id)) continue;
+    out.push({ choiceId: c.id, action: c.kind === "not_a_choice" ? "dismiss" : "accept" });
+  }
+  return out;
+}
+
+/** DECISIONS.md rendered in this repo's format (DEC-64). */
+export function renderDecisions(choices: ChoiceCandidate[], answers: ChoiceAnswer[], date = ""): string {
+  const decs: string[] = [];
+  const open: string[] = [];
+  let decN = 0, qN = 0;
+  for (const c of choices) {
+    const a = answers.find((x) => x.choiceId === c.id);
+    if (c.kind === "not_a_choice" || a?.action === "dismiss") continue;
+    if (c.kind === "person") {
+      const text = String(a?.text ?? "").trim();
+      if (!a || !text) {
+        qN++;
+        const rec = c.options?.[c.recommended ?? 0] ?? c.options?.[0] ?? "";
+        open.push(`- **Q${qN}** [open] ${c.question} Recommended: ${rec}.`);
+        continue;
+      }
+      decN++;
+      let sentence = text;
+      if (/^\d+$/.test(text)) {
+        const idx = Number(text) - 1;
+        sentence = c.optionDecisions?.[idx] ?? c.options?.[idx] ?? text;
+      } else if (c.options?.includes(text)) {
+        const idx = c.options.indexOf(text);
+        sentence = c.optionDecisions?.[idx] ?? text;
+      }
+      const dot = (x: string) => x.replace(/[.]+$/, "");
+      decs.push(`- **DEC-${String(decN).padStart(2, "0")}** ${dot(sentence)}. Why: ${dot(c.reason ?? "chosen by the person")}.`);
+      continue;
+    }
+    if (c.kind === "find_out") {
+      decN++;
+      decs.push(`- **DEC-${String(decN).padStart(2, "0")}** Find out ${c.question} from ${c.findOutWhere ?? "the docs"} and record it in DECISIONS.md. Why: a fact to look up.`);
+      continue;
+    }
+    decN++;
+    const sentence = c.proposedDecision ?? c.question;
+    const dot = (x: string) => x.replace(/[.]+$/, "");
+    decs.push(`- **DEC-${String(decN).padStart(2, "0")}** ${dot(sentence)}. Why: ${dot(c.reason ?? "safe default")}.`);
+  }
+  const parts = ["# Build decisions", "", `Last reviewed: ${date || new Date().toISOString().slice(0, 10)}`, ""];
+  if (open.length) parts.push("## Open questions (answer before the run)", "", ...open, "");
+  parts.push("## Decisions", "", ...decs, "");
+  return parts.join("\n");
+}
+
+/** Rewrite each step's Decisions line from the choices that list that step (DEC-64). */
+export function rewriteDecisionsLines(buildStepsMd: string, choices: ChoiceCandidate[]): string {
+  const lines = buildStepsMd.split(/\r?\n/);
+  let current = -1;
+  const out: string[] = [];
+  for (const l of lines) {
+    const h = /^##\s+Step\s+(\d+):/.exec(l);
+    if (h) current = Number(h[1]);
+    else if (/^##\s/.test(l)) current = -1;
+    if (current >= 0 && /^\s*[-*]\s*\*\*Decisions:\*\*/.test(l)) {
+      const ids = choices.map((c, i) => ({ c, dec: `DEC-${String(i + 1).padStart(2, "0")}` })).filter(({ c }) => c.steps.includes(current)).map(({ dec }) => dec);
+      out.push(`- **Decisions:** ${ids.length ? ids.join(", ") : "none"}`);
+    } else out.push(l);
+  }
+  return out.join("\n");
+}
+
+export const REVISE_SYSTEM = `[onplan:revise] Update SPEC.md, BUILD_STEPS.md and AGENTS.md so they agree with DECISIONS.md. Replace each "not decided yet" with the decision's words or a reference to its id. Where a requirement or step contradicts a decision, change it to match and say so. Don't add requirements or steps and don't change anything a decision doesn't touch. Return JSON only.`;
+
+export async function revisePlan(
+  input: { specMd: string; buildStepsMd: string; agentsMd: string; decisionsMd: string },
+  llm: Llm,
+): Promise<{ specMd: string; buildStepsMd: string; agentsMd: string; changes: { where: string; decision: string; what: string }[] }> {
+  const user = headings({ "SPEC.md": input.specMd, "BUILD_STEPS.md": input.buildStepsMd, "AGENTS.md": input.agentsMd, "DECISIONS.md": input.decisionsMd });
+  const reqIds = (t: string) => [...t.matchAll(/^[-*]\s+\*\*(R\d+)\*\*/gm)].map((m) => m[1]).join(",");
+  const stepCount = (t: string) => [...t.matchAll(/^##\s+Step\s+\d+/gm)].length;
+  const decIds = new Set([...input.decisionsMd.matchAll(/\*\*(DEC-\d+)\*\*/g)].map((m) => m[1]));
+  let feedback: string | undefined;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const raw = await llm(REVISE_SYSTEM, feedback ? `${user}\n\n## validation errors\n\n${feedback}` : user);
+    let parsed: any;
+    try { parsed = extractJson(raw); } catch (e: any) { feedback = `Not valid JSON: ${e?.message ?? e}`; continue; }
+    const errors: string[] = [];
+    for (const k of ["spec_md", "build_steps_md", "agents_md"]) if (typeof parsed?.[k] !== "string") errors.push(`Missing ${k}`);
+    if (!errors.length) {
+      if (reqIds(parsed.spec_md) !== reqIds(input.specMd)) errors.push("Requirement ids changed");
+      if (stepCount(parsed.build_steps_md) !== stepCount(input.buildStepsMd)) errors.push("Step count changed");
+      if (!Array.isArray(parsed.changes)) errors.push("Missing changes list");
+      else for (const ch of parsed.changes) if (!decIds.has(ch?.decision)) errors.push(`Change cites unknown decision ${ch?.decision}`);
+      if (/\bnot decided yet\b/i.test(parsed.spec_md) && /DEC-\d+/.test(input.decisionsMd)) errors.push("A decided choice still says not decided yet");
+    }
+    if (!errors.length) {
+      return { specMd: parsed.spec_md, buildStepsMd: parsed.build_steps_md, agentsMd: parsed.agents_md, changes: parsed.changes.map((x: any) => ({ where: String(x.where ?? ""), decision: String(x.decision), what: String(x.what ?? "") })) };
+    }
+    feedback = errors.join("\n");
+  }
+  throw new Error("The AI's answer didn't fit; try again");
+}

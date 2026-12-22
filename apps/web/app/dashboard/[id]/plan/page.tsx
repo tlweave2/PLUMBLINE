@@ -19,6 +19,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const ai = !!getLlm();
   const state = session?.state ?? "intake";
   const saved = session?.answers ?? {};
+  const choices = (session?.choices ?? []) as any[];
   const groups = [...new Set(questions.map((x) => x.group))];
 
   return (
@@ -64,7 +65,39 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       </div>
 
       <h2>Choices</h2>
-      <div className="card"><p className="mute">Open choices and the Decide screen appear here after the draft.</p></div>
+      <div className="card">
+        <form method="post" action={`/api/projects/${id}/plan-step`}>
+          <input type="hidden" name="step" value="choices" />
+          <button disabled={!ai || !session?.docs["SPEC.md"]}>Find open choices</button> {!ai && <span className="mute">Needs ANTHROPIC_API_KEY</span>}
+        </form>
+        {choices.length > 0 && (
+          <form method="post" action={`/api/projects/${id}/plan-step`} style={{ marginTop: 12 }}>
+            <input type="hidden" name="step" value="decide" />
+            {choices.filter((c) => c.kind === "person").map((c) => (
+              <div key={c.id} className="card">
+                <p><b>{c.question}</b> <span className="tag">person</span></p>
+                {(c.options ?? []).map((o, i) => (
+                  <p key={i}><label><input type="radio" name={`answer_${c.id}`} value={String(i + 1)} /> {o}{c.recommended === i && <> <span className="tag">Recommended</span></>}</label></p>
+                ))}
+                <p><label>Or write your own answer<br /><input name={`answer_text_${c.id}`} style={{ width: "100%" }} /></label></p>
+              </div>
+            ))}
+            {choices.filter((c) => c.kind !== "person").map((c) => (
+              <div key={c.id} className="card">
+                <p><b>{c.question}</b> <span className="tag">{c.kind}</span></p>
+                {c.proposedDecision && <p className="mute">{c.proposedDecision}</p>}
+                {c.kind === "not_a_choice" ? (
+                  <p><label><input type="radio" name={`accept_${c.id}`} value="dismiss" /> Dismiss</label></p>
+                ) : (
+                  <p><label><input type="radio" name={`accept_${c.id}`} value="accept" /> Accept</label></p>
+                )}
+              </div>
+            ))}
+            <p><label><input type="checkbox" name="accept_all" value="1" /> Accept all of these (non-person choices)</label></p>
+            <button>Save decisions</button>
+          </form>
+        )}
+      </div>
 
       <h2>Check</h2>
       <div className="card"><p className="mute">The lint check and stranger read appear here after the choices are settled.</p></div>

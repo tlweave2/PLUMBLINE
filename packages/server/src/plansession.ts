@@ -1,4 +1,4 @@
-import { intakeQuestions, draftPlan, importPlan, progressFromSteps, formatSnapshot, TEMPLATES, type IntakeQuestion, type Llm } from "@plumbline/core";
+import { intakeQuestions, draftPlan, importPlan, progressFromSteps, formatSnapshot, TEMPLATES, findChoices, renderDecisions, rewriteDecisionsLines, revisePlan, validateChoiceAnswers, acceptAllNonPerson, type IntakeQuestion, type Llm, type ChoiceCandidate, type ChoiceAnswer } from "@plumbline/core";
 import type { Hub, Team } from "./hub.js";
 import type { GithubApi } from "./github.js";
 
@@ -158,6 +158,51 @@ export async function runPlanStep(
     const next = await savePlanSession(hub, projectId, { state: "drafted", docs, choices });
     await hub.event(projectId, "plan_import", { interpretations: r.interpretations.length });
     return { state: next.state, docs: next.docs, choices: next.choices, message: `Imported the existing plan (${r.interpretations.length} interpretation${r.interpretations.length === 1 ? "" : "s"} to review).` };
+  }
+
+  if (step === "choices") {
+    if (!deps.llm) throw new Error("Needs ANTHROPIC_API_KEY");
+    if (!session.docs["SPEC.md"] || !session.docs["BUILD_STEPS.md"]) throw new Error("Draft the plan first.");
+    const planFiles = { "SPEC.md": session.docs["SPEC.md"], "BUILD_STEPS.md": session.docs["BUILD_STEPS.md"], "DECISIONS.md": session.docs["DECISIONS.md"] ?? "" };
+    let tree: string[] = [];
+    if (team.repo && deps.github) {
+      try { tree = (await deps.github.getRepoSnapshot(team.repo)).tree; } catch {}
+    }
+    const choices = await findChoices({ planFiles, tree, existingChoices: session.choices as ChoiceCandidate[] }, deps.llm);
+    const next = await savePlanSession(hub, projectId, { state: "deciding", choices });
+    await hub.event(projectId, "plan_choices", { choices: choices.length });
+    return { state: next.state, docs: next.docs, choices: next.choices, message: `Found ${choices.length} open choice${choices.length === 1 ? "" : "s"}.` };
+  }
+
+  if (step === "decide") {
+    const choices = session.choices as ChoiceCandidate[];
+    if (!choices.length) throw new Error("Find open choices first.");
+    const given = (payload.answers ?? {}) as Record<string, string>;
+    const accept = (payload.accept ?? {}) as Record<string, string>;
+    let answers: ChoiceAnswer[] = [];
+    for (const c of choices) {
+      const text = String(given[c.id] ?? "").trim();
+      if (text) answers.push({ choiceId: c.id, action: "pick", text });
+      else if (accept[c.id] === "dismiss") answers.push({ choiceId: c.id, action: "dismiss" });
+      else if (accept[c.id] === "accept") answers.push({ choiceId: c.id, action: "accept" });
+    }
+    if (payload.accept_all === "1") answers = acceptAllNonPerson(choices, answers);
+    const errors = validateChoiceAnswers(choices, answers);
+    if (errors.length) throw new Error(errors.join("; "));
+    const decisionsMd = renderDecisions(choices, answers, hub.today());
+    let specMd = session.docs["SPEC.md"] ?? "";
+    let buildStepsMd = rewriteDecisionsLines(session.docs["BUILD_STEPS.md"] ?? "", choices);
+    let agentsMd = session.docs["AGENTS.md"] ?? "";
+    if (deps.llm) {
+      const r = await revisePlan({ specMd, buildStepsMd, agentsMd, decisionsMd }, deps.llm);
+      specMd = r.specMd;
+      buildStepsMd = r.buildStepsMd;
+      agentsMd = r.agentsMd;
+    }
+    const docs = { ...session.docs, "SPEC.md": specMd, "BUILD_STEPS.md": buildStepsMd, "AGENTS.md": agentsMd, "DECISIONS.md": decisionsMd };
+    const next = await savePlanSession(hub, projectId, { state: "deciding", docs, choices });
+    await hub.event(projectId, "plan_decide", { decisions: decisionsMd.split("\n").filter((l) => l.startsWith("- **DEC-")).length });
+    return { state: next.state, docs: next.docs, choices: next.choices, message: "Decisions saved." };
   }
 
   throw new Error(`Unknown plan step: ${step}`);
