@@ -19,6 +19,13 @@ Done on `claude/overnight-build` (PR #3), except for what the repo's permission 
 - Scratch-copy `--check`: `node packages/planner/dist/src/cli.js --check <scratch copy with proposed plan files>` printed `The plan and the code agree.` and exited 0.
 - Left for Tim: copy `docs/plan-updates/{spec,build-steps,decisions}-proposed.md` over `SPEC.md`, `BUILD_STEPS.md`, `DECISIONS.md`; push this branch; run the sample with real Anthropic and DeepSeek keys; review and merge PR #3; do the Coolify deploy from docs/DEPLOY.md.
 
+## Rename to onplan (2026-12-21, branch `rename-onplan`)
+
+- **Commit:** `e2dc587` — renamed the product from Plumbline to onplan: packages `@onplan/*`, CLI `onplan-mcp`, env vars `ONPLAN_*` (old `PLUMBLINE_*` names still read as a fallback with a one-line deprecation warning; `packages/core/src/env.ts`), GitHub Actions secret `ONPLAN_TOKEN`, renamed `.cursor/rules/onplan.mdc` and `templates/agent-files/ONPLAN-INTEGRATION.md`, updated copy, README, docs, templates and tests. Existing sealed GitHub tokens and drift comment markers stay readable.
+- **Commands and results:** `npm test` → exit 0, 122 tests passing (core 22, mcp 10, planner 39, server 51), 0 failures. `npm run build:web` → exit 0. `npm run plan -- --check` → `The plan and the code agree.` (exit 0). `npm run e2e` could not run in this shell (`spawn npx ENOENT` on Windows).
+- **Blocked by repo settings:** `.claude/settings.json` denies edits to `AGENTS.md`, `SPEC.md`, `BUILD_STEPS.md`, `DECISIONS.md`, `.claude/**` and `scripts/overnight-prompt.txt`, and `.claude/hooks/pins.sha256` pins them. Those files still say Plumbline and do not yet have the dated rename decision; `BUILD.md` D22 records the rename for now. The generated `.github/copilot-instructions.md` and `.cursor/rules/onplan.mdc` were renamed but will need regenerating after `AGENTS.md` is updated.
+- **Left alone on purpose:** git history, the GitHub repo name `tlweave2/PLUMBLINE` and URLs to it, historical records in `docs/plan-updates/` and `docs/workflow-test/`.
+
 ## What's done
 
 - **Step 1 (revise returns patches):** `packages/planner/src/revise.ts` applies section and find/replace patches; prompt `revise.v3.md`; engine applies patches and retries a bad patch once; tests in `packages/planner/test/revise.test.ts` and `engine.test.ts`. Q6/Q7 model defaults applied in `packages/planner/src/config.ts` (Sonnet 5.5 writes plans, Haiku 5.5 + DeepSeek outline).
