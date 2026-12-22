@@ -56,6 +56,10 @@ None.
 - Should `cli_unknown_flags` from the sample run be merged into `templates/agent-files/gap-catalog.json`? It is proposed in `docs/workflow-test/tool-runs/real-sample/run-clean/catalog-additions.json`, not merged.
 - Q6/Q7 say Sonnet writes and Haiku outlines; the repo's model ids were `claude-sonnet-5-5` and `claude-haiku-5-5` (config now uses those). If the real API expects different ids (for example `claude-sonnet-5-6`), which ids should the defaults use?
 
+## Notes from the run
+
+- `.claude/hooks/pins.sha256` pins the old `SPEC.md`, `BUILD_STEPS.md` and `DECISIONS.md` from the previous overnight run. On Tim's explicit instruction those three files were updated from `docs/plan-updates/` (web-product framing, Q10 reversed by DEC-81, step 28 `--check` Action, Interfaces on every step, `claude-sonnet-5-6`) and committed. The pin hashes are stale for this task; restoring those files would undo Tim's requested correction. Do not restore them.
+
 ## Decision log
 
 - 2026-12-21 Q6-Q10 answers and the exit rule are recorded in the task; DECISIONS.md is blocked (above), so they are recorded in `docs/plan-updates/decisions-proposed.md` until Tim applies them.
