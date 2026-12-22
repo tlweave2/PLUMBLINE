@@ -34,6 +34,12 @@ export interface GithubApi {
   listOpenPulls?(repo: string): Promise<{ number: number; headSha: string; updatedAt: string }[]>;
   /** Mergeable state of one pull request. */
   getPullMeta?(repo: string, number: number): Promise<{ mergeableState: string }>;
+  /** Recent deployments for a repo. */
+  listDeployments?(repo: string): Promise<{ id: string; environment: string; sha: string; createdAt: string }[]>;
+  /** Latest status for a deployment. */
+  getDeploymentStatus?(repo: string, id: string): Promise<{ state: string; createdAt?: string }>;
+  /** ahead_by from comparing base...head. */
+  compareAhead?(repo: string, base: string, head: string): Promise<number>;
 }
 
 export function verifySignature(secret: string, rawBody: string, header: string | null): boolean {
@@ -44,6 +50,7 @@ export function verifySignature(secret: string, rawBody: string, header: string 
   return timingSafeEqual(Buffer.from(got), Buffer.from(expected));
 }
 
+const encodeURIComponent = globalThis.encodeURIComponent;
 const b64 = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 
 /** DEC-35: a proposal branch must live under refs/heads/plumbline/ and must not be the base branch. */
@@ -158,6 +165,23 @@ function makeClient(o: ClientOpts): GithubApi {
     async listOpenPulls(repo) {
       const list: any[] = await (await need(await gh(`/repos/${repo}/pulls?state=open&per_page=50`), "pulls")).json();
       return list.map((x) => ({ number: Number(x.number), headSha: String(x.head?.sha ?? ""), updatedAt: String(x.updated_at ?? "") }));
+    },
+    async listDeployments(repo) {
+      const list: any[] = await (await need(await gh(`/repos/${repo}/deployments?per_page=10`), "deployments")).json();
+      return list.map((d) => ({ id: String(d.id), environment: String(d.environment ?? "production"), sha: String(d.sha ?? ""), createdAt: String(d.created_at ?? "") }));
+    },
+    async getDeploymentStatus(repo, id) {
+      const res = await gh(`/repos/${repo}/deployments/${encodeURIComponent(id)}/statuses?per_page=1`);
+      if (!res.ok) return { state: "unknown" };
+      const list: any[] = await res.json();
+      const s = list[0];
+      return { state: String(s?.state ?? "unknown"), createdAt: s?.created_at ? String(s.created_at) : undefined };
+    },
+    async compareAhead(repo, base, head) {
+      const res = await gh(`/repos/${repo}/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}`);
+      if (!res.ok) return 0;
+      const j: any = await res.json();
+      return Number(j.ahead_by ?? 0);
     },
     async getPullMeta(repo, number) {
       const pr: any = await (await need(await gh(`/repos/${repo}/pulls/${number}`), "pull")).json();

@@ -1,7 +1,7 @@
-import { sendDigest, validWebhook, createInvite, deleteProject, generateProjectPlan, removeMember, reviewProject, rotateToken, writebackPlan, readAgentInput, proposeAgentFix, savePlan } from "@plumbline/server";
+import { sendDigest, validWebhook, createInvite, deleteProject, generateProjectPlan, removeMember, reviewProject, rotateToken, writebackPlan, readAgentInput, proposeAgentFix, savePlan, saveDeploySetting } from "@plumbline/server";
 import { baseUrl, getHub } from "../../../../../lib/hub";
 import { rateLimit } from "../../../../../lib/ratelimit";
-import { memberOf, redirect } from "../../../../../lib/auth";
+import { memberOf, redirect, sessionSecret } from "../../../../../lib/auth";
 import { appConfigured, digestDeps, getLlm, githubFor } from "../../../../../lib/services";
 
 export const dynamic = "force-dynamic";
@@ -96,6 +96,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         const input = await readAgentInput(gh, check.repo, check.commitSha);
         const url = await proposeAgentFix(gh, check.repo, "main", input, check.findings);
         return back(`Opened a pull request: ${url}`);
+      }
+      case "deploy-setting": {
+        const kind = f.get("kind") === "coolify" ? "coolify" : f.get("kind") === "github" ? "github" : "none";
+        const r = await saveDeploySetting(hub, id, {
+          kind,
+          url: f.get("coolify_url") ?? undefined,
+          token: f.get("coolify_token") ?? undefined,
+          appUuid: f.get("coolify_app_uuid") ?? undefined,
+        }, sessionSecret());
+        const headers = r.hookToken ? { "set-cookie": `plm_coolify_hook=${encodeURIComponent(r.hookToken)}; Path=/dashboard; HttpOnly; SameSite=Lax; Max-Age=120` } : {};
+        return back(kind === "coolify" ? "Coolify deploy settings saved. Copy the notification URL now; it is shown once." : `Deploy source: ${kind}.`, false, headers);
       }
       case "writeback-setting":
         await hub.setWriteback(id, f.get("on") === "1");

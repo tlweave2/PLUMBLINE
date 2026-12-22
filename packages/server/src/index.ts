@@ -18,3 +18,4 @@ export * from "./digest.js";
 export * from "./agentcheck.js";
 export * from "./plansession.js";
 export * from "./mission.js";
+export * from "./deploys.js";

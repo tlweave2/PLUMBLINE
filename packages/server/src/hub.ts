@@ -22,6 +22,11 @@ export interface Team {
   digestEmail: boolean;
   lastDigestAt: string | null;
   sourceOfTruth: "hosted" | "repo";
+  deployKind: "none" | "coolify" | "github";
+  coolifyUrl: string | null;
+  coolifyTokenEnc: string | null;
+  coolifyAppUuid: string | null;
+  coolifyHookHash: string | null;
 }
 
 export const CLAIM_TTL_MS = 4 * 3600_000;
@@ -38,7 +43,7 @@ const iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
 export const MAX_PLAN_BYTES = 200_000;
 
 function rowToTeam(r: any): Team {
-  return { id: r.id, name: r.name, slug: r.slug, repo: r.repo, planMd: r.plan_md, planUpdatedAt: r.plan_updated_at, createdAt: r.created_at, writeback: Number(r.writeback) === 1, installationId: r.installation_id == null ? null : Number(r.installation_id), digestSlack: r.digest_slack ?? null, digestEmail: Number(r.digest_email) === 1, lastDigestAt: r.last_digest_at ?? null, sourceOfTruth: r.source_of_truth === "repo" ? "repo" : "hosted" };
+  return { id: r.id, name: r.name, slug: r.slug, repo: r.repo, planMd: r.plan_md, planUpdatedAt: r.plan_updated_at, createdAt: r.created_at, writeback: Number(r.writeback) === 1, installationId: r.installation_id == null ? null : Number(r.installation_id), digestSlack: r.digest_slack ?? null, digestEmail: Number(r.digest_email) === 1, lastDigestAt: r.last_digest_at ?? null, sourceOfTruth: r.source_of_truth === "repo" ? "repo" : "hosted", deployKind: r.deploy_kind === "coolify" ? "coolify" : r.deploy_kind === "github" ? "github" : "none", coolifyUrl: r.coolify_url ?? null, coolifyTokenEnc: r.coolify_token_enc ?? null, coolifyAppUuid: r.coolify_app_uuid ?? null, coolifyHookHash: r.coolify_hook_hash ?? null };
 }
 
 export class Hub {
@@ -185,6 +190,13 @@ export class Hub {
     const findings = check?.findings ?? [];
     const r = readiness(findings);
     return { summary: { ready: r.ready, block: r.block, warn: r.warn }, findings };
+  }
+
+  async setDeployConfig(teamId: string, cfg: { deployKind: "none" | "coolify" | "github"; coolifyUrl?: string | null; coolifyTokenEnc?: string | null; coolifyAppUuid?: string | null; coolifyHookHash?: string | null }) {
+    await this.db.query(
+      `update teams set deploy_kind = $2, coolify_url = coalesce($3, coolify_url), coolify_token_enc = coalesce($4, coolify_token_enc), coolify_app_uuid = coalesce($5, coolify_app_uuid), coolify_hook_hash = coalesce($6, coolify_hook_hash) where id = $1`,
+      [teamId, cfg.deployKind, cfg.coolifyUrl ?? null, cfg.coolifyTokenEnc ?? null, cfg.coolifyAppUuid ?? null, cfg.coolifyHookHash ?? null],
+    );
   }
 
   async setSourceOfTruth(teamId: string, value: "hosted" | "repo") {

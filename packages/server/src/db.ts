@@ -103,6 +103,11 @@ const SCHEMA = [
   `alter table teams add column if not exists digest_email int not null default 0`,
   `alter table teams add column if not exists last_digest_at text`,
   `alter table teams add column if not exists source_of_truth text not null default 'hosted'`,
+  `alter table teams add column if not exists deploy_kind text not null default 'none'`,
+  `alter table teams add column if not exists coolify_url text`,
+  `alter table teams add column if not exists coolify_token_enc text`,
+  `alter table teams add column if not exists coolify_app_uuid text`,
+  `alter table teams add column if not exists coolify_hook_hash text`,
   `create table if not exists users (
      id text primary key,
      email text unique not null,

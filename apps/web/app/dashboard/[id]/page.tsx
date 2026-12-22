@@ -23,6 +23,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
   const flash = (await cookies()).get("plm_flash")?.value;
   const token = flash ? decodeURIComponent(flash) : undefined;
   const inviteTok = (await cookies()).get("plm_invite")?.value;
+  const coolifyHook = (await cookies()).get("plm_coolify_hook")?.value;
   const owner = await isOwner(hub, user.id, id);
   const members = await listMembers(hub, id);
   const slug = process.env.GITHUB_APP_SLUG;
@@ -170,6 +171,20 @@ export default async function Manage({ params, searchParams }: { params: Promise
           <p className="mute">Off by default. Needs the App to have Contents: write; Plumbline never pushes to your main branch, it opens a PR.</p>
         </form>
         {team.writeback && <form method="post" action={`/api/projects/${id}/writeback`}><button>Open a plan-update PR now</button></form>}
+        <form method="post" action={`/api/projects/${id}/deploy-setting`}>
+          <p><b>Deploy source:</b>{" "}
+            <select name="kind" defaultValue={team.deployKind}>
+              <option value="none">none</option>
+              <option value="coolify">Coolify</option>
+              <option value="github">GitHub Deployments</option>
+            </select>
+          </p>
+          <p><label>Coolify URL <input name="coolify_url" defaultValue={team.coolifyUrl ?? ""} placeholder="https://coolify.example.com" /></label></p>
+          <p><label>Coolify API token <input name="coolify_token" type="password" placeholder={team.coolifyTokenEnc ? "token set (leave empty to keep)" : "read token"} /></label></p>
+          <p><label>Coolify application UUID <input name="coolify_app_uuid" defaultValue={team.coolifyAppUuid ?? ""} /></label></p>
+          <p><button className="ghost">Save deploy settings</button></p>
+        </form>
+        {coolifyHook && <p className="done">Coolify notification URL (shown once): <code>{`${base}/api/coolify/${decodeURIComponent(coolifyHook)}`}</code></p>}
       </div>
 
       {owner && (

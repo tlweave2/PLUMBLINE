@@ -39,6 +39,8 @@ http.createServer(async (req, res) => {
   let u = req.url.replace("/repos/acme/app2", "/repos/acme/app");
   if (req.method !== "GET" && u !== "/__seen" && u !== "/__slack") writes.push({ method: req.method, url: req.url, body });
   if (u === "/__seen") return send(200, seen);
+  if (u === "/api/v1/applications/app1") return send(200, { uuid: "app1", name: "onplan-prod" });
+  if (u === "/api/v1/deployments?uuid=app1") return send(200, [{ commit: "abc1234", status: "finished", finished_at: "2026-12-21T10:00:00Z", created_at: "2026-12-21T09:50:00Z" }]);
   if (u === "/__slack") return send(200, slack);
   if (u === "/__writes") return send(200, writes);
   if (u.startsWith("/slack/")) { slack.push(JSON.parse(body)); return send(200, null, "ok"); }

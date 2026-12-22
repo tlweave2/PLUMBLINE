@@ -21,7 +21,7 @@ The contract for every HTTP route in `apps/web/app`. Update this file in the sam
 | Method | Path | Auth | What it does |
 |---|---|---|---|
 | POST | `/api/projects` | session | Creates a project. |
-| POST | `/api/projects/[id]/[action]` | session, member | `plan` save, `generate` AI plan, `rotate` agent token, `repo` link, `apply` or `dismiss` a proposal, `review` AI plan review, `invite`, `remove-member`, `delete`, `digest-setting`, `digest-test`, `writeback-setting`, `writeback`, `propose-fix`, `source-setting`. |
+| POST | `/api/projects/[id]/[action]` | session, member | `plan` save, `generate` AI plan, `rotate` agent token, `repo` link, `apply` or `dismiss` a proposal, `review` AI plan review, `invite`, `remove-member`, `delete`, `digest-setting`, `digest-test`, `writeback-setting`, `writeback`, `propose-fix`, `source-setting`, `deploy-setting`. |
 | POST | `/api/projects/[id]/plan-step` | session, member | Runs one planning-workflow step (`step` = `intake`, `draft`, `choices`, `decide`, `check`, `outline`, `acceptance`, `lock`). |
 | POST | `/api/quickstart` | session | Creates a project from a repo, writes the plan with AI, checks recent PRs. |
 | POST | `/api/teams` | open only when `PLUMBLINE_OPEN_TEAMS=1` | Anonymous team creation for scripts and local tests. |
@@ -32,6 +32,8 @@ The contract for every HTTP route in `apps/web/app`. Update this file in the sam
 | Method | Path | Auth | What it does |
 |---|---|---|---|
 | POST | `/api/github` | `x-hub-signature-256` with `GITHUB_WEBHOOK_SECRET` | GitHub App webhook: installations, pull requests (drift check), merges (auto-log and proposals). |
+
+| POST | `/api/coolify/[token]` | per-project URL token | Coolify deploy notification: marks repo state stale and refreshes from Coolify's API. Wrong token returns 404. |
 
 ## MCP and OAuth (Claude custom connector)
 | Method | Path | Auth | What it does |
