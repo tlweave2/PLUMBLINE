@@ -1,5 +1,5 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { createServer } from "@plumbline/mcp";
+import { createServer } from "@onplan/mcp";
 import type { Hub, Team } from "./hub.js";
 import { verifyAccessToken, challengeHeader } from "./oauth.js";
 

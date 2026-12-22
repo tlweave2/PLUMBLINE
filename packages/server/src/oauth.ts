@@ -21,8 +21,8 @@ export const resourceMetadata = (base: string) => ({
   resource: `${base}/mcp`,
   authorization_servers: [base],
   bearer_methods_supported: ["header"],
-  scopes_supported: ["plumbline"],
-  resource_name: "Plumbline",
+  scopes_supported: ["onplan"],
+  resource_name: "onplan",
 });
 
 export const authServerMetadata = (base: string) => ({
@@ -35,7 +35,7 @@ export const authServerMetadata = (base: string) => ({
   grant_types_supported: ["authorization_code", "refresh_token"],
   code_challenge_methods_supported: ["S256"],
   token_endpoint_auth_methods_supported: ["none", "client_secret_post", "client_secret_basic"],
-  scopes_supported: ["plumbline"],
+  scopes_supported: ["onplan"],
 });
 
 export const challengeHeader = (base: string) => `Bearer resource_metadata="${base}/.well-known/oauth-protected-resource"`;
@@ -146,7 +146,7 @@ async function issuePair(hub: Hub, clientId: string, userId: string, teamId: str
   const q = `insert into oauth_tokens (token_hash, kind, client_id, user_id, team_id, expires_at) values ($1,$2,$3,$4,$5,$6)`;
   await hub.db.query(q, [sha(access), "access", clientId, userId, teamId, iso(new Date(now + ACCESS_TTL_S * 1000))]);
   await hub.db.query(q, [sha(refresh), "refresh", clientId, userId, teamId, iso(new Date(now + REFRESH_TTL_S * 1000))]);
-  return { access_token: access, token_type: "Bearer", expires_in: ACCESS_TTL_S, refresh_token: refresh, scope: "plumbline" };
+  return { access_token: access, token_type: "Bearer", expires_in: ACCESS_TTL_S, refresh_token: refresh, scope: "onplan" };
 }
 
 export async function tokenEndpoint(hub: Hub, form: URLSearchParams, basicAuth?: string): Promise<{ status: number; json: Record<string, unknown> }> {

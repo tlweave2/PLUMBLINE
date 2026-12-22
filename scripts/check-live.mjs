@@ -1,10 +1,22 @@
 #!/usr/bin/env node
-// Checks a running Plumbline deployment and says exactly what is working and what still needs an account or key.
+// Checks a running onplan deployment and says exactly what is working and what still needs an account or key.
 //   node scripts/check-live.mjs https://your-deployment.example.com [agent-token]
 import { createHash, randomBytes } from "node:crypto";
 
-const base = (process.argv[2] ?? process.env.PLUMBLINE_URL ?? "").replace(/\/$/, "");
-const token = process.argv[3] ?? process.env.PLUMBLINE_TOKEN;
+const warned = new Set();
+const readEnv = (name) => {
+  const value = process.env[`ONPLAN_${name}`];
+  if (value !== undefined && value !== "") return value;
+  const legacyKey = `PLUMBLINE_${name}`;
+  const legacy = process.env[legacyKey];
+  if (legacy !== undefined && legacy !== "") {
+    if (!warned.has(legacyKey)) { warned.add(legacyKey); console.warn(`onplan: ${legacyKey} is deprecated; use ONPLAN_${name} instead.`); }
+    return legacy;
+  }
+  return value;
+};
+const base = (process.argv[2] ?? readEnv("URL") ?? "").replace(/\/$/, "");
+const token = process.argv[3] ?? readEnv("TOKEN");
 if (!base) { console.error("usage: node scripts/check-live.mjs <base-url> [agent-token]"); process.exit(2); }
 
 const rows = [];
@@ -15,8 +27,8 @@ try {
   const h = await j(await fetch(`${base}/api/health`));
   add(h.ok ? "PASS" : "FAIL", "server is up", `database: ${h.database}`);
   add(h.database === "postgres" ? "PASS" : "TODO", "Postgres connected", h.database === "postgres" ? "" : "set DATABASE_URL (local PGlite is for development only; data is lost on serverless hosts)");
-  add(h.sessionSecret ? "PASS" : "TODO", "PLUMBLINE_SESSION_SECRET set", h.sessionSecret ? "" : "needed for sign-in in production");
-  add(h.publicUrl ? "PASS" : "TODO", "PLUMBLINE_PUBLIC_URL set", h.publicUrl ? "" : "links and OAuth metadata use it behind a proxy");
+  add(h.sessionSecret ? "PASS" : "TODO", "ONPLAN_SESSION_SECRET set", h.sessionSecret ? "" : "needed for sign-in in production");
+  add(h.publicUrl ? "PASS" : "TODO", "ONPLAN_PUBLIC_URL set", h.publicUrl ? "" : "links and OAuth metadata use it behind a proxy");
   add(h.anthropicKey ? "PASS" : "TODO", "ANTHROPIC_API_KEY set", h.anthropicKey ? "" : "needed for AI-written plans, PR checks and merge proposals");
   add(h.githubApp ? "PASS" : "TODO", "GitHub App configured", h.githubApp ? "" : "needs GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY, GITHUB_WEBHOOK_SECRET");
 } catch (e) {
@@ -28,7 +40,7 @@ const mcp = await fetch(`${base}/mcp`, { method: "POST", body: "{}" }).catch(() 
 const challenge = mcp?.headers.get("www-authenticate") ?? "";
 add(mcp?.status === 401 && challenge.includes("resource_metadata") ? "PASS" : "FAIL", "/mcp answers 401 with an OAuth challenge", challenge);
 const prm = await j(await fetch(`${base}/.well-known/oauth-protected-resource`));
-add(prm.resource === `${base}/mcp` ? "PASS" : "FAIL", "protected-resource metadata points at /mcp", prm.resource ?? "missing; check PLUMBLINE_PUBLIC_URL");
+add(prm.resource === `${base}/mcp` ? "PASS" : "FAIL", "protected-resource metadata points at /mcp", prm.resource ?? "missing; check ONPLAN_PUBLIC_URL");
 const asm = await j(await fetch(`${base}/.well-known/oauth-authorization-server`));
 add(asm.code_challenge_methods_supported?.includes("S256") && asm.registration_endpoint ? "PASS" : "FAIL", "authorization-server metadata (PKCE S256, dynamic registration)");
 add(base.startsWith("https://") ? "PASS" : "TODO", "served over HTTPS", base.startsWith("https://") ? "" : "Claude's connector needs a public https URL (localhost won't work)");

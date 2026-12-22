@@ -129,6 +129,6 @@ The same eleven moves become seven product steps, plus an import step for repos 
 - **Uses:** when the same person starts intake for a project with an overlapping build type, lessons from their own earlier projects are added as extra intake questions under "Earlier builds needed to decide". Lessons never cross between accounts.
 
 ## Models
-- Draft, choices, stranger read, outline-diff and acceptance use `PLUMBLINE_PLAN_MODEL`.
-- The second outline uses the second model settings (`PLUMBLINE_SECOND_BASE_URL`, `PLUMBLINE_SECOND_API_KEY`, `PLUMBLINE_SECOND_MODEL`), called through the same Anthropic-format client. Without them, upgrade A shows "Needs PLUMBLINE_SECOND_MODEL" and the rest of the workflow runs.
+- Draft, choices, stranger read, outline-diff and acceptance use `ONPLAN_PLAN_MODEL`.
+- The second outline uses the second model settings (`ONPLAN_SECOND_BASE_URL`, `ONPLAN_SECOND_API_KEY`, `ONPLAN_SECOND_MODEL`), called through the same Anthropic-format client. Without them, upgrade A shows "Needs ONPLAN_SECOND_MODEL" and the rest of the workflow runs.
 - Without `ANTHROPIC_API_KEY`, steps 1, 4 and 6 still work by hand and the AI buttons show "Needs ANTHROPIC_API_KEY".

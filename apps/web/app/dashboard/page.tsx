@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { githubLogin, githubToken, projectsFor, userRepos } from "@plumbline/server";
-import { parsePlan, progress } from "@plumbline/core";
+import { githubLogin, githubToken, projectsFor, userRepos } from "@onplan/server";
+import { parsePlan, progress } from "@onplan/core";
 import { getHub } from "../../lib/hub";
 import { currentUser, sessionSecret } from "../../lib/auth";
 import { getLlm, ghAuth } from "../../lib/services";
@@ -42,7 +42,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       })}
       <h2>Quick start</h2>
       <form method="post" action="/api/quickstart" className="card">
-        <p>Point Plumbline at a repo. It reads the repo, writes the plan, and checks your latest pull requests against it. This takes a minute or so.</p>
+        <p>Point onplan at a repo. It reads the repo, writes the plan, and checks your latest pull requests against it. This takes a minute or so.</p>
         <p>
           {pick.length > 0 && <select name="repo_pick" style={{ width: "100%" }} defaultValue=""><option value="">Choose one of your repos…</option>{pick.map((r) => <option key={r} value={r}>{r}</option>)}</select>}
         </p>

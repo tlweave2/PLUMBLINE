@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { parsePlan } from "@plumbline/core";
+import { parsePlan } from "@onplan/core";
 import type { Hub } from "./hub.js";
-import { checkDrift, renderComment, shouldComment, MARKER, type Llm } from "./drift.js";
+import { checkDrift, renderComment, shouldComment, MARKER, LEGACY_MARKER, type Llm } from "./drift.js";
 import { verifySignature, type GithubApi } from "./github.js";
 import { handleMerged } from "./merge.js";
 
@@ -101,7 +101,7 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
       up: `${deps.baseUrl}/api/feedback?t=${ratingToken}&r=up`,
       down: `${deps.baseUrl}/api/feedback?t=${ratingToken}&r=down`,
     });
-    const id = await gh.upsertComment(repo, number, body, MARKER);
+    const id = await gh.upsertComment(repo, number, body, [MARKER, LEGACY_MARKER]);
     await hub.db.query(`update drift_checks set comment_id = $2 where rating_token = $1`, [ratingToken, id]);
     commented = true;
   }

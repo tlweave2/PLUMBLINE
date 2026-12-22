@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..");
-const dir = mkdtempSync(join(tmpdir(), "plumbline-e2e-"));
+const dir = mkdtempSync(join(tmpdir(), "onplan-e2e-"));
 const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const port = 3113;
 const procs = [];
@@ -20,9 +20,9 @@ const waitFor = async (url) => { for (let i = 0; i < 100; i++) { try { await fet
 try {
   run("node", [join(here, "mocks.mjs")], {});
   run("npx", ["next", "start", "-p", String(port)], {
-    DATABASE_URL: "", PLUMBLINE_DATA_DIR: dir, PLUMBLINE_PUBLIC_URL: `http://localhost:${port}`, PLUMBLINE_SESSION_SECRET: "e2e-secret-e2e-secret-e2e-secret",
+    DATABASE_URL: "", ONPLAN_DATA_DIR: dir, ONPLAN_PUBLIC_URL: `http://localhost:${port}`, ONPLAN_SESSION_SECRET: "e2e-secret-e2e-secret-e2e-secret",
     GITHUB_APP_ID: "1", GITHUB_WEBHOOK_SECRET: "whsec", GITHUB_APP_PRIVATE_KEY: privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
-    ANTHROPIC_API_KEY: "test", GITHUB_APP_CLIENT_ID: "Iv1.e2e", GITHUB_APP_CLIENT_SECRET: "e2e-secret", GITHUB_WEB_URL: "http://localhost:3222", GITHUB_APP_SLUG: "plumbline-e2e", PLUMBLINE_ADMIN_TOKEN: "admin-e2e", PLUMBLINE_DIGEST_ALLOW: "http://localhost:3222/slack/", GITHUB_API_URL: "http://localhost:3222", ANTHROPIC_BASE_URL: "http://localhost:3222",
+    ANTHROPIC_API_KEY: "test", GITHUB_APP_CLIENT_ID: "Iv1.e2e", GITHUB_APP_CLIENT_SECRET: "e2e-secret", GITHUB_WEB_URL: "http://localhost:3222", GITHUB_APP_SLUG: "onplan-e2e", ONPLAN_ADMIN_TOKEN: "admin-e2e", ONPLAN_DIGEST_ALLOW: "http://localhost:3222/slack/", GITHUB_API_URL: "http://localhost:3222", ANTHROPIC_BASE_URL: "http://localhost:3222",
   }, join(root, "apps", "web"));
   await waitFor(`http://localhost:${port}/api/health`);
   await waitFor("http://localhost:3222/__seen");

@@ -1,9 +1,9 @@
 {
-  "name": "@plumbline/mcp",
+  "name": "@onplan/mcp",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "bin": { "plumbline-mcp": "dist/src/cli.js" },
+  "bin": { "onplan-mcp": "dist/src/cli.js" },
   "main": "dist/src/index.js",
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.0",
-    "@plumbline/core": "0.1.0",
+    "@onplan/core": "0.1.0",
     "zod": "^3.25.0"
   },
   "devDependencies": { "typescript": "^5.6.0", "@types/node": "^22.0.0" }

@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "plumbline": {
+    "onplan": {
       "command": "node",
       "args": ["packages/mcp/dist/src/cli.js"]
     }

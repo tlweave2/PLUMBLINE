@@ -94,7 +94,7 @@ What this shows, honestly:
 
 ## Commands
 
-From the PLUMBLINE repo root (Node 22, after `npm ci`):
+From the onplan repo root (Node 22, after `npm ci`):
 
 ```bash
 # Start a plan from an idea file or a repo folder (models from the config; keys from the environment)

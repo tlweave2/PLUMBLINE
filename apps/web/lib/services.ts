@@ -1,8 +1,9 @@
-import { anthropicLlm, githubApp, githubPublic, type GithubApi, type Llm, type Team } from "@plumbline/server";
+import { anthropicLlm, githubApp, githubPublic, type GithubApi, type Llm, type Team } from "@onplan/server";
+import { readEnv } from "@onplan/core";
 
 export function getLlm(): Llm | undefined {
   const key = process.env.ANTHROPIC_API_KEY;
-  return key ? anthropicLlm({ apiKey: key, model: process.env.PLUMBLINE_MODEL ?? process.env.PLUMBLINE_DRIFT_MODEL, baseUrl: process.env.ANTHROPIC_BASE_URL }) : undefined;
+  return key ? anthropicLlm({ apiKey: key, model: readEnv("MODEL") ?? readEnv("DRIFT_MODEL"), baseUrl: process.env.ANTHROPIC_BASE_URL }) : undefined;
 }
 
 export function appConfigured(): boolean {
@@ -16,7 +17,7 @@ export function githubFor(team?: Team): GithubApi {
   return githubPublic({ apiUrl });
 }
 
-import type { GhAuthConfig, DigestDeps } from "@plumbline/server";
+import type { GhAuthConfig, DigestDeps } from "@onplan/server";
 
 /** "Sign in with GitHub" is on only when the GitHub App's OAuth client id and secret are set. */
 export function ghAuth(): GhAuthConfig | undefined {
@@ -31,6 +32,6 @@ export function digestDeps(baseUrl: string): DigestDeps {
     resendKey: process.env.RESEND_API_KEY,
     from: process.env.DIGEST_FROM,
     resendUrl: process.env.RESEND_API_URL,
-    extraWebhookPrefixes: (process.env.PLUMBLINE_DIGEST_ALLOW ?? "").split(",").map((s) => s.trim()).filter(Boolean),
+    extraWebhookPrefixes: (readEnv("DIGEST_ALLOW") ?? "").split(",").map((s) => s.trim()).filter(Boolean),
   };
 }

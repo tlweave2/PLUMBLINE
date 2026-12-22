@@ -1,4 +1,4 @@
-import { lintPlan, type LogEntry } from "@plumbline/core";
+import { lintPlan, type LogEntry } from "@onplan/core";
 import type { Hub, Team } from "./hub.js";
 
 export const SLACK_PREFIXES = ["https://hooks.slack.com/services/", "https://hooks.slack.com/workflows/", "https://hooks.slack.com/triggers/"];

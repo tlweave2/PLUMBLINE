@@ -1,5 +1,5 @@
 {
-  "name": "plumbline",
+  "name": "onplan",
   "private": true,
   "version": "0.1.0",
   "description": "A shared build plan (BUILD.md) that small teams and their coding agents both follow.",

@@ -1,4 +1,4 @@
-import { resourceMetadata } from "@plumbline/server";
+import { resourceMetadata } from "@onplan/server";
 import { baseUrl } from "../../../../lib/hub";
 
 export const dynamic = "force-dynamic";

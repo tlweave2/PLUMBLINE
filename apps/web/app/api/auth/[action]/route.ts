@@ -1,4 +1,4 @@
-import { logIn, signUp } from "@plumbline/server";
+import { logIn, signUp } from "@onplan/server";
 import { getHub } from "../../../../lib/hub";
 import { dropSession, redirect, safeNext, sameOrigin, setSession } from "../../../../lib/auth";
 import { rateLimit } from "../../../../lib/ratelimit";

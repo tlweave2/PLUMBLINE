@@ -1,4 +1,4 @@
-import { registerClient } from "@plumbline/server";
+import { registerClient } from "@onplan/server";
 import { getHub } from "../../../lib/hub";
 import { rateLimit } from "../../../lib/ratelimit";
 

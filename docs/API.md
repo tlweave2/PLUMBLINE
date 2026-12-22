@@ -6,8 +6,8 @@ The contract for every HTTP route in `apps/web/app`. Update this file in the sam
 | Method | Path | Auth | What it does |
 |---|---|---|---|
 | GET | `/api/health` | none | Booleans for what this deployment has configured (database kind, secrets present, App configured). Never values. |
-| GET | `/api/metrics` | `PLUMBLINE_ADMIN_TOKEN` bearer | Usage counts for the owner. |
-| POST | `/api/digest` | `PLUMBLINE_ADMIN_TOKEN` bearer | Sends due daily digests (called by a scheduler once a day). |
+| GET | `/api/metrics` | `ONPLAN_ADMIN_TOKEN` bearer | Usage counts for the owner. |
+| POST | `/api/digest` | `ONPLAN_ADMIN_TOKEN` bearer | Sends due daily digests (called by a scheduler once a day). |
 
 ## Accounts
 | Method | Path | Auth | What it does |
@@ -23,7 +23,7 @@ The contract for every HTTP route in `apps/web/app`. Update this file in the sam
 | POST | `/api/projects` | session | Creates a project. |
 | POST | `/api/projects/[id]/[action]` | session, member | `plan` save, `generate` AI plan, `rotate` agent token, `repo` link, `apply` or `dismiss` a proposal, `review` AI plan review, `invite`, `remove-member`, `delete`, `digest-setting`, `digest-test`, `writeback-setting`, `writeback`. |
 | POST | `/api/quickstart` | session | Creates a project from a repo, writes the plan with AI, checks recent PRs. |
-| POST | `/api/teams` | open only when `PLUMBLINE_OPEN_TEAMS=1` | Anonymous team creation for scripts and local tests. |
+| POST | `/api/teams` | open only when `ONPLAN_OPEN_TEAMS=1` | Anonymous team creation for scripts and local tests. |
 | GET, PUT | `/api/plan` | agent token | Read or replace the hosted BUILD.md (CLI `push` and `pull`). |
 | GET | `/api/feedback` | none | Thumbs up or down on a drift comment (links in the PR comment). |
 

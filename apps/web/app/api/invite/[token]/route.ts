@@ -1,4 +1,4 @@
-import { acceptInvite } from "@plumbline/server";
+import { acceptInvite } from "@onplan/server";
 import { getHub } from "../../../../lib/hub";
 import { redirect, sameOrigin, userFromRequest } from "../../../../lib/auth";
 

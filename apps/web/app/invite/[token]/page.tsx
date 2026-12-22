@@ -1,4 +1,4 @@
-import { inviteInfo } from "@plumbline/server";
+import { inviteInfo } from "@onplan/server";
 import { getHub } from "../../../lib/hub";
 import { currentUser } from "../../../lib/auth";
 
@@ -13,7 +13,7 @@ export default async function Invite({ params }: { params: Promise<{ token: stri
   return (
     <>
       <h1>Join {info.teamName}</h1>
-      <p>You've been invited to a Plumbline project: one shared plan for the team and its coding agents.</p>
+      <p>You've been invited to an onplan project: one shared plan for the team and its coding agents.</p>
       {user ? (
         <form method="post" action={`/api/invite/${token}`}><p className="mute">Joining as {user.email}.</p><button>Join project</button></form>
       ) : (

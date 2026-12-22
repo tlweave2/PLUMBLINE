@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Plan, Llm } from "@plumbline/core";
+import type { Plan, Llm } from "@onplan/core";
 import type { Hub, Team } from "./hub.js";
 import { buildDiff, isTrivial, type PrInfo } from "./drift.js";
 

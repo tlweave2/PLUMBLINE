@@ -22,3 +22,5 @@ jobs:
         working-directory: .onplan-tool
       - run: npm run plan --silent -- --check "$GITHUB_WORKSPACE"
         working-directory: .onplan-tool
+        env:
+          ONPLAN_TOKEN: ${{ secrets.ONPLAN_TOKEN }} # project agent token, used to report drift to the site

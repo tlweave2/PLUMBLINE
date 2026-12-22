@@ -1,7 +1,7 @@
 import { z } from "zod";
-import type { Plan, Llm } from "@plumbline/core";
-export { anthropicLlm } from "@plumbline/core";
-export type { Llm } from "@plumbline/core";
+import type { Plan, Llm } from "@onplan/core";
+export { anthropicLlm } from "@onplan/core";
+export type { Llm } from "@onplan/core";
 
 export const VERDICTS = ["ok", "contradiction", "out_of_scope", "no_milestone"] as const;
 export type Verdict = (typeof VERDICTS)[number] | "skipped";
@@ -159,7 +159,9 @@ export async function checkDrift(llm: Llm, plan: Plan, pr: PrInfo): Promise<Drif
 /** Only high-confidence, non-ok results become a PR comment. Everything is still recorded. */
 export const shouldComment = (r: DriftResult) => r.verdict !== "ok" && r.verdict !== "skipped" && r.confidence === "high";
 
-export const MARKER = "<!-- plumbline-drift -->";
+export const MARKER = "<!-- onplan-drift -->";
+/** Marker used before the rename; matched so existing PR comments are updated instead of duplicated. */
+export const LEGACY_MARKER = "<!-- plumbline-drift -->";
 
 export function renderComment(r: DriftResult, plan: Plan, links: { up: string; down: string }): string {
   const d = r.decision ? plan.decisions.find((x) => x.id === r.decision) : undefined;
@@ -168,9 +170,9 @@ export function renderComment(r: DriftResult, plan: Plan, links: { up: string; d
     : r.verdict === "out_of_scope" ? "This change may build something the plan lists as **out of scope**"
     : "This change doesn’t seem to match any **milestone** in the plan";
   return `${MARKER}
-**Plumbline** · ${head}
+**onplan** · ${head}
 
 ${r.reason}
 
-<sub>Advisory only. Plumbline never blocks a merge; if the plan is what’s wrong, update BUILD.md. Was this useful? [👍 yes](${links.up}) · [👎 no](${links.down})</sub>`;
+<sub>Advisory only. onplan never blocks a merge; if the plan is what’s wrong, update BUILD.md. Was this useful? [👍 yes](${links.up}) · [👎 no](${links.down})</sub>`;
 }

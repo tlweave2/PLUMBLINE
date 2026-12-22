@@ -1,13 +1,13 @@
 import { createHmac, createSign, timingSafeEqual } from "node:crypto";
 import type { PrFile } from "./drift.js";
-import { formatSnapshot, type RepoSnapshot } from "@plumbline/core";
+import { formatSnapshot, type RepoSnapshot } from "@onplan/core";
 
-/** The only GitHub operations Plumbline needs: contents read, pull request read, comment write. */
+/** The only GitHub operations onplan needs: contents read, pull request read, comment write. */
 export interface GithubApi {
   getFile(repo: string, path: string, ref: string): Promise<string | undefined>;
   getPull(repo: string, number: number): Promise<{ title: string; body: string; files: PrFile[] }>;
   /** Create the comment, or edit it if `existingId` is given. Returns the comment id. */
-  upsertComment(repo: string, number: number, body: string, marker: string): Promise<string>;
+  upsertComment(repo: string, number: number, body: string, marker: string | string[]): Promise<string>;
   /** Read-only look at a repo (tree, README, manifests, recent commits) for plan generation. */
   getRepoSnapshot(repo: string): Promise<RepoSnapshot>;
   /** Most recently updated pull requests, newest first (used for the first drift report). */
@@ -49,7 +49,7 @@ function makeClient(o: ClientOpts): GithubApi {
     const t = await o.token();
     return f(`${api}${path}`, {
       ...init,
-      headers: { ...(t ? { authorization: `Bearer ${t}` } : {}), accept: "application/vnd.github+json", "user-agent": "plumbline", ...(init.headers as any) },
+      headers: { ...(t ? { authorization: `Bearer ${t}` } : {}), accept: "application/vnd.github+json", "user-agent": "onplan", ...(init.headers as any) },
     });
   }
   const need = async (res: Response, what: string) => {
@@ -77,7 +77,8 @@ function makeClient(o: ClientOpts): GithubApi {
     },
     async upsertComment(repo, number, body, marker) {
       const list: any[] = await (await need(await gh(`/repos/${repo}/issues/${number}/comments?per_page=100`), "comments")).json();
-      const mine = list.find((c) => typeof c.body === "string" && c.body.includes(marker));
+      const markers = Array.isArray(marker) ? marker : [marker];
+      const mine = list.find((c) => typeof c.body === "string" && markers.some((m) => c.body.includes(m)));
       const res = mine
         ? await gh(`/repos/${repo}/issues/comments/${mine.id}`, { method: "PATCH", body: JSON.stringify({ body }) })
         : await gh(`/repos/${repo}/issues/${number}/comments`, { method: "POST", body: JSON.stringify({ body }) });
@@ -105,7 +106,7 @@ function makeClient(o: ClientOpts): GithubApi {
     },
     async proposePlanPr(repo, base, md, title, body) {
       const baseRef: any = await (await need(await gh(`/repos/${repo}/git/ref/heads/${encodeURIComponent(base)}`), "ref")).json();
-      const branch = `plumbline/plan-update-${Date.now()}`;
+      const branch = `onplan/plan-update-${Date.now()}`;
       await need(await gh(`/repos/${repo}/git/refs`, { method: "POST", body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: baseRef.object.sha }) }), "create branch");
       const existing = await gh(`/repos/${repo}/contents/BUILD.md?ref=${encodeURIComponent(base)}`);
       const sha = existing.ok ? ((await existing.json()) as any).sha : undefined;
@@ -128,7 +129,7 @@ export function githubApp(opts: { appId: string; privateKey: string; installatio
       if (token && token.exp > Date.now() + 60_000) return token.value;
       const res = await f(`${api}/app/installations/${opts.installationId}/access_tokens`, {
         method: "POST",
-        headers: { authorization: `Bearer ${appJwt(opts.appId, opts.privateKey)}`, accept: "application/vnd.github+json", "user-agent": "plumbline" },
+        headers: { authorization: `Bearer ${appJwt(opts.appId, opts.privateKey)}`, accept: "application/vnd.github+json", "user-agent": "onplan" },
       });
       if (!res.ok) throw new Error(`GitHub token exchange failed (${res.status})`);
       const j: any = await res.json();

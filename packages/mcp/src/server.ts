@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { summarize, type LogEntry, type Plan, type Question } from "@plumbline/core";
+import { summarize, type LogEntry, type Plan, type Question } from "@onplan/core";
 
 /** Anything that can hold a plan: a local file today, a hosted database later. */
 export interface ClaimResult {
@@ -24,8 +24,8 @@ export interface ServerOptions {
   version?: string;
 }
 
-export const AGENT_SNIPPET = `## Plumbline (shared build plan)
-This repo keeps its plan in BUILD.md, served by the \`plumbline\` MCP server.
+export const AGENT_SNIPPET = `## onplan (shared build plan)
+This repo keeps its plan in BUILD.md, served by the \`onplan\` MCP server.
 - At the start of every session, call \`get_plan\` and follow it. Do not build anything listed under "Out of scope", and do not contradict a numbered decision.
 - If the plan does not answer something you need, call \`raise_question\` instead of guessing.
 - If \`claim_milestone\` is available, claim the milestone you are about to work on first; if someone else holds it, pick another.
@@ -36,7 +36,7 @@ const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 
 export function createServer(backend: PlanBackend, opts: ServerOptions): McpServer {
   const now = opts.now ?? (() => new Date());
-  const server = new McpServer({ name: "plumbline", version: opts.version ?? "0.1.0" });
+  const server = new McpServer({ name: "onplan", version: opts.version ?? "0.1.0" });
 
   server.registerTool(
     "get_plan",
