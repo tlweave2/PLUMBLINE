@@ -168,6 +168,18 @@ const SCHEMA = [
      expires_at text not null,
      used_by text
    )`,
+  `create table if not exists design_drafts (
+     id serial primary key,
+     team_id text not null unique references teams(id),
+     created_at text not null,
+     updated_at text not null,
+     description text not null default '',
+     snapshot text not null default '',
+     design text not null default '[]',
+     questions text not null default '[]',
+     answers text not null default '',
+     status text not null default 'questions'
+   )`,
   `create table if not exists proposals (
      id serial primary key,
      team_id text not null references teams(id),

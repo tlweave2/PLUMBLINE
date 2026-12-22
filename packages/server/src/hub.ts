@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import {
-  parsePlan, withLog, withQuestions, setMilestoneDone, addDecision, addMilestone, lintPlan, healthText, agentFilesText, readiness,
+  parsePlan, withLog, withQuestions, setMilestoneDone, addDecision, addMilestone, lintPlan, healthText, agentFilesText, readiness, milestoneMissing,
   type LogEntry, type Plan, type Question, type Finding,
 } from "@plumbline/core";
 import type { PlanBackend, ClaimResult } from "@plumbline/mcp";
@@ -329,6 +329,11 @@ export class Hub {
     const team = (await this.teamById(teamId))!;
     let summary: string;
     if (p.kind === "complete_milestone") {
+      const plan = parsePlan(team.planMd);
+      const ms = plan.milestones.find((m) => m.id === payload.milestone);
+      if (!ms) throw new Error(`No milestone ${payload.milestone} in plan`);
+      const missing = milestoneMissing(plan, ms);
+      if (missing.length) throw new Error(`Milestone ${ms.id} is not done yet: ${missing.join("; ")}`);
       const md = setMilestoneDone(team.planMd, payload.milestone, true);
       await this.db.query(`update teams set plan_md = $2, plan_updated_at = $3 where id = $1`, [teamId, md, iso(this.now())]);
       await this.releaseAll(teamId, payload.milestone);

@@ -5,10 +5,15 @@ const PLAN = `# Todo App
 
 A tiny todo app students can host for free, with persistence.
 
+## Design
+
+- **S1** Shows a list of todo items on one screen, stored in SQLite.
+- **S2** A restart keeps every saved item.
+
 ## Milestones
 
-- [ ] **M1** List UI — owner: unassigned — done when: items render
-- [ ] **M2** Persistence — owner: unassigned — done when: items survive a restart
+- [ ] **M1** List UI — owner: unassigned — delivers: S1 — check: \`npm test\` — done when: items render
+- [ ] **M2** Persistence — owner: unassigned — delivers: S2 — check: \`npm test\` — done when: items survive a restart
 
 ## Decisions
 
@@ -88,9 +93,13 @@ http.createServer(async (req, res) => {
     if (tag("outline-diff")) return send(200, { content: [{ type: "text", text: OUTDIFF_ANSWER }] });
     if (tag("outline")) return send(200, { content: [{ type: "text", text: OUTLINE_ANSWER }] });
     if (tag("acceptance")) return send(200, { content: [{ type: "text", text: ACCEPTANCE_ANSWER }] });
+    if (j.system.includes("You draft the Design section")) {
+      const answered = j.messages[0].content.includes("ANSWERS TO EARLIER QUESTIONS");
+      return send(200, { content: [{ type: "text", text: JSON.stringify({ design: [{ text: "Shows a list of todo items on one screen, stored in SQLite." }, { text: "A restart keeps every saved item." }], questions: answered ? [] : ["Which database should store the todos?"] }) }] });
+    }
     if (j.system.includes("You write BUILD.md")) return send(200, { content: [{ type: "text", text: PLAN }] });
     if (j.system.includes("MISSING")) return send(200, { content: [{ type: "text", text: JSON.stringify({ items: [{ kind: "milestone", text: "Deploy the todo app to a free host", done_when: "a public URL serves the app" }] }) }] });
-    if (j.system.includes("was just merged")) return send(200, { content: [{ type: "text", text: '{"milestone":"M1","completes_milestone":true,"decision":null,"question":null,"confidence":"high","reason":"The list now renders items."}' }] });
+    if (j.system.includes("was just merged")) return send(200, { content: [{ type: "text", text: '{"milestone":"M1","decision":"Render lists with plain DOM, no framework","question":null,"confidence":"high","reason":"The list now renders items."}' }] });
     return send(200, { content: [{ type: "text", text: '{"verdict":"ok","confidence":"high","reason":"fine"}' }] });
   }
   send(404, { error: u });

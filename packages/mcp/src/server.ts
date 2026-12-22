@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { summarize, agentFilesText, type AgentFinding, type LogEntry, type Plan, type Question } from "@plumbline/core";
+import { summarize, agentFilesText, nextTask, designProgress, type AgentFinding, type LogEntry, type Plan, type Question } from "@plumbline/core";
 
 /** Anything that can hold a plan: a local file today, a hosted database later. */
 export interface ClaimResult {
@@ -53,10 +53,13 @@ export function createServer(backend: PlanBackend, opts: ServerOptions): McpServ
     async () => {
       const { md, plan, extras } = await backend.read();
       const notLocked = opts.planNotLocked || extras?.startsWith("Plan not locked");
-      const body = `${summarize(plan)}${extras ? `\n\n${extras}` : ""}${opts.agentFiles ? `\n\n${agentFilesText(opts.agentFiles)}` : ""}\n\n---\n\n${md}`;
+      const next = nextTask(plan);
+      const design = designProgress(plan);
+      const designLine = design.length ? `Design: ${design.filter((d) => d.built).length}/${design.length} items built.` : "Design: no Design section yet (add a ## Design section with S1, S2... items).";
+      const body = `${summarize(plan)}\nNext: ${next}\n${designLine}${extras ? `\n\n${extras}` : ""}${opts.agentFiles ? `\n\n${agentFilesText(opts.agentFiles)}` : ""}\n\n---\n\n${md}`;
       return {
         content: [{ type: "text" as const, text: notLocked ? `Plan not locked: don't start building yet.\n\n${body}` : body }],
-        structuredContent: { summary: summarize(plan), plan: plan as unknown as Record<string, unknown> },
+        structuredContent: { summary: summarize(plan), next, design, plan: plan as unknown as Record<string, unknown> },
       };
     },
   );
@@ -86,7 +89,11 @@ export function createServer(backend: PlanBackend, opts: ServerOptions): McpServ
         summary,
         files: files ?? [],
       });
-      return text(`Logged: ${entry.author}${entry.milestone ? " on " + entry.milestone : ""} — ${entry.summary}`);
+      const left = nextTask(plan);
+      const design = designProgress(plan);
+      const unbuilt = design.filter((d) => !d.built);
+      const leftLine = unbuilt.length ? `${left} Still unbuilt Design items: ${unbuilt.map((d) => d.id).join(", ")}.` : left;
+      return text(`Logged: ${entry.author}${entry.milestone ? " on " + entry.milestone : ""} — ${entry.summary}. Still left: ${leftLine}`);
     },
   );
 

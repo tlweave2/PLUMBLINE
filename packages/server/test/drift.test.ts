@@ -2,7 +2,7 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { parsePlan, SKELETON } from "@plumbline/core";
-import { openPglite, migrate, Hub, checkDrift, validate, isTrivial, buildDiff, LIMITS, verifySignature, handleGithubWebhook, rateDrift, renderComment, type GithubApi, type PrFile, type Llm } from "../src/index.js";
+import { openPglite, migrate, Hub, checkDrift, validate, isTrivial, buildDiff, LIMITS, verifySignature, handleGithubWebhook, rateDrift, renderComment, designSectionChanged, shouldComment, type GithubApi, type PrFile, type Llm } from "../src/index.js";
 
 const PLAN_MD = `# Demo
 
@@ -187,4 +187,54 @@ test("comment renders for each verdict", () => {
   assert.match(renderComment({ verdict: "out_of_scope", decision: null, confidence: "high", reason: "r" }, plan, links), /out of scope/);
   assert.match(renderComment({ verdict: "no_milestone", decision: null, confidence: "high", reason: "r" }, plan, links), /milestone/);
   void SKELETON;
+});
+
+const DESIGN_PLAN = parsePlan(`# Demo
+
+## Goal
+
+Ship a tiny todo app.
+
+## Design
+
+- **S1** Shows one list of todos on one screen, stored in SQLite.
+- **S2** Rule: there is no login screen.
+
+## Milestones
+
+- [ ] **M1** List UI — owner: ana — delivers: S1 — check: \`npm test\` — done when: items render
+
+## Decisions
+
+- **D1** (2026-12-01) Use SQLite.
+
+## Out of scope
+
+- User accounts
+`);
+
+test("the PR check reads Design and names the exact item a change breaks", async () => {
+  let user = "";
+  const llm: Llm = async (_s, u) => ((user = u), '{"verdict":"breaks_design","design_item":"S2","confidence":"high","reason":"this breaks S2 by adding a login screen."}');
+  const r = await checkDrift(llm, DESIGN_PLAN, { title: "Add login", body: "", files: [file("src/login.ts", 50, "+login()")] });
+  assert.match(user, /S1: Shows one list of todos/);
+  assert.match(user, /S2: Rule: there is no login screen/);
+  assert.equal(r.verdict, "breaks_design");
+  assert.equal(r.designItem, "S2");
+  const body = renderComment(r, DESIGN_PLAN, { up: "u", down: "d" });
+  assert.match(body, /this breaks S2/);
+  assert.equal(validate('{"verdict":"breaks_design","design_item":"S9","confidence":"high","reason":"x"}', DESIGN_PLAN).verdict, "ok");
+});
+
+test("a PR that edits the Design section is flagged as a design change needing the owner's approval", async () => {
+  const llm: Llm = async () => '{"verdict":"ok","confidence":"high","reason":"fine"}';
+  const pr = { title: "Change design", body: "", files: [{ filename: "BUILD.md", additions: 3, deletions: 1, patch: "- - **S2** Rule: there is no login screen.\n+ - **S2** Rule: there is a magic login link." }] };
+  assert.equal(designSectionChanged(pr.files), true);
+  const r = await checkDrift(llm, DESIGN_PLAN, pr);
+  assert.equal(r.designChange, true);
+  assert.equal(shouldComment(r), true);
+  const body = renderComment(r, DESIGN_PLAN, { up: "u", down: "d" });
+  assert.match(body, /Design change proposed/);
+  assert.match(body, /only counts after the project owner approves/);
+  assert.equal(designSectionChanged([file("src/a.ts", 50, "+x")]), false);
 });

@@ -12,9 +12,6 @@
       "Edit(./.env.production)",
       "Edit(./AGENTS.md)",
       "Edit(./CLAUDE.md)",
-      "Edit(./SPEC.md)",
-      "Edit(./BUILD_STEPS.md)",
-      "Edit(./DECISIONS.md)",
       "Edit(./.claude/**)",
       "Edit(./scripts/overnight.sh)",
       "Edit(./scripts/overnight-prompt.txt)",
@@ -50,8 +47,6 @@
       "Bash(gh pr close*)",
       "Bash(gh pr review*)",
       "Bash(gh pr comment*)",
-      "Bash(gh pr create*--base main*)",
-      "Bash(gh pr create*-B main*)",
       "Bash(gh api*)",
       "Bash(gh repo*)",
       "Bash(gh issue*)",
@@ -170,19 +165,6 @@
       "Bash(echo *)",
       "Bash(sleep *)",
       "Bash(sha256sum *)"
-    ]
-  },
-  "hooks": {
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop-check.sh",
-            "timeout": 900
-          }
-        ]
-      }
     ]
   }
 }

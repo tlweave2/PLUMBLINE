@@ -95,3 +95,36 @@ test("local get_plan starts with the not-locked warning when planNotLocked is se
   assert.match(text, /^Plan not locked: don't start building yet\./);
   await client.close();
 });
+
+test("get_plan returns the next failing check or unbuilt design item, and log_change says what is still left", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "plm-design-"));
+  const file = path.join(dir, "BUILD.md");
+  await writeFile(file, "# Demo\n\n## Goal\n\nA tiny todo app that students can host for free.\n\n## Design\n\n- **S1** Shows a list of todos on one screen.\n- **S2** A restart keeps every saved item.\n\n## Milestones\n\n- [ ] **M1** List UI — owner: ana — delivers: S1 — check: `npm test` — done when: items render\n- [ ] **M2** Save — owner: ben — delivers: S2 — check: `npm test` — done when: items persist\n\n## Decisions\n\n- **D1** (2026-12-01) Use SQLite.\n\n## Out of scope\n\n- Login\n");
+  const server = createServer(new PlanStore(file), { defaultAuthor: "tester/agent" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: "t", version: "0" });
+  await Promise.all([server.connect(a), client.connect(b)]);
+  const gp = textOf(await client.callTool({ name: "get_plan", arguments: {} }));
+  assert.match(gp, /Next: Milestone M1 List UI: check npm test has not passed/);
+  assert.match(gp, /Design: 0\/2 items built\./);
+  const lc = textOf(await client.callTool({ name: "log_change", arguments: { summary: "started the list", milestone: "M1" } }));
+  assert.match(lc, /Still left: Milestone M1 List UI: check npm test has not passed/);
+  assert.match(lc, /Still unbuilt Design items: S1, S2/);
+  await client.close();
+});
+
+test("an old plan without a Design section keeps working and says how to add one", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "plm-old-"));
+  const file = path.join(dir, "BUILD.md");
+  await writeFile(file, "# Old\n\n## Milestones\n\n- [ ] **M1** Old — owner: x — done when: y\n\n## Decisions\n\n- **D1** (2026-12-01) Keep it.\n");
+  const server = createServer(new PlanStore(file), { defaultAuthor: "tester/agent" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: "t", version: "0" });
+  await Promise.all([server.connect(a), client.connect(b)]);
+  const gp = textOf(await client.callTool({ name: "get_plan", arguments: {} }));
+  assert.match(gp, /Design: no Design section yet/);
+  assert.match(gp, /Next: Milestone M1 Old/);
+  const lc = textOf(await client.callTool({ name: "log_change", arguments: { summary: "work" } }));
+  assert.match(lc, /Still left: Milestone M1 Old/);
+  await client.close();
+});

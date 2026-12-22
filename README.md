@@ -85,7 +85,7 @@ All of the above was run end to end through the real web server using **mock** G
 
 ## The BUILD.md format
 
-Plain markdown with six headings: `Goal`, `Milestones`, `Decisions`, `Out of scope`, `Open questions`, `Agent log`. See [BUILD.md](BUILD.md) here for a real one. Unknown sections are left alone, and tools only touch their own.
+Plain markdown with these headings: `Goal`, `Design` (numbered `S1`, `S2`... items), `Milestones` (each lists `delivers: S#` and a runnable `check:`), `Decisions`, `Out of scope`, `Open questions`, `Agent log`. Old plans without `Design` keep working. See [BUILD.md](BUILD.md) here for a real one. Unknown sections are left alone, and tools only touch their own.
 
 ## The drift check is advisory
 
