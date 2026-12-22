@@ -190,9 +190,15 @@ const lockPrs = allWrites.filter((w) => w.url.endsWith("/repos/acme/agents/pulls
 must(lockPrs.length === 1, "mock GitHub received one Plan: lock pull request");
 const lockTree = allWrites.find((w) => w.url.endsWith("/repos/acme/agents/git/trees") && w.body?.tree?.some((e) => e.path === "onplan-record.json"));
 const lockPaths = (lockTree?.body?.tree ?? []).map((e) => e.path).sort();
-const expectedLock = [".github/workflows/onplan.yml", "AGENTS.md", "BUILD_STEPS.md", "CLAUDE.md", "DECISIONS.md", "EXAMPLES.md", "INTAKE.md", "INTENT.md", "LOOK.md", "PREVIEW.md", "PROGRESS.md", "SPEC.md", "onplan-record.json"];
+const expectedLock = [".github/workflows/onplan.yml", "AGENTS.md", "BUILD.md", "BUILD_STEPS.md", "CLAUDE.md", "DECISIONS.md", "EXAMPLES.md", "INTAKE.md", "INTENT.md", "LOOK.md", "PREVIEW.md", "PROGRESS.md", "SPEC.md", "onplan-record.json"];
 must(JSON.stringify(lockPaths) === JSON.stringify(expectedLock), "lock PR has the final files including INTAKE.md and LOOK.md: " + lockPaths.join(", "));
 must(!allWrites.some((w) => w.body?.ref === "refs/heads/main" || w.body?.branch === "main" || w.url.includes("refs/heads/main")), "no plan write to the base branch");
+const qclient = new Client({ name: "q", version: "1" });
+await qclient.connect(new StreamableHTTPClientTransport(new URL(B + "/mcp"), { requestInit: { headers: { authorization: `Bearer ${qtoken}` } } }));
+const qgp = await qclient.callTool({ name: "get_plan", arguments: {} });
+const qtxt = qgp.content[0].text;
+must(qtxt.startsWith("Plan not locked") && qtxt.includes("Next:") && qtxt.includes("Design: 0/1 items built") && qtxt.includes("## Design") && qtxt.includes("**S1**"), "MCP get_plan answers after lock with Next, a Design line and the not-locked warning");
+await qclient.close();
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "change-decision", decision_id: "DEC-01", new_decision: "Users are editors who write long documents", why: "the product is for editors" }));
 must((r.headers.get("location") ?? "").includes("Working"), "decision change starts a replan run");
 planPage = await waitPage(`/dashboard/${qid}/plan`, "Round 0: your choices", "change decision replan asks the person");
