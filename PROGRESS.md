@@ -4,6 +4,39 @@ Last updated: 2026-12-21 by Claude (finishing onplan on `claude/overnight-build`
 
 This file records the 2026-12-21 work: what is done, what failed, and what is left. Steps and their checks are in BUILD_STEPS.md; what onplan is and why is in SPEC.md and docs/ONPLAN.md.
 
+## Step inventory (checked against code, 2026-12-21)
+
+Active steps in BUILD_STEPS.md and their real state before this run:
+
+- **Step 1 Baseline:** partly done — tests, build and e2e commands exist and ran before; no baseline recorded on the phase branch.
+- **Step 2 Production start check:** partly done — `GET /health` and startup migrations exist; `GET /api/health` has no `commit` field and `scripts/start-check.mjs` is missing.
+- **Step 3 Environment coverage and Coolify guide:** partly done — `packages/server/test/env.test.ts` exists but checks `docs/DEPLOY.md`, not `docs/COOLIFY.md`; `docs/COOLIFY.md` is missing.
+- **Step 4 Live smoke test:** not started — `scripts/live-smoke.mjs` is missing.
+- **Step 5 AGENTS.md as source when CLAUDE.md imports it:** not started — `chooseSource` has no import detection.
+- **Step 6 agentLint:** not started — `packages/core/src/agentlint.ts` is missing.
+- **Step 7 Build-type detection:** not started — `packages/core/src/buildtypes.ts` is missing.
+- **Step 8 Git checks and doctor:** not started — `packages/mcp/src/gitchecks.ts` and `doctor --json` are missing.
+- **Step 9 Hosted checks on push and PR:** not started — `agentcheck.ts` and `agent_checks` are missing.
+- **Step 10 Show the findings:** not started — no Agent files block, `get_plan` line or digest line.
+- **Step 11 Branch, commit, PR:** not started — `proposeFilesPr` and `assertProposalRef` are missing; `proposePlanPr` writes directly with the contents API.
+- **Step 12 Fixes as pull requests:** not started — `templates.ts`, `agentfix.ts`, `propose-fix` and `fix` are missing.
+- **Step 13 Repo copy as source of truth:** not started — no `source_of_truth` column or `source-setting` action.
+- **Step 14 Intake:** not started — `packages/core/src/intake.ts`, `plansession.ts` and the plan page are missing.
+- **Step 15 Draft:** not started — `packages/core/src/planflow.ts` and the `plan-step` route are missing.
+- **Step 16 Find open choices and decide:** not started.
+- **Step 17 Check the plan:** not started — `agentlint` B6 to B8 and F12 are missing.
+- **Step 18 Lock:** not started — `plan_locks` and `lockPlan` are missing.
+- **Step 19 New choices during the build:** not started.
+- **Step 20 Two models outline the build:** not started.
+- **Step 21 Acceptance criteria per step:** not started.
+- **Step 22 Learning from earlier builds:** not started — `lessons` table is missing.
+- **Step 23 Repo state from GitHub:** not started — `mission.ts` and `repo_state` are missing.
+- **Step 24 What's live:** not started — `deploys.ts`, `/api/coolify/[token]` and deploy settings are missing.
+- **Step 25 Mission control page:** not started — `/mission` and `/api/mission/refresh` are missing.
+- **Step 26 Race runner:** not started — `packages/mcp/src/race.ts` and `race` CLI are missing.
+- **Step 27 Scoreboard:** not started — `POST /api/races`, `races` table and the Scoreboard block are missing.
+- **Step 28 `--check` GitHub Action and drift report:** partly done — `packages/planner/src/maintain.ts` has `checkRepo`/`formatFindings` and the template exists; `.github/workflows/plan-check.yml`, `POST /api/plan-check`, storage and the tests are missing.
+
 ## Product correction (Tim, 2026-12-21)
 
 onplan is a **web product**. "CLI" meant that a coding CLI (Claude Code, Codex, Cursor) does the programming, while onplan plans the project and keeps the coding CLI on track. Q10 is reversed by DEC-81: build steps 1 to 27 are all active again (2 to 4 deploy, 9 and 10 hosted checks and findings, 14 to 22 the workflow as web pages, 23 to 25 mission control, 27 scoreboard), and the `--check` GitHub Action is an addition (step 28), not a replacement. The planning engine (`packages/planner`, `npm run plan`, `--check`) is the backend the website runs, plus the check that watches the coding CLI's pull requests.
@@ -59,6 +92,7 @@ None.
 
 ## Notes from the run
 
+- **Step 1 baseline (2026-12-21, branch `overnight/1-deploy`):** `npm ci` ok; `npm test` exit 0 with 122 tests (core 22, mcp 10, planner 39, server 51), 0 failures; `npm run build:web` exit 0; `npm run e2e` exit 0 ending `ALL PASSED`. `scripts/e2e/run.mjs` now uses `npx.cmd` with `shell: true` on Windows so the e2e start works there.
 - `.claude/hooks/pins.sha256` pins the old `SPEC.md`, `BUILD_STEPS.md` and `DECISIONS.md` from the previous overnight run. On Tim's explicit instruction those three files were updated from `docs/plan-updates/` (web-product framing, Q10 reversed by DEC-81, step 28 `--check` Action, Interfaces on every step, `claude-sonnet-5-6`) and committed. The pin hashes are stale for this task; restoring those files would undo Tim's requested correction. Do not restore them.
 
 ## Decision log

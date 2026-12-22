@@ -13,17 +13,18 @@ const dir = mkdtempSync(join(tmpdir(), "plumbline-e2e-"));
 const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const port = 3113;
 const procs = [];
-const run = (cmd, args, env, cwd = root) => { const p = spawn(cmd, args, { cwd, env: { ...process.env, ...env }, stdio: ["ignore", "inherit", "inherit"] }); procs.push(p); return p; };
+const run = (cmd, args, env, cwd = root, opts = {}) => { const p = spawn(cmd, args, { cwd, env: { ...process.env, ...env }, stdio: ["ignore", "inherit", "inherit"], ...opts }); procs.push(p); return p; };
+const npx = process.platform === "win32" ? "npx.cmd" : "npx";
 const stop = () => { for (const p of procs) p.kill(); rmSync(dir, { recursive: true, force: true }); };
 const waitFor = async (url) => { for (let i = 0; i < 100; i++) { try { await fetch(url); return; } catch { await new Promise((r) => setTimeout(r, 300)); } } throw new Error("never came up: " + url); };
 
 try {
   run("node", [join(here, "mocks.mjs")], {});
-  run("npx", ["next", "start", "-p", String(port)], {
+  run(npx, ["next", "start", "-p", String(port)], {
     DATABASE_URL: "", PLUMBLINE_DATA_DIR: dir, PLUMBLINE_PUBLIC_URL: `http://localhost:${port}`, PLUMBLINE_SESSION_SECRET: "e2e-secret-e2e-secret-e2e-secret",
     GITHUB_APP_ID: "1", GITHUB_WEBHOOK_SECRET: "whsec", GITHUB_APP_PRIVATE_KEY: privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
     ANTHROPIC_API_KEY: "test", GITHUB_APP_CLIENT_ID: "Iv1.e2e", GITHUB_APP_CLIENT_SECRET: "e2e-secret", GITHUB_WEB_URL: "http://localhost:3222", GITHUB_APP_SLUG: "plumbline-e2e", PLUMBLINE_ADMIN_TOKEN: "admin-e2e", PLUMBLINE_DIGEST_ALLOW: "http://localhost:3222/slack/", GITHUB_API_URL: "http://localhost:3222", ANTHROPIC_BASE_URL: "http://localhost:3222",
-  }, join(root, "apps", "web"));
+  }, join(root, "apps", "web"), { shell: process.platform === "win32" });
   await waitFor(`http://localhost:${port}/api/health`);
   await waitFor("http://localhost:3222/__seen");
   const flow = run("node", [join(here, "flow.mjs")], { E2E_BASE: `http://localhost:${port}` });
