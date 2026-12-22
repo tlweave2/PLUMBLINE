@@ -82,6 +82,8 @@ Required for production:
 | `ONPLAN_SECOND_BASE_URL` | `https://api.deepseek.com/anthropic` (second outline model endpoint, Q7) |
 | `ONPLAN_SECOND_API_KEY` | The same DeepSeek key as `DEEPSEEK_API_KEY` |
 | `ONPLAN_SECOND_MODEL` | `deepseek-chat` |
+| `ONPLAN_PROJECT_BUDGET_USD` | Optional; monthly AI spend limit per project in US dollars (default 25) |
+| `ONPLAN_PRICES` | Optional JSON price overrides per million tokens per model |
 | `GITHUB_APP_ID` | GitHub App settings → About → App ID (step 6) |
 | `GITHUB_APP_PRIVATE_KEY` | GitHub App settings → Private keys → Generate; paste the PEM with literal `\n` for newlines if Coolify's field is single-line |
 | `GITHUB_WEBHOOK_SECRET` | A random hex string you make up and paste in the App's webhook settings (step 6) |

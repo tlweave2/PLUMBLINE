@@ -1,7 +1,7 @@
-import { createProject, firstReport, generateProjectPlan, githubToken, githubWithToken } from "@onplan/server";
+import { createProject, enqueueJob } from "@onplan/server";
 import { getHub } from "../../../lib/hub";
-import { redirect, sameOrigin, sessionSecret, userFromRequest } from "../../../lib/auth";
-import { getLlm, githubFor } from "../../../lib/services";
+import { redirect, sameOrigin, userFromRequest } from "../../../lib/auth";
+import { getLlm } from "../../../lib/services";
 import { rateLimit } from "../../../lib/ratelimit";
 
 export const dynamic = "force-dynamic";
@@ -27,17 +27,12 @@ export async function POST(req: Request) {
     return fail(e.message);
   }
   const { team, token } = created;
-  // Read the repo as the signed-in user when they signed in with GitHub (so private repos they can access work), else as the App / public.
-  const ut = await githubToken(hub, user.id, sessionSecret());
-  const github = ut ? githubWithToken({ token: ut, apiUrl: process.env.GITHUB_API_URL }) : githubFor(team);
   const go = `/dashboard/${team.id}?msg=`;
   const flash = { "set-cookie": `plm_flash=${encodeURIComponent(token)}; Path=/dashboard; HttpOnly; SameSite=Lax; Max-Age=120` };
   try {
-    await generateProjectPlan(hub, team, llm, { fromRepo: true, github });
+    await enqueueJob(hub, team.id, "generate-plan", { quickstart: true, userId: user.id, repo });
   } catch (e: any) {
     return redirect(go + encodeURIComponent(`Project created, but the AI plan failed: ${e.message}`), req, flash);
   }
-  const r = await firstReport(hub, team, llm, github, 3);
-  const report = r.checked ? `First drift report: ${r.checked} recent pull request${r.checked === 1 ? "" : "s"} checked, ${r.flagged} possible drift.` : `First drift report: ${r.note ?? "nothing to check yet"}.`;
-  return redirect(go + encodeURIComponent(`Plan written by AI from ${repo}. Review it before you rely on it. ${report}`), req, flash);
+  return redirect(go + encodeURIComponent("Working: writing the plan. This page refreshes by itself."), req, flash);
 }

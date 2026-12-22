@@ -1,7 +1,7 @@
-import { createProject, generateProjectPlan } from "@onplan/server";
+import { createProject, enqueueJob } from "@onplan/server";
 import { getHub } from "../../../lib/hub";
 import { redirect, sameOrigin, userFromRequest } from "../../../lib/auth";
-import { getLlm, githubFor } from "../../../lib/services";
+import { getLlm } from "../../../lib/services";
 import { rateLimit } from "../../../lib/ratelimit";
 
 export const dynamic = "force-dynamic";
@@ -30,8 +30,8 @@ export async function POST(req: Request) {
     if (!llm) note = "Project created. AI plan generation needs ANTHROPIC_API_KEY on the server, so write the plan yourself below.";
     else
       try {
-        const r = await generateProjectPlan(hub, team, llm, { description, fromRepo: !!repo && f.get("from_repo") === "1", github: githubFor(team) });
-        note = `Plan written by AI${r.gaps.length ? ` (${r.gaps.length} gap${r.gaps.length === 1 ? "" : "s"} to fill in)` : ""}. Review it before you rely on it.`;
+        await enqueueJob(hub, team.id, "generate-plan", { description, fromRepo: !!repo && f.get("from_repo") === "1" });
+        note = "Working: writing the plan. This page refreshes by itself.";
       } catch (e: any) {
         note = `Project created, but the AI plan failed: ${e.message}`;
       }

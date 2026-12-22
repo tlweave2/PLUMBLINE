@@ -16,6 +16,7 @@ These steps build onplan's next layers (SPEC.md explains the product and what al
 | 8 Plan check action | `overnight/8-plan-check` | 28 | A GitHub Action runs `--check` on every pull request and reports drift to the site |
 | 9 Design section | `design-section` | 29–36 | A Design section with numbered items, approval before milestones, check-based milestones and PR drift on design |
 | 10 Rename | `onplan-rename` | 37 | The product, packages, CLI, docs, agent files and env vars are named onplan |
+| 11 Model calls and jobs | `fix/model-calls-and-jobs` | 38 | Model calls stream with real max_tokens, a monthly AI budget and background jobs with progress |
 | Final | last phase branch | F | Everything checked again, docs and BUILD.md log updated |
 
 Every step: write the tests first and see them fail, then make them pass. `npm test` must pass at the end of every step, with no fewer tests than before. Every step lists the DECISIONS.md entries it depends on; build exactly what they say. If a step needs a choice that no decision covers, don't make it: mark the step blocked with the question. Before step 1, check DECISIONS.md: if any open question is still marked [open], write them under "Blocked" in PROGRESS.md and stop the run.
@@ -539,3 +540,19 @@ The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, th
 - **Tests:** `packages/core/test/env.test.ts` covers `ONPLAN_*`, the old fallback and its one-line warning; the full suite covers the renamed packages, CLI and templates.
 - **Safe to repeat:** yes.
 - **Needs a person:** renaming the GitHub repo and the Coolify app if Tim wants it.
+
+---
+
+## Phase 11: Model calls and jobs
+
+## Step 38: Model calls, spend cap and background jobs
+- **Goal:** model calls stream with real token limits, every project has a monthly AI budget, and long AI work runs as background jobs with visible progress.
+- **Covers:** R34
+- **Decisions:** DEC-85
+- **Files:** `packages/core/src/llm.ts`, `packages/core/src/planflow.ts`, `packages/core/src/generate.ts`, `packages/core/test/llm.test.ts` (new), `packages/core/test/max-tokens.test.ts` (new), `packages/server/src/usage.ts` (new), `packages/server/src/jobs.ts` (new), `packages/server/src/db.ts`, `packages/server/src/project.ts`, `packages/server/src/review.ts`, `packages/server/src/merge.ts`, `packages/server/src/webhook.ts`, `packages/server/src/firstreport.ts`, `packages/server/src/plansession.ts`, `packages/server/test/usage.test.ts` (new), `packages/server/test/jobs.test.ts` (new), `apps/web/lib/jobs.ts` (new), `apps/web/instrumentation.ts`, `apps/web/app/api/projects/route.ts`, `apps/web/app/api/quickstart/route.ts`, `apps/web/app/api/projects/[id]/plan-step/route.ts`, `apps/web/app/api/projects/[id]/[action]/route.ts`, `apps/web/app/dashboard/[id]/page.tsx`, `apps/web/app/dashboard/[id]/plan/page.tsx`, `scripts/e2e/mocks.mjs`, `scripts/e2e/flow.mjs`, `.env.example`, `docs/COOLIFY.md`, `docs/DEPLOY.md`.
+- **Interfaces:** `anthropicLlm` streams and takes `onUsage`; `recordUsage(hub, teamId, model, usage, source)`, `spentThisMonth(hub, teamId)`, `assertBudget(hub, teamId)`, `meteredLlm(hub, teamId, source, llm)` in `packages/server/src/usage.ts`; `enqueueJob`, `runJobOnce`, `startJobWorker`, `recoverStaleJobs`, `registerJobHandler`, `latestJob`, `jobLabel` in `packages/server/src/jobs.ts`; tables `llm_usage` and `jobs`.
+- **Do:** stream SSE responses in `anthropicLlm` with a 10 minute AbortSignal timeout and the max_tokens error; pass maxTokens at every call site; record token usage and cost for every website model call; enforce the monthly project budget and skip drift and merge calls over budget with an event; add the jobs table, worker, heartbeat, restart recovery and handlers; move AI generate, Design and plan steps onto jobs; show the running job, meta refresh, disabled buttons and monthly spend on the project and plan pages; make the e2e mocks reject low max_tokens and poll pages for job results.
+- **Check:** `npm test && npm run build:web && npm run e2e && npm run plan -- --check .` exits 0 and prints `The plan and the code agree.`
+- **Tests:** `packages/core/test/llm.test.ts` and `packages/core/test/max-tokens.test.ts` cover streaming, the max_tokens error and per-call limits; `packages/server/test/usage.test.ts` covers pricing, budget refusal and drift skipping; `packages/server/test/jobs.test.ts` covers one job at a time, heartbeat and stale resume.
+- **Safe to repeat:** yes.
+- **Needs a person:** setting `ONPLAN_PROJECT_BUDGET_USD` and `ONPLAN_PRICES` in Coolify if the defaults need changing.

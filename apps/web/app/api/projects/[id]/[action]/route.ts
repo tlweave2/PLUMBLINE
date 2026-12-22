@@ -1,4 +1,4 @@
-import { sendDigest, validWebhook, createInvite, deleteProject, generateProjectPlan, removeMember, reviewProject, rotateToken, writebackPlan, readAgentInput, proposeAgentFix, savePlan, saveDeploySetting, startDesignDraft, answerDesignQuestions, approveDesign, repoDefaultBranch } from "@onplan/server";
+import { sendDigest, validWebhook, createInvite, deleteProject, removeMember, reviewProject, rotateToken, writebackPlan, readAgentInput, proposeAgentFix, savePlan, saveDeploySetting, repoDefaultBranch, enqueueJob, jobLabel } from "@onplan/server";
 import { baseUrl, getHub } from "../../../../../lib/hub";
 import { rateLimit } from "../../../../../lib/ratelimit";
 import { memberOf, redirect, sessionSecret } from "../../../../../lib/auth";
@@ -28,31 +28,25 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         return back(`Source of truth: ${source === "repo" ? "the repo" : "the hosted copy"}.`);
       }
       case "generate": {
-        const llm = getLlm();
-        if (!llm) return back("AI plan generation needs ANTHROPIC_API_KEY on the server.", true);
-        const r = await startDesignDraft(hub, team, llm, {
+        if (!getLlm()) return back("AI plan generation needs ANTHROPIC_API_KEY on the server.", true);
+        const job = await enqueueJob(hub, id, "design-draft", {
           description: (f.get("description") ?? "").trim(),
           fromRepo: f.get("from_repo") === "1",
-          github: githubFor(team),
           overwrite: f.get("overwrite") === "1",
         });
-        return back(r.questions.length
-          ? `Design drafted (${r.design.length} item${r.design.length === 1 ? "" : "s"}). Answer ${r.questions.length} question${r.questions.length === 1 ? "" : "s"} before milestones are made.`
-          : `Design drafted (${r.design.length} item${r.design.length === 1 ? "" : "s"}). Review it, then approve the Design to write milestones.`);
+        return back(`Working: ${jobLabel(job)}. This page refreshes by itself.`);
       }
       case "design-answer": {
-        const llm = getLlm();
-        if (!llm) return back("AI plan generation needs ANTHROPIC_API_KEY on the server.", true);
-        const r = await answerDesignQuestions(hub, team, llm, (f.get("answers") ?? "").trim());
-        return back(r.questions.length
-          ? `Design updated. ${r.questions.length} question${r.questions.length === 1 ? "" : "s"} still need an answer before milestones are made.`
-          : "Design updated. Review it, then approve the Design to write milestones.");
+        if (!getLlm()) return back("AI plan generation needs ANTHROPIC_API_KEY on the server.", true);
+        const answers = (f.get("answers") ?? "").trim();
+        if (!answers) return back("Write answers to the design questions first", true);
+        const job = await enqueueJob(hub, id, "design-answer", { answers });
+        return back(`Working: ${jobLabel(job)}. This page refreshes by itself.`);
       }
       case "design-approve": {
-        const llm = getLlm();
-        if (!llm) return back("AI plan generation needs ANTHROPIC_API_KEY on the server.", true);
-        const r = await approveDesign(hub, team, llm);
-        return back(`Design approved and plan written by AI${r.gaps.length ? ` (${r.gaps.length} gap${r.gaps.length === 1 ? "" : "s"} to fill in)` : ""}. Review it before you rely on it.`);
+        if (!getLlm()) return back("AI plan generation needs ANTHROPIC_API_KEY on the server.", true);
+        const job = await enqueueJob(hub, id, "design-approve", {});
+        return back(`Working: ${jobLabel(job)}. This page refreshes by itself.`);
       }
       case "rotate": {
         const token = await rotateToken(hub, id);

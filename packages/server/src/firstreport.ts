@@ -3,6 +3,7 @@ import { parsePlan, type Llm } from "@onplan/core";
 import type { Hub, Team } from "./hub.js";
 import type { GithubApi } from "./github.js";
 import { checkDrift } from "./drift.js";
+import { meteredLlm, overBudget } from "./usage.js";
 
 export interface FirstReport { checked: number; flagged: number; note?: string }
 
@@ -14,6 +15,7 @@ export async function firstReport(hub: Hub, team: Team, llm: Llm, github: Github
   const fresh = (await hub.teamById(team.id)) ?? team;
   if (!fresh.repo) return { checked: 0, flagged: 0, note: "No repo linked" };
   if (!fresh.planMd.trim()) return { checked: 0, flagged: 0, note: "No plan yet" };
+  if (await overBudget(hub, fresh.id)) return { checked: 0, flagged: 0, note: "AI budget reached for this month" };
   if (!github.listRecentPulls) return { checked: 0, flagged: 0, note: "GitHub client cannot list pull requests" };
   const plan = parsePlan(fresh.planMd);
   let pulls;
@@ -28,7 +30,7 @@ export async function firstReport(hub: Hub, team: Team, llm: Llm, github: Github
   const results = await Promise.all(todo.map(async (p) => {
     try {
       const pr = await github.getPull(fresh.repo!, p.number);
-      const r = await checkDrift(llm, plan, pr);
+      const r = await checkDrift(meteredLlm(hub, fresh.id, "drift", llm), plan, pr);
       await hub.db.query(
         `insert into drift_checks (team_id, repo, pr_number, head_sha, title, verdict, decision, confidence, reason, rating_token, created_at)
          values ($1,$2,$3,null,$4,$5,$6,$7,$8,$9,$10)`,

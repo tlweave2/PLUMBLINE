@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Plan, Llm } from "@onplan/core";
 import type { Hub, Team } from "./hub.js";
 import { buildDiff, isTrivial, type PrInfo } from "./drift.js";
+import { meteredLlm, overBudget } from "./usage.js";
 
 export const MERGE_SYSTEM = `A pull request was just merged into a project that follows a shared plan (BUILD.md). Say how the plan should change, if at all.
 Answer with one JSON object and nothing else:
@@ -64,10 +65,14 @@ export async function handleMerged(
 
   let advice: MergeAdvice = { proposals: [] };
   if (llm && !isTrivial(pr.files)) {
-    try {
-      advice = validateAdvice(await llm(MERGE_SYSTEM, mergePrompt(plan, pr)), plan);
-    } catch {
-      await hub.event(team.id, "merge_model_error");
+    if (await overBudget(hub, team.id)) {
+      await hub.event(team.id, "merge_budget_skipped");
+    } else {
+      try {
+        advice = validateAdvice(await meteredLlm(hub, team.id, "merge", llm)(MERGE_SYSTEM, mergePrompt(plan, pr)), plan);
+      } catch {
+        await hub.event(team.id, "merge_model_error");
+      }
     }
   }
   await hub.insertLog(team.id, {
