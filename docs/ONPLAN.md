@@ -1,0 +1,146 @@
+# onplan: everything we know, in one place
+
+Last updated: 2026-12-21. This is the single summary. Details live in the files it links to:
+[PLANNING-WORKFLOW.md](PLANNING-WORKFLOW.md) (how the workflow was first done by hand, and the web-app version of it),
+[WORKFLOW-TEST.md](WORKFLOW-TEST.md) (every test and its numbers) and [../DECISIONS.md](../DECISIONS.md) (every pinned build choice).
+
+## What onplan is, and why
+
+onplan turns an idea, or a repo that already has a plan, into a build plan that coding agents follow with no other context, and that different agents would build the same way.
+
+The problem it solves: a plan that reads fine to a person still leaves dozens of choices to the agent (file names, exit codes, output wording, library versions, what happens when something fails). Each agent fills them differently, so the result depends on which agent ran. We measured this: four companies' models read the same plans, and every one of them had to guess, and they guessed differently (results below).
+
+The rule underneath everything: **code and models find and draft; the person decides.** A model may propose options and recommend one. It never records a decision. Only the person's answer in an answers file does.
+
+onplan is a **web product** at https://onplan.dev, hosted on Coolify on Tim's Contabo VPS with the Anthropic and DeepSeek keys set as environment variables there. "CLI" meant a coding CLI (Claude Code, Codex, Cursor) does the programming, while onplan plans the project and keeps the coding CLI on track. The product flow: sign up on onplan.dev, describe the idea, answer the questions, approve the plan; the plan goes to the repo; Claude Code builds from it and pulls the next step through the Claude connector; `--check` runs on every pull request and reports drift back to the site. The planning engine (`packages/planner`, `npm run plan`, `--check`) is the backend the website runs, plus the check that watches the coding CLI's pull requests (DEC-81, 2026-12-21).
+
+## The workflow, step by step
+
+Each step is plain code unless it says a model call. Every model call uses a versioned prompt file in `packages/planner/prompts/` and returns JSON that code checks. The website runs these steps through the same `packages/planner` engine; `npm run plan` is the command-line entry to that backend.
+
+1. **Intake (code).** Reads the idea file, or the repo (its file list, manifests and any existing plan files). Guesses the build types (CLI, web, API, mobile, hardware, AI and so on) from file names, packages and words. Build types only pick which catalog questions and template sections the draft sees; they never decide what counts as a choice.
+2. **Intent (model call `intent`, then the person).** Before any planning, the tool writes a plain summary (who it's for, the problem, the main flows, what's out of scope, the 3 biggest assumptions) and 3 to 6 concrete examples per flow: given this input, the person sees this output, including errors. The person writes ok or a correction under each, in `intent/answers.md`. Confirmed examples become `EXAMPLES.md`, the ground truth and the acceptance tests. The summary and corrections become `INTENT.md`.
+3. **Draft (model call `draft`, or `import` for an existing plan).** Fills the templates (SPEC, BUILD_STEPS, AGENTS, DECISIONS) and must answer every question in the gap catalog for the detected build types, citing where the idea or repo says it. Anything the idea doesn't settle is written as "not decided yet" and becomes a choice; the draft may not invent it. Every requirement cites its source (an idea sentence S-n, an example E-n or a decision DEC-n).
+4. **Required slots and cheap checks (code).** Code refuses a draft with an empty slot: every step needs Goal, Covers, Decisions, Files, Interfaces, Do, Check, Tests, Safe to repeat and Needs a person, and SPEC needs Interfaces, Exact strings and Data shapes. Then the cheap checks: every file a step's lines touch is on a Files line; no "A or B", "e.g.", "optional" or "TBD" in a step; any type used by two steps has its fields written; a manifest needs its lock file and the repo needs a `.gitignore`; every requirement is covered by a step; every example is named on a step's Tests line; every idea sentence is cited or listed as out of scope (otherwise it was dropped).
+5. **Choices (code collects, model call `sort` groups).** Everything from steps 3 and 4 becomes an item. The sort call groups items into choices and labels each: person (2 or 3 options and a recommendation), default (a safe convention, pre-filled with accept), find out (a fact to look up), already answered by the plan (reworded), or not a choice (dismissed). It must place every item; leftovers become person choices.
+6. **The person decides (`rounds/NN/answers.md`).** One block per choice. Person choices need an option number or the person's own sentence; defaults are pre-filled with accept. `npm run plan -- --apply` writes each answer into DECISIONS.md as a dated DEC (by code), and the `revise` call rewrites the plan to agree.
+7. **Outline rounds (model call `outline`, two or more models).** Fresh model calls, ideally from different companies, each outline the whole build in a fixed JSON shape: files per step, libraries and versions, interfaces, data shapes, commands, tests, their guesses, their questions, and whether their build satisfies each confirmed example. **Code** collects every guess, every question, every file an outline would touch that a Files line misses, every field where the outlines differ, and every unsatisfied example. Those are the next round's items: no single model call decides what counts as a choice. Back to step 5.
+8. **Exit.** The loop stops when an outline round finds no guesses a user or a test would notice, or when the round limit is hit. Either way it lists what's left for the user: every remaining item (missing questions, differences, Files misses, lint findings, unsatisfied examples, and any guesses left at the round limit) goes into `final/LEFTOVERS.md`, the run log's Exit section and the final message. At the round limit the leftovers also go to the person once more and the plan is finished without another outline check.
+9. **Preview (model call `preview`, then the person).** Each confirmed example is rendered with the exact output shapes the plan pins (text, JSON, screens as text mockups). The person writes ok or what's wrong; anything wrong goes back into the loop.
+10. **Lock.** The finished files (SPEC, BUILD_STEPS, AGENTS, DECISIONS, INTENT, EXAMPLES, PREVIEW, CLAUDE.md, PROGRESS.md and `onplan-record.json`) are written to the run's `final/` folder. `--write` copies them into the repo; the person commits them through a pull request.
+
+## Keeping the plan right during the build (maintain mode)
+
+`npm run plan -- --check` compares a locked plan with the code and exits 1 when they disagree, saying which side to change:
+
+- every file a done step lists exists, and every interface its Interfaces line names is exported by one of its files;
+- every done row in PROGRESS.md names a commit that exists;
+- every dependency in every package.json is named in the plan, at the version the plan pins;
+- the plan's own rules still pass;
+- an agent's blocked note in PROGRESS.md is a new choice for the person;
+- the plan was made with an older catalog or prompt version than the current one.
+
+The plan never changes silently. `npm run plan -- --replan` takes blocked notes, plan-side disagreements and (with `--recheck`) newer catalog questions through the same choices flow; the outlines then re-read only the steps that changed, and the result goes in by pull request with dated DECs.
+
+To run it on every pull request, copy `templates/agent-files/files/plan-check.yml.tmpl` to `.github/workflows/plan-check.yml` in the repo being built. The action runs `npm run plan -- --check --json` and posts the result to `POST /api/plan-check` with the project's agent token, so drift is reported back to the site as well as failing the job (DEC-82).
+
+## The gap catalog and how it learns
+
+`templates/agent-files/gap-catalog.json` holds general questions every plan must answer: 33 common ones and 35 for particular build types. It was built from every guess and missing question the four models raised (each question lists its sources). Examples: what happens to non-http links, what a file input's format is, the exit code for each outcome, exact output strings, a lock file and `.gitignore` for a new repo, injectable timeouts for tests, schemas for any data that crosses steps, a library still written as "A or B".
+
+The draft must answer every catalog question for the project or mark it open, so the gaps are settled before the first outline round instead of after. When a run ends, the `generalize` call turns the guesses the outliners still had into new general questions in the run's `catalog-additions.json`. `npm run plan -- --merge-catalog` adds them to the catalog (bumping its version); a person reviews and merges that change through a pull request.
+
+Measured on linkwatch: with the catalog, the first outline round had 20% fewer items (262 against 326), 18% fewer guesses and 41% fewer missing questions than the same run without it.
+
+## The agent files and templates
+
+`templates/agent-files/` holds the templates the draft fills (`files/*.tmpl`), the completeness checklist (CHECKLIST.md), the build-type sections (build-types.md), the intake questions for the future web app (intake.json) and the gap catalog. A finished plan is AGENTS.md (the main file every agent reads) with CLAUDE.md importing it, SPEC.md, BUILD_STEPS.md, DECISIONS.md, PROGRESS.md, plus INTENT.md and EXAMPLES.md from the intent step. The checklist's rules are what `--check` and the slot checks enforce.
+
+## What four models found (December 19 tests)
+
+Tim pasted the same packet into four models: prompt 1 asked each to outline the small linkwatch CLI plan, prompt 2 the drone app plan, and prompt 3 to run the whole workflow on the raw linkwatch idea. Full detail is in WORKFLOW-TEST.md.
+
+| Model | linkwatch outline | Drone outline | Ran the workflow itself | Picked choices for the person? |
+|---|---|---|---|---|
+| Gemini (2 runs of prompt 3) | not run | could not build; 6 questions | could not build; 5 and 6 gaps left | Yes, as the prompt allowed |
+| DeepSeek (fresh runs) | could build; 6 questions | could build; 29 questions | said it could build after 2 rounds of reading its own files | Yes, as the prompt allowed |
+| ChatGPT | could not build; 14 questions | could not build; 30 questions | could not build; 3 choices left open | **No**: it left the 3 person choices open |
+| Grok | could not build; 18 questions | could not build; 21 questions | could not build; 4 gaps left | Yes, and said so |
+| Claude (hand test, first workflow version) | 39 gaps on a stranger read | 25 gaps | not applicable | not applicable |
+
+Gaps that every model that read the plan raised:
+
+- **linkwatch:** what happens when robots.txt itself fails; how mailto:, tel: and #fragment links are handled; which step parses `--json`, `--out` and `--max-pages` (later steps change `src/cli.ts` without listing it); the exact text report lines; pinned versions and the lock file for `npm ci`; reason strings for each failure.
+- **Drone app:** the tracker left as "OpenCV or detector matching"; no map component named; no pinned versions for the Android toolchain and libraries; the LogEvent and world-model JSON shapes described only in prose. Grok and Claude both found the velocity-frame contradiction (north/east/up in the spec against DJI's body frame).
+
+Lessons: plans that say "no open questions" still leave interfaces, strings and shapes to guess; the same model fills a gap differently from run to run (Gemini's two runs differed in 9 places); and most models will pick for the person if asked, so the tool never lets a model pick.
+
+## Proof that the tool works (fresh Claude sessions as every model)
+
+`npm run plan` was run in manual mode on three different kinds of project, with a fresh Claude session answering each prompt file and the person's choices answered with the recommended option (test stand-in, logged as test picks):
+
+| Project | Kind | Round 0 (draft) | Outline round 1 | Outline round 2 |
+|---|---|---|---|---|
+| linkwatch | new CLI, from an idea | 82 items, 31 choices (10 for the person) | 262 items, 71 choices; one outliner could build | 207 items; both outliners could build; missing questions 24 to 11 |
+| teamnotes | made-up web app with Postgres and emailed sign-in links | 112 items, 36 choices (13 for the person) | 355 items, 118 choices; neither could build | 300 items; both could build; missing questions 45 to 22 |
+| Drone app | existing repo with its own plan format | 62 choices (6 for the person) | 606 items, 169 choices | not reached: the revise call couldn't return the whole 150 KB plan in one answer |
+
+What this shows, honestly:
+
+- The loop works end to end on all three kinds of project, with no build-type-specific logic deciding what is a choice.
+- It converges, but slowly: items fell 21% and 15% per round, missing questions halved each round, and every outliner could build by round 2. Neither project reached zero guesses in two rounds; at this rate it takes several more.
+- Round 1 used outline prompt v1, which counted every assumption; round 2 used v2, which counts only guesses a user or a test would notice. Part of the round-2 drop is that change.
+- The intent stage (examples, playback, traceability, preview) was added after these runs started, so it has been tested with fake models only, not yet with real ones.
+
+## Commands
+
+From the PLUMBLINE repo root (Node 22, after `npm ci`):
+
+```bash
+# Start a plan from an idea file or a repo folder (models from the config; keys from the environment)
+npm run plan -- path/to/idea.md --dir plans/myproject
+npm run plan -- path/to/repo --dir plans/myrepo
+
+# After filling in the answers file the tool names
+npm run plan -- --apply --dir plans/myproject
+
+# Continue after pasting manual answers, see the run log, use newer prompts
+npm run plan -- --dir plans/myproject
+npm run plan -- --status --dir plans/myproject
+npm run plan -- --upgrade-prompts --dir plans/myproject
+
+# Finish: copy the plan into the repo, add learned catalog questions (then open PRs)
+npm run plan -- --write --dir plans/myrepo
+npm run plan -- --merge-catalog --dir plans/myproject
+
+# Maintain mode
+npm run plan -- --check path/to/repo
+npm run plan -- --replan path/to/repo --dir plans/myrepo-replan
+```
+
+Models are set in a config file passed with `--config` (defaults in `packages/planner/src/config.ts`): per Q6 and Q7, Claude Sonnet 5.6 drafts, sorts, revises and previews; Claude Haiku 5.5 runs the outline checks and DeepSeek is the second outline model. The revise call returns patches to sections, not whole files, so a large plan fits in one answer. Keys come only from `ANTHROPIC_API_KEY` and `DEEPSEEK_API_KEY`. A model whose key isn't set switches to manual mode: the tool writes the prompt to `manual/<call>.prompt.md` for pasting into any chat (ChatGPT, Gemini, Grok, anything) and reads the answer back from `manual/<call>.answer.md`. Cost controls: a per-model output cap and effort, a round limit (4), a budget in dollars that stops the run before the next API call ($20 default), and a token and cost table in `run-log.md`. Every call's input and output is saved under `calls/`, so a run can be repeated and audited.
+
+## Built, and still to build
+
+Built (pull request #3, `packages/planner`, fake-model tests):
+
+- the whole loop above, manual mode, cost controls, the gap catalog and its learning step, required slots and cheap checks, the intent stage, `--check` and `--replan`, versioned prompts and a record of which versions made each plan;
+- **Revise for big plans (2026-12-21):** the revise call returns patches to sections (`revise.v3.md`) instead of whole files, so a plan the size of the drone app's fits in one answer; whole-file answers from older prompts still apply;
+- **The exit rule (2026-12-21):** the loop stops when an outline round finds no guesses a user or a test would notice, or when the round limit is hit; either way the items still open are listed for the user in `final/LEFTOVERS.md`, the run log and the final message.
+
+Still to build or decide:
+
+- **A real cross-company run:** the proof used fresh Claude sessions for every model; the next run uses Claude (Sonnet 5.6 writes plans, Haiku 5.5 outlines) and DeepSeek through their APIs, as the default config does.
+- **The intent stage with real models.**
+- **onplan's own plan:** updated files are prepared in `docs/plan-updates/` (Q6 to Q9 and the exit rule recorded, Q10 reversed by DEC-81 with the web-product framing, DEC-75 to DEC-82, all build steps 1 to 27 active again plus step 28 for the `--check` GitHub Action and drift report, Interfaces on every step, Exact strings and Data shapes, Dependencies). A scratch copy of the repo with those files passes `--check` ("The plan and the code agree."). They still need to be copied over `SPEC.md`, `BUILD_STEPS.md` and `DECISIONS.md` (those files were permission-denied for this run).
+
+## Open decisions for Tim
+
+DECISIONS.md holds the build decisions. Tim answered these on 2026-12-21:
+
+1. **Q6 [answered]:** Sonnet writes plans, Haiku runs the outline checks. Defaults in `packages/planner/src/config.ts` now use Claude Sonnet 5.6 for plan calls and Claude Haiku 5.5 for outline checks.
+2. **Q7 [answered]:** DeepSeek is the second outline model.
+3. **Q8 [answered]:** keep the intake defaults as they are.
+4. **Q9 [answered]:** test stubs for JavaScript and TypeScript only.
+5. **Q10 [answered then reversed 2026-12-21 by DEC-81]:** Tim first answered "drop steps 14 to 22, replace 9 and 10 with the `--check` GitHub Action, move 2 to 4, 23 to 25 and 27 to Later", then corrected the product framing: **onplan is a web product**; "CLI" meant a coding CLI does the programming. All build steps 1 to 27 are active again, and the `--check` GitHub Action is an addition (step 28), not a replacement for steps 9 and 10. The engine is the backend the website runs plus the PR check that watches the coding CLI's pull requests. Hosting is Coolify on Tim's Contabo VPS with the Anthropic and DeepSeek keys as environment variables there.
+6. **The exit rule [answered 2026-12-21]:** the loop stops when an outline round finds no guesses a user or a test would notice, or when the round limit is hit; either way it lists what's left for the user (see step 8 above).

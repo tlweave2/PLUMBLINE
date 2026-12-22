@@ -97,6 +97,81 @@ const SCHEMA = [
      rating int,
      created_at text not null
    )`,
+  `alter table teams add column if not exists writeback int not null default 0`,
+  `alter table teams add column if not exists installation_id bigint`,
+  `alter table teams add column if not exists digest_slack text`,
+  `alter table teams add column if not exists digest_email int not null default 0`,
+  `alter table teams add column if not exists last_digest_at text`,
+  `create table if not exists users (
+     id text primary key,
+     email text unique not null,
+     pass_hash text not null,
+     created_at text not null
+   )`,
+  `alter table users add column if not exists github_id text`,
+  `alter table users add column if not exists github_login text`,
+  `alter table users add column if not exists gh_token_enc text`,
+  `alter table users add column if not exists gh_token_exp text`,
+  `create unique index if not exists users_github_id on users (github_id)`,
+  `create table if not exists memberships (
+     user_id text not null references users(id),
+     team_id text not null references teams(id),
+     role text not null default 'owner',
+     primary key (user_id, team_id)
+   )`,
+  `create table if not exists oauth_clients (
+     client_id text primary key,
+     secret_hash text,
+     name text not null,
+     redirect_uris text not null,
+     created_at text not null
+   )`,
+  `create table if not exists oauth_codes (
+     code_hash text primary key,
+     client_id text not null,
+     user_id text not null,
+     team_id text not null,
+     redirect_uri text not null,
+     code_challenge text not null,
+     expires_at text not null,
+     used int not null default 0
+   )`,
+  `create table if not exists oauth_tokens (
+     token_hash text primary key,
+     kind text not null,
+     client_id text not null,
+     user_id text not null,
+     team_id text not null,
+     expires_at text not null,
+     revoked int not null default 0
+   )`,
+  `create table if not exists claims (
+     id serial primary key,
+     team_id text not null references teams(id),
+     milestone text not null,
+     claimant text not null,
+     claimed_at text not null,
+     expires_at text not null,
+     released_at text
+   )`,
+  `create index if not exists claims_team_idx on claims(team_id, milestone)`,
+  `create table if not exists invites (
+     token_hash text primary key,
+     team_id text not null references teams(id),
+     created_by text not null,
+     expires_at text not null,
+     used_by text
+   )`,
+  `create table if not exists proposals (
+     id serial primary key,
+     team_id text not null references teams(id),
+     kind text not null,
+     payload text not null,
+     reason text not null,
+     source text not null,
+     status text not null default 'open',
+     created_at text not null
+   )`,
 ];
 
 export async function migrate(db: Db): Promise<void> {

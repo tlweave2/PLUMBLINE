@@ -1,0 +1,56 @@
+<!--
+TEMPLATE: SPEC.md — what you're building and why, in plain words.
+Agents review their work against this file [A2]. Keep it self-contained: a newcomer should
+understand it without other docs, and define any term that isn't ordinary English [O4].
+Add the sections for your build type from templates/agent-files/build-types.md.
+-->
+
+# <Project name> spec
+
+Last reviewed: <YYYY-MM-DD>
+
+## Purpose
+<!-- Who it's for, what problem it solves, how a user will see it working [O4]. -->
+
+## Users and main flows
+<!-- The 2 to 5 things a user does, each as one line: who does what, and what they get. -->
+1. <user> <does> → <result>
+
+## Requirements
+<!-- Numbered so steps, tests and reviews can point at them. Each one checkable. -->
+- **R1** <requirement> — check: <how we know it works>
+- **R2** <requirement> — check: <...>
+
+## Out of scope
+<!-- What not to build. Lets reviews flag scope creep. -->
+- <item>
+
+## Decisions
+<!-- Choices agents must not reopen, with the reason and date [O4]. -->
+- **D1** (<YYYY-MM-DD>) <decision> — because <why>.
+
+## Tech stack
+- Language / framework: <...>
+- Data: <database / storage>
+- Hosting / deploy target: <...>
+- Key libraries: <only the ones with a reason>
+
+## Interfaces
+<!-- APIs, data shapes, screens or commands other code depends on, with file paths [O4]. -->
+
+## Exact strings
+<!-- Every message, error, reason string, label and output line a user or a test reads, word for word, including empty states. Write "None." only if the project shows or prints nothing. -->
+- <where it appears>: "<exact text>"
+
+## Data shapes
+<!-- Every file, record, message, payload or table that one step writes and another reads: field names, types, required or optional, units. Write "None." only if nothing crosses steps. -->
+- `<Name>`: `{ field: type, ... }`
+
+## Edge cases and failure modes
+- <case> → <expected behavior>
+
+## Security and privacy
+<!-- What data is sensitive, who can see what, where secrets live (env vars only). -->
+
+## Open questions
+- **Q1** [open] <question> (raised <YYYY-MM-DD>)

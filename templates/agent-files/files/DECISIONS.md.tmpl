@@ -1,0 +1,23 @@
+<!--
+TEMPLATE: DECISIONS.md — every choice the build needs, made before any agent starts, so two
+runs or two models build the same thing. Our addition (checklist F12, B6 to B8).
+Pin names, data shapes, file paths, libraries, error handling, what happens when a key is
+missing, thresholds and UI structure. Decide from the existing code where you can.
+Each step in BUILD_STEPS.md lists the ids it depends on.
+-->
+
+# <Project name> build decisions
+
+Last reviewed: <YYYY-MM-DD>
+
+If a step needs a choice that isn't here, the agent doesn't make it: it marks the step blocked in PROGRESS.md with the question.
+
+## Open questions (answer before the run)
+<!-- An unattended run doesn't start while any line here says [open]. Give a recommended answer for each. -->
+- **Q1** [open] <question> Recommended: <answer>. Used by DEC-<n>.
+
+## Cross-cutting
+- **DEC-01** <the choice, stated so there's nothing left to pick> Why: <one line>.
+
+## <Phase or area>
+- **DEC-02** <...> Why: <...>.

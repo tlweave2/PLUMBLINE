@@ -1,0 +1,24 @@
+# Copy to .github/workflows/plan-check.yml in a repo that has a locked onplan plan.
+# On every pull request it runs onplan's maintain mode: does the code still match the plan?
+# It fails when they disagree and says which side to change. It reads only; it never edits the plan.
+name: plan-check
+on: pull_request
+jobs:
+  plan-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # PROGRESS.md commit hashes are checked against history
+      - uses: actions/checkout@v4
+        with:
+          repository: tlweave2/PLUMBLINE
+          ref: claude/overnight-build # change to main once the planning tool is merged there
+          path: .onplan-tool
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: .onplan-tool
+      - run: npm run plan --silent -- --check "$GITHUB_WORKSPACE"
+        working-directory: .onplan-tool

@@ -59,3 +59,41 @@ export class PlanStore {
     });
   }
 }
+
+/* ---------------- local repository snapshot (for `plumbline-mcp generate`) ---------------- */
+import { execFileSync } from "node:child_process";
+import type { RepoSnapshot } from "./generate.js";
+
+const SKIP = /(^|\/)(node_modules|\.git|dist|build|\.next|\.venv|__pycache__|coverage|\.plumbline)(\/|$)/;
+const INTERESTING = ["README.md", "readme.md", "package.json", "pyproject.toml", "Cargo.toml", "go.mod", "requirements.txt", "CLAUDE.md", "AGENTS.md", "Gemfile", "pom.xml"];
+
+export async function snapshotDir(dir: string): Promise<RepoSnapshot> {
+  let tree: string[] = [];
+  try {
+    tree = execFileSync("git", ["ls-files"], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 10_000_000 }).split("\n").filter(Boolean);
+  } catch {
+    const walk = async (d: string, rel = ""): Promise<void> => {
+      for (const e of await fs.readdir(d, { withFileTypes: true })) {
+        const r = rel ? `${rel}/${e.name}` : e.name;
+        if (SKIP.test(r)) continue;
+        if (e.isDirectory()) await walk(path.join(d, e.name), r);
+        else tree.push(r);
+        if (tree.length > 2000) return;
+      }
+    };
+    await walk(dir);
+  }
+  tree = tree.filter((p) => !SKIP.test(p) && !/package-lock\.json$|\.lock$/.test(p));
+  const files: Record<string, string> = {};
+  for (const name of INTERESTING) {
+    if (!tree.includes(name)) continue;
+    try {
+      files[name] = (await fs.readFile(path.join(dir, name), "utf8")).slice(0, 4000);
+    } catch {}
+  }
+  let commits: string[] = [];
+  try {
+    commits = execFileSync("git", ["log", "-n", "40", "--pretty=%s"], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).split("\n").filter(Boolean);
+  } catch {}
+  return { tree, files, commits };
+}

@@ -1,0 +1,16 @@
+import { appConfigured } from "../../../lib/services";
+
+export const dynamic = "force-dynamic";
+
+/** What this deployment has configured. Booleans only, never values. Used by scripts/check-live.mjs. */
+export async function GET() {
+  return Response.json({
+    ok: true,
+    database: process.env.DATABASE_URL ? "postgres" : "local-pglite",
+    sessionSecret: !!process.env.PLUMBLINE_SESSION_SECRET,
+    publicUrl: !!process.env.PLUMBLINE_PUBLIC_URL,
+    anthropicKey: !!process.env.ANTHROPIC_API_KEY,
+    githubApp: appConfigured(),
+    adminToken: !!process.env.PLUMBLINE_ADMIN_TOKEN,
+  });
+}

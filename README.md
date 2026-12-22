@@ -2,7 +2,7 @@
 
 **A shared build plan for small teams and their coding agents.**
 
-Every teammate's agent (Claude Code, Cursor, anything that speaks MCP) reads one plan at the start of a session and logs what it did at the end. A check on each pull request says, in plain words, when work contradicts a decision or builds something marked out of scope. A read-only page shows a teacher, sponsor or client where the build stands.
+Every teammate's agent (Claude Code, Cursor, anything that speaks MCP) reads one plan at the start of a session and logs what it did at the end. A check on each pull request says, in plain words, when work contradicts a decision or builds something marked out of scope. A read-only page shows anyone, without opening the code, where the build stands.
 
 Memory tools store facts. Spec tools scaffold a plan for one developer. Plumbline checks everyone's agent work against **one** plan. It is free and small on purpose.
 
@@ -24,17 +24,55 @@ node ~/plumbline/packages/mcp/dist/src/cli.js doctor
 
 Using Cursor or another client? Point it at the same stdio command: `node ~/plumbline/packages/mcp/dist/src/cli.js`.
 
+## How to run the planning tool
+
+`npm run plan` turns an idea file or a repo into a build plan that different coding agents would build the same way. It confirms what you're building with examples, drafts the plan, has several models outline the build, turns every guess into a choice for you, and repeats until the outlines agree. Full description: [docs/ONPLAN.md](docs/ONPLAN.md).
+
+```bash
+npm ci
+npm run plan -- path/to/idea.md --dir plans/myproject   # start; it stops with a file for you to answer
+npm run plan -- --apply --dir plans/myproject           # after you fill in that file; repeat until it says done
+npm run plan -- --check path/to/repo                    # later: does the code still match the plan?
+```
+
+Models and keys: Claude Sonnet 5.6 writes plans, Claude Haiku 5.5 and DeepSeek outline, with keys from `ANTHROPIC_API_KEY` and `DEEPSEEK_API_KEY`. With no key set, the tool writes each prompt to a file for you to paste into any chat and reads the answer back from a file beside it. `npm run plan -- --help` lists every command.
+
 ## Sharing it with your team
 
-Run the web app (see [docs/DEPLOY.md](docs/DEPLOY.md)), create a team, then each teammate runs the one `claude mcp add --transport http ...` line it shows. `plumbline-mcp push` uploads `BUILD.md`; everyone's log entries and questions land on one page.
+Run the web app (see [docs/DEPLOY.md](docs/DEPLOY.md)), create a project, then each teammate adds the Claude connector or runs the one `claude mcp add --transport http ...` line the project page shows. `plumbline-mcp push` uploads `BUILD.md`; everyone's log entries and questions land on one page.
+
+## The hosted product
+
+Sign up, create a project, and AI drafts `BUILD.md` from your idea or your existing repo. Plumbline then keeps checking that the plan is complete (plan health) and that work follows it:
+
+- **Plan from a repo:** `plumbline-mcp generate` locally, or "read the repo" when creating a project.
+- **Plan health:** gaps like missing owners, no out-of-scope list, stale questions, a quiet log. Agents see it in `get_plan`.
+- **Claims:** `claim_milestone` stops two agents building the same thing; the team page shows who has what.
+- **After a merge:** the PR is logged automatically, and proposals (mark a milestone done, record a decision, raise a question) wait for one click from a human.
+- **PR drift check:** advisory comments citing the decision a PR breaks.
+- **Claude connector:** add `https://YOUR-DEPLOYMENT/mcp` as a custom connector in Claude and log in. See [docs/CONNECTOR.md](docs/CONNECTOR.md).
+
+## What runs where, and what needs your accounts or keys
+
+| Program | Works with no accounts or keys | Needs |
+| --- | --- | --- |
+| `plumbline-mcp` CLI and local MCP server (`init`, `status`, `health`, `doctor`, `snippet`) | yes | nothing |
+| `plumbline-mcp generate` (AI plan from your repo) | no | an Anthropic API key |
+| Web app: sign-up, projects, team page, agent tokens, claims, hosted MCP (`npm run dev`) | yes, on your machine | a host plus Postgres (`DATABASE_URL`) to use it for real |
+| Claude custom connector | no | the web app on **public HTTPS**, and a Claude account |
+| AI plans in the web app, merge proposals | no | an Anthropic API key on the server |
+| PR drift check and merge logging | no | a **GitHub App** (id, private key, webhook secret) installed on your repo, plus the Anthropic key |
+
+All of the above was run end to end through the real web server using **mock** GitHub and Anthropic servers. The real services have not been called. After you deploy, `node scripts/check-live.mjs https://YOUR-DEPLOYMENT` reports what works and what is still missing. Steps: [docs/DEPLOY.md](docs/DEPLOY.md); data handling: [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## What's in the box
 
 | Piece | Where |
 | --- | --- |
 | `BUILD.md` format + parser | `packages/core` |
-| MCP server: `get_plan`, `log_change`, `raise_question` | `packages/mcp` |
-| Hosted MCP, team page, drift check, metrics | `packages/server`, `apps/web` |
+| MCP server: `get_plan`, `log_change`, `raise_question` (+ `claim_milestone` when hosted) | `packages/mcp` |
+| Accounts, OAuth connector, claims, plan health, merge proposals, drift check, metrics | `packages/server` |
+| Web app (sign-up, dashboard, team page, `/mcp`, OAuth endpoints) | `apps/web` |
 | This project's own plan (it uses itself) | [BUILD.md](BUILD.md) |
 
 ## The BUILD.md format
@@ -53,3 +91,13 @@ npm run dev         # web app on :3000
 ```
 
 MIT licensed. Name and domain are still being settled (`plumbline` is taken on npm), so nothing is published to a registry yet.
+
+## Also in the hosted product
+
+Teammate invites, member removal, project deletion, an Atom activity feed per project, an "ask AI what the plan is missing" review (suggestions you accept or dismiss), and the hosted plan as the source of truth for PR checks. Run `npm run e2e` (after `npm run build:web`) to exercise all of it against mocks.
+
+## Works with any agent
+
+Plumbline is plain MCP, so Claude, Cursor, Copilot and Codex can all use it. `plumbline-mcp init` writes the instructions once and generates each agent's own file from it (`CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`, `.cursor/rules/plumbline.mdc`). Whichever of `CLAUDE.md` or `AGENTS.md` you already have is the source, so repos set up for OpenAI work the other way round. `plumbline-mcp connect` writes the MCP config for Claude Code, Cursor and Copilot, and prints the Codex line. The config shapes follow each tool's documented format but have not been run inside those tools.
+
+Try the hosted product without signing up: `/demo`.

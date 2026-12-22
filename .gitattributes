@@ -1,0 +1,4 @@
+# Keep LF on scripts and the overnight guard files so Git Bash on Windows can run them.
+*.sh text eol=lf
+.claude/** text eol=lf
+scripts/overnight-prompt.txt text eol=lf

@@ -1,0 +1,162 @@
+import { notFound, redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { isMember, isOwner, listMembers } from "@plumbline/server";
+import { codexToml, mcpConfigs, progress } from "@plumbline/core";
+import { getHub, baseUrl } from "../../../lib/hub";
+import { currentUser } from "../../../lib/auth";
+import { appConfigured, getLlm } from "../../../lib/services";
+
+export const dynamic = "force-dynamic";
+
+const KIND: Record<string, string> = { complete_milestone: "Mark milestone done", add_decision: "Record a decision", raise_question: "Raise a question", add_milestone: "Add a milestone" };
+
+export default async function Manage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ msg?: string; err?: string }> }) {
+  const { id } = await params;
+  const q = await searchParams;
+  const user = await currentUser();
+  if (!user) redirect(`/login?next=/dashboard/${id}`);
+  const hub = await getHub();
+  if (!(await isMember(hub, user.id, id))) notFound();
+  const team = (await hub.teamById(id))!;
+  const view = (await hub.teamView(team.slug))!;
+  const base = baseUrl();
+  const flash = (await cookies()).get("plm_flash")?.value;
+  const token = flash ? decodeURIComponent(flash) : undefined;
+  const inviteTok = (await cookies()).get("plm_invite")?.value;
+  const owner = await isOwner(hub, user.id, id);
+  const members = await listMembers(hub, id);
+  const slug = process.env.GITHUB_APP_SLUG;
+  const plan = view.plan;
+  const p = plan ? progress(plan) : undefined;
+  const ai = !!getLlm();
+  const warns = view.health.filter((f) => f.level === "warn");
+
+  return (
+    <>
+      <p className="mute"><a href="/dashboard">← Projects</a></p>
+      <h1>{team.name}</h1>
+      {q.msg && <p className="done">{q.msg}</p>}
+      {q.err && <p style={{ color: "var(--warn)" }}>{q.err}</p>}
+      {p && <p className="mute">{p.done} of {p.total} milestones done · <a href={`/t/${team.slug}`}>public read-only page</a></p>}
+
+      <h2>1 · Connect Claude</h2>
+      <div className="card">
+        <p><b>Claude custom connector</b> (claude.ai or Claude Desktop → Settings → Connectors → Add custom connector):</p>
+        <pre>{base}/mcp</pre>
+        <p className="mute">Claude will ask you to log in here and choose this project. No token to paste. Full steps: docs/CONNECTOR.md.</p>
+        <p><b>Claude Code or other agents</b> (token):</p>
+        {token ? (
+          <>
+            <p className="done">Copy this now; it is shown once.</p>
+            <pre>{`claude mcp add --transport http plumbline ${base}/mcp --header "Authorization: Bearer ${token}"`}</pre>
+            <pre>{`PLUMBLINE_URL=${base} PLUMBLINE_TOKEN=${token} plumbline-mcp push`}</pre>
+          </>
+        ) : (
+          <form method="post" action={`/api/projects/${id}/rotate`}><p className="mute">The agent token is shown once. Need a new one? (the old one stops working)</p><button className="ghost">Create a new agent token</button></form>
+        )}
+      </div>
+
+      <details className="card">
+        <summary><b>Cursor, GitHub Copilot, Codex and other agents</b></summary>
+        <p className="mute">Any MCP client works. Put these in the repo (replace the placeholder with your agent token). Not tested against each tool's current release; if a setting moved, the URL and the Authorization header are what matter.</p>
+        {mcpConfigs({ url: `${base}/mcp`, headers: { Authorization: "Bearer <agent token>" } }).filter((c) => c.agent !== "Claude Code").map((c) => (
+          <div key={c.path}><p className="mute">{c.agent}: <code>{c.path}</code></p><pre>{c.content}</pre></div>
+        ))}
+        <p className="mute">Codex: <code>~/.codex/config.toml</code></p>
+        <pre>{codexToml({ url: `${base}/mcp` })}</pre>
+        <p>Then give every agent the same instructions under its own file name. In the repo run <code>plumbline-mcp sync-agents</code>: whichever of <code>CLAUDE.md</code> or <code>AGENTS.md</code> you already have is the source, and the other, Copilot's <code>.github/copilot-instructions.md</code> and Cursor's <code>.cursor/rules/plumbline.mdc</code> are generated from it.</p>
+      </details>
+
+      <h2>2 · The plan</h2>
+      {warns.length > 0 && (
+        <div className="card flag"><b>Plan health: {warns.length} gap{warns.length === 1 ? "" : "s"}</b><ul>{warns.map((f) => <li key={f.code}>{f.message}</li>)}</ul></div>
+      )}
+      {plan && warns.length === 0 && <p className="done">Plan health: no gaps found.</p>}
+      <form method="post" action={`/api/projects/${id}/generate`} className="card">
+        <p><b>{team.planMd.trim() ? "Redraft with AI" : "Draft the plan with AI"}</b> {!ai && <span className="mute">(needs ANTHROPIC_API_KEY on this server)</span>}</p>
+        <p><textarea name="description" rows={3} placeholder="What are you building, and for whom?" style={{ width: "100%" }} /></p>
+        <p>
+          <label><input type="checkbox" name="from_repo" value="1" defaultChecked={!!team.repo} /> Read the linked repo ({team.repo ?? "none linked"})</label>
+          {team.planMd.trim() && <><br /><label><input type="checkbox" name="overwrite" value="1" /> Replace the existing plan</label></>}
+        </p>
+        <button disabled={!ai}>Generate</button>
+      </form>
+      <form method="post" action={`/api/projects/${id}/plan`} className="card">
+        <p><b>BUILD.md</b> <span className="mute">Edit freely. Agents see changes right away.</span></p>
+        <textarea name="plan" rows={22} style={{ width: "100%", fontFamily: "ui-monospace,Menlo,monospace", fontSize: 13 }} defaultValue={team.planMd} />
+        <p><button>Save plan</button></p>
+      </form>
+
+      <h2>3 · Keeping up</h2>
+      <form method="post" action={`/api/projects/${id}/review`}>
+        <p><button className="ghost" disabled={!ai || !team.planMd.trim()}>Ask AI what the plan is missing</button> <span className="mute">Proposes milestones, decisions and questions it thinks are missing. You decide what to apply.</span></p>
+      </form>
+      {view.proposals.length > 0 ? view.proposals.map((pr) => (
+        <div className="card" key={pr.id}>
+          <b>{KIND[pr.kind]}</b> <span className="tag">{pr.source}</span>
+          <div>{pr.payload.milestone ?? pr.payload.text ?? pr.payload.title}</div>
+          <div className="mute">{pr.reason}</div>
+          <form method="post" action={`/api/projects/${id}/apply`} style={{ display: "inline" }}><input type="hidden" name="proposal" value={pr.id} /><button>Apply</button></form>{" "}
+          <form method="post" action={`/api/projects/${id}/dismiss`} style={{ display: "inline" }}><input type="hidden" name="proposal" value={pr.id} /><button className="ghost">Dismiss</button></form>
+        </div>
+      )) : <p className="mute">No proposed plan changes. After a merge, Plumbline logs the PR and suggests updates here; nothing changes until you click Apply.</p>}
+      <p><b>Who has what</b></p>
+      {view.claims.length ? <ul>{view.claims.map((c) => <li key={c.milestone}><b>{c.milestone}</b> — {c.claimant} <span className="mute">since {c.claimedAt.slice(0, 16).replace("T", " ")}</span></li>)}</ul> : <p className="mute">No milestone is claimed right now.</p>}
+
+      <h2>4 · People</h2>
+      <div className="card">
+        <ul>{members.map((mem) => (
+          <li key={mem.userId}>{mem.email} <span className="tag">{mem.role}</span>{owner && mem.role !== "owner" && (
+            <form method="post" action={`/api/projects/${id}/remove-member`} style={{ display: "inline" }}><input type="hidden" name="user" value={mem.userId} /> <button className="ghost">Remove</button></form>
+          )}</li>
+        ))}</ul>
+        {owner ? (
+          inviteTok ? (
+            <><p className="done">Send this link to your teammate (works once, expires in 7 days):</p><pre>{`${base}/invite/${decodeURIComponent(inviteTok)}`}</pre></>
+          ) : (
+            <form method="post" action={`/api/projects/${id}/invite`}><button className="ghost">Invite a teammate</button></form>
+          )
+        ) : <p className="mute">Only the owner can invite people.</p>}
+        <p className="mute">Everyone sees the same plan, claims and agent log. Follow along without logging in: <a href={`/t/${team.slug}/feed.xml`}>activity feed</a> (Atom).</p>
+      </div>
+
+      <h2>5 · Daily digest</h2>
+      <form method="post" action={`/api/projects/${id}/digest-setting`} className="card">
+        <p className="mute">A short note of what moved, what drifted and who is waiting. Sent about once a day, only when there is something to say.</p>
+        <p><input name="slack" placeholder={team.digestSlack ? "Slack webhook set (paste a new URL to change, or clear it)" : "Slack incoming-webhook URL (https://hooks.slack.com/services/…)"} style={{ width: "100%" }} /> {team.digestSlack && <label><input type="checkbox" name="clear_slack" value="1" /> remove it</label>}</p>
+        <p><label><input type="checkbox" name="email" value="1" defaultChecked={team.digestEmail} /> Email it to everyone on the project {process.env.RESEND_API_KEY && process.env.DIGEST_FROM ? "" : "(this server has no email sender set up, so this does nothing yet)"}</label></p>
+        <p><button className="ghost">Save</button></p>
+      </form>
+      {(team.digestSlack || team.digestEmail) && (
+        <form method="post" action={`/api/projects/${id}/digest-test`}><p><button className="ghost">Send one now to test</button> <span className="mute">{team.lastDigestAt ? `Last sent ${team.lastDigestAt}.` : "Not sent yet."}</span></p></form>
+      )}
+
+      <h2>6 · GitHub</h2>
+      <div className="card">
+        <form method="post" action={`/api/projects/${id}/repo`}>
+          <p><input name="repo" defaultValue={team.repo ?? ""} placeholder="owner/name" style={{ width: "60%" }} /> <button className="ghost">Link repo</button></p>
+        </form>
+        <p className="mute">
+          PR check: {appConfigured() ? "the GitHub App is configured on this server." : "the GitHub App is not configured on this server yet (docs/DEPLOY.md)."}{" "}
+          {team.installationId ? "App installed on this repo." : <>Install the App on the repo so PRs reach Plumbline{slug ? <> — <a href={`https://github.com/apps/${slug}/installations/new`}>install it</a></> : ""}.</>} {view.checked} PRs checked so far.
+        </p>
+        <form method="post" action={`/api/projects/${id}/writeback-setting`}>
+          <input type="hidden" name="on" value={team.writeback ? "0" : "1"} />
+          <p>Write the plan back to the repo as a pull request: <b>{team.writeback ? "on" : "off"}</b> <button className="ghost">{team.writeback ? "Turn off" : "Turn on"}</button></p>
+          <p className="mute">Off by default. Needs the App to have Contents: write; Plumbline never pushes to your main branch, it opens a PR.</p>
+        </form>
+        {team.writeback && <form method="post" action={`/api/projects/${id}/writeback`}><button>Open a plan-update PR now</button></form>}
+      </div>
+
+      {owner && (
+        <>
+          <h2>Danger zone</h2>
+          <form method="post" action={`/api/projects/${id}/delete`} className="card flag">
+            <p>Deleting removes the plan, log, claims, members and connector access for good.</p>
+            <p><input name="confirm" placeholder={`Type “${team.name}” to confirm`} style={{ width: "60%" }} /> <button className="ghost">Delete project</button></p>
+          </form>
+        </>
+      )}
+    </>
+  );
+}

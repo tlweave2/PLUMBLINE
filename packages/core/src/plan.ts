@@ -344,3 +344,13 @@ export function withLog(md: string, log: LogEntry[]): string {
 export function withQuestions(md: string, questions: Question[]): string {
   return replaceBullets(md, "questions", questions.map(formatQuestion));
 }
+
+/** Append a milestone with the next free M number. */
+export function addMilestone(md: string, title: string, doneWhen?: string, owner = "unassigned"): { md: string; milestone: Milestone } {
+  const plan = parsePlan(md);
+  const n = Math.max(0, ...plan.milestones.map((m) => Number(m.id.slice(1)))) + 1;
+  const milestone: Milestone = { id: `M${n}`, title: clean(title), done: false, owner, doneWhen: doneWhen ? clean(doneWhen) : undefined };
+  const doc = splitDoc(md);
+  appendBullet(getOrCreateSection(doc, "milestones"), `- [ ] **${milestone.id}** ${milestone.title} — owner: ${owner}${milestone.doneWhen ? ` — done when: ${milestone.doneWhen}` : ""}`);
+  return { md: ensureTrailingNewline(joinDoc(doc)), milestone };
+}

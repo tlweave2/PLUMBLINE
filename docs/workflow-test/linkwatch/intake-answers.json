@@ -1,0 +1,22 @@
+{
+  "project": "linkwatch",
+  "description": "A command-line tool that checks every link on a website for broken links and missing alt text, and writes a report a city web team can act on.",
+  "build_types": { "detected": [], "ticked_by_person": ["cli"] },
+  "answers": {
+    "purpose": { "source": "person", "value": "Small city and nonprofit web teams who must keep sites working and accessible. It finds broken links and images without alt text across a whole site so they can fix them before a complaint." },
+    "flows": { "source": "person", "value": "1. Run it on a site's home URL and get a report of broken links and missing alt text. 2. Run it on a list of URLs from a file. 3. Run it in CI and fail the job when anything broken is found." },
+    "out_of_scope": { "source": "person", "value": "Fixing pages; a web dashboard; checking JavaScript-rendered pages; full WCAG audits beyond alt text." },
+    "language": { "source": "person", "value": "TypeScript on Node 22" },
+    "libraries": { "source": "default", "value": "No new libraries beyond the framework without a written reason." },
+    "data_store": { "source": "person", "value": "None; it writes a report file." },
+    "tests": { "source": "person", "value": "node:test, run with npm test" },
+    "missing_keys": { "source": "default", "value": "The feature shows what's missing and the rest keeps working; nothing crashes at startup." },
+    "secrets": { "source": "default", "value": "Environment variables only; .env.example lists every one with no real values." },
+    "hosting": { "source": "person", "value": "Runs on the user's machine or in CI; published to npm by a person." },
+    "agents_never": { "source": "default", "value": "Never deploy, merge, push to the deploy branch, or commit secrets." },
+    "commands": { "source": "person", "value": "linkwatch check URL, linkwatch check --file urls.txt" },
+    "exit_codes": { "source": "default", "value": "0 ok, 1 error, 2 bad usage" },
+    "config_location": { "source": "person", "value": "None for now." },
+    "output": { "source": "default", "value": "Plain text by default; --json for scripts" }
+  }
+}

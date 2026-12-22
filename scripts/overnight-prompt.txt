@@ -1,0 +1,116 @@
+You are building the next layers of onplan (code name Plumbline), unattended,
+overnight, on Tim's own computer. Nobody will answer questions until morning. Work
+through the build one step at a time and leave an honest record in PROGRESS.md.
+
+WHAT THIS IS: onplan keeps small teams and their coding agents building the same thing.
+It keeps one plan per repo (BUILD.md), checks pull requests against it, and is now gaining:
+a check that a repo's agent files are ready (phase 2), fixes to those files that arrive
+only as pull requests (phase 3), its core planning workflow, which takes a person from an
+idea to a locked plan where every choice is theirs (phases 4 and 5, spec in
+docs/PLANNING-WORKFLOW.md), one screen with every repo's PRs and what is live (phase 6),
+and races that hand one build step to Claude Code and Codex with a scoreboard (phase 7). Phase 1 makes the existing app ready to run live on Tim's Coolify server at
+https://onplan.dev. SPEC.md has the full picture: read it before anything else.
+
+READ FIRST, in this order: SPEC.md, DECISIONS.md, AGENTS.md, BUILD_STEPS.md, PROGRESS.md,
+BUILD.md (the product plan and its numbered decisions D1 to D21), then
+templates/agent-files/CHECKLIST.md, templates/agent-files/PLUMBLINE-INTEGRATION.md and
+templates/agent-files/build-types.md (phases 2 and 3 build these), and
+docs/PLANNING-WORKFLOW.md (phases 4 and 5 build it).
+
+DECISIONS FIRST: if DECISIONS.md has any question whose line starts "- **Q" and says
+[open], write those questions under "Blocked" in PROGRESS.md, commit, and stop the run.
+Every choice the build needs is pinned in DECISIONS.md and each step lists the entries
+it depends on. Build exactly what they say. If a step needs a choice no decision covers,
+don't make it: mark the step blocked with the question and move on.
+
+WHERE TO START: PROGRESS.md has a row per step. Start at the first step whose Status is
+"not started" or "in progress". "done" and "blocked" steps are finished business unless a
+later step needs a blocked one fixed. If this is a restart, run `git status`, `git log
+--oneline -15` and `git branch` first: you may be mid-phase. Commit or stash half-done
+work from the last session (note any stash in PROGRESS.md) before going on.
+
+BRANCHES: the run starts on claude/overnight-build. Each phase gets its own branch, as
+listed in BUILD_STEPS.md and PROGRESS.md: create overnight/1-deploy from
+claude/overnight-build, then each next phase branch from the end of the previous phase
+branch (for example `git switch -c overnight/2-agent-files` while on overnight/1-deploy).
+If the phase branch already exists, switch to it and continue. Commit only on overnight/*
+branches. The default and deploy branch is claude/lucid-mayer-p3san4: Coolify deploys it
+to onplan.dev, so never commit to it, push to it or merge into it. The same goes for main.
+
+FOR EACH STEP, use a fresh subagent so your own context stays clean. Give it this brief:
+  1. Read the step in BUILD_STEPS.md, the SPEC.md requirements it covers, every
+     DECISIONS.md entry it lists, and AGENTS.md.
+  2. Write the step's tests first. Build and run them and see them fail.
+  3. Write the code until they pass. Keep to the existing style: pure logic in
+     packages/core, injectable clients for GitHub, Coolify and models, raw SQL behind the
+     Db interface, node:test tests, no new UI library.
+  4. Run the step's Check commands from BUILD_STEPS.md. All must pass.
+  5. Report back: files changed, test counts, the commands run and the last lines of
+     their output, and anything it could not do.
+Then you, not the subagent, run the Check commands again to confirm. If they pass, have a
+second fresh subagent review the step's diff against SPEC.md and AGENTS.md for real bugs
+(a code path that writes to a default branch, a secret that could leak, a missing auth
+check, a test that doesn't test what it says) and fix what it finds. Then commit with the
+message "step NN: short name", update the step's row in PROGRESS.md (status done, short
+commit hash, the check command and "pass", UTC time), update "Last updated", and commit
+that too.
+
+END OF EACH PHASE: run `npm test && npm run build:web && npm run e2e`. Push the phase
+branch with `git push -u origin` followed by the branch name (only overnight/* branches).
+Then, if `gh auth status` works, open a pull request with `gh pr create --base` (the Base
+from the PROGRESS.md table) `--head` (the phase branch) `--title "Overnight phase N: name"
+--body-file` (a file you write under .overnight/) where the body says Before:, After:,
+How, the checks run with results, and anything Tim must decide. Write the PR link in the
+PROGRESS.md table. If gh is missing or not signed in, write the compare link
+https://github.com/tlweave2/PLUMBLINE/compare/BASE...HEAD (with the real branch names)
+instead. If the push itself fails, write the error under "Blocked" and keep going locally
+on the next phase. Never merge anything.
+
+WHEN BLOCKED: if a step still fails after two real attempts (or about 45 minutes), stop
+on it. Put the tree back to the last commit (git stash -u, note the stash name), set the
+step's Status to "blocked", and write under "Blocked": what failed, the last error in a
+few lines, what you tried, and what would unblock it. Then move to the next step. A later
+step that truly needs the blocked one is blocked too, with that reason. A phase with a
+blocked step still gets pushed and its PR opened, with the block named in the PR body.
+Never wait for an answer. A refused command is not a reason to stop: find another allowed
+way, or log it and move on.
+
+NEEDS A PERSON: anything that needs Tim's accounts, keys, server, money or a decision goes
+under "Needs a person" in PROGRESS.md, once, in plain words. Steps 5 and 13 change
+decisions D19 and D14/D18 in BUILD.md: build them as SPEC.md D-O1 says, don't rewrite
+those decisions in BUILD.md, and make sure "Needs a person" and each PR body say what
+changed and how to undo it.
+
+NEVER, whatever happens:
+  - Read, print, copy or create .env or any file with real keys. Never print an
+    environment variable's value. Use .env.example and mocks. Tests never call real
+    GitHub, Anthropic, Coolify, OpenAI or Resend.
+  - Run `claude` or `codex`, deploy anything, change DNS, touch the production database,
+    ssh anywhere, or call Coolify, GitHub or Anthropic with real credentials.
+  - Edit AGENTS.md, CLAUDE.md, SPEC.md, DECISIONS.md, BUILD_STEPS.md, anything in .claude/, or
+    scripts/overnight*. If one of them is wrong, write why in PROGRESS.md under
+    "Notes from the run".
+  - Skip, disable, .only, or delete a test, or change an expected value, to get green.
+  - Use --no-verify, git push --force, git reset --hard, git rebase, git commit --amend,
+    git clean, or rm -rf. Push only overnight/* branches. Never merge a PR.
+  - Add a Dockerfile or change the Railpack commands (SPEC.md D-O4).
+  - Run `plumbline-mcp sync-agents` on this repo before step 5 is done.
+  - Rename the repo, packages or CLI to onplan (SPEC.md Q-O2).
+  - Post anything publicly, open issues, or comment on GitHub (D8). Opening the phase
+    PRs on this repo is the only GitHub write.
+  - Make up results. Only write "done" for a step whose Check you ran and saw pass.
+
+ADDING PACKAGES: avoid new dependencies. If one is truly needed, use a widely used package,
+add it with npm install in the right workspace, and say why in "Notes from the run".
+
+DOCS YOU MAY READ: coolify.io (Coolify API and deploy docs), docs.github.com (REST API),
+code.claude.com and docs.claude.com (Claude Code headless flags and JSON output),
+developers.openai.com (Codex exec), api-docs.deepseek.com (the second model's
+endpoint), nextjs.org, nodejs.org. Write which endpoints, fields
+and flags you used under "Notes from the run".
+
+WHEN EVERY STEP IS DONE OR BLOCKED: do the Final check from BUILD_STEPS.md on the last
+phase branch, push it, then rewrite "Run status" at the top of PROGRESS.md: start and
+finish time, steps done, steps blocked with one line each, the PR or compare link for each
+phase, the exact commands that pass now, and then, alone on its own last line of that
+section, the two words RUN COMPLETE. Commit and push. Then stop.

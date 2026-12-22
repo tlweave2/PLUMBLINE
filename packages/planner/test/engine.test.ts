@@ -1,0 +1,377 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { PlanRun } from "../src/engine.js";
+import { DEFAULT_CONFIG, PlanConfig } from "../src/config.js";
+import { CallRequest, NeedsManualAnswer, fakeClient, ModelClient } from "../src/models.js";
+import { readSource } from "../src/source.js";
+import { AGENTS, DECISIONS, SPEC, STEPS, fence, outline } from "./fixtures.js";
+
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "onplan-"));
+
+const config: PlanConfig = {
+  ...structuredClone(DEFAULT_CONFIG),
+  drafter: "a",
+  sorter: "a",
+  reviser: "a",
+  generalizer: "a",
+  outliners: ["a", "b"],
+  models: [
+    { id: "a", api: "fake", pricePerMTok: { input: 1, output: 1 } },
+    { id: "b", api: "fake" },
+  ],
+  maxRounds: 4,
+};
+
+/** What each fake model answers, by the prompt's tag line and the round in the call id. */
+function brain(id: string, calls: CallRequest[]) {
+  return (req: CallRequest): string => {
+    calls.push(req);
+    const tag = /^\[onplan:(\w+)\]/.exec(req.system)?.[1];
+    const round = Number(/^r(\d+)/.exec(req.callId)?.[1]);
+    if (tag === "intent") {
+      const flow = "Count the words in a file";
+      return fence({ playback: { for_whom: "Writers", problem: "Knowing a file's length", flows: [flow], out_of_scope: ["Counting lines"], assumptions: ["Words are split on whitespace", "Output goes to stdout", "Files are UTF-8"] }, examples: [1, 2, 3].map((n) => ({ id: `E${n}`, flow, kind: n === 3 ? "error" : "normal", given: `file ${n}`, then: `words: ${n}` })) });
+    }
+    if (tag === "preview") return fence({ previews: [1, 2, 3].map((n) => ({ example: `E${n}`, output: `words: ${n}` })) });
+    if (tag === "draft") {
+      const ids = [...req.user.matchAll(/^- ([a-z_]+): /gm)].map((m) => m[1]);
+      return fence({ spec_md: SPEC, build_steps_md: STEPS, agents_md: AGENTS, decisions_md: DECISIONS, catalog: ids.map((q) => (q === "versions" ? { id: q, status: "open", where: "the idea names no versions" } : { id: q, status: "answered", answer: "x", where: "idea" })) });
+    }
+    if (tag === "sort") {
+      const items = [...req.user.matchAll(/^- (I\d+) \[/gm)].map((m) => m[1]);
+      return fence({ choices: [{ item_ids: items, question: "Which TypeScript version?", steps: [1], kind: "person", options: [{ label: "5.7.2", decision: "Pin typescript 5.7.2.", changes: "Newest." }, { label: "5.6.3", decision: "Pin typescript 5.6.3.", changes: "Older." }], recommended: 0, reason: "Newest stable." }] });
+    }
+    if (tag === "revise") return fence({ spec_md: SPEC.replace("## Interfaces", "Pinned: typescript 5.7.2 (DEC-01).\n\n## Interfaces"), build_steps_md: STEPS.replace("**Decisions:** none", "**Decisions:** DEC-01"), agents_md: AGENTS, changes: [] });
+    if (tag === "outline") {
+      const o: any = round === 1 && id === "a" ? outline(id, [{ what: "Exit code when the file is missing", assumed: "1" }]) : outline(id);
+      o.examples = [1, 2, 3].map((n) => ({ id: `E${n}`, satisfied: true, output: `words: ${n}` }));
+      return fence(o);
+    }
+    if (tag === "generalize") return fence({ additions: [{ type: "cli", id: "cli_missing_input_code", question: "Which exit code does a missing input file give?", why: "Asked in an outline round." }] });
+    throw new Error(`unexpected prompt ${tag}`);
+  };
+}
+
+function clients(calls: CallRequest[]): Record<string, ModelClient> {
+  return { a: fakeClient(config.models[0], brain("a", calls)), b: fakeClient(config.models[1], brain("b", calls)) };
+}
+
+function answer(file: string, value: string) {
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/^Answer:[ \t]*$/gm, `Answer: ${value}`));
+}
+
+/** Confirm the playback and every example, as the person would after reading them. */
+async function passIntent(run: PlanRun, dir: string) {
+  const r = await run.run();
+  assert.equal(r.phase, "intent_answer");
+  answer(path.join(dir, "run", "intent", "answers.md"), "ok");
+  return run.apply();
+}
+
+test("idea to agreed plan: draft, choices, apply, outlines, apply, outlines agree", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool that counts words in a file.");
+  const calls: CallRequest[] = [];
+  const source = await readSource(idea);
+  assert.deepEqual(source.buildTypes, ["cli"]);
+  const run = PlanRun.start(path.join(dir, "run"), source, { config, clients: clients(calls), today: () => "2026-12-19" });
+
+  let r = await passIntent(run, dir);
+  assert.ok(fs.existsSync(path.join(dir, "run", "plan", "EXAMPLES.md")));
+  assert.match(fs.readFileSync(path.join(dir, "run", "plan", "INTENT.md"), "utf8"), /S1: A command-line tool/);
+  assert.equal(r.phase, "answer");
+  const answers0 = path.join(dir, "run", "rounds", "00", "answers.md");
+  assert.match(fs.readFileSync(answers0, "utf8"), /\[person\] Which TypeScript version\?/);
+  await assert.rejects(() => run.apply(), /no answer yet/);
+
+  answer(answers0, "1");
+  r = await run.apply();
+  assert.equal(r.phase, "answer", "round 1 outline found a guess, so it stops for the person again");
+  const dec = fs.readFileSync(path.join(dir, "run", "plan", "DECISIONS.md"), "utf8");
+  assert.match(dec, /\*\*DEC-01\*\* Pin typescript 5\.7\.2\. Why: The person picked "5\.7\.2" \(the recommended option\)/);
+  assert.match(fs.readFileSync(path.join(dir, "run", "rounds", "01", "answers.md"), "utf8"), /Exit code when the file is missing/);
+
+  answer(path.join(dir, "run", "rounds", "01", "answers.md"), "2");
+  r = await run.apply();
+  assert.equal(r.phase, "preview_answer", r.message);
+  assert.match(fs.readFileSync(path.join(dir, "run", "preview", "answers.md"), "utf8"), /words: 2/);
+  answer(path.join(dir, "run", "preview", "answers.md"), "ok");
+  r = await run.apply();
+  assert.equal(r.phase, "done", r.message);
+  assert.ok(fs.existsSync(path.join(dir, "run", "final", "EXAMPLES.md")));
+  for (const f of ["SPEC.md", "BUILD_STEPS.md", "AGENTS.md", "DECISIONS.md", "CLAUDE.md", "PROGRESS.md", "onplan-record.json"]) assert.ok(fs.existsSync(path.join(dir, "run", "final", f)), f);
+  const record = JSON.parse(fs.readFileSync(path.join(dir, "run", "final", "onplan-record.json"), "utf8"));
+  assert.match(record.prompts.outline.file, /^outline\.v\d+\.md$/);
+  assert.equal(typeof record.catalogVersion, "number");
+  const log = fs.readFileSync(path.join(dir, "run", "run-log.md"), "utf8");
+  assert.match(log, /\| 2 \| 0 \|/);
+  assert.match(log, /Known total: \$/);
+  assert.ok(fs.existsSync(path.join(dir, "run", "catalog-additions.json")));
+  // The model never decided: every DEC came from an answers file.
+  assert.ok(calls.every((c) => !/\[onplan:(sort|draft)\]/.test(c.system) || !/Answer:/.test(c.user)));
+});
+
+test("calls are saved and reused, so a continued run repeats nothing", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool that counts words in a file.");
+  const calls: CallRequest[] = [];
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(idea), { config, clients: clients(calls) });
+  await passIntent(run, dir);
+  const n = calls.length;
+  const again = PlanRun.open(path.join(dir, "run"), { config, clients: clients(calls) });
+  const r = await again.run();
+  assert.equal(r.phase, "answer");
+  assert.equal(calls.length, n);
+  assert.ok(fs.readdirSync(path.join(dir, "run", "calls")).some((f) => f.startsWith("r0-draft-a")));
+});
+
+test("manual mode writes a prompt file and reads the pasted answer back", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool that counts words in a file.");
+  const manual: PlanConfig = { ...config, models: [{ id: "a", api: "manual" }, { id: "b", api: "manual" }] };
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(idea), { config: manual });
+  const r = await run.run();
+  assert.equal(r.phase, "intent");
+  assert.equal(r.files.length, 1);
+  const prompt = fs.readFileSync(r.files[0], "utf8");
+  assert.match(prompt, /\[onplan:intent\]/);
+  const answerFile = r.files[0].replace(".prompt.md", ".answer.md");
+  const calls: CallRequest[] = [];
+  fs.writeFileSync(answerFile, `Here you go:\n${brain("a", calls)({ callId: "r0-intent-a", system: "[onplan:intent]", user: prompt })}`);
+  const r2 = await PlanRun.open(path.join(dir, "run"), {}).run();
+  assert.equal(r2.phase, "intent_answer");
+  answer(path.join(dir, "run", "intent", "answers.md"), "ok");
+  const r3 = await PlanRun.open(path.join(dir, "run"), {}).apply();
+  assert.equal(r3.phase, "draft");
+  assert.match(r3.files[0], /r0-draft-a\.prompt\.md$/);
+  assert.match(fs.readFileSync(r3.files[0], "utf8"), /EXAMPLES\.md \(confirmed by the person\)/);
+});
+
+test("a draft with an empty slot is refused after one retry", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool.");
+  const bad = (req: CallRequest) => {
+    const ids = [...req.user.matchAll(/^- ([a-z_]+): /gm)].map((m) => m[1]);
+    return fence({ spec_md: SPEC, build_steps_md: STEPS.replace(/- \*\*Files:\*\*.*\n/, ""), agents_md: AGENTS, decisions_md: DECISIONS, catalog: ids.map((q) => ({ id: q, status: "answered", answer: "x", where: "idea" })) });
+  };
+  const calls: CallRequest[] = [];
+  const pick = (req: CallRequest) => (/^\[onplan:intent\]/.test(req.system) ? brain("a", calls)(req) : bad(req));
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(idea), { config, clients: { a: fakeClient(config.models[0], pick), b: fakeClient(config.models[1], pick) } });
+  await run.run();
+  answer(path.join(dir, "run", "intent", "answers.md"), "ok");
+  await assert.rejects(() => run.apply(), /still invalid after a retry[\s\S]*Files line/);
+});
+
+test("the round limit hands the leftovers to the person, then ends", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool that counts words in a file.");
+  const calls: CallRequest[] = [];
+  const always = (id: string) => (req: CallRequest) => {
+    const tag = /^\[onplan:(\w+)\]/.exec(req.system)?.[1];
+    if (tag === "outline") return fence(outline(id, [{ what: `Guess ${req.callId}`, assumed: "x" }]));
+    return brain(id, calls)(req);
+  };
+  const cfg = { ...config, maxRounds: 1 };
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(idea), { config: cfg, clients: { a: fakeClient(cfg.models[0], always("a")), b: fakeClient(cfg.models[1], always("b")) } });
+  await passIntent(run, dir);
+  answer(path.join(dir, "run", "rounds", "00", "answers.md"), "1");
+  let r = await run.apply();
+  assert.equal(r.phase, "answer");
+  assert.match(r.message, /last round/);
+  answer(path.join(dir, "run", "rounds", "01", "answers.md"), "1");
+  r = await run.apply();
+  assert.equal(r.phase, "stopped");
+  assert.ok(fs.existsSync(path.join(dir, "run", "final", "SPEC.md")));
+  assert.match(r.message, /item\(s\) are left for you/);
+  const left = fs.readFileSync(path.join(dir, "run", "final", "LEFTOVERS.md"), "utf8");
+  assert.match(left, /Reached maxRounds \(1\)/);
+  assert.match(left, /\[guess.*\] Guess r1-outline-/);
+  assert.equal(run.state.exit?.leftovers.length, 2, "both models' guesses are listed");
+  assert.match(fs.readFileSync(path.join(dir, "run", "run-log.md"), "utf8"), /## Exit[\s\S]*Reached maxRounds/);
+});
+
+test("the loop stops when an outline round finds no guesses, even with other items left, and lists them", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool that counts words in a file.");
+  const calls: CallRequest[] = [];
+  const missingBrain = (id: string) => (req: CallRequest) => {
+    const tag = /^\[onplan:(\w+)\]/.exec(req.system)?.[1];
+    const round = Number(/^r(\d+)/.exec(req.callId)?.[1]);
+    if (tag === "outline") {
+      const o: any = round === 1 && id === "a" ? outline(id, [{ what: "Exit code when the file is missing", assumed: "1" }]) : outline(id);
+      o.examples = [1, 2, 3].map((n) => ({ id: `E${n}`, satisfied: true, output: `words: ${n}` }));
+      if (round === 2) o.missing = [{ where: "SPEC.md: Edge cases", question: "What happens on a binary file?" }];
+      return fence(o);
+    }
+    return brain(id, calls)(req);
+  };
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(idea), { config, clients: { a: fakeClient(config.models[0], missingBrain("a")), b: fakeClient(config.models[1], missingBrain("b")) }, today: () => "2026-12-19" });
+  await passIntent(run, dir);
+  answer(path.join(dir, "run", "rounds", "00", "answers.md"), "1");
+  let r = await run.apply();
+  assert.equal(r.phase, "answer");
+  answer(path.join(dir, "run", "rounds", "01", "answers.md"), "1");
+  r = await run.apply();
+  assert.equal(r.phase, "preview_answer", r.message);
+  answer(path.join(dir, "run", "preview", "answers.md"), "ok");
+  r = await run.apply();
+  assert.equal(r.phase, "done", r.message);
+  assert.match(r.message, /no guesses a user or a test would notice/);
+  assert.match(r.message, /1 item\(s\) are left for you/);
+  assert.ok(r.files.some((f) => f.endsWith("LEFTOVERS.md")));
+  const left = fs.readFileSync(path.join(dir, "run", "final", "LEFTOVERS.md"), "utf8");
+  assert.match(left, /Stopped: The outline round found no guesses a user or a test would notice\./);
+  assert.match(left, /- \[missing\] SPEC\.md: Edge cases: What happens on a binary file\?/);
+  assert.equal(run.state.exit?.leftovers.length, 1);
+  assert.match(fs.readFileSync(path.join(dir, "run", "run-log.md"), "utf8"), /## Exit[\s\S]*What happens on a binary file\?/);
+});
+
+test("the budget stops the run before the next API call", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool that counts words in a file.");
+  const calls: CallRequest[] = [];
+  const cfg: PlanConfig = { ...config, budgetUsd: 0, models: [{ id: "a", api: "anthropic", pricePerMTok: { input: 1000, output: 1000 } }, { id: "b", api: "fake" }] };
+  const a = fakeClient(cfg.models[0], brain("a", calls));
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(idea), { config: cfg, clients: { a, b: fakeClient(cfg.models[1], brain("b", calls)) } });
+  const r = await run.run();
+  assert.match(r.message, /reaches budgetUsd/);
+  assert.equal(calls.length, 0);
+});
+
+test("revise applies section patches instead of whole files, and retries a patch that doesn't fit", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool that counts words in a file.");
+  const calls: CallRequest[] = [];
+  let reviseCalls = 0;
+  const patchBrain = (id: string) => (req: CallRequest) => {
+    const tag = /^\[onplan:(\w+)\]/.exec(req.system)?.[1];
+    if (tag === "revise") {
+      calls.push(req);
+      reviseCalls++;
+      if (reviseCalls === 1) {
+        return fence({ patches: [{ file: "SPEC.md", find: "text that is not in the spec", replace: "x" }], changes: [] });
+      }
+      return fence({
+        patches: [
+          { file: "SPEC.md", section: "Exact strings", replace: '- Output: "words: N" followed by a newline.\n- Pinned: "typescript 5.7.2" (DEC-01).' },
+          { file: "BUILD_STEPS.md", find: "- **Decisions:** none", replace: "- **Decisions:** DEC-01" },
+        ],
+        changes: [{ where: "SPEC.md: Exact strings", decision: "DEC-01", what: "Pinned the version." }],
+      });
+    }
+    return brain(id, calls)(req);
+  };
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(idea), { config, clients: { a: fakeClient(config.models[0], patchBrain("a")), b: fakeClient(config.models[1], patchBrain("b")) }, today: () => "2026-12-19" });
+  await passIntent(run, dir);
+  answer(path.join(dir, "run", "rounds", "00", "answers.md"), "1");
+  const r = await run.apply();
+  assert.equal(r.phase, "answer", r.message);
+  assert.equal(reviseCalls, 2, "the bad patch was retried once");
+  assert.ok(calls.some((c) => /Your previous answer had these problems/.test(c.user) && /does not occur in SPEC\.md/.test(c.user)));
+  const spec = fs.readFileSync(path.join(dir, "run", "plan", "SPEC.md"), "utf8");
+  assert.match(spec, /Pinned: "typescript 5\.7\.2" \(DEC-01\)/);
+  assert.match(spec, /## Data shapes/, "other sections are untouched");
+  assert.match(fs.readFileSync(path.join(dir, "run", "plan", "BUILD_STEPS.md"), "utf8"), /- \*\*Decisions:\*\* DEC-01/);
+  const rec = JSON.parse(fs.readFileSync(path.join(dir, "run", "rounds", "00", "revise-patches.json"), "utf8"));
+  assert.equal(rec.kind, "patches");
+  assert.equal(rec.applied, 2);
+  assert.equal(rec.patches.length, 2);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, "run", "rounds", "00", "revise-changes.json"), "utf8")).length, 1);
+});
+
+test("a manual preview answer resumes at the preview without re-running the outline round", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool that counts words in a file.");
+  const calls: CallRequest[] = [];
+  let previewReady = false;
+  const flaky = (id: string) => (req: CallRequest) => {
+    const tag = /^\[onplan:(\w+)\]/.exec(req.system)?.[1];
+    if (tag === "preview" && !previewReady) throw new NeedsManualAnswer(path.join(dir, "p.prompt.md"), path.join(dir, "p.answer.md"));
+    return brain(id, calls)(req);
+  };
+  const mkClients = () => ({ a: fakeClient(config.models[0], flaky("a")), b: fakeClient(config.models[1], flaky("b")) });
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(idea), { config, clients: mkClients(), today: () => "2026-12-19" });
+  await passIntent(run, dir);
+  answer(path.join(dir, "run", "rounds", "00", "answers.md"), "1");
+  let r = await run.apply();
+  assert.equal(r.phase, "answer");
+  answer(path.join(dir, "run", "rounds", "01", "answers.md"), "1");
+  r = await run.apply();
+  assert.equal(r.phase, "preview", "stops for the manual preview answer");
+  assert.match(r.files[0], /p\.prompt\.md$/);
+  const roundsBefore = run.state.rounds.length;
+  previewReady = true;
+  const again = PlanRun.open(path.join(dir, "run"), { config, clients: mkClients() });
+  r = await again.run();
+  assert.equal(r.phase, "preview_answer", r.message);
+  assert.equal(again.state.rounds.length, roundsBefore, "the outline round was not repeated");
+  answer(path.join(dir, "run", "preview", "answers.md"), "ok");
+  r = await again.apply();
+  assert.equal(r.phase, "done", r.message);
+});
+
+test("a manual generalize answer resumes the finalize step instead of being skipped", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool that counts words in a file.");
+  const calls: CallRequest[] = [];
+  let genReady = false;
+  const flaky = (id: string) => (req: CallRequest) => {
+    const tag = /^\[onplan:(\w+)\]/.exec(req.system)?.[1];
+    if (tag === "generalize" && !genReady) throw new NeedsManualAnswer(path.join(dir, "g.prompt.md"), path.join(dir, "g.answer.md"));
+    return brain(id, calls)(req);
+  };
+  const mkClients = () => ({ a: fakeClient(config.models[0], flaky("a")), b: fakeClient(config.models[1], flaky("b")) });
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(idea), { config, clients: mkClients(), today: () => "2026-12-19" });
+  await passIntent(run, dir);
+  answer(path.join(dir, "run", "rounds", "00", "answers.md"), "1");
+  let r = await run.apply();
+  assert.equal(r.phase, "answer");
+  answer(path.join(dir, "run", "rounds", "01", "answers.md"), "1");
+  r = await run.apply();
+  assert.equal(r.phase, "preview_answer");
+  answer(path.join(dir, "run", "preview", "answers.md"), "ok");
+  r = await run.apply();
+  assert.equal(r.phase, "finalize", "stops for the manual generalize answer");
+  assert.equal(run.state.phase, "finalize");
+  assert.ok(!fs.existsSync(path.join(dir, "run", "catalog-additions.json")));
+  genReady = true;
+  const again = PlanRun.open(path.join(dir, "run"), { config, clients: mkClients() });
+  r = await again.run();
+  assert.equal(r.phase, "done", r.message);
+  assert.ok(fs.existsSync(path.join(dir, "run", "catalog-additions.json")), "generalize ran after the manual answer");
+  assert.match(r.message, /catalog-additions\.json/);
+});
+
+test("a pasted revise answer finishes the apply on the next run without writing decisions twice", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool that counts words in a file.");
+  const calls: CallRequest[] = [];
+  const cfg: PlanConfig = { ...config, reviser: "m", models: [...config.models, { id: "m", api: "manual" }] };
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(idea), { config: cfg, clients: { ...clients(calls), m: (await import("../src/models.js")).manualClient(cfg.models[2], path.join(dir, "run", "manual")) } });
+  await passIntent(run, dir);
+  answer(path.join(dir, "run", "rounds", "00", "answers.md"), "1");
+  const r = await run.apply();
+  assert.match(r.files[0], /r0-revise-m\.prompt\.md$/);
+  fs.writeFileSync(r.files[0].replace(".prompt.md", ".answer.md"), brain("m", calls)({ callId: "r0-revise-m", system: "[onplan:revise]", user: "" }));
+  const again = PlanRun.open(path.join(dir, "run"), { config: cfg, clients: clients(calls) });
+  (again as any).clients.m = (await import("../src/models.js")).manualClient(cfg.models[2], path.join(dir, "run", "manual"));
+  const r2 = await again.run();
+  assert.equal(r2.phase, "answer");
+  const dec = fs.readFileSync(path.join(dir, "run", "plan", "DECISIONS.md"), "utf8");
+  assert.equal(dec.match(/\*\*DEC-01\*\*/g)?.length, 1);
+  assert.equal(again.state.round, 1);
+});

@@ -1,0 +1,230 @@
+[
+  {
+    "id": "versions",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "lockfile",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "gitignore",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "module_system",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "test_command",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "test_isolation",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "test_time",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "interfaces",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "data_shapes",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "exact_strings",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "output_format",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "errors_per_outcome",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "input_formats",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "normalisation",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "control_files_failing",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "limits",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "scope_per_mode",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "missing_fields",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "unexpected_content",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "either_or",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "formulas",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "storage_location",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "wiring_step",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "files_per_step",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "step_zero",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "person_tasks",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "open_questions_honest",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "first_input_fails",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "open_lists",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "fixture_methods",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "outcome_to_result",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "version_string",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "concurrency_counts",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "cli_grammar",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "cli_exit_codes",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "cli_stdout_stderr",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "cli_flag_owner",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  },
+  {
+    "id": "cli_bin_path",
+    "status": "answered",
+    "answer": "Pinned in DECISIONS.md, SPEC.md and BUILD_STEPS.md.",
+    "where": "idea, confirmed examples and DEC-01 to DEC-10"
+  }
+]

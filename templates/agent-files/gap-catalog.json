@@ -1,0 +1,663 @@
+{
+  "about": "Gap catalog: general questions every plan must answer before coding agents build it. The draft call answers each one for the detected build types, or marks it open so it becomes a choice for the person before the first outline round. Grown from the guesses and missing questions other models raised when reading plans (sources on each question). New questions come from the planning tool's learning step and are added only through a reviewed pull request.",
+  "version": 1,
+  "common": [
+    {
+      "id": "versions",
+      "question": "Which exact version of every language, runtime, framework, library and tool is pinned (no ranges), and where is each pin written?",
+      "why": "Every model asked for versions in every project.",
+      "sources": [
+        "Gemini (2 runs of the linkwatch workflow, drone outline), 2026-12-19",
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "ChatGPT (3 packet prompts), 2026-12-19",
+        "Claude hand test and stranger reads, 2026-12-19",
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "lockfile",
+      "question": "Which lock file records the installed versions, which step creates and commits it, and which install command uses it?",
+      "why": "AGENTS.md said npm ci but no step created package-lock.json.",
+      "sources": [
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "ChatGPT (3 packet prompts), 2026-12-19",
+        "Claude hand test and stranger reads, 2026-12-19"
+      ]
+    },
+    {
+      "id": "gitignore",
+      "question": "Which step creates .gitignore, and which dependency, build, cache and secret files does it list?",
+      "why": "",
+      "sources": [
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "ChatGPT (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "module_system",
+      "question": "Module system and compiler or build settings (for TypeScript: ESM or CommonJS, module, moduleResolution, rootDir, outDir), and how one build emits both the entry point and the tests at the paths the plan names?",
+      "why": "",
+      "sources": [
+        "Gemini (2 runs of the linkwatch workflow, drone outline), 2026-12-19",
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "test_command",
+      "question": "The exact test command, how it finds test files on every shell the team uses (quote globs or use a directory), and where tests live?",
+      "why": "",
+      "sources": [
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19"
+      ]
+    },
+    {
+      "id": "test_isolation",
+      "question": "How do tests run with no network and no real services: fixtures, fake servers or fake clients, and which step creates them?",
+      "why": "The fixture server was used by step 2 but created in no step's Files.",
+      "sources": [
+        "Gemini (2 runs of the linkwatch workflow, drone outline), 2026-12-19",
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "ChatGPT (3 packet prompts), 2026-12-19",
+        "Claude hand test and stranger reads, 2026-12-19"
+      ]
+    },
+    {
+      "id": "test_time",
+      "question": "Which time limits, delays and retries are injectable so tests run fast, and what values do tests pass?",
+      "why": "A fixed 10-second timeout made a 10-second test.",
+      "sources": [
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "interfaces",
+      "question": "For every module, function, type, command or file one step makes and another step or a test uses: its exact name, location and signature or shape?",
+      "why": "",
+      "sources": [
+        "Gemini (2 runs of the linkwatch workflow, drone outline), 2026-12-19",
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "ChatGPT (3 packet prompts), 2026-12-19",
+        "Claude hand test and stranger reads, 2026-12-19",
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "data_shapes",
+      "question": "For every file, record, message, payload or table that crosses steps: field names, types, required or optional, units and ranges?",
+      "why": "LogEvent and WorldModel.toPromptJson were described only in prose.",
+      "sources": [
+        "Gemini (2 runs of the linkwatch workflow, drone outline), 2026-12-19",
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "ChatGPT (3 packet prompts), 2026-12-19",
+        "Claude hand test and stranger reads, 2026-12-19",
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "exact_strings",
+      "question": "The exact wording of every message, error, reason string, label and output line a test or a user reads, including empty states?",
+      "why": "",
+      "sources": [
+        "Gemini (2 runs of the linkwatch workflow, drone outline), 2026-12-19",
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "ChatGPT (3 packet prompts), 2026-12-19",
+        "Claude hand test and stranger reads, 2026-12-19",
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "output_format",
+      "question": "The exact layout of each output: line format, ordering, sorting, grouping, empty sections, trailing newline, pretty or compact JSON?",
+      "why": "",
+      "sources": [
+        "Gemini (2 runs of the linkwatch workflow, drone outline), 2026-12-19",
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "ChatGPT (3 packet prompts), 2026-12-19",
+        "Claude hand test and stranger reads, 2026-12-19",
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "errors_per_outcome",
+      "question": "For each kind of failure (bad input, missing or unreadable file, network or service failure, internal crash), what the program does and what code or status it returns?",
+      "why": "",
+      "sources": [
+        "Gemini (2 runs of the linkwatch workflow, drone outline), 2026-12-19",
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "ChatGPT (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "input_formats",
+      "question": "The exact format of every input file or request: encoding, one item per line or JSON, comments, blank lines, invalid entries, empty input?",
+      "why": "",
+      "sources": [
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "ChatGPT (3 packet prompts), 2026-12-19",
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "normalisation",
+      "question": "How inputs such as URLs, paths, names or emails are normalised before comparing: case, trailing slash, default ports, query, fragments, whitespace?",
+      "why": "",
+      "sources": [
+        "ChatGPT (3 packet prompts), 2026-12-19",
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "control_files_failing",
+      "question": "What happens when a file or service the program reads for control (config, robots.txt, a schema, a remote settings call) is missing, unreadable, invalid or times out?",
+      "why": "",
+      "sources": [
+        "Gemini (2 runs of the linkwatch workflow, drone outline), 2026-12-19",
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "ChatGPT (3 packet prompts), 2026-12-19",
+        "Claude hand test and stranger reads, 2026-12-19",
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "limits",
+      "question": "Every limit (counts, sizes, timeouts, rate, concurrency, retries): its number, what exactly it counts, and what happens when it's reached?",
+      "why": "",
+      "sources": [
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "ChatGPT (3 packet prompts), 2026-12-19",
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "scope_per_mode",
+      "question": "For each mode or flag combination, which rules and limits apply and which are skipped?",
+      "why": "",
+      "sources": [
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "ChatGPT (3 packet prompts), 2026-12-19",
+        "Claude hand test and stranger reads, 2026-12-19"
+      ]
+    },
+    {
+      "id": "missing_fields",
+      "question": "What happens to an element or record missing a field the program reads (an image with no src, a row with no id)?",
+      "why": "",
+      "sources": [
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "Claude hand test and stranger reads, 2026-12-19"
+      ]
+    },
+    {
+      "id": "unexpected_content",
+      "question": "What happens with unexpected content types, encodings or sizes (a PDF where HTML was expected, a non-UTF-8 page, a huge response)?",
+      "why": "",
+      "sources": [
+        "Gemini (2 runs of the linkwatch workflow, drone outline), 2026-12-19",
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "Claude hand test and stranger reads, 2026-12-19",
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "either_or",
+      "question": "Is any library, algorithm, service or approach still written as 'A or B'? Which one is built?",
+      "why": "The drone tracker stayed 'OpenCV or detector matching' through every review.",
+      "sources": [
+        "Gemini (2 runs of the linkwatch workflow, drone outline), 2026-12-19",
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "ChatGPT (3 packet prompts), 2026-12-19",
+        "Claude hand test and stranger reads, 2026-12-19",
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "formulas",
+      "question": "For every computed value the plan names (a score, a measure, a threshold, a ranking): the exact formula and constants?",
+      "why": "",
+      "sources": [
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "ChatGPT (3 packet prompts), 2026-12-19",
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "storage_location",
+      "question": "Where does each thing the program saves live (folder, file name pattern, table, key), and what happens on first run when it doesn't exist?",
+      "why": "",
+      "sources": [
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "ChatGPT (3 packet prompts), 2026-12-19",
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "wiring_step",
+      "question": "Which step connects the parts end to end (entry point to modules to output), and does that step list every file it changes?",
+      "why": "Steps 3 and 4 changed src/cli.ts without listing it.",
+      "sources": [
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "ChatGPT (3 packet prompts), 2026-12-19",
+        "Claude hand test and stranger reads, 2026-12-19",
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "files_per_step",
+      "question": "Does every step's Files line list every file it creates or changes, including fixtures, config and the entry point?",
+      "why": "",
+      "sources": [
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "ChatGPT (3 packet prompts), 2026-12-19",
+        "Claude hand test and stranger reads, 2026-12-19",
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "step_zero",
+      "question": "Is anything assumed to exist before step 1 (a progress row, existing code, recorded fixtures)? Which step or person provides it?",
+      "why": "",
+      "sources": [
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "ChatGPT (3 packet prompts), 2026-12-19",
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "person_tasks",
+      "question": "Which facts can only a person get (recorded data from a real device or service, a measurement, a sign-off), and which step waits for them?",
+      "why": "",
+      "sources": [
+        "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+        "ChatGPT (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "open_questions_honest",
+      "question": "Where the plan says there are no open questions, could a builder still have to guess an interface, a string or a shape?",
+      "why": "",
+      "sources": [
+        "ChatGPT (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "first_input_fails",
+      "question": "What happens when the very first input fails (the start URL is down, the first file is missing, the first request errors): what is reported, and what code or status comes back?",
+      "why": "Grok and DeepSeek both asked what a broken start URL produces.",
+      "sources": [
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "open_lists",
+      "question": "Is any list in the plan left open-ended ('and so on', 'etc.', 'like')? Write every member.",
+      "why": "The drone plan's noun-to-label map ended in 'and so on'.",
+      "sources": [
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "fixture_methods",
+      "question": "Do the test fixtures answer every method and header the code sends (HEAD as well as GET, content types), so a check doesn't fail only in tests?",
+      "why": "Grok found link checks used HEAD while the fixture server only described GET.",
+      "sources": [
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "outcome_to_result",
+      "question": "Which outcomes change the final result by themselves (a limit reached, an item skipped, a warning), and which only show in the report?",
+      "why": "Grok asked whether hitting the page limit alone fails CI.",
+      "sources": [
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "version_string",
+      "question": "Where does the program read its own version string from, and what is the starting version?",
+      "why": "",
+      "sources": [
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    },
+    {
+      "id": "concurrency_counts",
+      "question": "When work runs in parallel, what counts toward each limit (retries, fallback requests, control-file fetches), and is output order stable?",
+      "why": "",
+      "sources": [
+        "Grok (3 packet prompts), 2026-12-19"
+      ]
+    }
+  ],
+  "types": {
+    "cli": [
+      {
+        "id": "cli_grammar",
+        "question": "The exact command grammar: subcommand names, every flag, flag values, repeated flags, conflicting flags, and the exact usage text?",
+        "why": "",
+        "sources": [
+          "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+          "ChatGPT (3 packet prompts), 2026-12-19",
+          "Grok (3 packet prompts), 2026-12-19"
+        ]
+      },
+      {
+        "id": "cli_exit_codes",
+        "question": "Exit code for each outcome: success with nothing found, problems found, bad usage, unreadable input, the tool itself failing?",
+        "why": "",
+        "sources": [
+          "Gemini (2 runs of the linkwatch workflow, drone outline), 2026-12-19",
+          "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+          "ChatGPT (3 packet prompts), 2026-12-19",
+          "Claude hand test and stranger reads, 2026-12-19",
+          "Grok (3 packet prompts), 2026-12-19"
+        ]
+      },
+      {
+        "id": "cli_stdout_stderr",
+        "question": "What goes to stdout and what to stderr, and whether --out-style flags also print?",
+        "why": "",
+        "sources": [
+          "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+          "ChatGPT (3 packet prompts), 2026-12-19",
+          "Grok (3 packet prompts), 2026-12-19"
+        ]
+      },
+      {
+        "id": "cli_flag_owner",
+        "question": "Which step parses each flag?",
+        "why": "",
+        "sources": [
+          "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+          "ChatGPT (3 packet prompts), 2026-12-19",
+          "Grok (3 packet prompts), 2026-12-19"
+        ]
+      },
+      {
+        "id": "cli_bin_path",
+        "question": "The built bin path, shebang, and how the package exposes the command?",
+        "why": "",
+        "sources": [
+          "Gemini (2 runs of the linkwatch workflow, drone outline), 2026-12-19",
+          "DeepSeek (fresh outlines and workflow run), 2026-12-19"
+        ]
+      }
+    ],
+    "web": [
+      {
+        "id": "web_pages_states",
+        "question": "For each page: loading, empty, error and signed-out states, with exact text?",
+        "why": "",
+        "sources": [
+          "Claude hand test and stranger reads, 2026-12-19"
+        ]
+      },
+      {
+        "id": "web_routes",
+        "question": "Every route with its URL, who can see it, and where it redirects when they can't?",
+        "why": "",
+        "sources": [
+          "Claude hand test and stranger reads, 2026-12-19"
+        ]
+      },
+      {
+        "id": "web_forms",
+        "question": "For each form: fields, validation rules, exact error messages, and what happens on submit success and failure?",
+        "why": "",
+        "sources": [
+          "Claude hand test and stranger reads, 2026-12-19"
+        ]
+      },
+      {
+        "id": "web_session",
+        "question": "How sessions work: cookie name, lifetime, sign-out, and what happens when the session expires mid-action?",
+        "why": "",
+        "sources": [
+          "Claude hand test and stranger reads, 2026-12-19"
+        ]
+      }
+    ],
+    "api": [
+      {
+        "id": "api_contract",
+        "question": "Every endpoint: method, path, request body shape, response shape per status, and exact error bodies?",
+        "why": "",
+        "sources": [
+          "Claude hand test and stranger reads, 2026-12-19"
+        ]
+      },
+      {
+        "id": "api_auth",
+        "question": "How each endpoint authenticates and authorises, and what a missing or wrong credential returns?",
+        "why": "",
+        "sources": [
+          "Claude hand test and stranger reads, 2026-12-19"
+        ]
+      },
+      {
+        "id": "api_migrations",
+        "question": "How the database schema is created and changed, which step adds each table, and how tests get a fresh database?",
+        "why": "",
+        "sources": [
+          "Claude hand test and stranger reads, 2026-12-19"
+        ]
+      },
+      {
+        "id": "api_ids_time",
+        "question": "ID format, timestamp format and time zone stored and returned?",
+        "why": "",
+        "sources": [
+          "Claude hand test and stranger reads, 2026-12-19"
+        ]
+      },
+      {
+        "id": "api_pagination",
+        "question": "How lists page, sort and filter, and the maximum page size?",
+        "why": "",
+        "sources": [
+          "Claude hand test and stranger reads, 2026-12-19"
+        ]
+      }
+    ],
+    "mobile": [
+      {
+        "id": "mobile_ids",
+        "question": "Application id, package names, minimum and target OS versions?",
+        "why": "",
+        "sources": [
+          "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+          "ChatGPT (3 packet prompts), 2026-12-19"
+        ]
+      },
+      {
+        "id": "mobile_build_versions",
+        "question": "Exact build tool, plugin, language and UI toolkit versions?",
+        "why": "",
+        "sources": [
+          "Gemini (2 runs of the linkwatch workflow, drone outline), 2026-12-19",
+          "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+          "ChatGPT (3 packet prompts), 2026-12-19"
+        ]
+      },
+      {
+        "id": "mobile_permissions",
+        "question": "Every permission and manifest entry, and what the app shows when one is denied?",
+        "why": "",
+        "sources": [
+          "ChatGPT (3 packet prompts), 2026-12-19"
+        ]
+      },
+      {
+        "id": "mobile_storage",
+        "question": "Where settings, history and files are stored on the device, in what format, and how they migrate?",
+        "why": "",
+        "sources": [
+          "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+          "ChatGPT (3 packet prompts), 2026-12-19"
+        ]
+      },
+      {
+        "id": "mobile_ui_component",
+        "question": "Which UI component or library draws each special view (maps, video, charts)?",
+        "why": "No map component was ever named for the drone app.",
+        "sources": [
+          "Gemini (2 runs of the linkwatch workflow, drone outline), 2026-12-19",
+          "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+          "ChatGPT (3 packet prompts), 2026-12-19"
+        ]
+      }
+    ],
+    "hardware": [
+      {
+        "id": "hw_units_frames",
+        "question": "Units and coordinate frames for every value sent to or read from the device?",
+        "why": "",
+        "sources": [
+          "Claude hand test and stranger reads, 2026-12-19",
+          "ChatGPT (3 packet prompts), 2026-12-19",
+          "Grok (3 packet prompts), 2026-12-19"
+        ]
+      },
+      {
+        "id": "hw_thresholds",
+        "question": "Every safety threshold and default (battery, signal, wind, distance, speed) as a number?",
+        "why": "",
+        "sources": [
+          "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+          "ChatGPT (3 packet prompts), 2026-12-19",
+          "Grok (3 packet prompts), 2026-12-19"
+        ]
+      },
+      {
+        "id": "hw_controllers",
+        "question": "Controller equations, gains and rates for any control loop?",
+        "why": "",
+        "sources": [
+          "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+          "ChatGPT (3 packet prompts), 2026-12-19",
+          "Grok (3 packet prompts), 2026-12-19"
+        ]
+      },
+      {
+        "id": "hw_fixtures",
+        "question": "Who records the device or provider fixtures tests replay, how, and where they're stored?",
+        "why": "",
+        "sources": [
+          "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+          "ChatGPT (3 packet prompts), 2026-12-19"
+        ]
+      },
+      {
+        "id": "hw_unconfirmed",
+        "question": "Which device behaviours are unconfirmed, how they get measured, and what the plan does if the measurement fails?",
+        "why": "",
+        "sources": [
+          "ChatGPT (3 packet prompts), 2026-12-19"
+        ]
+      }
+    ],
+    "ai": [
+      {
+        "id": "ai_prompts",
+        "question": "The exact prompt text or prompt file for each model call, and its output schema?",
+        "why": "",
+        "sources": [
+          "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+          "ChatGPT (3 packet prompts), 2026-12-19"
+        ]
+      },
+      {
+        "id": "ai_model_ids",
+        "question": "The exact model id per call, with what happens when the key is missing or the call fails?",
+        "why": "",
+        "sources": [
+          "Claude hand test and stranger reads, 2026-12-19"
+        ]
+      },
+      {
+        "id": "ai_fakes",
+        "question": "How tests fake each model call, and the fixture answers they use?",
+        "why": "",
+        "sources": [
+          "DeepSeek (fresh outlines and workflow run), 2026-12-19",
+          "ChatGPT (3 packet prompts), 2026-12-19"
+        ]
+      }
+    ],
+    "library": [
+      {
+        "id": "lib_exports",
+        "question": "The exact public exports and their signatures, and what's private?",
+        "why": "",
+        "sources": [
+          "Claude hand test and stranger reads, 2026-12-19"
+        ]
+      },
+      {
+        "id": "lib_compat",
+        "question": "Which runtimes and versions the package supports, and how that's tested?",
+        "why": "",
+        "sources": [
+          "Claude hand test and stranger reads, 2026-12-19"
+        ]
+      }
+    ],
+    "data_ml": [
+      {
+        "id": "ml_artifacts",
+        "question": "Exact model or dataset files, versions, sources, licences and checksums?",
+        "why": "",
+        "sources": [
+          "ChatGPT (3 packet prompts), 2026-12-19"
+        ]
+      },
+      {
+        "id": "ml_metrics",
+        "question": "The evaluation metric, threshold and data split that decide whether a step passes?",
+        "why": "",
+        "sources": [
+          "Claude hand test and stranger reads, 2026-12-19"
+        ]
+      }
+    ],
+    "deploy": [
+      {
+        "id": "deploy_env",
+        "question": "Every environment variable per environment, and what happens when one is missing?",
+        "why": "",
+        "sources": [
+          "Claude hand test and stranger reads, 2026-12-19"
+        ]
+      },
+      {
+        "id": "deploy_target",
+        "question": "Build and start commands, port, health check, and which branch deploys?",
+        "why": "",
+        "sources": [
+          "Claude hand test and stranger reads, 2026-12-19"
+        ]
+      }
+    ],
+    "game": [
+      {
+        "id": "game_loop",
+        "question": "Frame rate, update order and input mapping, with exact numbers?",
+        "why": "",
+        "sources": [
+          "Claude hand test and stranger reads, 2026-12-19"
+        ]
+      }
+    ],
+    "monorepo": [
+      {
+        "id": "mono_packages",
+        "question": "Which package each step touches, and the build order between packages?",
+        "why": "",
+        "sources": [
+          "Claude hand test and stranger reads, 2026-12-19"
+        ]
+      }
+    ]
+  }
+}

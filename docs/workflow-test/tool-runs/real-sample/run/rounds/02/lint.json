@@ -1,0 +1,16 @@
+[
+  {
+    "rule": "files",
+    "level": "block",
+    "where": "BUILD_STEPS.md: step 1",
+    "step": 1,
+    "text": "`dist/src/cli.js` is used on the Do line but no step up to this one lists it under Files, and the repo doesn't have it."
+  },
+  {
+    "rule": "files",
+    "level": "block",
+    "where": "BUILD_STEPS.md: step 2",
+    "step": 2,
+    "text": "`dist/src/cli.js` is used on the Do line but no step up to this one lists it under Files, and the repo doesn't have it."
+  }
+]

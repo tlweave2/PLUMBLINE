@@ -1,0 +1,12 @@
+[
+  {
+    "where": "SPEC.md: Requirements R3",
+    "decision": "DEC-11",
+    "what": "Unknown -- flags are bad usage."
+  },
+  {
+    "where": "BUILD_STEPS.md: step 2",
+    "decision": "DEC-11",
+    "what": "Added DEC-11 to Decisions and Do."
+  }
+]

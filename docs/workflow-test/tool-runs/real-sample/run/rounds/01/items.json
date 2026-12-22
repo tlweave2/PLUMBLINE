@@ -1,0 +1,20 @@
+[
+  {
+    "id": "I1",
+    "source": "guess",
+    "models": [
+      "claude-outline"
+    ],
+    "step": 2,
+    "text": "What `slug --help` does, since --help is not in the grammar (assumed: Treats --help as TEXT and prints the slug `help`, exit 0)"
+  },
+  {
+    "id": "I2",
+    "source": "guess",
+    "models": [
+      "deepseek"
+    ],
+    "step": 2,
+    "text": "How an argument that starts with -- but is not --json (such as --help) is handled (assumed: Rejected as bad usage: prints usage: slug TEXT to stderr, exit 2)"
+  }
+]

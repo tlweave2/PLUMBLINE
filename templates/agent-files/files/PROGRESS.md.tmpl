@@ -1,0 +1,35 @@
+<!--
+TEMPLATE: PROGRESS.md — where the build stands, so any model or a fresh session can pick up.
+OpenAI's Progress rules [O4]: one entry per step, a timestamp on every entry, split partly
+done work into done and remaining, and it must always match the real state.
+Our addition: every "done" row names the commit and the check that proves it, so Plumbline
+can verify it.
+-->
+
+# Progress
+
+Last updated: <YYYY-MM-DDTHH:MMZ> by <agent or person>
+
+## Steps
+
+| Step | Status | Commit | Check run | Updated |
+|---|---|---|---|---|
+| 1 <title> | done | `<sha>` | `<command>` → pass | <YYYY-MM-DDTHH:MMZ> |
+| 2 <title> | in progress: <what's done> / remaining: <what's left> | | | <...> |
+| 3 <title> | not started | | | |
+
+<!-- Status is one of: not started, in progress, done, blocked. -->
+
+## Blocked
+- Step <n>: <error, exactly as seen> — unblocks when: <what or who>
+
+## Needs a person
+- <task only a human can do, e.g. test on a real phone, add a key> (step <n>)
+
+## Surprises and discoveries
+<!-- Unexpected behavior with short evidence [O4]. -->
+- <YYYY-MM-DD> <finding>
+
+## Decision log
+<!-- Decisions made during the build. Big ones also go in SPEC.md Decisions. [O4] -->
+- <YYYY-MM-DD> <decision> — why: <reason> — by: <who>

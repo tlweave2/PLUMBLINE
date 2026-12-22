@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   return handleGithubWebhook(await getHub(), req, {
     secret,
     baseUrl: baseUrl(req),
-    llm: anthropicLlm({ apiKey, model: process.env.PLUMBLINE_DRIFT_MODEL }),
-    github: (installationId) => githubApp({ appId, privateKey, installationId }),
+    llm: anthropicLlm({ apiKey, model: process.env.PLUMBLINE_MODEL ?? process.env.PLUMBLINE_DRIFT_MODEL, baseUrl: process.env.ANTHROPIC_BASE_URL }),
+    github: (installationId) => githubApp({ appId, privateKey, installationId, apiUrl: process.env.GITHUB_API_URL }),
   });
 }

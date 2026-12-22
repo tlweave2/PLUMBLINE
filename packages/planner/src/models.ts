@@ -1,0 +1,116 @@
+import fs from "node:fs";
+import path from "node:path";
+import Anthropic from "@anthropic-ai/sdk";
+
+/** One model, as the config names it. */
+export interface ModelSpec {
+  /** Short name used in file names and the run log, for example "claude" or "deepseek". */
+  id: string;
+  /** "anthropic" covers Claude and any Anthropic-format endpoint (DeepSeek's included). */
+  api: "anthropic" | "manual" | "fake";
+  model?: string;
+  baseUrl?: string;
+  /** Environment variable that holds the key. The tool never reads a key from anywhere else. */
+  keyEnv?: string;
+  /** Output cap per call (thinking counts toward it on models that think). */
+  maxTokens?: number;
+  /** Thinking depth on Claude models; lower costs less. */
+  effort?: "low" | "medium" | "high" | "xhigh" | "max";
+  /** Dollars per million tokens, for the run log's cost tally. Leave out if unknown. */
+  pricePerMTok?: { input: number; output: number };
+}
+
+export interface CallResult {
+  text: string;
+  /** Token counts reported by the API; absent for manual answers. */
+  usage?: { input: number; output: number };
+}
+
+export interface CallRequest {
+  /** Stable id for this call within the run, for example "r1-outline-claude". */
+  callId: string;
+  system: string;
+  user: string;
+}
+
+export interface ModelClient {
+  spec: ModelSpec;
+  call(req: CallRequest): Promise<CallResult>;
+}
+
+/** Thrown when a manual model has no answer yet; the engine stops and lists the prompt files. */
+export class NeedsManualAnswer extends Error {
+  constructor(public promptFile: string, public answerFile: string) {
+    super(`Waiting for a pasted answer: ${answerFile}`);
+  }
+}
+
+export function anthropicClient(spec: ModelSpec, apiKey: string): ModelClient {
+  const client = new Anthropic({ apiKey, ...(spec.baseUrl ? { baseURL: spec.baseUrl } : {}) });
+  const official = !spec.baseUrl || /api\.anthropic\.com/.test(spec.baseUrl);
+  return {
+    spec,
+    async call(req) {
+      const params: any = {
+        model: spec.model ?? "claude-sonnet-5-6",
+        max_tokens: spec.maxTokens ?? 64000,
+        system: req.system,
+        messages: [{ role: "user", content: req.user }],
+      };
+      let message: any;
+      if (official) {
+        // Effort set explicitly (Opus 5.5 defaults to medium); server-side fallback if a safety classifier declines.
+        params.output_config = { effort: spec.effort ?? "high" };
+        params.betas = ["server-side-fallback-2026-07-01"];
+        params.fallbacks = "default";
+        message = await client.beta.messages.stream(params).finalMessage();
+      } else {
+        message = await client.messages.stream(params).finalMessage();
+      }
+      if (message.stop_reason === "refusal") throw new Error(`${spec.id} declined the request (${message.stop_details?.category ?? "no category"})`);
+      if (message.stop_reason === "max_tokens") throw new Error(`${spec.id} ran out of output tokens; raise maxTokens for it in the config`);
+      const text = (message.content ?? []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
+      const u = message.usage ?? {};
+      return { text, usage: { input: (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), output: u.output_tokens ?? 0 } };
+    },
+  };
+}
+
+/** Writes the prompt to a file for pasting into any chat, and reads the pasted answer back from a file beside it. */
+export function manualClient(spec: ModelSpec, dir: string): ModelClient {
+  return {
+    spec,
+    async call(req) {
+      fs.mkdirSync(dir, { recursive: true });
+      const promptFile = path.join(dir, `${req.callId}.prompt.md`);
+      const answerFile = path.join(dir, `${req.callId}.answer.md`);
+      if (fs.existsSync(answerFile) && fs.readFileSync(answerFile, "utf8").trim()) return { text: fs.readFileSync(answerFile, "utf8") };
+      const text = [
+        `# ${req.callId}`,
+        "",
+        `Paste everything between the two lines into a fresh chat with ${spec.model ?? spec.id}. Save its whole answer as:`,
+        `${path.basename(answerFile)} (in this folder). Then run the same plan command again.`,
+        "",
+        "---",
+        "",
+        "## Instructions",
+        "",
+        req.system,
+        "",
+        "## Input",
+        "",
+        req.user,
+        "",
+        "---",
+        "",
+      ].join("\n");
+      fs.writeFileSync(promptFile, text);
+      throw new NeedsManualAnswer(promptFile, answerFile);
+    },
+  };
+}
+
+/** For tests: answers come from a function of the prompt. */
+export function fakeClient(spec: ModelSpec, answer: (req: CallRequest) => string | Promise<string>): ModelClient {
+  return { spec, call: async (req) => ({ text: await answer(req), usage: { input: Math.ceil((req.system.length + req.user.length) / 4), output: 100 } }) };
+}
