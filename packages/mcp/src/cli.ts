@@ -4,7 +4,8 @@ import { execFileSync } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { parsePlan, progress, SKELETON, generatePlan, anthropicLlm, lintPlan, healthText, chooseSource, renderAgentFiles, inSync, mcpConfigs, codexToml, SOURCES, isClaudeImport } from "@plumbline/core";
+import { parsePlan, progress, SKELETON, generatePlan, anthropicLlm, lintPlan, healthText, chooseSource, renderAgentFiles, inSync, mcpConfigs, codexToml, SOURCES, isClaudeImport, agentLint, readiness, type AgentFinding } from "@plumbline/core";
+import { runGitChecks } from "./gitchecks.js";
 import { PlanStore, findBuildFile, snapshotDir } from "@plumbline/core/store";
 import { createServer, AGENT_SNIPPET } from "./server.js";
 
@@ -142,9 +143,13 @@ async function main() {
   }
 
   if (cmd === "doctor") {
+    const json = args.includes("--json");
     let bad = 0;
-    const ok = (m: string) => console.log(`  ok    ${m}`);
-    const no = (m: string, fix: string) => (bad++, console.log(`  FIX   ${m}\n        -> ${fix}`));
+    const lines: string[] = [];
+    const planFindings: { ok: boolean; message: string; fix?: string }[] = [];
+    const ok = (m: string) => { lines.push(`  ok    ${m}`); planFindings.push({ ok: true, message: m }); };
+    const info = (m: string) => { lines.push(`  info  ${m}`); };
+    const no = (m: string, fix: string) => { bad++; lines.push(`  FIX   ${m}\n        -> ${fix}`); planFindings.push({ ok: false, message: m, fix }); };
     const f = await resolveFile(args);
     if (!f) no("No BUILD.md found here or above", "run: plumbline-mcp init");
     else {
@@ -165,7 +170,7 @@ async function main() {
       }
     }
     const base = process.env.PLUMBLINE_URL?.replace(/\/$/, "");
-    if (!base || !process.env.PLUMBLINE_TOKEN) console.log("  info  PLUMBLINE_URL / PLUMBLINE_TOKEN not set: fine for local-only use; needed to share with teammates");
+    if (!base || !process.env.PLUMBLINE_TOKEN) info("PLUMBLINE_URL / PLUMBLINE_TOKEN not set: fine for local-only use; needed to share with teammates");
     else {
       try {
         const r = await fetch(`${base}/api/plan`, { headers: { authorization: `Bearer ${process.env.PLUMBLINE_TOKEN}` } });
@@ -176,8 +181,39 @@ async function main() {
         no(`cannot reach ${base}`, "check PLUMBLINE_URL and your network");
       }
     }
-    console.log(bad ? `\n${bad} thing(s) to fix.` : "\nAll good.");
-    process.exit(bad ? 1 : 0);
+
+    // Agent files: deterministic checks + git checks (DEC-30).
+    const dir = f ? path.dirname(f) : process.cwd();
+    let tree: string[] = [];
+    try {
+      tree = execFileSync("git", ["ls-files"], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 20_000_000 }).split(/\r?\n/).filter(Boolean);
+    } catch {}
+    const agentInput: Record<string, string> = {};
+    const want = (p: string) =>
+      /(^|\/)(AGENTS|CLAUDE|SPEC|BUILD_STEPS|PROGRESS|DECISIONS|BUILD)\.md$/.test(p) ||
+      p === ".env.example" || p === ".claude/settings.json" || p === ".github/copilot-instructions.md" ||
+      /^\.cursor\/rules\/.*\.mdc$/.test(p) || /(^|\/)package\.json$/.test(p) || p === ".gitignore" ||
+      /^(packages|apps|scripts)\/.*\.(ts|tsx|mjs|js)$/.test(p);
+    const paths = new Set([...tree, "AGENTS.md", "CLAUDE.md", "SPEC.md", "BUILD_STEPS.md", "PROGRESS.md", "DECISIONS.md", "BUILD.md", ".env.example", ".claude/settings.json", ".github/copilot-instructions.md", ".cursor/rules/plumbline.mdc"]);
+    for (const p of paths) {
+      if (!want(p) || p.endsWith("package-lock.json")) continue;
+      try { agentInput[p] = await fs.readFile(path.join(dir, p), "utf8"); } catch {}
+    }
+    const gitFindings = await runGitChecks(undefined, dir);
+    const lintFindings = agentLint({ files: agentInput, tree });
+    const agentFiles: AgentFinding[] = [...gitFindings, ...lintFindings];
+    const ready = readiness(agentFiles);
+
+    if (json) {
+      process.stdout.write(JSON.stringify({ plan: planFindings, agentFiles, ready: ready.ready }, null, 2) + "\n");
+      process.exit(bad > 0 || !ready.ready ? 1 : 0);
+    }
+    for (const l of lines) console.log(l);
+    console.log("\nAgent files");
+    if (!agentFiles.length) console.log("  ok    agent files ready");
+    else for (const a of agentFiles) console.log(a.level === "info" ? `  info  ${a.code} ${a.message}` : `  FIX   ${a.code} ${a.message}`);
+    console.log(bad || !ready.ready ? `\n${bad} thing(s) to fix.` : "\nAll good.");
+    process.exit(bad > 0 || !ready.ready ? 1 : 0);
   }
 
   if (cmd === "generate") {
