@@ -1,4 +1,4 @@
-import { exchangeCode, fetchProfile, signInWithGithub } from "@plumbline/server";
+import { exchangeCode, fetchProfile, signInWithGithub } from "@onplan/server";
 import { baseUrl, getHub } from "../../../../../lib/hub";
 import { redirect, sessionSecret, setSession } from "../../../../../lib/auth";
 import { ghAuth } from "../../../../../lib/services";

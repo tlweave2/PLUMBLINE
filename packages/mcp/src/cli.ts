@@ -4,39 +4,40 @@ import { execFileSync } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { parsePlan, progress, SKELETON, generatePlan, anthropicLlm, lintPlan, healthText, chooseSource, renderAgentFiles, inSync, mcpConfigs, codexToml, SOURCES, isClaudeImport, agentLint, readiness, applyFixes, type AgentFinding, type AgentLintInput } from "@plumbline/core";
+import { parsePlan, progress, SKELETON, generatePlan, anthropicLlm, lintPlan, healthText, chooseSource, renderAgentFiles, inSync, mcpConfigs, codexToml, SOURCES, isClaudeImport, agentLint, readiness, applyFixes, readEnv, type AgentFinding, type AgentLintInput } from "@onplan/core";
 import { runGitChecks } from "./gitchecks.js";
-import { PlanStore, findBuildFile, snapshotDir } from "@plumbline/core/store";
+import { PlanStore, findBuildFile, snapshotDir } from "@onplan/core/store";
 import { createServer, AGENT_SNIPPET } from "./server.js";
 import { runRace } from "./race.js";
 
-const HELP = `plumbline-mcp — local MCP server for BUILD.md
+const HELP = `onplan-mcp — local MCP server for BUILD.md
 
 Usage:
-  plumbline-mcp [--file BUILD.md]   run the MCP server on stdio (default)
-  plumbline-mcp init [title]        create BUILD.md and add the agent snippet to CLAUDE.md and AGENTS.md
-  plumbline-mcp generate [--force] [--describe "text"]  have AI draft BUILD.md from this repo (needs ANTHROPIC_API_KEY)
-  plumbline-mcp health              list gaps in your plan (missing owners, stale questions, ...)
-  plumbline-mcp status              print milestone progress and open questions
-  plumbline-mcp push                upload BUILD.md to your hosted team (shares log + questions)
-  plumbline-mcp pull                download the team's merged BUILD.md over the local one
-  plumbline-mcp doctor [--json]     check your setup and say what to fix
-  plumbline-mcp fix                 apply the automatic agent-file fixes on a new local branch
-  plumbline-mcp race --step N [--agents claude,codex] [--timeout 30] [--check "CMD"] [--upload]
+  onplan-mcp [--file BUILD.md]   run the MCP server on stdio (default)
+  onplan-mcp init [title]        create BUILD.md and add the agent snippet to CLAUDE.md and AGENTS.md
+  onplan-mcp generate [--force] [--describe "text"]  have AI draft BUILD.md from this repo (needs ANTHROPIC_API_KEY)
+  onplan-mcp health              list gaps in your plan (missing owners, stale questions, ...)
+  onplan-mcp status              print milestone progress and open questions
+  onplan-mcp push                upload BUILD.md to your hosted team (shares log + questions)
+  onplan-mcp pull                download the team's merged BUILD.md over the local one
+  onplan-mcp doctor [--json]     check your setup and say what to fix
+  onplan-mcp fix                 apply the automatic agent-file fixes on a new local branch
+  onplan-mcp race --step N [--agents claude,codex] [--timeout 30] [--check "CMD"] [--upload]
                                     run one build step with several agents in separate git worktrees
-  plumbline-mcp sync-agents [--from CLAUDE.md|AGENTS.md]  write each agent's instructions file from one source
-  plumbline-mcp connect [--url URL]  write MCP config for Claude Code, Cursor and Copilot (prints the Codex line)
-  plumbline-mcp snippet             print the snippet agents need in CLAUDE.md / AGENTS.md
+  onplan-mcp sync-agents [--from CLAUDE.md|AGENTS.md]  write each agent's instructions file from one source
+  onplan-mcp connect [--url URL]  write MCP config for Claude Code, Cursor and Copilot (prints the Codex line)
+  onplan-mcp snippet             print the snippet agents need in CLAUDE.md / AGENTS.md
 
 Environment:
-  PLUMBLINE_URL      hosted app base URL, e.g. https://plumbline.example.com (push/pull)
-  PLUMBLINE_TOKEN    your team's agent token (push/pull)
-  ANTHROPIC_API_KEY  for generate (optional ANTHROPIC_BASE_URL, PLUMBLINE_MODEL)
-  PLUMBLINE_AUTHOR   name to log entries under (default: git user.name, else OS user)
+  ONPLAN_URL      hosted app base URL, e.g. https://onplan.example.com (push/pull)
+  ONPLAN_TOKEN    your team's agent token (push/pull)
+  ANTHROPIC_API_KEY  for generate (optional ANTHROPIC_BASE_URL, ONPLAN_MODEL)
+  ONPLAN_AUTHOR   name to log entries under (default: git user.name, else OS user)
 `;
 
 function author(): string {
-  if (process.env.PLUMBLINE_AUTHOR) return process.env.PLUMBLINE_AUTHOR;
+  const authorName = readEnv("AUTHOR");
+  if (authorName) return authorName;
   try {
     const n = execFileSync("git", ["config", "user.name"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
     if (n) return `${n}/agent`;
@@ -47,7 +48,8 @@ function author(): string {
 async function resolveFile(args: string[]): Promise<string | undefined> {
   const i = args.indexOf("--file");
   if (i >= 0 && args[i + 1]) return path.resolve(args[i + 1]);
-  if (process.env.PLUMBLINE_FILE) return path.resolve(process.env.PLUMBLINE_FILE);
+  const fileEnv = readEnv("FILE");
+  if (fileEnv) return path.resolve(fileEnv);
   return findBuildFile(process.cwd());
 }
 
@@ -57,7 +59,7 @@ async function addSnippet(dir: string, name: string): Promise<boolean> {
   try {
     cur = await fs.readFile(f, "utf8");
   } catch {}
-  if (cur.includes("## Plumbline")) return false;
+  if (cur.includes("## onplan")) return false;
   await fs.writeFile(f, cur ? cur.replace(/\n*$/, "\n\n") + AGENT_SNIPPET : AGENT_SNIPPET);
   return true;
 }
@@ -74,7 +76,7 @@ async function syncAgents(dir: string, prefer?: (typeof SOURCES)[number]): Promi
   const choice = chooseSource(files, prefer);
   const source = choice.source ?? "CLAUDE.md";
   if (choice.conflict) notes.push(`CLAUDE.md and AGENTS.md both exist and differ. Using ${source} as the source; the other is replaced (a copy is kept as <name>.bak).`);
-  if (await addSnippet(dir, source)) notes.push(`Added Plumbline snippet to ${source}`);
+  if (await addSnippet(dir, source)) notes.push(`Added onplan snippet to ${source}`);
   const content = (await read(path.join(dir, source))) ?? "";
   const claudeImport = source === "AGENTS.md" && isClaudeImport(files["CLAUDE.md"]);
   for (const [rel, text] of Object.entries(renderAgentFiles(source, content))) {
@@ -106,7 +108,7 @@ async function localAgentInput(dir: string): Promise<AgentLintInput> {
     if (!want(p)) continue;
     try { files[p] = await fs.readFile(path.join(dir, p), "utf8"); } catch {}
   }
-  for (const p of ["AGENTS.md", "CLAUDE.md", "SPEC.md", "BUILD_STEPS.md", "PROGRESS.md", "DECISIONS.md", "BUILD.md", ".env.example", ".claude/settings.json", ".github/copilot-instructions.md", ".cursor/rules/plumbline.mdc"]) {
+  for (const p of ["AGENTS.md", "CLAUDE.md", "SPEC.md", "BUILD_STEPS.md", "PROGRESS.md", "DECISIONS.md", "BUILD.md", ".env.example", ".claude/settings.json", ".github/copilot-instructions.md", ".cursor/rules/onplan.mdc"]) {
     if (files[p] === undefined) { const t = await read(path.join(dir, p)); if (t !== undefined) files[p] = t; }
   }
   return { files, tree };
@@ -148,7 +150,7 @@ async function main() {
       if (curClaude === undefined) { await fs.writeFile(claudePath, "@AGENTS.md\n"); console.log("Created CLAUDE.md (imports AGENTS.md)"); }
     }
     for (const n of await syncAgents(dir)) console.log(n);
-    console.log(`\nNext: register the server with your agent:\n  claude mcp add plumbline -- node ${process.argv[1]}\nor run: plumbline-mcp connect   (writes config for Cursor and Copilot too). Then: plumbline-mcp doctor`);
+    console.log(`\nNext: register the server with your agent:\n  claude mcp add onplan -- node ${process.argv[1]}\nor run: onplan-mcp connect   (writes config for Cursor and Copilot too). Then: onplan-mcp doctor`);
     return;
   }
 
@@ -166,7 +168,7 @@ async function main() {
     const target = url ? { url } : { command: "node", args: [path.resolve(process.argv[1])] };
     for (const c of mcpConfigs(target)) {
       const f = path.join(process.cwd(), c.path);
-      if (await read(f)) { console.log(`${c.path} exists; add the plumbline server to it yourself (${c.agent}):\n${c.content}`); continue; }
+      if (await read(f)) { console.log(`${c.path} exists; add the onplan server to it yourself (${c.agent}):\n${c.content}`); continue; }
       await fs.mkdir(path.dirname(f), { recursive: true });
       await fs.writeFile(f, c.content);
       console.log(`Wrote ${c.path} for ${c.agent}`);
@@ -184,34 +186,35 @@ async function main() {
     const info = (m: string) => { lines.push(`  info  ${m}`); };
     const no = (m: string, fix: string) => { bad++; lines.push(`  FIX   ${m}\n        -> ${fix}`); planFindings.push({ ok: false, message: m, fix }); };
     const f = await resolveFile(args);
-    if (!f) no("No BUILD.md found here or above", "run: plumbline-mcp init");
+    if (!f) no("No BUILD.md found here or above", "run: onplan-mcp init");
     else {
       const plan = parsePlan(await fs.readFile(f, "utf8"));
       plan.milestones.length ? ok(`BUILD.md found (${plan.milestones.length} milestones, ${plan.decisions.length} decisions)`) : no("BUILD.md has no milestones", "add lines like: - [ ] **M1** Title — owner: you");
       const dir = path.dirname(f);
       const files = { "CLAUDE.md": await read(path.join(dir, "CLAUDE.md")), "AGENTS.md": await read(path.join(dir, "AGENTS.md")) };
       const choice = chooseSource(files);
-      if (!choice.source) no("No CLAUDE.md or AGENTS.md", "run: plumbline-mcp init");
+      if (!choice.source) no("No CLAUDE.md or AGENTS.md", "run: onplan-mcp init");
       else {
         const src = files[choice.source]!;
-        src.includes("## Plumbline") ? ok(`${choice.source} tells agents to use the plan`) : no(`${choice.source} is missing the Plumbline snippet`, "run: plumbline-mcp sync-agents");
-        if (choice.conflict) no("CLAUDE.md and AGENTS.md are both hand-written and differ", "pick one: plumbline-mcp sync-agents --from CLAUDE.md");
+        src.includes("## onplan") ? ok(`${choice.source} tells agents to use the plan`) : no(`${choice.source} is missing the onplan snippet`, "run: onplan-mcp sync-agents");
+        if (choice.conflict) no("CLAUDE.md and AGENTS.md are both hand-written and differ", "pick one: onplan-mcp sync-agents --from CLAUDE.md");
         const existing: Record<string, string | undefined> = {};
-        for (const rel of [".github/copilot-instructions.md", ".cursor/rules/plumbline.mdc", "AGENTS.md", "CLAUDE.md"]) existing[rel] = await read(path.join(dir, rel));
+        for (const rel of [".github/copilot-instructions.md", ".cursor/rules/onplan.mdc", "AGENTS.md", "CLAUDE.md"]) existing[rel] = await read(path.join(dir, rel));
         const stale = inSync(choice.source, src, existing);
-        stale.length ? no(`Out of date or missing: ${stale.join(", ")}`, "run: plumbline-mcp sync-agents") : ok("Codex, Copilot and Cursor instruction files match " + choice.source);
+        stale.length ? no(`Out of date or missing: ${stale.join(", ")}`, "run: onplan-mcp sync-agents") : ok("Codex, Copilot and Cursor instruction files match " + choice.source);
       }
     }
-    const base = process.env.PLUMBLINE_URL?.replace(/\/$/, "");
-    if (!base || !process.env.PLUMBLINE_TOKEN) info("PLUMBLINE_URL / PLUMBLINE_TOKEN not set: fine for local-only use; needed to share with teammates");
+    const base = readEnv("URL")?.replace(/\/$/, "");
+    const token = readEnv("TOKEN");
+    if (!base || !token) info("ONPLAN_URL / ONPLAN_TOKEN not set: fine for local-only use; needed to share with teammates");
     else {
       try {
-        const r = await fetch(`${base}/api/plan`, { headers: { authorization: `Bearer ${process.env.PLUMBLINE_TOKEN}` } });
+        const r = await fetch(`${base}/api/plan`, { headers: { authorization: `Bearer ${token}` } });
         r.status === 401 ? no("Server rejected the team token", "copy the token again from the team creation screen")
-          : r.ok || r.status === 404 ? ok(`hosted server reachable at ${base}${r.status === 404 ? " (no plan pushed yet: run plumbline-mcp push)" : ""}`)
-          : no(`hosted server answered ${r.status}`, "check PLUMBLINE_URL");
+          : r.ok || r.status === 404 ? ok(`hosted server reachable at ${base}${r.status === 404 ? " (no plan pushed yet: run onplan-mcp push)" : ""}`)
+          : no(`hosted server answered ${r.status}`, "check ONPLAN_URL");
       } catch {
-        no(`cannot reach ${base}`, "check PLUMBLINE_URL and your network");
+        no(`cannot reach ${base}`, "check ONPLAN_URL and your network");
       }
     }
 
@@ -227,7 +230,7 @@ async function main() {
       p === ".env.example" || p === ".claude/settings.json" || p === ".github/copilot-instructions.md" ||
       /^\.cursor\/rules\/.*\.mdc$/.test(p) || /(^|\/)package\.json$/.test(p) || p === ".gitignore" ||
       /^(packages|apps|scripts)\/.*\.(ts|tsx|mjs|js)$/.test(p);
-    const paths = new Set([...tree, "AGENTS.md", "CLAUDE.md", "SPEC.md", "BUILD_STEPS.md", "PROGRESS.md", "DECISIONS.md", "BUILD.md", ".env.example", ".claude/settings.json", ".github/copilot-instructions.md", ".cursor/rules/plumbline.mdc"]);
+    const paths = new Set([...tree, "AGENTS.md", "CLAUDE.md", "SPEC.md", "BUILD_STEPS.md", "PROGRESS.md", "DECISIONS.md", "BUILD.md", ".env.example", ".claude/settings.json", ".github/copilot-instructions.md", ".cursor/rules/onplan.mdc"]);
     for (const p of paths) {
       if (!want(p) || p.endsWith("package-lock.json")) continue;
       try { agentInput[p] = await fs.readFile(path.join(dir, p), "utf8"); } catch {}
@@ -260,7 +263,7 @@ async function main() {
     if (!Object.keys(fixes).length) { console.log("Nothing to fix automatically."); return; }
     const original = git(dir, ["rev-parse", "--abbrev-ref", "HEAD"]);
     const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z").replace("T", "-").slice(0, 15);
-    const branch = `plumbline/fix-agent-files-${stamp}`;
+    const branch = `onplan/fix-agent-files-${stamp}`;
     git(dir, ["switch", "-c", branch]);
     for (const [p, text] of Object.entries(fixes)) {
       const f = path.join(dir, p);
@@ -268,7 +271,7 @@ async function main() {
       await fs.writeFile(f, text);
     }
     git(dir, ["add", "--", ...Object.keys(fixes)]);
-    git(dir, ["commit", "-m", "Fix agent files (plumbline-mcp fix)"]);
+    git(dir, ["commit", "-m", "Fix agent files (onplan-mcp fix)"]);
     console.log(`Committed fixes on ${branch}: ${Object.keys(fixes).join(", ")}`);
     console.log(`git push -u origin ${branch}`);
     console.log(`git switch ${original}`);
@@ -281,16 +284,16 @@ async function main() {
       return i >= 0 ? args[i + 1] : undefined;
     };
     const stepRaw = flag("--step");
-    if (!stepRaw) { console.error('Usage: plumbline-mcp race --step N [--agents claude,codex] [--timeout 30] [--check "CMD"] [--upload]'); process.exit(1); }
+    if (!stepRaw) { console.error('Usage: onplan-mcp race --step N [--agents claude,codex] [--timeout 30] [--check "CMD"] [--upload]'); process.exit(1); }
     const stepVal: number | string = /^\d+$/.test(stepRaw) ? Number(stepRaw) : stepRaw;
     const agents = (flag("--agents") ?? "claude,codex").split(",").map((x) => x.trim()).filter(Boolean);
     const timeoutMinutes = Number(flag("--timeout") ?? 30) || 30;
     try {
       const results = await runRace({ step: stepVal, agents, timeoutMinutes, check: flag("--check"), upload: args.includes("--upload"), repoDir: process.cwd() });
       if (args.includes("--upload")) {
-        const base = process.env.PLUMBLINE_URL?.replace(/\/$/, "");
-        const token = process.env.PLUMBLINE_TOKEN;
-        if (!base || !token) console.error("Set PLUMBLINE_URL and PLUMBLINE_TOKEN to upload race results.");
+        const base = readEnv("URL")?.replace(/\/$/, "");
+        const token = readEnv("TOKEN");
+        if (!base || !token) console.error("Set ONPLAN_URL and ONPLAN_TOKEN to upload race results.");
         else {
           const r = await fetch(`${base}/api/races`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ results }) });
           if (!r.ok) console.error(`Race upload failed (${r.status})`);
@@ -306,7 +309,7 @@ async function main() {
   if (cmd === "generate") {
     const key = process.env.ANTHROPIC_API_KEY;
     if (!key) {
-      console.error("Set ANTHROPIC_API_KEY to let AI draft the plan, or write BUILD.md yourself (`plumbline-mcp init`).");
+      console.error("Set ANTHROPIC_API_KEY to let AI draft the plan, or write BUILD.md yourself (`onplan-mcp init`).");
       process.exit(1);
     }
     const target = path.join(process.cwd(), "BUILD.md");
@@ -316,9 +319,9 @@ async function main() {
     }
     const di = args.indexOf("--describe");
     const snap = await snapshotDir(process.cwd());
-    const { formatSnapshot } = await import("@plumbline/core");
+    const { formatSnapshot } = await import("@onplan/core");
     console.log(`Reading ${snap.tree.length} files and ${snap.commits.length} commits, asking the model...`);
-    const llm = anthropicLlm({ apiKey: key, model: process.env.PLUMBLINE_MODEL, baseUrl: process.env.ANTHROPIC_BASE_URL });
+    const llm = anthropicLlm({ apiKey: key, model: readEnv("MODEL"), baseUrl: process.env.ANTHROPIC_BASE_URL });
     const { md, attempts } = await generatePlan(llm, { description: di >= 0 ? args[di + 1] : undefined, snapshot: formatSnapshot(snap), today: new Date().toISOString().slice(0, 10) });
     if (await fs.access(target).then(() => true, () => false)) await fs.copyFile(target, target + ".bak");
     await fs.writeFile(target, md);
@@ -330,15 +333,15 @@ async function main() {
 
   const file = await resolveFile(args);
   if (!file) {
-    console.error("No BUILD.md found here or in a parent folder. Run `plumbline-mcp init` first, or pass --file.");
+    console.error("No BUILD.md found here or in a parent folder. Run `onplan-mcp init` first, or pass --file.");
     process.exit(1);
   }
 
   if (cmd === "push" || cmd === "pull") {
-    const base = process.env.PLUMBLINE_URL?.replace(/\/$/, "");
-    const token = process.env.PLUMBLINE_TOKEN;
+    const base = readEnv("URL")?.replace(/\/$/, "");
+    const token = readEnv("TOKEN");
     if (!base || !token) {
-      console.error("Set PLUMBLINE_URL and PLUMBLINE_TOKEN first (the team page shows both).");
+      console.error("Set ONPLAN_URL and ONPLAN_TOKEN first (the team page shows both).");
       process.exit(1);
     }
     const headers = { authorization: `Bearer ${token}` };
@@ -381,7 +384,7 @@ async function main() {
   // serve: stdout is the protocol channel, so log to stderr only
   const server = createServer(new PlanStore(file), { defaultAuthor: author(), agentFiles: await localAgentFindings(process.cwd()) });
   await server.connect(new StdioServerTransport());
-  console.error(`plumbline-mcp serving ${file}`);
+  console.error(`onplan-mcp serving ${file}`);
 }
 
 main().catch((e) => {

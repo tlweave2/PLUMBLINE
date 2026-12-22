@@ -1,6 +1,6 @@
 # Completeness checklist for agent files
 
-What Plumbline can check before any coding model starts work in a repo.
+What onplan can check before any coding model starts work in a repo.
 
 **Source tags:** `[A#]` / `[O#]` = straight from Anthropic or OpenAI guidance (see GUIDANCE.md). `[ours]` = our own addition, not in either company's docs.
 **Levels:** `block` = an agent shouldn't start until fixed. `warn` = flag it. `info` = nice to have.
@@ -18,7 +18,7 @@ Build-type checks (T-WEB, T-API, T-MOB and so on) are in build-types.md and are 
 | F2 | `CLAUDE.md` (or `.claude/CLAUDE.md`) exists and imports `@AGENTS.md`, or is a symlink to it | block | D | Recommended way to share one file [A1] |
 | F3 | No `CLAUDE.md` that only tells Claude in words to read AGENTS.md (no `@` import) | warn | D | Claude sees AGENTS.md only if it decides to open it [A1] |
 | F4 | `SPEC.md` exists | block | D | Review against SPEC.md [A2]; [ours] as a required file |
-| F5 | `BUILD_STEPS.md` exists (or Plumbline's `BUILD.md` with milestones) | block | D | [ours]; OpenAI's plan pattern [O4] |
+| F5 | `BUILD_STEPS.md` exists (or onplan's `BUILD.md` with milestones) | block | D | [ours]; OpenAI's plan pattern [O4] |
 | F6 | `PROGRESS.md` exists (or `BUILD.md` Agent log) | block | D | Progress section pattern [O4]; [ours] as a separate file |
 | F7 | `.env.example` exists when the code reads env vars | warn | D | Point at `.env.example` for env setup [A2]; [ours] as a check |
 | F8 | At least one test file or test command exists | block | D | Give the agent a check to run [A2]; test commands [O1][O3] |
@@ -54,7 +54,7 @@ Build-type checks (T-WEB, T-API, T-MOB and so on) are in build-types.md and are 
 | C1 | If CLAUDE.md is not an import or symlink, its rules match AGENTS.md (same commands, no conflicting rules) | warn | D for commands, M for rules | Two files: Claude reads CLAUDE.md only [A1]; Codex reads AGENTS.md only [O2] |
 | C2 | Claude-only lines in CLAUDE.md (below the import) don't contradict AGENTS.md | warn | M | [A1] |
 | C3 | Nested folders: every `AGENTS.md` below root has a sibling `CLAUDE.md` with `@AGENTS.md` once any CLAUDE.md exists | warn | D | [A1] |
-| C4 | Generated copies (Copilot, Cursor) match their source | warn | D | Plumbline's existing `inSync` [ours] |
+| C4 | Generated copies (Copilot, Cursor) match their source | warn | D | onplan's existing `inSync` [ours] |
 | C5 | Hard rules worded as "never/always" that a hook or CI could enforce, but no hook exists | info | M | Rules that can't have exceptions belong in hooks [A2] |
 
 ## 4. SPEC.md content
@@ -64,10 +64,10 @@ Build-type checks (T-WEB, T-API, T-MOB and so on) are in build-types.md and are 
 | S1 | Has Purpose of at least 20 words | block | D | Purpose / Big Picture [O4] |
 | S2 | Has numbered requirements (R1, R2...) | warn | D | [ours]; reviews check every requirement [A2] |
 | S3 | Each requirement has a check | warn | D | Validation and acceptance [O4] |
-| S4 | Has Out of scope | warn | D | [ours] (matches Plumbline's lint) |
+| S4 | Has Out of scope | warn | D | [ours] (matches onplan's lint) |
 | S5 | Has Decisions with dates and reasons | warn | D | Decision log with rationale [O4] |
 | S6 | Has Tech stack and deploy target | warn | D | [ours] |
-| S7 | Open questions older than 7 days | warn | D | [ours] (matches Plumbline's lint) |
+| S7 | Open questions older than 7 days | warn | D | [ours] (matches onplan's lint) |
 | S8 | `Last reviewed` date older than the newest commit touching `src/` by more than 30 days | warn | D | Living document [O1][A3]; threshold [ours] |
 
 ## 5. BUILD_STEPS.md content
@@ -109,13 +109,13 @@ Agent files are only trustworthy if they're in git: committed, reviewable and ea
 | G2 | None of them is matched by `.gitignore` (`git check-ignore`). Only `CLAUDE.local.md` and `.env` should be ignored | block | D | [ours]; `CLAUDE.local.md` gitignored [A1] |
 | G3 | No uncommitted changes to agent files in the working tree (`git status --porcelain`, CLI only) | warn | D | [ours] |
 | G4 | The local copy matches the default branch (`git diff origin/<default> -- <file>`), so an agent isn't working from a diverged copy | warn | D | [ours] |
-| G5 | Plumbline's hosted copy of the plan matches the repo's copy on the default branch; if not, say which is newer | warn | D | [ours] |
+| G5 | onplan's hosted copy of the plan matches the repo's copy on the default branch; if not, say which is newer | warn | D | [ours] |
 | G6 | Generated copies (Copilot, Cursor) were committed in the same commit or PR as the source change | info | D (git) | [ours] |
 | G7 | Agent-file changes reached the default branch through a pull request, not a direct push | info | D (GitHub API) | [ours] |
-| G8 | Plumbline itself never writes agent files to the default branch: every change it makes is a commit on a branch with a PR, so it can be reviewed and reverted | rule | n/a | [ours] |
+| G8 | onplan itself never writes agent files to the default branch: every change it makes is a commit on a branch with a PR, so it can be reviewed and reverted | rule | n/a | [ours] |
 
 ## 8. Readiness score
 
-Plumbline can call a repo **ready for agents** when there are no `block` findings. Show `warn` items as a to-do list. This rule is ours.
+onplan can call a repo **ready for agents** when there are no `block` findings. Show `warn` items as a to-do list. This rule is ours.
 
 Suggested order of checks so the cheapest run first: F → G → A (D only) → B → S → P (git) → C → anything marked M.

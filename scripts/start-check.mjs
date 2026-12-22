@@ -7,8 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const port = 3999;
-const dir = join(tmpdir(), `plumbline-start-check-${process.pid}`);
-const env = { ...process.env, PORT: String(port), PLUMBLINE_DATA_DIR: dir };
+const dir = join(tmpdir(), `onplan-start-check-${process.pid}`);
+const env = { ...process.env, PORT: String(port), ONPLAN_DATA_DIR: dir };
 delete env.DATABASE_URL;
 
 const child = spawn("npm", ["run", "start", "-w", "apps/web"], {

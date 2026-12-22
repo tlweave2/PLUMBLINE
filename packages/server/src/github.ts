@@ -1,13 +1,13 @@
 import { createHmac, createSign, randomBytes, timingSafeEqual } from "node:crypto";
 import type { PrFile } from "./drift.js";
-import { formatSnapshot, type RepoSnapshot } from "@plumbline/core";
+import { formatSnapshot, type RepoSnapshot } from "@onplan/core";
 
-/** The only GitHub operations Plumbline needs: contents read, pull request read, comment write. */
+/** The only GitHub operations onplan needs: contents read, pull request read, comment write. */
 export interface GithubApi {
   getFile(repo: string, path: string, ref: string): Promise<string | undefined>;
   getPull(repo: string, number: number): Promise<{ title: string; body: string; files: PrFile[] }>;
   /** Create the comment, or edit it if `existingId` is given. Returns the comment id. */
-  upsertComment(repo: string, number: number, body: string, marker: string): Promise<string>;
+  upsertComment(repo: string, number: number, body: string, marker: string | string[]): Promise<string>;
   /** Read-only look at a repo (tree, README, manifests, recent commits) for plan generation. */
   getRepoSnapshot(repo: string): Promise<RepoSnapshot>;
   /** Most recently updated pull requests, newest first (used for the first drift report). */
@@ -53,9 +53,9 @@ export function verifySignature(secret: string, rawBody: string, header: string 
 const encodeURIComponent = globalThis.encodeURIComponent;
 const b64 = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 
-/** DEC-35: a proposal branch must live under refs/heads/plumbline/ and must not be the base branch. */
+/** DEC-35: a proposal branch must live under refs/heads/onplan/ and must not be the base branch. */
 export function assertProposalRef(ref: string, base: string): void {
-  if (!ref.startsWith("refs/heads/plumbline/")) throw new Error(`Refusing to write to ${ref}: proposal branches must start with refs/heads/plumbline/`);
+  if (!ref.startsWith("refs/heads/onplan/")) throw new Error(`Refusing to write to ${ref}: proposal branches must start with refs/heads/onplan/`);
   if (ref === `refs/heads/${base}`) throw new Error(`Refusing to write to the base branch ${base}`);
 }
 
@@ -93,7 +93,7 @@ function makeClient(o: ClientOpts): GithubApi {
     const t = await o.token();
     return f(`${api}${path}`, {
       ...init,
-      headers: { ...(t ? { authorization: `Bearer ${t}` } : {}), accept: "application/vnd.github+json", "user-agent": "plumbline", ...(init.headers as any) },
+      headers: { ...(t ? { authorization: `Bearer ${t}` } : {}), accept: "application/vnd.github+json", "user-agent": "onplan", ...(init.headers as any) },
     });
   }
   const need = async (res: Response, what: string) => {
@@ -121,7 +121,8 @@ function makeClient(o: ClientOpts): GithubApi {
     },
     async upsertComment(repo, number, body, marker) {
       const list: any[] = await (await need(await gh(`/repos/${repo}/issues/${number}/comments?per_page=100`), "comments")).json();
-      const mine = list.find((c) => typeof c.body === "string" && c.body.includes(marker));
+      const markers = Array.isArray(marker) ? marker : [marker];
+      const mine = list.find((c) => typeof c.body === "string" && markers.some((m) => c.body.includes(m)));
       const res = mine
         ? await gh(`/repos/${repo}/issues/comments/${mine.id}`, { method: "PATCH", body: JSON.stringify({ body }) })
         : await gh(`/repos/${repo}/issues/${number}/comments`, { method: "POST", body: JSON.stringify({ body }) });
@@ -222,7 +223,7 @@ function makeClient(o: ClientOpts): GithubApi {
       const commit: any = await (await need(await gh(`/repos/${repo}/git/commits`, { method: "POST", body: JSON.stringify({ message: title, tree: newTree.sha, parents: [baseSha] }) }), "commit write")).json();
       const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z").replace("T", "-").slice(0, 15);
       const kind = /agent files/i.test(title) ? "fix-agent-files" : "plan-update";
-      const branch = `plumbline/${kind}-${stamp}-${randomBytes(3).toString("hex")}`;
+      const branch = `onplan/${kind}-${stamp}-${randomBytes(3).toString("hex")}`;
       const ref = `refs/heads/${branch}`;
       assertProposalRef(ref, base);
       await need(await gh(`/repos/${repo}/git/refs`, { method: "POST", body: JSON.stringify({ ref, sha: commit.sha }) }), "create branch");
@@ -247,7 +248,7 @@ export function githubApp(opts: { appId: string; privateKey: string; installatio
       if (token && token.exp > Date.now() + 60_000) return token.value;
       const res = await f(`${api}/app/installations/${opts.installationId}/access_tokens`, {
         method: "POST",
-        headers: { authorization: `Bearer ${appJwt(opts.appId, opts.privateKey)}`, accept: "application/vnd.github+json", "user-agent": "plumbline" },
+        headers: { authorization: `Bearer ${appJwt(opts.appId, opts.privateKey)}`, accept: "application/vnd.github+json", "user-agent": "onplan" },
       });
       if (!res.ok) throw new Error(`GitHub token exchange failed (${res.status})`);
       const j: any = await res.json();

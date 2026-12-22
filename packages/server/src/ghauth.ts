@@ -26,7 +26,7 @@ export async function exchangeCode(c: GhAuthConfig, code: string, redirectUri: s
   const f = c.fetchImpl ?? fetch;
   const res = await f(`${web(c)}/login/oauth/access_token`, {
     method: "POST",
-    headers: { accept: "application/json", "content-type": "application/json", "user-agent": "plumbline" },
+    headers: { accept: "application/json", "content-type": "application/json", "user-agent": "onplan" },
     body: JSON.stringify({ client_id: c.clientId, client_secret: c.clientSecret, code, redirect_uri: redirectUri }),
   });
   const j: any = await res.json().catch(() => ({}));
@@ -39,7 +39,7 @@ export interface GhProfile { id: string; login: string; email?: string }
 /** The GitHub account, plus its primary email only if GitHub has verified it. */
 export async function fetchProfile(c: GhAuthConfig, token: string): Promise<GhProfile> {
   const f = c.fetchImpl ?? fetch;
-  const h = { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "user-agent": "plumbline" };
+  const h = { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "user-agent": "onplan" };
   const u = await f(`${api(c)}/user`, { headers: h });
   if (!u.ok) throw new Error(`GitHub /user ${u.status}`);
   const me: any = await u.json();
@@ -53,7 +53,9 @@ export async function fetchProfile(c: GhAuthConfig, token: string): Promise<GhPr
 }
 
 /* token at rest: AES-256-GCM under a key derived from the session secret */
-const key = (secret: string) => createHash("sha256").update("plumbline-gh-token\n" + secret).digest();
+const key = (secret: string) => createHash("sha256").update("onplan-gh-token\n" + secret).digest();
+// Tokens sealed before the rename used the old salt; keep reading them, never write with it.
+const legacyKey = (secret: string) => createHash("sha256").update("plumbline-gh-token\n" + secret).digest();
 export function sealToken(token: string, secret: string): string {
   const iv = randomBytes(12);
   const c = createCipheriv("aes-256-gcm", key(secret), iv);
@@ -61,14 +63,15 @@ export function sealToken(token: string, secret: string): string {
   return Buffer.concat([iv, c.getAuthTag(), ct]).toString("base64url");
 }
 export function openToken(sealed: string, secret: string): string | undefined {
-  try {
-    const b = Buffer.from(sealed, "base64url");
-    const d = createDecipheriv("aes-256-gcm", key(secret), b.subarray(0, 12));
-    d.setAuthTag(b.subarray(12, 28));
-    return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8");
-  } catch {
-    return undefined;
+  const b = Buffer.from(sealed, "base64url");
+  for (const k of [key(secret), legacyKey(secret)]) {
+    try {
+      const d = createDecipheriv("aes-256-gcm", k, b.subarray(0, 12));
+      d.setAuthTag(b.subarray(12, 28));
+      return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8");
+    } catch {}
   }
+  return undefined;
 }
 
 /**
@@ -105,10 +108,10 @@ export async function githubLogin(hub: Hub, userId: string): Promise<string | un
   return (await hub.db.query(`select github_login from users where id = $1`, [userId]))[0]?.github_login ?? undefined;
 }
 
-/** Repos the signed-in user can use with Plumbline: those where the GitHub App is installed and they have access. */
+/** Repos the signed-in user can use with onplan: those where the GitHub App is installed and they have access. */
 export async function userRepos(c: GhAuthConfig, token: string): Promise<string[]> {
   const f = c.fetchImpl ?? fetch;
-  const h = { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "user-agent": "plumbline" };
+  const h = { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "user-agent": "onplan" };
   const inst = await f(`${api(c)}/user/installations?per_page=30`, { headers: h });
   if (!inst.ok) return [];
   const out: string[] = [];

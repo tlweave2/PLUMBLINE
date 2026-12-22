@@ -1,4 +1,4 @@
-import { agentLint, applyFixes, isFixable, type AgentFinding, type AgentLintInput } from "@plumbline/core";
+import { agentLint, applyFixes, isFixable, type AgentFinding, type AgentLintInput } from "@onplan/core";
 import type { GithubApi } from "./github.js";
 
 export interface AgentCheckResult {

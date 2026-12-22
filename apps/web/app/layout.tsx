@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export const metadata = { title: "Plumbline", description: "A shared build plan for small teams and their coding agents." };
+export const metadata = { title: "onplan", description: "A shared build plan for small teams and their coding agents." };
 
 const css = `
 :root{color-scheme:light dark;--bg:#fafaf8;--fg:#1c1c1a;--mute:#6b6b66;--line:#e3e2dc;--card:#fff;--accent:#2f6f5e;--warn:#b4561a}

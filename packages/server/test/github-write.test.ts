@@ -32,12 +32,12 @@ function fakeGithub(opts: { failRefs?: number } = {}) {
   return { gh: githubPublic({ fetchImpl }), writes };
 }
 
-test("proposeFilesPr: one file, one commit on a plumbline/ branch, never the base", async () => {
+test("proposeFilesPr: one file, one commit on a onplan/ branch, never the base", async () => {
   const { gh, writes } = fakeGithub();
   const url = await gh.proposeFilesPr!("o/r", "main", { "BUILD.md": "# Plan\n" }, "Update BUILD.md", "body");
   assert.equal(url, "https://github.com/o/r/pull/1");
   const refWrite = writes.find((w) => w.url.endsWith("/git/refs"))!;
-  assert.match(refWrite.body.ref, /^refs\/heads\/plumbline\/plan-update-\d{8}-\d{6}-[0-9a-f]{6}$/);
+  assert.match(refWrite.body.ref, /^refs\/heads\/onplan\/plan-update-\d{8}-\d{6}-[0-9a-f]{6}$/);
   assert.ok(!writes.some((w) => w.body?.ref === "refs/heads/main"));
   assert.ok(!writes.some((w) => w.url.includes("/contents/")));
   assert.equal(writes.filter((w) => w.url.endsWith("/git/commits")).length, 1);
@@ -53,7 +53,7 @@ test("proposeFilesPr: several files and a delete share one commit", async () => 
   assert.equal(tree.body.tree.length, 3);
   assert.deepEqual(tree.body.tree.find((e: any) => e.path === "OLD.md"), { path: "OLD.md", mode: "100644", type: "blob", sha: null });
   assert.equal(writes.filter((w) => w.url.endsWith("/git/commits")).length, 1);
-  assert.match(writes.find((w) => w.url.endsWith("/git/refs"))!.body.ref, /^refs\/heads\/plumbline\/fix-agent-files-/);
+  assert.match(writes.find((w) => w.url.endsWith("/git/refs"))!.body.ref, /^refs\/heads\/onplan\/fix-agent-files-/);
 });
 
 test("proposeFilesPr: a 422 from GitHub surfaces as an error with no retry", async () => {
@@ -62,11 +62,11 @@ test("proposeFilesPr: a 422 from GitHub surfaces as an error with no retry", asy
   assert.equal(writes.filter((w) => w.url.endsWith("/git/refs")).length, 1);
 });
 
-test("assertProposalRef refuses the base and anything outside refs/heads/plumbline/", () => {
-  assert.throws(() => assertProposalRef("refs/heads/main", "main"), /plumbline\//);
-  assert.throws(() => assertProposalRef("refs/heads/other/x", "main"), /plumbline\//);
-  assert.throws(() => assertProposalRef("refs/heads/plumbline/x", "plumbline/x"), /base/);
-  assert.doesNotThrow(() => assertProposalRef("refs/heads/plumbline/plan-update-1", "main"));
+test("assertProposalRef refuses the base and anything outside refs/heads/onplan/", () => {
+  assert.throws(() => assertProposalRef("refs/heads/main", "main"), /onplan\//);
+  assert.throws(() => assertProposalRef("refs/heads/other/x", "main"), /onplan\//);
+  assert.throws(() => assertProposalRef("refs/heads/onplan/x", "onplan/x"), /base/);
+  assert.doesNotThrow(() => assertProposalRef("refs/heads/onplan/plan-update-1", "main"));
 });
 
 test("proposePlanPr goes through proposeFilesPr", async () => {

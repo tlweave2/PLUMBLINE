@@ -1,7 +1,7 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, createHmac, randomBytes } from "node:crypto";
-import { parsePlan, setMilestoneCheck, SKELETON, type Llm } from "@plumbline/core";
+import { parsePlan, setMilestoneCheck, SKELETON, type Llm } from "@onplan/core";
 import {
   openPglite, migrate, Hub, signUp, logIn, makeSession, readSession, createProject, projectsFor, isMember, rotateToken,
   registerClient, checkAuthorize, approve, tokenEndpoint, signConsent, readConsent, handleMcp, authServerMetadata, resourceMetadata,
@@ -359,7 +359,7 @@ test("write-back is off by default, opens a PR (never a direct push) when enable
 
 /* ------------------- teammates, feed, review, deletion ------------------- */
 import { createInvite, inviteInfo, acceptInvite, listMembers, removeMember, deleteProject, isOwner, reviewProject, validateReview, renderAtom } from "../src/index.js";
-import { addMilestone } from "@plumbline/core";
+import { addMilestone } from "@onplan/core";
 
 test("invite a teammate: one-time link, member access, owner-only controls, removal revokes connector tokens", async () => {
   const h = await hub();

@@ -1,6 +1,6 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { parsePlan } from "@plumbline/core";
+import { parsePlan } from "@onplan/core";
 import {
   openPglite, migrate, Hub, signUp, logIn, createProject, projectsFor,
   authorizeUrl, exchangeCode, fetchProfile, signInWithGithub, githubToken, sealToken, openToken, userRepos,
@@ -187,7 +187,7 @@ test("digest goes to Slack and email once a day, skips quiet days, never sends w
   await h.pushPlan(team, PLAN);
   const calls: { url: string; body: any; auth?: string }[] = [];
   const deps = {
-    baseUrl: "https://plm.example", resendKey: "re_key", from: "Plumbline <digest@plm.example>",
+    baseUrl: "https://plm.example", resendKey: "re_key", from: "onplan <digest@plm.example>",
     fetchImpl: (async (url: any, init: any) => { calls.push({ url: String(url), body: JSON.parse(init.body), auth: init.headers.authorization }); return json({ ok: true }); }) as typeof fetch,
   };
   assert.equal((await sendDigest(h, (await h.teamById(team.id))!, deps)).skipped, "no digest channel is set up");

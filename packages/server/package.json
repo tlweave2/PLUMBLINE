@@ -1,5 +1,5 @@
 {
-  "name": "@plumbline/server",
+  "name": "@onplan/server",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,8 +13,8 @@
   "dependencies": {
     "@electric-sql/pglite": "^0.3.0",
     "@modelcontextprotocol/sdk": "^1.32.0",
-    "@plumbline/core": "0.1.0",
-    "@plumbline/mcp": "0.1.0",
+    "@onplan/core": "0.1.0",
+    "@onplan/mcp": "0.1.0",
     "pg": "^8.13.0",
     "zod": "^3.25.0"
   },

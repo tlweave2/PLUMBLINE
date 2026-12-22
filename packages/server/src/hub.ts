@@ -2,12 +2,12 @@ import { createHash, randomBytes } from "node:crypto";
 import {
   parsePlan, withLog, withQuestions, setMilestoneDone, addDecision, addMilestone, lintPlan, healthText, agentFilesText, readiness, milestoneMissing,
   type LogEntry, type Plan, type Question, type Finding,
-} from "@plumbline/core";
-import type { PlanBackend, ClaimResult } from "@plumbline/mcp";
+} from "@onplan/core";
+import type { PlanBackend, ClaimResult } from "@onplan/mcp";
 import type { Db } from "./db.js";
 import type { AgentCheckResult } from "./agentcheck.js";
-import type { AgentFinding } from "@plumbline/core";
-import type { RaceResult } from "@plumbline/mcp";
+import type { AgentFinding } from "@onplan/core";
+import type { RaceResult } from "@onplan/mcp";
 
 
 export interface Team {
@@ -108,7 +108,7 @@ export class Hub {
 
   /** The team's BUILD.md with the shared agent log and questions merged in. */
   async merged(team: Team): Promise<{ md: string; plan: Plan }> {
-    if (!team.planMd.trim()) throw new Error("No BUILD.md has been pushed for this team yet. Run `plumbline-mcp push` from your repo.");
+    if (!team.planMd.trim()) throw new Error("No BUILD.md has been pushed for this team yet. Run `onplan-mcp push` from your repo.");
     const [log, qs] = await Promise.all([this.logs(team.id), this.questions(team.id)]);
     const md = withQuestions(withLog(team.planMd, log), qs);
     return { md, plan: parsePlan(md) };
@@ -123,7 +123,7 @@ export class Hub {
   async pushPlan(team: Team, md: string): Promise<{ imported: { log: number; questions: number } }> {
     if (Buffer.byteLength(md) > MAX_PLAN_BYTES) throw new Error("BUILD.md is too large");
     const plan = parsePlan(md);
-    if (!plan.milestones.length && !plan.decisions.length) throw new Error("That does not look like a Plumbline BUILD.md (no milestones or decisions found)");
+    if (!plan.milestones.length && !plan.decisions.length) throw new Error("That does not look like a onplan BUILD.md (no milestones or decisions found)");
     await this.db.query(`update teams set plan_md = $2, plan_updated_at = $3 where id = $1`, [team.id, md, iso(this.now())]);
 
     let nLog = 0;
@@ -347,7 +347,7 @@ export class Hub {
       await this.db.query(`update teams set plan_md = $2, plan_updated_at = $3 where id = $1`, [teamId, r.md, iso(this.now())]);
       summary = `Recorded ${r.decision.id}`;
     } else {
-      const q = await this.raiseQuestion(team, payload.text, "plumbline", this.today());
+      const q = await this.raiseQuestion(team, payload.text, "onplan", this.today());
       summary = `Raised ${q.id}`;
     }
     await this.db.query(`update proposals set status = 'applied' where id = $1`, [id]);

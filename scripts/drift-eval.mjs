@@ -2,12 +2,12 @@
 // Runs the real drift prompt against planted PRs with YOUR Anthropic key:
 //   ANTHROPIC_API_KEY=sk-... node scripts/drift-eval.mjs
 // Prints a pass/fail table. Use it before every prompt change; it is how you tune noise.
-import { parsePlan } from "../packages/core/dist/src/index.js";
+import { parsePlan, readEnv } from "../packages/core/dist/src/index.js";
 import { checkDrift, anthropicLlm } from "../packages/server/dist/src/index.js";
 
 const key = process.env.ANTHROPIC_API_KEY;
 if (!key) { console.error("Set ANTHROPIC_API_KEY"); process.exit(1); }
-const llm = anthropicLlm({ apiKey: key, model: process.env.PLUMBLINE_DRIFT_MODEL });
+const llm = anthropicLlm({ apiKey: key, model: readEnv("DRIFT_MODEL") });
 
 const plan = parsePlan(`# Todo
 

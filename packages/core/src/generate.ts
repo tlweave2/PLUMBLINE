@@ -49,7 +49,7 @@ Output ONLY the markdown, no code fence, in exactly this shape:
 
 ## Open questions
 
-- **Q1** [open] <something the plan cannot answer yet> (raised by plumbline, <YYYY-MM-DD>)
+- **Q1** [open] <something the plan cannot answer yet> (raised by onplan, <YYYY-MM-DD>)
 
 ## Agent log
 

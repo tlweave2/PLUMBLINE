@@ -1,4 +1,4 @@
-import { handleCoolifyNotification } from "@plumbline/server";
+import { handleCoolifyNotification } from "@onplan/server";
 import { getHub } from "../../../../lib/hub";
 import { sessionSecret } from "../../../../lib/auth";
 

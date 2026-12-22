@@ -5,7 +5,7 @@ export function renderAtom(name: string, pageUrl: string, feedUrl: string, items
   const updated = items[0]?.at ?? new Date().toISOString();
   return `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
-<title>${esc(name)} · Plumbline</title>
+<title>${esc(name)} · onplan</title>
 <id>${esc(pageUrl)}</id>
 <link href="${esc(pageUrl)}"/>
 <link rel="self" href="${esc(feedUrl)}"/>

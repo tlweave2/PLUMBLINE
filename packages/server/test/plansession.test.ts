@@ -2,7 +2,7 @@ import test, { after } from "node:test";
 import { createHmac } from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { createServer } from "@plumbline/mcp";
+import { createServer } from "@onplan/mcp";
 import assert from "node:assert/strict";
 import { openPglite, migrate, Hub, runPlanStep, loadPlanSession, savePlanSession, intakeForTeam, handleGithubWebhook, lessonsForUser, markPlanLockMerged, type GithubApi, type Llm } from "../src/index.js";
 
@@ -204,7 +204,7 @@ test("outline runs two models, stores both outlines and adds file and assumption
   assert.ok(outlineChoices.some((c) => c.question.includes("Which runtime")));
   const s = (await loadPlanSession(hub, team.id))!;
   assert.ok(s.docs["outline-a.json"] && s.docs["outline-b.json"]);
-  await assert.rejects(() => runPlanStep(hub, team.id, "outline", {}, { llm: planLlm }), /Needs PLUMBLINE_SECOND_MODEL/);
+  await assert.rejects(() => runPlanStep(hub, team.id, "outline", {}, { llm: planLlm }), /Needs ONPLAN_SECOND_MODEL/);
 });
 
 test("acceptance writes ACCEPTANCE.md, test stubs for a node:test repo, and open choices as candidates", async () => {

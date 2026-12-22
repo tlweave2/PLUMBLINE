@@ -1,4 +1,4 @@
-import { ensureDemo, DEMO_SLUG } from "@plumbline/server";
+import { ensureDemo, DEMO_SLUG } from "@onplan/server";
 import { getHub } from "../../lib/hub";
 import { redirect } from "../../lib/auth";
 

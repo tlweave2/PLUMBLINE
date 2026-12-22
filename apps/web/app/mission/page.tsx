@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { buildMissionRows } from "@plumbline/server";
+import { buildMissionRows } from "@onplan/server";
 import { getHub } from "../../lib/hub";
 import { currentUser, sessionSecret } from "../../lib/auth";
 import { githubFor } from "../../lib/services";

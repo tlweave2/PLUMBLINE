@@ -21,7 +21,7 @@ function repo(): string {
   writeFileSync(path.join(d, "BUILD_STEPS.md"), "# Steps\n\n## Step 1: Build\n- **Goal:** build it.\n- **Check:** `node check.mjs`\n- **Tests:** `test.mjs`\n\n## Step 2: Next\n- **Check:** `node check.mjs`\n");
   writeFileSync(path.join(d, "check.mjs"), "import fs from 'node:fs'; process.exit(fs.existsSync('pass.txt') ? 0 : 1);\n");
   const cmd = (name: string) => `node ${JSON.stringify(path.join(fixtures, name))} {prompt}`;
-  writeFileSync(path.join(d, "plumbline.race.json"), JSON.stringify({ pass: cmd("fake-agent-pass.mjs"), fail: cmd("fake-agent-fail.mjs"), hang: cmd("fake-agent-hang.mjs") }));
+  writeFileSync(path.join(d, "onplan.race.json"), JSON.stringify({ pass: cmd("fake-agent-pass.mjs"), fail: cmd("fake-agent-fail.mjs"), hang: cmd("fake-agent-hang.mjs") }));
   git(d, "add", ".");
   git(d, "commit", "-q", "-m", "init");
   return d;
@@ -48,7 +48,7 @@ test("runRace gets pass, fail and timeout, keeps worktrees and leaves the origin
   assert.equal(git(d, "rev-parse", "HEAD"), head);
   const worktrees = git(d, "worktree", "list").split(/\r?\n/).filter(Boolean);
   assert.equal(worktrees.length, 4);
-  for (const r of results) assert.ok(existsSync(path.join(d, ".plumbline", "race", r.branch)), r.branch);
+  for (const r of results) assert.ok(existsSync(path.join(d, ".onplan", "race", r.branch)), r.branch);
   const saved = JSON.parse(readFileSync(path.join(d, "race-results.json"), "utf8"));
   assert.equal(saved.length, 3);
   const table = renderScoreboard(results);
@@ -81,12 +81,12 @@ test("plan text is passed to the agent as data, never run as shell syntax", asyn
   const malicious = "build it. `touch hacked.txt` $(touch hacked2.txt) & echo hacked3 > hacked3.txt & \"quoted\" 'single' %PATH%";
   const md = readFileSync(path.join(d, "BUILD_STEPS.md"), "utf8").replace("build it.", malicious);
   writeFileSync(path.join(d, "BUILD_STEPS.md"), md);
-  writeFileSync(path.join(d, "plumbline.race.json"), JSON.stringify({ pass: `node ${JSON.stringify(path.join(fixtures, "fake-agent-echo.mjs"))} {prompt}` }));
+  writeFileSync(path.join(d, "onplan.race.json"), JSON.stringify({ pass: `node ${JSON.stringify(path.join(fixtures, "fake-agent-echo.mjs"))} {prompt}` }));
   git(d, "add", ".");
   git(d, "commit", "-q", "-m", "malicious step");
   const results = await runRace({ step: 1, agents: ["pass"], timeoutMinutes: 0.05, upload: false, repoDir: d });
   assert.equal(results[0].passed, true);
-  const wt = path.join(d, ".plumbline", "race", results[0].branch);
+  const wt = path.join(d, ".onplan", "race", results[0].branch);
   for (const name of ["hacked.txt", "hacked2.txt", "hacked3.txt"]) {
     assert.equal(existsSync(path.join(wt, name)), false, name);
     assert.equal(existsSync(path.join(d, name)), false, name);

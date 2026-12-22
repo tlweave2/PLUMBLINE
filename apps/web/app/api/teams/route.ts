@@ -1,11 +1,12 @@
 import { getHub, baseUrl } from "../../../lib/hub";
+import { readEnv } from "@onplan/core";
 import { rateLimit } from "../../../lib/ratelimit";
 
 export const dynamic = "force-dynamic";
 
 /** Create a team. Returns the agent token ONCE; only its hash is stored. */
 export async function POST(req: Request) {
-  if (process.env.PLUMBLINE_OPEN_TEAMS !== "1") return Response.json({ error: "Sign up at /login to create a project, or set PLUMBLINE_OPEN_TEAMS=1 to allow anonymous creation (scripts and local testing)." }, { status: 403 });
+  if (readEnv("OPEN_TEAMS") !== "1") return Response.json({ error: "Sign up at /login to create a project, or set ONPLAN_OPEN_TEAMS=1 to allow anonymous creation (scripts and local testing)." }, { status: 403 });
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
   if (!rateLimit(`teams:${ip}`, 10, 3_600_000)) return Response.json({ error: "Too many teams created from this address. Try again later." }, { status: 429 });
   const body = await req.json().catch(() => ({}));
@@ -20,8 +21,8 @@ export async function POST(req: Request) {
       pageUrl: `${base}/t/${team.slug}`,
       mcpUrl: `${base}/mcp`,
       setup: {
-        claudeCode: `claude mcp add --transport http plumbline ${base}/mcp --header "Authorization: Bearer ${token}"`,
-        push: `PLUMBLINE_URL=${base} PLUMBLINE_TOKEN=${token} plumbline-mcp push`,
+        claudeCode: `claude mcp add --transport http onplan ${base}/mcp --header "Authorization: Bearer ${token}"`,
+        push: `ONPLAN_URL=${base} ONPLAN_TOKEN=${token} onplan-mcp push`,
       },
     }, { status: 201 });
   } catch (e: any) {

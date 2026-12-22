@@ -2,7 +2,7 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { SKELETON, parsePlan } from "@plumbline/core";
+import { SKELETON, parsePlan } from "@onplan/core";
 import { openPglite, migrate, Hub, handleMcp, handlePlanApi } from "../src/index.js";
 
 const dbs: { close(): Promise<void> }[] = [];
@@ -71,7 +71,7 @@ test("push imports locally-written log entries once, and pull returns the merge"
 test("get_plan before any push gives a helpful error", async () => {
   const h = await hub();
   const { team } = await h.createTeam("Empty");
-  await assert.rejects(() => h.backendFor(team).read(), /plumbline-mcp push/);
+  await assert.rejects(() => h.backendFor(team).read(), /onplan-mcp push/);
 });
 
 test("concurrent raise_question calls get distinct numbers", async () => {

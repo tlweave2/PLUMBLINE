@@ -1,7 +1,7 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { openPglite, migrate, Hub, handleRaceUpload } from "../src/index.js";
-import type { RaceResult } from "@plumbline/mcp";
+import type { RaceResult } from "@onplan/mcp";
 
 const dbs: { close(): Promise<void> }[] = [];
 after(async () => { for (const d of dbs) await d.close(); });

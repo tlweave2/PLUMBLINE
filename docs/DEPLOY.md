@@ -6,6 +6,8 @@ This is the click-by-click guide for production: Coolify on Tim's Contabo VPS, t
 
 Nothing in this file contains real secrets. Put every value in Coolify's Environment Variables screen, never in the repo.
 
+Variable names use the `ONPLAN_` prefix. The old `PLUMBLINE_` names are still read as a fallback for now, with a one-line warning in the log; rename them in Coolify when convenient.
+
 ## What you need
 
 - A Contabo VPS with Coolify installed and ports 80 and 443 reachable from the internet.
@@ -71,15 +73,15 @@ Required for production:
 | Variable | Value / where it comes from |
 | --- | --- |
 | `DATABASE_URL` | The **Internal Database URL** copied from the `onplan-postgres` resource in step 2 |
-| `PLUMBLINE_SESSION_SECRET` | Generate once with `openssl rand -hex 24` (or `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`); signs login cookies and OAuth state |
-| `PLUMBLINE_PUBLIC_URL` | `https://onplan.dev` (no trailing slash); used in links, OAuth metadata and the connector |
+| `ONPLAN_SESSION_SECRET` | Generate once with `openssl rand -hex 24` (or `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`); signs login cookies and OAuth state |
+| `ONPLAN_PUBLIC_URL` | `https://onplan.dev` (no trailing slash); used in links, OAuth metadata and the connector |
 | `ANTHROPIC_API_KEY` | Anthropic Console → API keys; used for plan drafting, PR drift checks and merge proposals |
 | `DEEPSEEK_API_KEY` | DeepSeek console → API keys; used for the second outline model in the planning engine |
-| `PLUMBLINE_MODEL` | `claude-haiku-5-5` (small model for the first pass and PR checks) |
-| `PLUMBLINE_PLAN_MODEL` | `claude-sonnet-5-6` (model that writes and checks plans, Q6) |
-| `PLUMBLINE_SECOND_BASE_URL` | `https://api.deepseek.com/anthropic` (second outline model endpoint, Q7) |
-| `PLUMBLINE_SECOND_API_KEY` | The same DeepSeek key as `DEEPSEEK_API_KEY` |
-| `PLUMBLINE_SECOND_MODEL` | `deepseek-chat` |
+| `ONPLAN_MODEL` | `claude-haiku-5-5` (small model for the first pass and PR checks) |
+| `ONPLAN_PLAN_MODEL` | `claude-sonnet-5-6` (model that writes and checks plans, Q6) |
+| `ONPLAN_SECOND_BASE_URL` | `https://api.deepseek.com/anthropic` (second outline model endpoint, Q7) |
+| `ONPLAN_SECOND_API_KEY` | The same DeepSeek key as `DEEPSEEK_API_KEY` |
+| `ONPLAN_SECOND_MODEL` | `deepseek-chat` |
 | `GITHUB_APP_ID` | GitHub App settings → About → App ID (step 6) |
 | `GITHUB_APP_PRIVATE_KEY` | GitHub App settings → Private keys → Generate; paste the PEM with literal `\n` for newlines if Coolify's field is single-line |
 | `GITHUB_WEBHOOK_SECRET` | A random hex string you make up and paste in the App's webhook settings (step 6) |
@@ -95,26 +97,26 @@ Set these when you need the feature:
 | `PORT` | `3000` (Coolify sets it; the app reads it) |
 | `HOSTNAME` | Leave unset unless the host needs a bind address |
 | `SOURCE_COMMIT` | Set by Coolify at build time; leave empty locally. Shown by `/api/health` |
-| `PLUMBLINE_DATA_DIR` | Only for local PGlite without `DATABASE_URL`; leave unset in production |
-| `PLUMBLINE_OPEN_TEAMS` | Leave unset in production; `1` allows anonymous `POST /api/teams` for scripts and local testing |
-| `PLUMBLINE_DRIFT_MODEL` | Optional; defaults to `PLUMBLINE_MODEL` |
+| `ONPLAN_DATA_DIR` | Only for local PGlite without `DATABASE_URL`; leave unset in production |
+| `ONPLAN_OPEN_TEAMS` | Leave unset in production; `1` allows anonymous `POST /api/teams` for scripts and local testing |
+| `ONPLAN_DRIFT_MODEL` | Optional; defaults to `ONPLAN_MODEL` |
 | `GITHUB_API_URL` | Optional override (GitHub Enterprise or local mocks); leave unset for github.com |
 | `GITHUB_WEB_URL` | Optional override for GitHub's web base (testing only); leave unset |
 | `ANTHROPIC_BASE_URL` | Optional override for Anthropic's API base (proxies or local mocks); leave unset |
 | `RESEND_API_KEY` | Resend API key for email digests; leave unset to disable email |
 | `DIGEST_FROM` | Verified sender for digest email (for example `onplan <digest@onplan.dev>`) |
 | `RESEND_API_URL` | Optional Resend API base override (testing only) |
-| `PLUMBLINE_DIGEST_ALLOW` | Optional comma-separated extra webhook prefixes for digests |
-| `PLUMBLINE_ADMIN_TOKEN` | Random hex token; enables `GET /api/metrics` and `POST /api/digest` with `Authorization: Bearer <token>` |
+| `ONPLAN_DIGEST_ALLOW` | Optional comma-separated extra webhook prefixes for digests |
+| `ONPLAN_ADMIN_TOKEN` | Random hex token; enables `GET /api/metrics` and `POST /api/digest` with `Authorization: Bearer <token>` |
 
 CLI-only variables (not read by the server; keep them in your own shell or a local `.env`):
 
 | Variable | Notes |
 | --- | --- |
-| `PLUMBLINE_URL` | Hosted app URL, for example `https://onplan.dev`, for `plumbline-mcp` push and pull |
-| `PLUMBLINE_TOKEN` | A project's agent token; also use it as the `PLUMBLINE_TOKEN` secret in the repo's GitHub Actions for the `--check` Action |
-| `PLUMBLINE_AUTHOR` | Name to log entries under (default: git user.name) |
-| `PLUMBLINE_FILE` | Path to BUILD.md when it is not found automatically |
+| `ONPLAN_URL` | Hosted app URL, for example `https://onplan.dev`, for `onplan-mcp` push and pull |
+| `ONPLAN_TOKEN` | A project's agent token; also use it as the `ONPLAN_TOKEN` secret in the repo's GitHub Actions for the `--check` Action |
+| `ONPLAN_AUTHOR` | Name to log entries under (default: git user.name) |
+| `ONPLAN_FILE` | Path to BUILD.md when it is not found automatically |
 
 Click **Save**. Coolify redeploys when environment variables change.
 
@@ -136,8 +138,8 @@ Click **Save**. Coolify redeploys when environment variables change.
 7. Click **Create GitHub App**. Copy the **App ID** to `GITHUB_APP_ID`. Generate a **Private key** and paste it into `GITHUB_APP_PRIVATE_KEY` (with literal `\n` if needed). Copy the **Client ID** and generate a **Client secret** for `GITHUB_APP_CLIENT_ID` and `GITHUB_APP_CLIENT_SECRET`. Copy the App's URL slug into `GITHUB_APP_SLUG`.
 8. In the App → **Install App**, install it on `tlweave2/PLUMBLINE` (and any repo you want onplan to read). Then link the repo (`owner/name`) on the project page in onplan.
 9. Save and redeploy the app in Coolify so the new environment variables take effect.
-10. **Claude connector**: follow [CONNECTOR.md](CONNECTOR.md). The connector URL is `https://onplan.dev/mcp`; it needs `PLUMBLINE_PUBLIC_URL`, `PLUMBLINE_SESSION_SECRET`, the GitHub OAuth variables and HTTPS. Claude Code pulls the next step from the locked plan through this connector.
-11. **`--check` GitHub Action**: in the repo being checked, copy `templates/agent-files/files/plan-check.yml.tmpl` to `.github/workflows/plan-check.yml`, and add a GitHub Actions repository secret named `PLUMBLINE_TOKEN` holding that project's agent token. The workflow runs `npm run plan -- --check` on every pull request and (with step 28) posts drift to `POST /api/plan-check` on the site.
+10. **Claude connector**: follow [CONNECTOR.md](CONNECTOR.md). The connector URL is `https://onplan.dev/mcp`; it needs `ONPLAN_PUBLIC_URL`, `ONPLAN_SESSION_SECRET`, the GitHub OAuth variables and HTTPS. Claude Code pulls the next step from the locked plan through this connector.
+11. **`--check` GitHub Action**: in the repo being checked, copy `templates/agent-files/files/plan-check.yml.tmpl` to `.github/workflows/plan-check.yml`, and add a GitHub Actions repository secret named `ONPLAN_TOKEN` holding that project's agent token. The workflow runs `npm run plan -- --check` on every pull request and (with step 28) posts drift to `POST /api/plan-check` on the site.
 
 Tune the PR check before trusting it: `ANTHROPIC_API_KEY=... node scripts/drift-eval.mjs`.
 
@@ -171,7 +173,7 @@ Without `DATABASE_URL` this uses the local PGlite database; to test Postgres loc
 
 - **502 or certificate error right after deploy:** DNS still points elsewhere or ports 80/443 are closed. Check `dig +short onplan.dev` and the Coolify proxy logs, then redeploy.
 - **`/health` returns 503:** the app cannot reach Postgres. Check `DATABASE_URL` is the internal URL and the database resource is running. `sslmode=disable` is expected on the internal network; external Postgres URLs usually need `sslmode=require`.
-- **Login cookies fail or OAuth rejects:** `PLUMBLINE_SESSION_SECRET` is unset or `PLUMBLINE_PUBLIC_URL` has a trailing slash or wrong scheme. Both must be set in Coolify.
+- **Login cookies fail or OAuth rejects:** `ONPLAN_SESSION_SECRET` is unset or `ONPLAN_PUBLIC_URL` has a trailing slash or wrong scheme. Both must be set in Coolify.
 - **Build runs out of memory:** build with `NODE_OPTIONS=--max-old-space-size=4096 npm run build:web` in the Build Command; the Contabo VPS has enough RAM for this normally.
 - **Migrations did not run:** check the app logs for `instrumentation` startup errors; `GET /health` also triggers the same open-and-migrate path and returns 503 with the error message if the database is unreachable.
 

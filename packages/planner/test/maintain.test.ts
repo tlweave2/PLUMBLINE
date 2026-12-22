@@ -89,7 +89,7 @@ test("the plan-check workflow template has the trigger, Node 22, fetch-depth 0, 
   assert.match(t, /node-version: 22/);
   assert.match(t, /fetch-depth: 0/);
   assert.match(t, /npm run plan --silent -- --check "\$GITHUB_WORKSPACE" --json/);
-  assert.match(t, /PLUMBLINE_TOKEN/);
+  assert.match(t, /ONPLAN_TOKEN/);
   assert.match(t, /\/api\/plan-check/);
   assert.match(t, /ref: main/);
   assert.doesNotMatch(t, /claude\/overnight-build/);

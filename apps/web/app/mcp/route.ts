@@ -1,4 +1,4 @@
-import { handleMcp } from "@plumbline/server";
+import { handleMcp } from "@onplan/server";
 import { getHub, baseUrl } from "../../lib/hub";
 
 export const dynamic = "force-dynamic";

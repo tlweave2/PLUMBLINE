@@ -1,4 +1,4 @@
-import { intakeQuestions, intakeTypes, draftPlan, importPlan, progressFromSteps, formatSnapshot, TEMPLATES, findChoices, renderDecisions, rewriteDecisionsLines, revisePlan, validateChoiceAnswers, acceptAllNonPerson, strangerRead, agentLint, outlineBuild, diffOutlines, outlineDiff, writeAcceptance, writeTestStubs, detectRepoShape, type IntakeQuestion, type Llm, type ChoiceCandidate, type ChoiceAnswer } from "@plumbline/core";
+import { intakeQuestions, intakeTypes, draftPlan, importPlan, progressFromSteps, formatSnapshot, TEMPLATES, findChoices, renderDecisions, rewriteDecisionsLines, revisePlan, validateChoiceAnswers, acceptAllNonPerson, strangerRead, agentLint, outlineBuild, diffOutlines, outlineDiff, writeAcceptance, writeTestStubs, detectRepoShape, type IntakeQuestion, type Llm, type ChoiceCandidate, type ChoiceAnswer } from "@onplan/core";
 import type { Hub, Team } from "./hub.js";
 import { repoDefaultBranch, type GithubApi } from "./github.js";
 
@@ -314,7 +314,7 @@ export async function runPlanStep(
 
   if (step === "outline") {
     if (!deps.llm) throw new Error("Needs ANTHROPIC_API_KEY");
-    if (!deps.secondLlm) throw new Error("Needs PLUMBLINE_SECOND_MODEL");
+    if (!deps.secondLlm) throw new Error("Needs ONPLAN_SECOND_MODEL");
     if (!session.docs["SPEC.md"] || !session.docs["BUILD_STEPS.md"]) throw new Error("Draft the plan first.");
     const planFiles: Record<string, string> = {};
     for (const name of ["AGENTS.md", "CLAUDE.md", "SPEC.md", "BUILD_STEPS.md", "DECISIONS.md", "PROGRESS.md"]) if (session.docs[name] !== undefined) planFiles[name] = session.docs[name];

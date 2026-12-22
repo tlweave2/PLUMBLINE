@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { isMember, isOwner, listMembers, loadDesignDraft } from "@plumbline/server";
-import { codexToml, designProgress, isFixable, mcpConfigs, progress } from "@plumbline/core";
+import { isMember, isOwner, listMembers, loadDesignDraft } from "@onplan/server";
+import { codexToml, designProgress, isFixable, mcpConfigs, progress } from "@onplan/core";
 import { getHub, baseUrl } from "../../../lib/hub";
 import { currentUser } from "../../../lib/auth";
 import { appConfigured, getLlm } from "../../../lib/services";
@@ -61,8 +61,8 @@ export default async function Manage({ params, searchParams }: { params: Promise
         {token ? (
           <>
             <p className="done">Copy this now; it is shown once.</p>
-            <pre>{`claude mcp add --transport http plumbline ${base}/mcp --header "Authorization: Bearer ${token}"`}</pre>
-            <pre>{`PLUMBLINE_URL=${base} PLUMBLINE_TOKEN=${token} plumbline-mcp push`}</pre>
+            <pre>{`claude mcp add --transport http onplan ${base}/mcp --header "Authorization: Bearer ${token}"`}</pre>
+            <pre>{`ONPLAN_URL=${base} ONPLAN_TOKEN=${token} onplan-mcp push`}</pre>
           </>
         ) : (
           <form method="post" action={`/api/projects/${id}/rotate`}><p className="mute">The agent token is shown once. Need a new one? (the old one stops working)</p><button className="ghost">Create a new agent token</button></form>
@@ -77,7 +77,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
         ))}
         <p className="mute">Codex: <code>~/.codex/config.toml</code></p>
         <pre>{codexToml({ url: `${base}/mcp` })}</pre>
-        <p>Then give every agent the same instructions under its own file name. In the repo run <code>plumbline-mcp sync-agents</code>: whichever of <code>CLAUDE.md</code> or <code>AGENTS.md</code> you already have is the source, and the other, Copilot's <code>.github/copilot-instructions.md</code> and Cursor's <code>.cursor/rules/plumbline.mdc</code> are generated from it.</p>
+        <p>Then give every agent the same instructions under its own file name. In the repo run <code>onplan-mcp sync-agents</code>: whichever of <code>CLAUDE.md</code> or <code>AGENTS.md</code> you already have is the source, and the other, Copilot's <code>.github/copilot-instructions.md</code> and Cursor's <code>.cursor/rules/onplan.mdc</code> are generated from it.</p>
       </details>
 
       <h2>2 · The plan</h2>
@@ -182,7 +182,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
           <form method="post" action={`/api/projects/${id}/apply`} style={{ display: "inline" }}><input type="hidden" name="proposal" value={pr.id} /><button>Apply</button></form>{" "}
           <form method="post" action={`/api/projects/${id}/dismiss`} style={{ display: "inline" }}><input type="hidden" name="proposal" value={pr.id} /><button className="ghost">Dismiss</button></form>
         </div>
-      )) : <p className="mute">No proposed plan changes. After a merge, Plumbline logs the PR and suggests updates here; nothing changes until you click Apply.</p>}
+      )) : <p className="mute">No proposed plan changes. After a merge, onplan logs the PR and suggests updates here; nothing changes until you click Apply.</p>}
       <p><b>Who has what</b></p>
       {view.claims.length ? <ul>{view.claims.map((c) => <li key={c.milestone}><b>{c.milestone}</b> — {c.claimant} <span className="mute">since {c.claimedAt.slice(0, 16).replace("T", " ")}</span></li>)}</ul> : <p className="mute">No milestone is claimed right now.</p>}
 
@@ -221,7 +221,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
         </form>
         <p className="mute">
           PR check: {appConfigured() ? "the GitHub App is configured on this server." : "the GitHub App is not configured on this server yet (docs/DEPLOY.md)."}{" "}
-          {team.installationId ? "App installed on this repo." : <>Install the App on the repo so PRs reach Plumbline{slug ? <> — <a href={`https://github.com/apps/${slug}/installations/new`}>install it</a></> : ""}.</>} {view.checked} PRs checked so far.
+          {team.installationId ? "App installed on this repo." : <>Install the App on the repo so PRs reach onplan{slug ? <> — <a href={`https://github.com/apps/${slug}/installations/new`}>install it</a></> : ""}.</>} {view.checked} PRs checked so far.
         </p>
         <form method="post" action={`/api/projects/${id}/source-setting`}>
           <p><b>Source of truth:</b>{" "}
@@ -234,7 +234,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
         <form method="post" action={`/api/projects/${id}/writeback-setting`}>
           <input type="hidden" name="on" value={team.writeback ? "0" : "1"} />
           <p>Write the plan back to the repo as a pull request: <b>{team.writeback ? "on" : "off"}</b> <button className="ghost">{team.writeback ? "Turn off" : "Turn on"}</button></p>
-          <p className="mute">Off by default. Needs the App to have Contents: write; Plumbline never pushes to your main branch, it opens a PR.</p>
+          <p className="mute">Off by default. Needs the App to have Contents: write; onplan never pushes to your main branch, it opens a PR.</p>
         </form>
         {team.writeback && <form method="post" action={`/api/projects/${id}/writeback`}><button>Open a plan-update PR now</button></form>}
         <form method="post" action={`/api/projects/${id}/deploy-setting`}>

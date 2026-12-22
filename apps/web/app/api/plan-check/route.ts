@@ -1,4 +1,4 @@
-import { handlePlanCheck } from "@plumbline/server";
+import { handlePlanCheck } from "@onplan/server";
 import { getHub } from "../../../lib/hub";
 
 export const dynamic = "force-dynamic";

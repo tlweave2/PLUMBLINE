@@ -1,4 +1,4 @@
-You are building the next layers of onplan (code name Plumbline), unattended,
+You are building the next layers of onplan (code name onplan), unattended,
 overnight, on Tim's own computer. Nobody will answer questions until morning. Work
 through the build one step at a time and leave an honest record in PROGRESS.md.
 
@@ -13,7 +13,7 @@ https://onplan.dev. SPEC.md has the full picture: read it before anything else.
 
 READ FIRST, in this order: SPEC.md, DECISIONS.md, AGENTS.md, BUILD_STEPS.md, PROGRESS.md,
 BUILD.md (the product plan and its numbered decisions D1 to D21), then
-templates/agent-files/CHECKLIST.md, templates/agent-files/PLUMBLINE-INTEGRATION.md and
+templates/agent-files/CHECKLIST.md, templates/agent-files/ONPLAN-INTEGRATION.md and
 templates/agent-files/build-types.md (phases 2 and 3 build these), and
 docs/PLANNING-WORKFLOW.md (phases 4 and 5 build it).
 
@@ -94,7 +94,7 @@ NEVER, whatever happens:
   - Use --no-verify, git push --force, git reset --hard, git rebase, git commit --amend,
     git clean, or rm -rf. Push only overnight/* branches. Never merge a PR.
   - Add a Dockerfile or change the Railpack commands (SPEC.md D-O4).
-  - Run `plumbline-mcp sync-agents` on this repo before step 5 is done.
+  - Run `onplan-mcp sync-agents` on this repo before step 5 is done.
   - Rename the repo, packages or CLI to onplan (SPEC.md Q-O2).
   - Post anything publicly, open issues, or comment on GitHub (D8). Opening the phase
     PRs on this repo is the only GitHub write.

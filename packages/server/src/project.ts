@@ -1,4 +1,4 @@
-import { formatSnapshot, generatePlan, generatedGaps, draftDesign, completeDesignPlan, type DesignItem, type Finding, type Llm } from "@plumbline/core";
+import { formatSnapshot, generatePlan, generatedGaps, draftDesign, completeDesignPlan, type DesignItem, type Finding, type Llm } from "@onplan/core";
 import type { Hub, Team } from "./hub.js";
 import { repoDefaultBranch, type GithubApi } from "./github.js";
 
@@ -119,7 +119,7 @@ export async function writebackPlan(hub: Hub, team: Team, github: GithubApi, bas
   if (!fresh.repo) throw new Error("No GitHub repo linked");
   const { md } = await hub.merged(fresh);
   const base = baseBranch ?? (await repoDefaultBranch(github, fresh.repo));
-  const url = await github.proposePlanPr(fresh.repo, base, md, "Update BUILD.md from Plumbline", "Plumbline proposes this update to the shared plan after recent merges. Review it like any other change; nothing is applied until you merge.");
+  const url = await github.proposePlanPr(fresh.repo, base, md, "Update BUILD.md from onplan", "onplan proposes this update to the shared plan after recent merges. Review it like any other change; nothing is applied until you merge.");
   await hub.event(fresh.id, "writeback_pr", { url });
   return url;
 }

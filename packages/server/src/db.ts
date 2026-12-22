@@ -1,3 +1,5 @@
+import { readEnv } from "@onplan/core";
+
 /** Minimal SQL surface so the same code runs on Postgres (prod) and PGlite (dev/tests). */
 export interface Db {
   query<T = Record<string, any>>(sql: string, params?: unknown[]): Promise<T[]>;
@@ -30,9 +32,9 @@ export async function openPostgres(connectionString: string): Promise<Db> {
 }
 
 /** DATABASE_URL set -> Postgres; otherwise an on-disk PGlite so local dev needs no install. */
-export async function openFromEnv(env: Record<string, string | undefined> = process.env): Promise<Db> {
-  if (env.DATABASE_URL) return openPostgres(env.DATABASE_URL);
-  return openPglite(env.PLUMBLINE_DATA_DIR ?? ".plumbline/data");
+export async function openFromEnv(e: Record<string, string | undefined> = process.env): Promise<Db> {
+  if (e.DATABASE_URL) return openPostgres(e.DATABASE_URL);
+  return openPglite(readEnv("DATA_DIR", e) ?? ".onplan/data");
 }
 
 const SCHEMA = [
