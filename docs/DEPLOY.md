@@ -1,5 +1,7 @@
 # Deploying onplan on Coolify (https://onplan.dev)
 
+The short checklist for Coolify settings is [COOLIFY.md](COOLIFY.md).
+
 This is the click-by-click guide for production: Coolify on Tim's Contabo VPS, the app at https://onplan.dev, and a Postgres 18 resource in the same Coolify project. The plan (SPEC.md D-O4, DEC-13, DEC-81) uses Coolify's Railpack build with `npm ci`, `npm run build:web` and `npm run start -w apps/web`; there is no Dockerfile.
 
 Nothing in this file contains real secrets. Put every value in Coolify's Environment Variables screen, never in the repo.
