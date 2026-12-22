@@ -14,6 +14,8 @@ export interface GithubApi {
   listRecentPulls?(repo: string, limit: number): Promise<{ number: number; title: string; merged: boolean }[]>;
   /** Opt-in write-back: branch + commit BUILD.md + open a PR. Needs contents: write. Returns the PR url. */
   proposePlanPr(repo: string, baseBranch: string, md: string, title: string, body: string): Promise<string>;
+  /** One branch + one commit for many files (null deletes), opened as a PR (DEC-35). */
+  proposeFilesPr?(repo: string, base: string, files: Record<string, string | null>, title: string, body: string): Promise<string>;
   /** File paths in the tree at a commit or branch. */
   getTree?(repo: string, ref: string): Promise<string[]>;
   /** Commit id, date and first line of the message. */
@@ -33,6 +35,12 @@ export function verifySignature(secret: string, rawBody: string, header: string 
 }
 
 const b64 = (b: Buffer | string) => Buffer.from(b).toString("base64url");
+
+/** DEC-35: a proposal branch must live under refs/heads/plumbline/ and must not be the base branch. */
+export function assertProposalRef(ref: string, base: string): void {
+  if (!ref.startsWith("refs/heads/plumbline/")) throw new Error(`Refusing to write to ${ref}: proposal branches must start with refs/heads/plumbline/`);
+  if (ref === `refs/heads/${base}`) throw new Error(`Refusing to write to the base branch ${base}`);
+}
 
 export function appJwt(appId: string, privateKeyPem: string, nowSec = Math.floor(Date.now() / 1000)): string {
   const head = b64(JSON.stringify({ alg: "RS256", typ: "JWT" }));
@@ -131,15 +139,33 @@ function makeClient(o: ClientOpts): GithubApi {
       const j: any = await res.json();
       return (j.check_runs ?? []).map((x: any) => ({ status: String(x.status ?? ""), conclusion: x.conclusion ?? null }));
     },
-    async proposePlanPr(repo, base, md, title, body) {
+    async proposeFilesPr(repo, base, files, title, body) {
       const baseRef: any = await (await need(await gh(`/repos/${repo}/git/ref/heads/${encodeURIComponent(base)}`), "ref")).json();
-      const branch = `plumbline/plan-update-${Date.now()}`;
-      await need(await gh(`/repos/${repo}/git/refs`, { method: "POST", body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: baseRef.object.sha }) }), "create branch");
-      const existing = await gh(`/repos/${repo}/contents/BUILD.md?ref=${encodeURIComponent(base)}`);
-      const sha = existing.ok ? ((await existing.json()) as any).sha : undefined;
-      await need(await gh(`/repos/${repo}/contents/BUILD.md`, { method: "PUT", body: JSON.stringify({ message: title, content: Buffer.from(md).toString("base64"), branch, ...(sha ? { sha } : {}) }) }), "commit");
+      const baseSha = baseRef.object.sha as string;
+      const baseCommit: any = await (await need(await gh(`/repos/${repo}/git/commits/${baseSha}`), "commit")).json();
+      const baseTree = baseCommit.tree.sha as string;
+      const tree: any[] = [];
+      for (const [path, content] of Object.entries(files)) {
+        if (content === null) {
+          tree.push({ path, mode: "100644", type: "blob", sha: null });
+        } else {
+          const blob: any = await (await need(await gh(`/repos/${repo}/git/blobs`, { method: "POST", body: JSON.stringify({ content: Buffer.from(content, "utf8").toString("base64"), encoding: "base64" }) }), "blob")).json();
+          tree.push({ path, mode: "100644", type: "blob", sha: blob.sha });
+        }
+      }
+      const newTree: any = await (await need(await gh(`/repos/${repo}/git/trees`, { method: "POST", body: JSON.stringify({ base_tree: baseTree, tree }) }), "tree write")).json();
+      const commit: any = await (await need(await gh(`/repos/${repo}/git/commits`, { method: "POST", body: JSON.stringify({ message: title, tree: newTree.sha, parents: [baseSha] }) }), "commit write")).json();
+      const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z").replace("T", "-").slice(0, 15);
+      const kind = /agent files/i.test(title) ? "fix-agent-files" : "plan-update";
+      const branch = `plumbline/${kind}-${stamp}`;
+      const ref = `refs/heads/${branch}`;
+      assertProposalRef(ref, base);
+      await need(await gh(`/repos/${repo}/git/refs`, { method: "POST", body: JSON.stringify({ ref, sha: commit.sha }) }), "create branch");
       const pr: any = await (await need(await gh(`/repos/${repo}/pulls`, { method: "POST", body: JSON.stringify({ title, head: branch, base, body }) }), "open pr")).json();
       return pr.html_url as string;
+    },
+    async proposePlanPr(repo, base, md, title, body) {
+      return (await this.proposeFilesPr!(repo, base, { "BUILD.md": md }, title, body)) as string;
     },
   };
 }

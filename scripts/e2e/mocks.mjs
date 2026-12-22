@@ -23,13 +23,15 @@ A tiny todo app students can host for free, with persistence.
 
 ## Agent log
 `;
-const comments = []; const seen = []; const slack = [];
+const comments = []; const seen = []; const slack = []; const writes = [];
 http.createServer(async (req, res) => {
   let body = ""; for await (const c of req) body += c;
   const send = (code, obj, raw) => { res.writeHead(code, { "content-type": raw ? "text/plain" : "application/json" }); res.end(raw ?? JSON.stringify(obj)); };
   let u = req.url.replace("/repos/acme/app2", "/repos/acme/app");
+  if (req.method !== "GET" && u !== "/__seen" && u !== "/__slack") writes.push({ method: req.method, url: req.url, body });
   if (u === "/__seen") return send(200, seen);
   if (u === "/__slack") return send(200, slack);
+  if (u === "/__writes") return send(200, writes);
   if (u.startsWith("/slack/")) { slack.push(JSON.parse(body)); return send(200, null, "ok"); }
   if (u === "/login/oauth/access_token") return send(200, { access_token: "ghu_e2e", expires_in: 28800 });
   if (u === "/user/emails") return send(200, [{ email: "octo-e2e@example.com", primary: true, verified: true }]);
