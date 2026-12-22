@@ -25,7 +25,7 @@ Each step is plain code unless it says a model call. Every model call uses a ver
 5. **Choices (code collects, model call `sort` groups).** Everything from steps 3 and 4 becomes an item. The sort call groups items into choices and labels each: person (2 or 3 options and a recommendation), default (a safe convention, pre-filled with accept), find out (a fact to look up), already answered by the plan (reworded), or not a choice (dismissed). It must place every item; leftovers become person choices.
 6. **The person decides (`rounds/NN/answers.md`).** One block per choice. Person choices need an option number or the person's own sentence; defaults are pre-filled with accept. `npm run plan -- --apply` writes each answer into DECISIONS.md as a dated DEC (by code), and the `revise` call rewrites the plan to agree.
 7. **Outline rounds (model call `outline`, two or more models).** Fresh model calls, ideally from different companies, each outline the whole build in a fixed JSON shape: files per step, libraries and versions, interfaces, data shapes, commands, tests, their guesses, their questions, and whether their build satisfies each confirmed example. **Code** collects every guess, every question, every file an outline would touch that a Files line misses, every field where the outlines differ, and every unsatisfied example. Those are the next round's items: no single model call decides what counts as a choice. Back to step 5.
-8. **Exit.** The loop ends when an outline round produces no items: no guesses, no questions, no differences, no lint findings, every example satisfied. If it reaches the round limit first, the leftovers go to the person once more and the plan is finished without another check (the run log says so).
+8. **Exit.** The loop stops when an outline round finds no guesses a user or a test would notice, or when the round limit is hit. Either way it lists what's left for the user: every remaining item (missing questions, differences, Files misses, lint findings, unsatisfied examples, and any guesses left at the round limit) goes into `final/LEFTOVERS.md`, the run log's Exit section and the final message. At the round limit the leftovers also go to the person once more and the plan is finished without another outline check.
 9. **Preview (model call `preview`, then the person).** Each confirmed example is rendered with the exact output shapes the plan pins (text, JSON, screens as text mockups). The person writes ok or what's wrong; anything wrong goes back into the loop.
 10. **Lock.** The finished files (SPEC, BUILD_STEPS, AGENTS, DECISIONS, INTENT, EXAMPLES, PREVIEW, CLAUDE.md, PROGRESS.md and `onplan-record.json`) are written to the run's `final/` folder. `--write` copies them into the repo; the person commits them through a pull request.
 
@@ -122,27 +122,27 @@ Models are set in a config file passed with `--config` (defaults in `packages/pl
 
 ## Built, and still to build
 
-Built (pull request #3, `packages/planner`, 29 tests with fake models):
+Built (pull request #3, `packages/planner`, fake-model tests):
 
-- the whole loop above, manual mode, cost controls, the gap catalog and its learning step, required slots and cheap checks, the intent stage, `--check` and `--replan`, versioned prompts and a record of which versions made each plan.
+- the whole loop above, manual mode, cost controls, the gap catalog and its learning step, required slots and cheap checks, the intent stage, `--check` and `--replan`, versioned prompts and a record of which versions made each plan;
+- **Revise for big plans (2026-12-21):** the revise call returns patches to sections (`revise.v3.md`) instead of whole files, so a plan the size of the drone app's fits in one answer; whole-file answers from older prompts still apply;
+- **The exit rule (2026-12-21):** the loop stops when an outline round finds no guesses a user or a test would notice, or when the round limit is hit; either way the items still open are listed for the user in `final/LEFTOVERS.md`, the run log and the final message.
 
 Still to build or decide:
 
-- **Revise for big plans:** the revise call should return edits rather than whole files, so a plan the size of the drone app's fits in one answer.
-- **The exit rule:** zero guesses looks too strict to reach in a few rounds (see the proof). A workable rule may be: no missing questions, no differences between outlines on files, interfaces, libraries and data shapes, no lint findings, every example satisfied, and the remaining guesses accepted once by the person as defaults. This is a choice for Tim.
-- **A real cross-company run:** the proof used fresh Claude sessions for every model; the next run should use Claude and DeepSeek through their APIs, as the default config does.
+- **A real cross-company run:** the proof used fresh Claude sessions for every model; the next run uses Claude (Sonnet 5.5 writes plans, Haiku 5.5 outlines) and DeepSeek through their APIs, as the default config does.
 - **The intent stage with real models.**
-- **onplan's own plan:** `--check` on this repo finds that none of its 27 steps has an Interfaces line and its SPEC lacks Exact strings and Data shapes, because the plan was written before these rules. It should go through the loop before the overnight build.
+- **onplan's own plan:** `--check` on this repo finds that none of its steps has an Interfaces line and its SPEC lacks Exact strings and Data shapes, because the plan was written before these rules. It should go through the loop before the overnight build.
 
 ## Open decisions for Tim
 
-DECISIONS.md holds the build decisions; these are the ones waiting on you:
+DECISIONS.md holds the build decisions. Tim answered these on 2026-12-21:
 
-1. **Q6:** which model writes and checks plans. Recommended: Claude Sonnet 5.5 for plans, with PR checks on Haiku.
-2. **Q7:** the second model for outlines. Recommended: DeepSeek through its Anthropic-format endpoint.
-3. **Q8:** whether the intake defaults are right, including CLI exit codes 0 to 3 and exact versions with a committed lock file. Recommended: keep them.
-4. **Q9:** whether to write failing test stubs as well as acceptance criteria. Recommended: yes, for JavaScript and TypeScript repos only.
-5. **Q10:** which web steps to drop or move later now that onplan is a CLI first. Recommended list:
+1. **Q6 [answered]:** Sonnet writes plans, Haiku runs the outline checks. Defaults in `packages/planner/src/config.ts` now use Claude Sonnet 5.5 for plan calls and Claude Haiku 5.5 for outline checks.
+2. **Q7 [answered]:** DeepSeek is the second outline model.
+3. **Q8 [answered]:** keep the intake defaults as they are.
+4. **Q9 [answered]:** test stubs for JavaScript and TypeScript only.
+5. **Q10 [answered]:** drop build steps 14 to 22; replace steps 9 and 10 with the `--check` GitHub Action; move steps 2 to 4, 23 to 25 and 27 to a "Later" section; keep the existing sign-up and connector pages untouched. The recommended list was:
    - Phase 1 (steps 2 to 4): deploying the hosted web app on Coolify. Move later.
    - Steps 9 and 10: hosted checks through the GitHub App and the findings page. Replace with the `--check` GitHub Action and its output.
    - Phase 4 (steps 14 to 19): the plan workflow as web pages. Drop; `npm run plan` does it.
@@ -150,4 +150,4 @@ DECISIONS.md holds the build decisions; these are the ones waiting on you:
    - Phase 6 (steps 23 to 25): the mission control page. Move later.
    - Step 27: the race scoreboard page. Move later; the race runner (step 26) can stay as a CLI.
    - The sign-up, the OAuth Claude connector and the web plan pages already built stay in the repo; nothing gets deleted, they just aren't extended.
-6. **The exit rule** for the loop (see above).
+6. **The exit rule [answered 2026-12-21]:** the loop stops when an outline round finds no guesses a user or a test would notice, or when the round limit is hit; either way it lists what's left for the user (see step 8 above).

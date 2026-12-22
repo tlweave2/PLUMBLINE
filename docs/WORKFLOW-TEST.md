@@ -132,7 +132,7 @@ Findings:
 2. It converges but slowly: items fell 21% (linkwatch) and 15% (teamnotes) per round; missing questions halved each round; every outliner could build by round 2. Zero guesses wasn't reached in two rounds and would take several more. Round 1 used outline prompt v1 (every assumption); round 2 used v2 (only guesses a user or test would notice), so part of the drop is the narrower prompt.
 3. Round 1 sorting turned 262 to 606 items into 71 to 169 choices, almost all defaults; the person picks were 6 to 16 per round.
 4. A big plan breaks the revise call: it must return edits, not whole files.
-5. The exit rule needs Tim's call: zero guesses, or zero questions and differences with remaining guesses accepted once as defaults (docs/ONPLAN.md).
+5. The exit rule: Tim set it on 2026-12-21. The loop stops when an outline round finds no guesses a user or a test would notice, or when the round limit is hit; either way it lists what's left for the user in `final/LEFTOVERS.md` (docs/ONPLAN.md step 8).
 6. The intent stage (confirmed examples, playback, traceability, preview) was added after these runs began; it is tested with fake models only.
 
 ## Still to test

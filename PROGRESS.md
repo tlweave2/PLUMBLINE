@@ -10,7 +10,8 @@ In progress. Working on `claude/overnight-build` only.
 
 ## What's done
 
-- **Step 1 (revise returns patches):** `packages/planner/src/revise.ts` applies section and find/replace patches; prompt `revise.v3.md`; engine applies patches and retries a bad patch once; tests in `packages/planner/test/revise.test.ts` and `engine.test.ts`. Q6/Q7 model defaults applied in `packages/planner/src/config.ts` (Sonnet 5.5 writes plans, Haiku 5.5 + DeepSeek outline). Full `npm test` passed.
+- **Step 1 (revise returns patches):** `packages/planner/src/revise.ts` applies section and find/replace patches; prompt `revise.v3.md`; engine applies patches and retries a bad patch once; tests in `packages/planner/test/revise.test.ts` and `engine.test.ts`. Q6/Q7 model defaults applied in `packages/planner/src/config.ts` (Sonnet 5.5 writes plans, Haiku 5.5 + DeepSeek outline). Full `npm test` passed (115 tests).
+- **Step 2 (exit rule):** engine stops when an outline round has no `guess` items or at maxRounds; `final/LEFTOVERS.md`, run-log Exit section and the final message list what's left; tests in `engine.test.ts`; docs/ONPLAN.md step 8, built/still-to-build, open decisions and docs/WORKFLOW-TEST.md updated. Full `npm test` passed (116 tests).
 
 ## Blocked
 

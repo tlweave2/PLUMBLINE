@@ -40,6 +40,8 @@ export interface State {
   lastAnswers?: boolean;
   /** Set once the person has said ok to every preview. */
   previewApproved?: boolean;
+  /** Why the loop stopped and everything it left for the person to settle. */
+  exit?: { reason: string; leftovers: { source: Item["source"]; step?: number; text: string }[] };
   /** Things that changed how the run works partway, for the run log (for example a prompt upgrade). */
   notes?: string[];
   /** Tokens per model; "estimated" counts manual answers whose tokens were estimated from length. */
@@ -566,13 +568,16 @@ export class PlanRun {
     this.write(`${this.roundDir()}/items.json`, j(items));
     this.write(`${this.roundDir()}/lint.json`, j(lint));
     this.state.rounds.push({ round: this.state.round, items: items.length, bySource: countBy(items, (i) => i.source), dismissedHits });
-    if (!items.length) return this.finish("done");
+    // Exit rule: stop when an outline round finds no guesses a user or a test would notice,
+    // or when the round limit is hit. Either way the items still open are listed for the user.
+    const guesses = items.filter((i) => i.source === "guess");
+    if (!guesses.length) return this.finish("done", { reason: "The outline round found no guesses a user or a test would notice.", items });
     if (this.state.round >= this.deps.config.maxRounds) this.state.lastAnswers = true;
     this.state.phase = "sort";
     return undefined;
   }
 
-  private async finish(phase: "done" | "stopped"): Promise<RunResult> {
+  private async finish(phase: "done" | "stopped", opts?: { reason?: string; items?: Item[] }): Promise<RunResult> {
     const files = this.planFiles();
     if (phase === "done" && this.exists("plan/EXAMPLES.md") && !this.state.previewApproved) {
       try {
@@ -591,6 +596,14 @@ export class PlanRun {
       this.save();
       return this.previewStop();
     }
+    const roundItems = (): Item[] => {
+      const f = `${this.roundDir(this.state.round)}/items.json`;
+      return this.exists(f) ? (JSON.parse(this.read(f)) as Item[]) : [];
+    };
+    const stopReason = opts?.reason ?? (phase === "done" ? "The outline round found no guesses a user or a test would notice." : `Reached maxRounds (${this.deps.config.maxRounds}).`);
+    const open = (opts?.items ?? roundItems()).map((i) => ({ source: i.source, step: i.step, text: i.text }));
+    this.state.exit = { reason: stopReason, leftovers: open };
+    this.write("final/LEFTOVERS.md", renderLeftovers(stopReason, open));
     for (const n of PLAN_FILE_NAMES) this.write(`final/${n}`, files[n]);
     for (const n of ["INTENT.md", "EXAMPLES.md", "PREVIEW.md"]) if (this.exists(`plan/${n}`)) this.write(`final/${n}`, this.read(`plan/${n}`));
     const steps = parseSteps(files["BUILD_STEPS.md"]);
@@ -630,12 +643,15 @@ export class PlanRun {
   private finishedResult(): RunResult {
     const last = this.state.rounds[this.state.rounds.length - 1];
     const files = [this.p("final"), this.p("run-log.md")];
+    if (this.exists("final/LEFTOVERS.md")) files.push(this.p("final", "LEFTOVERS.md"));
     if (this.exists("catalog-additions.json")) files.push(this.p("catalog-additions.json"));
     const rel = path.relative(process.cwd(), this.dir) || ".";
+    const left = this.state.exit?.leftovers.length ?? 0;
+    const leftNote = left ? ` ${left} item(s) are left for you to settle: see final/LEFTOVERS.md.` : " Nothing was left open.";
     if (this.state.phase === "done") {
-      return { phase: "done", message: `The outlines agree with no guesses after ${this.state.round} outline round(s). The plan is in ${this.p("final")}.${this.exists("catalog-additions.json") ? ` Proposed catalog questions are in catalog-additions.json; review them and run: npm run plan -- --merge-catalog --dir ${rel}` : ""}`, files };
+      return { phase: "done", message: `The outlines agree: the last outline round found no guesses a user or a test would notice after ${this.state.round} outline round(s).${leftNote} The plan is in ${this.p("final")}.${this.exists("catalog-additions.json") ? ` Proposed catalog questions are in catalog-additions.json; review them and run: npm run plan -- --merge-catalog --dir ${rel}` : ""}`, files };
     }
-    return { phase: "stopped", message: `Reached maxRounds (${this.deps.config.maxRounds}). You decided the last ${last?.items ?? 0} item(s) yourself and the plan was revised, but no outline round has checked that revision. The plan is in ${this.p("final")}; see run-log.md. To check it again, raise maxRounds in config.json and run: npm run plan -- --dir ${rel}`, files };
+    return { phase: "stopped", message: `Reached maxRounds (${this.deps.config.maxRounds}). You decided the last ${last?.items ?? 0} item(s) yourself and the plan was revised, but no outline round has checked that revision.${leftNote} The plan is in ${this.p("final")}; see run-log.md. To check it again, raise maxRounds in config.json and run: npm run plan -- --dir ${rel}`, files };
   }
 
   private manualStop(waits: NeedsManualAnswer[]): RunResult {
@@ -708,6 +724,12 @@ export function planText(files: PlanFiles): string {
   return `## The plan files\n\n${PLAN_FILE_NAMES.map((n) => `===== FILE: ${n} =====\n\n${files[n]}`).join("\n\n")}`;
 }
 
+function renderLeftovers(reason: string, leftovers: { source: string; step?: number; text: string }[]): string {
+  const head = `# Left for the user\n\nStopped: ${reason}\n`;
+  if (!leftovers.length) return `${head}\nNothing is left open.\n`;
+  return `${head}\nThe loop stopped with ${leftovers.length} item(s) still open for you:\n\n${leftovers.map((i) => `- [${i.source}${i.step ? `, step ${i.step}` : ""}] ${i.text}`).join("\n")}\n`;
+}
+
 function countBy<T>(xs: T[], key: (x: T) => string): Record<string, number> {
   const out: Record<string, number> = {};
   for (const x of xs) out[key(x)] = (out[key(x)] ?? 0) + 1;
@@ -742,11 +764,15 @@ Prompts: ${Object.entries(s.record.prompts).map(([k, v]) => `${v.file} (${v.sha2
 Models: ${Object.entries(s.record.models).map(([k, v]) => `${k} = ${v}`).join(", ")}
 ${(s.notes ?? []).map((n) => `Note: ${n}`).join("\n")}
 
-Round 0 is the draft (catalog questions it couldn't answer, plus code checks). Rounds 1 and up are outline rounds; a round with 0 items means the outlines agreed with no guesses.
+Round 0 is the draft (catalog questions it couldn't answer, plus code checks). Rounds 1 and up are outline rounds. The loop stops when an outline round finds no guesses a user or a test would notice, or when maxRounds is reached; either way what's left is listed below.
 
 | Round | Items | By source | Dismissed again | Choices | By kind |
 |---|---|---|---|---|---|
 ${rows.join("\n")}
+
+## Exit
+
+${s.exit ? `${s.exit.reason}\n\n${s.exit.leftovers.length ? `Left for the user:\n${s.exit.leftovers.map((i) => `- [${i.source}${i.step ? `, step ${i.step}` : ""}] ${i.text}`).join("\n")}` : "Nothing left open."}` : "The run has not stopped yet."}
 
 ## Tokens and cost
 

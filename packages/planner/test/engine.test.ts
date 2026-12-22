@@ -190,6 +190,49 @@ test("the round limit hands the leftovers to the person, then ends", async () =>
   r = await run.apply();
   assert.equal(r.phase, "stopped");
   assert.ok(fs.existsSync(path.join(dir, "run", "final", "SPEC.md")));
+  assert.match(r.message, /item\(s\) are left for you/);
+  const left = fs.readFileSync(path.join(dir, "run", "final", "LEFTOVERS.md"), "utf8");
+  assert.match(left, /Reached maxRounds \(1\)/);
+  assert.match(left, /\[guess.*\] Guess r1-outline-/);
+  assert.equal(run.state.exit?.leftovers.length, 2, "both models' guesses are listed");
+  assert.match(fs.readFileSync(path.join(dir, "run", "run-log.md"), "utf8"), /## Exit[\s\S]*Reached maxRounds/);
+});
+
+test("the loop stops when an outline round finds no guesses, even with other items left, and lists them", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool that counts words in a file.");
+  const calls: CallRequest[] = [];
+  const missingBrain = (id: string) => (req: CallRequest) => {
+    const tag = /^\[onplan:(\w+)\]/.exec(req.system)?.[1];
+    const round = Number(/^r(\d+)/.exec(req.callId)?.[1]);
+    if (tag === "outline") {
+      const o: any = round === 1 && id === "a" ? outline(id, [{ what: "Exit code when the file is missing", assumed: "1" }]) : outline(id);
+      o.examples = [1, 2, 3].map((n) => ({ id: `E${n}`, satisfied: true, output: `words: ${n}` }));
+      if (round === 2) o.missing = [{ where: "SPEC.md: Edge cases", question: "What happens on a binary file?" }];
+      return fence(o);
+    }
+    return brain(id, calls)(req);
+  };
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(idea), { config, clients: { a: fakeClient(config.models[0], missingBrain("a")), b: fakeClient(config.models[1], missingBrain("b")) }, today: () => "2026-12-19" });
+  await passIntent(run, dir);
+  answer(path.join(dir, "run", "rounds", "00", "answers.md"), "1");
+  let r = await run.apply();
+  assert.equal(r.phase, "answer");
+  answer(path.join(dir, "run", "rounds", "01", "answers.md"), "1");
+  r = await run.apply();
+  assert.equal(r.phase, "preview_answer", r.message);
+  answer(path.join(dir, "run", "preview", "answers.md"), "ok");
+  r = await run.apply();
+  assert.equal(r.phase, "done", r.message);
+  assert.match(r.message, /no guesses a user or a test would notice/);
+  assert.match(r.message, /1 item\(s\) are left for you/);
+  assert.ok(r.files.some((f) => f.endsWith("LEFTOVERS.md")));
+  const left = fs.readFileSync(path.join(dir, "run", "final", "LEFTOVERS.md"), "utf8");
+  assert.match(left, /Stopped: The outline round found no guesses a user or a test would notice\./);
+  assert.match(left, /- \[missing\] SPEC\.md: Edge cases: What happens on a binary file\?/);
+  assert.equal(run.state.exit?.leftovers.length, 1);
+  assert.match(fs.readFileSync(path.join(dir, "run", "run-log.md"), "utf8"), /## Exit[\s\S]*What happens on a binary file\?/);
 });
 
 test("the budget stops the run before the next API call", async () => {
