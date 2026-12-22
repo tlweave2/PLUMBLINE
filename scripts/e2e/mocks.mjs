@@ -39,6 +39,14 @@ http.createServer(async (req, res) => {
   if (u.startsWith("/repos/acme/app/pulls?")) return send(200, [{ number: 6, title: "Render the todo list", merged_at: "2026-12-01T00:00:00Z" }]);
   if (u.startsWith("/app/installations/")) return send(201, { token: "ghs_x", expires_at: new Date(Date.now() + 3600e3).toISOString() });
   if (u === "/repos/acme/app") return send(200, { default_branch: "main" });
+  if (u === "/repos/acme/agents") return send(200, { default_branch: "main" });
+  if (u.startsWith("/repos/acme/agents/git/trees/")) return send(200, { tree: [{ type: "blob", path: "AGENTS.md" }] });
+  if (u.startsWith("/repos/acme/agents/contents/AGENTS.md")) return send(200, null, "# Agents\n");
+  if (u.startsWith("/repos/acme/agents/commits/") && u.endsWith("/pulls")) return send(200, []);
+  if (u.startsWith("/repos/acme/agents/commits/") && u.endsWith("/check-runs")) return send(200, { check_runs: [] });
+  if (u.startsWith("/repos/acme/agents/commits/")) return send(200, { sha: "agents1", commit: { author: { date: "2026-12-21T00:00:00Z" }, message: "agents" } });
+  if (u.startsWith("/repos/acme/app/commits/") && u.endsWith("/pulls")) return send(200, []);
+  if (u.startsWith("/repos/acme/app/commits/") && u.endsWith("/check-runs")) return send(200, { check_runs: [] });
   if (u.startsWith("/repos/acme/app/git/trees/")) return send(200, { tree: [{ type: "blob", path: "package.json" }, { type: "blob", path: "src/index.ts" }, { type: "blob", path: "README.md" }] });
   if (u.startsWith("/repos/acme/app/contents/package.json")) return send(200, null, '{"name":"todo","dependencies":{"better-sqlite3":"9"}}');
   if (u.startsWith("/repos/acme/app/contents/README.md")) return send(200, null, "# Todo\nA todo app.");

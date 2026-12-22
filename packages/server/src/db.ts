@@ -172,6 +172,15 @@ const SCHEMA = [
      status text not null default 'open',
      created_at text not null
    )`,
+  `create table if not exists agent_checks (
+     id serial primary key,
+     team_id text not null references teams(id),
+     created_at text not null,
+     repo text,
+     ref text,
+     commit_sha text,
+     findings text
+   )`,
 ];
 
 export async function migrate(db: Db): Promise<void> {

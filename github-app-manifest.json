@@ -13,7 +13,8 @@
     "metadata": "read"
   },
   "default_events": [
-    "pull_request"
+    "pull_request",
+    "push"
   ],
   "callback_urls": [
     "https://YOUR-DEPLOYMENT/api/auth/github/callback"

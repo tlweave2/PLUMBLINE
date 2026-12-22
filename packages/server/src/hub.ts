@@ -5,6 +5,7 @@ import {
 } from "@plumbline/core";
 import type { PlanBackend, ClaimResult } from "@plumbline/mcp";
 import type { Db } from "./db.js";
+import type { AgentCheckResult } from "./agentcheck.js";
 
 export interface Team {
   id: string;
@@ -162,6 +163,18 @@ export class Hub {
   }
   async markDigestSent(teamId: string, at: string) {
     await this.db.query(`update teams set last_digest_at = $2 where id = $1`, [teamId, at]);
+  }
+
+  async storeAgentCheck(teamId: string, result: AgentCheckResult) {
+    await this.db.query(
+      `insert into agent_checks (team_id, created_at, repo, ref, commit_sha, findings) values ($1,$2,$3,$4,$5,$6)`,
+      [teamId, iso(this.now()), result.repo, result.ref, result.commitSha, JSON.stringify(result.findings)],
+    );
+  }
+  async latestAgentCheck(teamId: string): Promise<AgentCheckResult | undefined> {
+    const r = (await this.db.query(`select * from agent_checks where team_id = $1 order by id desc limit 1`, [teamId]))[0];
+    if (!r) return undefined;
+    return { repo: r.repo, ref: r.ref, commitSha: r.commit_sha, findings: JSON.parse(r.findings) };
   }
 
   async setWriteback(teamId: string, on: boolean) {

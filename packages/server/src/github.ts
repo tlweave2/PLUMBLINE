@@ -14,6 +14,14 @@ export interface GithubApi {
   listRecentPulls?(repo: string, limit: number): Promise<{ number: number; title: string; merged: boolean }[]>;
   /** Opt-in write-back: branch + commit BUILD.md + open a PR. Needs contents: write. Returns the PR url. */
   proposePlanPr(repo: string, baseBranch: string, md: string, title: string, body: string): Promise<string>;
+  /** File paths in the tree at a commit or branch. */
+  getTree?(repo: string, ref: string): Promise<string[]>;
+  /** Commit id, date and first line of the message. */
+  getCommit?(repo: string, ref: string): Promise<{ sha: string; date?: string; message?: string }>;
+  /** Pull requests that contain this commit. */
+  getCommitPulls?(repo: string, sha: string): Promise<number[]>;
+  /** Check runs for a commit. */
+  getCheckRuns?(repo: string, sha: string): Promise<{ status: string; conclusion: string | null }[]>;
 }
 
 export function verifySignature(secret: string, rawBody: string, header: string | null): boolean {
@@ -102,6 +110,26 @@ function makeClient(o: ClientOpts): GithubApi {
     async listRecentPulls(repo, limit) {
       const list: any[] = await (await need(await gh(`/repos/${repo}/pulls?state=all&sort=updated&direction=desc&per_page=${Math.min(limit, 30)}`), "pulls")).json();
       return list.map((x) => ({ number: x.number as number, title: String(x.title ?? ""), merged: !!x.merged_at }));
+    },
+    async getTree(repo, ref) {
+      const t: any = await (await need(await gh(`/repos/${repo}/git/trees/${encodeURIComponent(ref)}?recursive=1`), "tree")).json();
+      return (t.tree ?? []).filter((x: any) => x.type === "blob").map((x: any) => x.path as string);
+    },
+    async getCommit(repo, ref) {
+      const c: any = await (await need(await gh(`/repos/${repo}/commits/${encodeURIComponent(ref)}`), "commit")).json();
+      return { sha: String(c.sha ?? ref), date: c.commit?.author?.date ?? c.commit?.committer?.date, message: String(c.commit?.message ?? "").split("\n")[0] };
+    },
+    async getCommitPulls(repo, sha) {
+      const res = await gh(`/repos/${repo}/commits/${encodeURIComponent(sha)}/pulls`);
+      if (!res.ok) return [];
+      const list: any[] = await res.json();
+      return list.map((x) => Number(x.number));
+    },
+    async getCheckRuns(repo, sha) {
+      const res = await gh(`/repos/${repo}/commits/${encodeURIComponent(sha)}/check-runs`);
+      if (!res.ok) return [];
+      const j: any = await res.json();
+      return (j.check_runs ?? []).map((x: any) => ({ status: String(x.status ?? ""), conclusion: x.conclusion ?? null }));
     },
     async proposePlanPr(repo, base, md, title, body) {
       const baseRef: any = await (await need(await gh(`/repos/${repo}/git/ref/heads/${encodeURIComponent(base)}`), "ref")).json();

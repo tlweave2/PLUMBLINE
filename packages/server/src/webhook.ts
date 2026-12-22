@@ -4,6 +4,7 @@ import type { Hub } from "./hub.js";
 import { checkDrift, renderComment, shouldComment, MARKER, type Llm } from "./drift.js";
 import { verifySignature, type GithubApi } from "./github.js";
 import { handleMerged } from "./merge.js";
+import { changedAgentFiles, runAgentCheck, newBlockFindings, renderAgentSection } from "./agentcheck.js";
 
 export interface WebhookDeps {
   secret: string;
@@ -51,6 +52,26 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
     return json(200, { ok: true });
   }
 
+  if (event === "push") {
+    const repo: string | undefined = p.repository?.full_name;
+    const installationId: number | undefined = p.installation?.id;
+    const defaultBranch: string | undefined = p.repository?.default_branch;
+    if (!repo || !installationId || !defaultBranch || p.ref !== `refs/heads/${defaultBranch}`) return json(200, { ignored: "push" });
+    const changed = (p.commits ?? []).flatMap((c: any) => [...(c.added ?? []), ...(c.modified ?? []), ...(c.removed ?? [])]);
+    if (!changedAgentFiles(changed).length) return json(200, { ignored: "no agent files" });
+    const team = await hub.teamByRepo(repo);
+    if (!team) return json(200, { ignored: "no team linked to this repo" });
+    if (team.installationId !== installationId) await hub.setInstallation(team.id, installationId);
+    try {
+      const result = await runAgentCheck(deps.github(installationId), repo, p.ref, p.after);
+      await hub.storeAgentCheck(team.id, result);
+      return json(200, { agentCheck: true, findings: result.findings.length });
+    } catch (e: any) {
+      await hub.event(team.id, "agent_check_error", { message: String(e?.message ?? e).slice(0, 200) });
+      return json(200, { error: "agent check unavailable; kept last result" });
+    }
+  }
+
   if (event !== "pull_request") return json(200, { ignored: event });
   const merged = p.action === "closed" && p.pull_request?.merged === true;
   if ((!merged && !PR_ACTIONS.has(p.action)) || p.pull_request?.draft || p.pull_request?.user?.type === "Bot") return json(200, { ignored: p.action });
@@ -74,6 +95,22 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
   const plan = parsePlan(md);
 
   const pr = await gh.getPull(repo, number);
+  let newBlocks: import("@plumbline/core").AgentFinding[] = [];
+  const changed = pr.files.map((f) => f.filename);
+  if (!merged && changedAgentFiles(changed).length && gh.getTree) {
+    const baseSha: string | undefined = p.pull_request?.base?.sha;
+    const headSha: string | undefined = p.pull_request?.head?.sha;
+    if (headSha) {
+      try {
+        const base = baseSha ? await runAgentCheck(gh, repo, baseRef, baseSha) : { repo, ref: baseRef, commitSha: "", findings: [] };
+        const head = await runAgentCheck(gh, repo, p.pull_request?.head?.ref ?? "", headSha);
+        await hub.storeAgentCheck(team.id, head);
+        newBlocks = newBlockFindings(base.findings, head.findings);
+      } catch (e: any) {
+        await hub.event(team.id, "agent_check_error", { message: String(e?.message ?? e).slice(0, 200) });
+      }
+    }
+  }
   if (merged) {
     if (p.pull_request?.user?.type === "Bot") return json(200, { ignored: "bot merge" });
     const r = await handleMerged(hub, team, plan, pr, number, deps.llm);
@@ -96,11 +133,15 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
   await hub.event(team.id, "drift_check", { verdict: result.verdict });
 
   let commented = false;
-  if (shouldComment(result)) {
-    const body = renderComment(result, plan, {
-      up: `${deps.baseUrl}/api/feedback?t=${ratingToken}&r=up`,
-      down: `${deps.baseUrl}/api/feedback?t=${ratingToken}&r=down`,
-    });
+  if (shouldComment(result) || newBlocks.length) {
+    const driftBody = shouldComment(result)
+      ? renderComment(result, plan, {
+          up: `${deps.baseUrl}/api/feedback?t=${ratingToken}&r=up`,
+          down: `${deps.baseUrl}/api/feedback?t=${ratingToken}&r=down`,
+        })
+      : "";
+    const agentBody = newBlocks.length ? renderAgentSection(newBlocks) : "";
+    const body = [driftBody, agentBody].filter(Boolean).join("\n\n");
     const id = await gh.upsertComment(repo, number, body, MARKER);
     await hub.db.query(`update drift_checks set comment_id = $2 where rating_token = $1`, [ratingToken, id]);
     commented = true;

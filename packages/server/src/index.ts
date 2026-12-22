@@ -15,3 +15,4 @@ export * from "./ghauth.js";
 export * from "./firstreport.js";
 export * from "./demo.js";
 export * from "./digest.js";
+export * from "./agentcheck.js";
