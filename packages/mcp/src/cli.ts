@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { parsePlan, progress, SKELETON, generatePlan, anthropicLlm, lintPlan, healthText, chooseSource, renderAgentFiles, inSync, mcpConfigs, codexToml, SOURCES, isClaudeImport, agentLint, readiness, type AgentFinding } from "@plumbline/core";
+import { parsePlan, progress, SKELETON, generatePlan, anthropicLlm, lintPlan, healthText, chooseSource, renderAgentFiles, inSync, mcpConfigs, codexToml, SOURCES, isClaudeImport, agentLint, readiness, applyFixes, type AgentFinding, type AgentLintInput } from "@plumbline/core";
 import { runGitChecks } from "./gitchecks.js";
 import { PlanStore, findBuildFile, snapshotDir } from "@plumbline/core/store";
 import { createServer, AGENT_SNIPPET } from "./server.js";
@@ -19,7 +19,8 @@ Usage:
   plumbline-mcp status              print milestone progress and open questions
   plumbline-mcp push                upload BUILD.md to your hosted team (shares log + questions)
   plumbline-mcp pull                download the team's merged BUILD.md over the local one
-  plumbline-mcp doctor              check your setup and say what to fix
+  plumbline-mcp doctor [--json]     check your setup and say what to fix
+  plumbline-mcp fix                 apply the automatic agent-file fixes on a new local branch
   plumbline-mcp sync-agents [--from CLAUDE.md|AGENTS.md]  write each agent's instructions file from one source
   plumbline-mcp connect [--url URL]  write MCP config for Claude Code, Cursor and Copilot (prints the Codex line)
   plumbline-mcp snippet             print the snippet agents need in CLAUDE.md / AGENTS.md
@@ -87,7 +88,7 @@ async function syncAgents(dir: string, prefer?: (typeof SOURCES)[number]): Promi
   return notes;
 }
 
-async function localAgentFindings(dir: string): Promise<AgentFinding[]> {
+async function localAgentInput(dir: string): Promise<AgentLintInput> {
   let tree: string[] = [];
   try {
     tree = execFileSync("git", ["ls-files"], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 20_000_000 }).split(/\r?\n/).filter(Boolean);
@@ -105,7 +106,15 @@ async function localAgentFindings(dir: string): Promise<AgentFinding[]> {
   for (const p of ["AGENTS.md", "CLAUDE.md", "SPEC.md", "BUILD_STEPS.md", "PROGRESS.md", "DECISIONS.md", "BUILD.md", ".env.example", ".claude/settings.json", ".github/copilot-instructions.md", ".cursor/rules/plumbline.mdc"]) {
     if (files[p] === undefined) { const t = await read(path.join(dir, p)); if (t !== undefined) files[p] = t; }
   }
-  return agentLint({ files, tree });
+  return { files, tree };
+}
+
+async function localAgentFindings(dir: string): Promise<AgentFinding[]> {
+  return agentLint(await localAgentInput(dir));
+}
+
+function git(dir: string, args: string[]): string {
+  return execFileSync("git", args, { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 }
 
 async function main() {
@@ -235,6 +244,32 @@ async function main() {
     else for (const a of agentFiles) console.log(a.level === "info" ? `  info  ${a.code} ${a.message}` : `  FIX   ${a.code} ${a.message}`);
     console.log(bad || !ready.ready ? `\n${bad} thing(s) to fix.` : "\nAll good.");
     process.exit(bad > 0 || !ready.ready ? 1 : 0);
+  }
+
+  if (cmd === "fix") {
+    const dir = process.cwd();
+    let status = "";
+    try { status = git(dir, ["status", "--porcelain"]); } catch (e: any) { console.error(`Not a git repo: ${dir}`); process.exit(1); }
+    if (status) { console.error("Working tree has uncommitted changes. Commit or stash them first; fix creates a new branch from HEAD."); process.exit(1); }
+    const input = await localAgentInput(dir);
+    const findings = agentLint(input);
+    const fixes = applyFixes(input, findings);
+    if (!Object.keys(fixes).length) { console.log("Nothing to fix automatically."); return; }
+    const original = git(dir, ["rev-parse", "--abbrev-ref", "HEAD"]);
+    const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z").replace("T", "-").slice(0, 15);
+    const branch = `plumbline/fix-agent-files-${stamp}`;
+    git(dir, ["switch", "-c", branch]);
+    for (const [p, text] of Object.entries(fixes)) {
+      const f = path.join(dir, p);
+      await fs.mkdir(path.dirname(f), { recursive: true });
+      await fs.writeFile(f, text);
+    }
+    git(dir, ["add", "--", ...Object.keys(fixes)]);
+    git(dir, ["commit", "-m", "Fix agent files (plumbline-mcp fix)"]);
+    console.log(`Committed fixes on ${branch}: ${Object.keys(fixes).join(", ")}`);
+    console.log(`git push -u origin ${branch}`);
+    console.log(`git switch ${original}`);
+    return;
   }
 
   if (cmd === "generate") {

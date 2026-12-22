@@ -111,5 +111,12 @@ const agentWh = await fetch(B + "/api/github", { method: "POST", headers: { "x-g
 must(agentWh.status === 200 && (await agentWh.json()).agentCheck, "push webhook ran the hosted agent-file check");
 const agentPage = await (await req(`/dashboard/${qid}`)).text();
 must(agentPage.includes("Agent files") && agentPage.includes("Not ready"), "dashboard shows the Agent files block and Not ready");
+must(agentPage.includes("Propose fix"), "dashboard shows the Propose fix button");
+r = await req(`/api/projects/${qid}/propose-fix`, form({}));
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("Opened a pull request"), "Propose fix opens a pull request");
+const writes = await (await fetch("http://localhost:3222/__writes")).json();
+const agentWrites = writes.filter((w) => w.url.includes("/repos/acme/agents/"));
+must(agentWrites.filter((w) => w.method === "POST" && w.url.endsWith("/pulls")).length === 1, "mock GitHub received one PR from Propose fix");
+must(!agentWrites.some((w) => w.body?.ref === "refs/heads/main" || w.body?.branch === "main" || w.url.includes("refs/heads/main")), "no write to the base branch");
 
 log("\nALL PASSED"); await claude.close(); await code.close();

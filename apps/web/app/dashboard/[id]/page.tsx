@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { isMember, isOwner, listMembers } from "@plumbline/server";
-import { codexToml, mcpConfigs, progress } from "@plumbline/core";
+import { codexToml, isFixable, mcpConfigs, progress } from "@plumbline/core";
 import { getHub, baseUrl } from "../../../lib/hub";
 import { currentUser } from "../../../lib/auth";
 import { appConfigured, getLlm } from "../../../lib/services";
@@ -34,6 +34,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
   const blockFindings = agent.findings.filter((f) => f.level === "block");
   const warnFindings = agent.findings.filter((f) => f.level === "warn");
   const moreFindings = Math.max(0, blockFindings.length - 10) + Math.max(0, warnFindings.length - 10);
+  const fixable = agent.findings.some(isFixable);
 
   return (
     <>
@@ -82,6 +83,9 @@ export default async function Manage({ params, searchParams }: { params: Promise
         {blockFindings.slice(0, 10).map((f, i) => <div key={`b${i}`}>- <code>{f.code}</code> {f.message}</div>)}
         {warnFindings.slice(0, 10).map((f, i) => <div key={`w${i}`} className="mute">- <code>{f.code}</code> {f.message}</div>)}
         {moreFindings > 0 && <p className="mute">and {moreFindings} more</p>}
+        {fixable && (team.installationId && appConfigured()
+          ? <form method="post" action={`/api/projects/${id}/propose-fix`}><p><button>Propose fix</button> <span className="mute">Opens one pull request with the automatic fixes.</span></p></form>
+          : <p className="mute">Needs Contents: write on the GitHub App</p>)}
       </div>
       <form method="post" action={`/api/projects/${id}/generate`} className="card">
         <p><b>{team.planMd.trim() ? "Redraft with AI" : "Draft the plan with AI"}</b> {!ai && <span className="mute">(needs ANTHROPIC_API_KEY on this server)</span>}</p>

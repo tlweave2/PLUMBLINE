@@ -44,6 +44,13 @@ http.createServer(async (req, res) => {
   if (u === "/repos/acme/agents") return send(200, { default_branch: "main" });
   if (u.startsWith("/repos/acme/agents/git/trees/")) return send(200, { tree: [{ type: "blob", path: "AGENTS.md" }] });
   if (u.startsWith("/repos/acme/agents/contents/AGENTS.md")) return send(200, null, "# Agents\n");
+  if (u === "/repos/acme/agents/git/ref/heads/main") return send(200, { object: { sha: "agents1" } });
+  if (u === "/repos/acme/agents/git/commits/agents1") return send(200, { tree: { sha: "tree1" } });
+  if (u === "/repos/acme/agents/git/blobs") return send(201, { sha: "blob1" });
+  if (u === "/repos/acme/agents/git/trees") return send(201, { sha: "tree2" });
+  if (u === "/repos/acme/agents/git/commits") return send(201, { sha: "commit2" });
+  if (u === "/repos/acme/agents/git/refs") return send(201, { ref: "refs/heads/plumbline/fix-agent-files-e2e" });
+  if (u === "/repos/acme/agents/pulls") return send(201, { html_url: "https://github.com/acme/agents/pull/1" });
   if (u.startsWith("/repos/acme/agents/commits/") && u.endsWith("/pulls")) return send(200, []);
   if (u.startsWith("/repos/acme/agents/commits/") && u.endsWith("/check-runs")) return send(200, { check_runs: [] });
   if (u.startsWith("/repos/acme/agents/commits/")) return send(200, { sha: "agents1", commit: { author: { date: "2026-12-21T00:00:00Z" }, message: "agents" } });

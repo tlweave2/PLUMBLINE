@@ -1,8 +1,8 @@
-import { sendDigest, validWebhook, createInvite, deleteProject, generateProjectPlan, removeMember, reviewProject, rotateToken, writebackPlan } from "@plumbline/server";
+import { sendDigest, validWebhook, createInvite, deleteProject, generateProjectPlan, removeMember, reviewProject, rotateToken, writebackPlan, readAgentInput, proposeAgentFix } from "@plumbline/server";
 import { baseUrl, getHub } from "../../../../../lib/hub";
 import { rateLimit } from "../../../../../lib/ratelimit";
 import { memberOf, redirect } from "../../../../../lib/auth";
-import { digestDeps, getLlm, githubFor } from "../../../../../lib/services";
+import { appConfigured, digestDeps, getLlm, githubFor } from "../../../../../lib/services";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -81,6 +81,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         if (!rateLimit(`digest:${id}`, 5, 3_600_000)) return back("Too many test sends. Try again later.", true);
         const r = await sendDigest(hub, team, digestDeps(baseUrl(req)), true);
         return r.sent.length ? back(`Sent to ${r.sent.join(" and ")}.${r.errors.length ? " Problems: " + r.errors.join("; ") : ""}`) : back(r.errors.join("; ") || r.skipped || "Nothing was sent.", true);
+      }
+      case "propose-fix": {
+        const check = await hub.latestAgentCheck(id);
+        if (!check) return back("Run an agent-file check first.", true);
+        if (!team.repo) return back("Link a GitHub repo first.", true);
+        if (!team.installationId || !appConfigured()) return back("Needs Contents: write on the GitHub App", true);
+        const gh = githubFor(team);
+        const input = await readAgentInput(gh, check.repo, check.commitSha);
+        const url = await proposeAgentFix(gh, check.repo, "main", input, check.findings);
+        return back(`Opened a pull request: ${url}`);
       }
       case "writeback-setting":
         await hub.setWriteback(id, f.get("on") === "1");

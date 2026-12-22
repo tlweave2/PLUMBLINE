@@ -1,4 +1,4 @@
-import { agentLint, type AgentFinding } from "@plumbline/core";
+import { agentLint, applyFixes, isFixable, type AgentFinding, type AgentLintInput } from "@plumbline/core";
 import type { GithubApi } from "./github.js";
 
 export interface AgentCheckResult {
@@ -23,9 +23,9 @@ export function changedAgentFiles(files: string[]): string[] {
   return files.filter(isAgentFile);
 }
 
-/** Run the deterministic agent-file checks against a commit in GitHub. */
-export async function runAgentCheck(gh: GithubApi, repo: string, ref: string, sha: string): Promise<AgentCheckResult> {
-  if (!gh.getTree) return { repo, ref, commitSha: sha, findings: [] };
+/** Read the DEC-12 agent files at a commit for agentLint / fixers. */
+export async function readAgentInput(gh: GithubApi, repo: string, sha: string): Promise<AgentLintInput> {
+  if (!gh.getTree) return { files: {}, tree: [] };
   const tree = await gh.getTree(repo, sha);
   const files: Record<string, string> = {};
   for (const p of tree) {
@@ -33,7 +33,32 @@ export async function runAgentCheck(gh: GithubApi, repo: string, ref: string, sh
     const text = await gh.getFile(repo, p, sha);
     if (text !== undefined) files[p] = text;
   }
-  return { repo, ref, commitSha: sha, findings: agentLint({ files, tree }) };
+  return { files, tree };
+}
+
+/** Run the deterministic agent-file checks against a commit in GitHub. */
+export async function runAgentCheck(gh: GithubApi, repo: string, ref: string, sha: string): Promise<AgentCheckResult> {
+  const input = await readAgentInput(gh, repo, sha);
+  return { repo, ref, commitSha: sha, findings: agentLint(input) };
+}
+
+/** Open one PR with the automatic agent-file fixes; unfixable findings go in the body (DEC-37/39). */
+export async function proposeAgentFix(gh: GithubApi, repo: string, base: string, input: AgentLintInput, findings: AgentFinding[]): Promise<string> {
+  const fixes = applyFixes(input, findings);
+  if (!Object.keys(fixes).length) throw new Error("Nothing to fix automatically");
+  if (!gh.proposeFilesPr) throw new Error("Needs Contents: write on the GitHub App");
+  const fixed = findings.filter(isFixable);
+  const rest = findings.filter((f) => !isFixable(f) && f.level !== "info");
+  const body = [
+    "onplan proposes these agent-file fixes. Review them like any other change; nothing is applied until you merge.",
+    "",
+    "Fixed:",
+    ...(fixed.length ? fixed.map((f) => `- ${f.code} ${f.message}`) : ["- (none)"]),
+    "",
+    "Still needs a person:",
+    ...(rest.length ? rest.map((f) => `- ${f.code} ${f.message}`) : ["- (none)"]),
+  ].join("\n");
+  return gh.proposeFilesPr(repo, base, fixes, "Fix agent files (onplan)", body);
 }
 
 /** Block findings in head that the base does not already have (same code and path). */

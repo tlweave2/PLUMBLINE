@@ -5,3 +5,5 @@ export * from "./generate.js";
 export * from "./agentfiles.js";
 export * from "./agentlint.js";
 export * from "./buildtypes.js";
+export * from "./agentfix.js";
+export * from "./templates.js";
