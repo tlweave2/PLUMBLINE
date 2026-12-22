@@ -1,0 +1,113 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { draftPlan, importPlan, progressFromSteps, type Llm } from "../src/index.js";
+
+const SPEC = `# Demo spec
+
+Last reviewed: 2026-12-21
+
+## Purpose
+
+This product helps a small team keep one shared build plan that every coding agent follows reliably and checks against.
+
+## Requirements
+
+- **R1** The app runs and logs work — check: \`test/a.test.ts\`.
+
+## Out of scope
+
+- Billing
+
+## Decisions
+
+- **D1** (2026-12-21) Use plain Node and plain CSS — because it is simple.
+
+## Tech stack
+
+- Node 22 and TypeScript. Hosting and deploy target: Coolify.
+`;
+const STEPS = `# Build steps
+
+## Step 1: Build the app
+- **Goal:** a working app with tests.
+- **Covers:** R1
+- **Decisions:** none
+- **Files:** \`src/a.ts\`, \`test/a.test.ts\`
+- **Interfaces:** \`run(): string\`
+- **Do:** write the app and its test.
+- **Check:** \`npm test\`
+- **Tests:** \`test/a.test.ts\`
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
+`;
+const AGENTS = `# Demo
+
+Read SPEC.md, BUILD_STEPS.md and PROGRESS.md.
+
+## Commands
+- Test: \`npm test\`
+- One test: \`node --test test/a.test.ts\`
+- Build: \`npm run build\`
+- Lint: \`npm run lint\`
+
+## Done means
+- \`npm test\` passes.
+
+## Never
+- Never commit secrets.
+`;
+const draftJson = (o: Partial<{ spec_md: string; build_steps_md: string; agents_md: string }> = {}) =>
+  JSON.stringify({ spec_md: SPEC, build_steps_md: STEPS, agents_md: AGENTS, ...o });
+const input = { idea: "Demo", answers: [], buildTypes: ["cli"], templates: { "SPEC.md.tmpl": "x" } };
+
+test("draftPlan sends the [onplan:draft] prompt and returns the validated docs", async () => {
+  let system = "", user = "";
+  const llm: Llm = async (s, u) => ((system = s), (user = u), "```json\n" + draftJson() + "\n```");
+  const r = await draftPlan(input, llm);
+  assert.match(system, /^\[onplan:draft\]/);
+  assert.match(user, /^## /m);
+  assert.equal(r.specMd, SPEC);
+  assert.equal(r.buildStepsMd, STEPS);
+  assert.equal(r.agentsMd, AGENTS);
+});
+
+test("a draft that fails lint is retried once with the findings, then succeeds", async () => {
+  let calls = 0, second = "";
+  const llm: Llm = async (_s, u) => {
+    calls++;
+    if (calls === 1) return draftJson({ agents_md: "# Demo\n\nRead SPEC.md, BUILD_STEPS.md and PROGRESS.md.\n\n## Commands\n- `npm test`\n" });
+    second = u;
+    return draftJson();
+  };
+  const r = await draftPlan(input, llm);
+  assert.equal(calls, 2);
+  assert.match(second, /A4/);
+  assert.equal(r.agentsMd, AGENTS);
+});
+
+test("a second failure changes nothing and throws the fixed message", async () => {
+  let calls = 0;
+  const bad = draftJson({ spec_md: "# Too short\n\n## Purpose\n\nTiny.\n" });
+  const llm: Llm = async () => (calls++, bad);
+  await assert.rejects(() => draftPlan(input, llm), /The AI's answer didn't fit; try again/);
+  assert.equal(calls, 2);
+});
+
+test("import rejects a step count that does not match the source and accepts a matching one", async () => {
+  const source = { "BUILD_STEPS.md": "# Steps\n\n## Step 1: A\nMax 30 seconds.\n\n## Step 2: B\n" };
+  const twoSteps = STEPS.replace("## Step 1: Build the app", "## Step 1: Build the app\n- **Check:** `npm test`\n\n## Step 2: Ship it").replace("Max 30 seconds.", "Max 30 seconds.");
+  let calls = 0;
+  const badLlm: Llm = async () => (calls++, JSON.stringify({ spec_md: SPEC, build_steps_md: STEPS, agents_md: AGENTS, interpretations: [] }));
+  await assert.rejects(() => importPlan({ planFiles: source, templates: {} }, badLlm), /didn't fit/);
+  assert.equal(calls, 2);
+
+  const goodLlm: Llm = async () => JSON.stringify({ spec_md: SPEC, build_steps_md: twoSteps + "\n30 seconds", agents_md: AGENTS, interpretations: [{ where: "Step 1", note: "Kept the loop." }] });
+  const r = await importPlan({ planFiles: source, templates: {} }, goodLlm);
+  assert.equal(r.interpretations.length, 1);
+});
+
+test("progressFromSteps writes one row per step", () => {
+  const md = progressFromSteps(STEPS, "2026-12-21");
+  assert.match(md, /\| 1 Build the app \| not started \|/);
+  assert.match(md, /Last updated: 2026-12-21/);
+});

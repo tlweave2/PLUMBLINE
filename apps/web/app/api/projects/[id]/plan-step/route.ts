@@ -1,7 +1,7 @@
 import { runPlanStep } from "@plumbline/server";
 import { getHub } from "../../../../../lib/hub";
 import { memberOf, redirect } from "../../../../../lib/auth";
-import { githubFor } from "../../../../../lib/services";
+import { getPlanLlm, githubFor } from "../../../../../lib/services";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -24,7 +24,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (Object.keys(answers).length) payload.answers = answers;
   const back = (msg: string, err = false) => redirect(`/dashboard/${id}/plan?${err ? "err" : "msg"}=${encodeURIComponent(msg)}`, req);
   try {
-    const r = await runPlanStep(hub, id, step, payload, { github: githubFor(team) });
+    const r = await runPlanStep(hub, id, step, payload, { github: githubFor(team), llm: getPlanLlm() });
     return back(r.message);
   } catch (e: any) {
     return back(e?.message ?? String(e), true);

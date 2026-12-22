@@ -50,6 +50,17 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       <h2>Draft</h2>
       <div className="card">
         <p className="mute">The AI drafts SPEC.md, BUILD_STEPS.md and AGENTS.md from the intake answers.{ai ? "" : " Needs ANTHROPIC_API_KEY on this server."}</p>
+        <form method="post" action={`/api/projects/${id}/plan-step`}>
+          <input type="hidden" name="step" value="draft" />
+          <button disabled={!ai}>Draft with AI</button>
+        </form>
+        {team.repo && (
+          <form method="post" action={`/api/projects/${id}/plan-step`} style={{ marginTop: 8 }}>
+            <input type="hidden" name="step" value="import" />
+            <button className="ghost" disabled={!ai}>Import the existing plan from {team.repo}</button> <span className="mute">or keep using the intake above to start fresh.</span>
+          </form>
+        )}
+        {Object.keys(session?.docs ?? {}).length > 0 && <p className="done">Draft documents ready: {Object.keys(session!.docs).join(", ")}</p>}
       </div>
 
       <h2>Choices</h2>

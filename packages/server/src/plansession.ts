@@ -1,4 +1,4 @@
-import { intakeQuestions, type IntakeQuestion } from "@plumbline/core";
+import { intakeQuestions, draftPlan, importPlan, progressFromSteps, formatSnapshot, TEMPLATES, type IntakeQuestion, type Llm } from "@plumbline/core";
 import type { Hub, Team } from "./hub.js";
 import type { GithubApi } from "./github.js";
 
@@ -53,6 +53,7 @@ export async function savePlanSession(hub: Hub, teamId: string, patch: Partial<P
 
 export interface PlanStepDeps {
   github?: GithubApi;
+  llm?: Llm;
 }
 
 /** Read the repo snapshot for intake when a repo is linked and readable. */
@@ -94,6 +95,69 @@ export async function runPlanStep(
     const next = await savePlanSession(hub, projectId, { state: session.state === "intake" ? "intake" : session.state, answers });
     await hub.event(projectId, "plan_intake", { questions: questions.length });
     return { state: next.state, docs: next.docs, choices: next.choices, questions, message: `Intake saved (${questions.length} questions).` };
+  }
+
+  if (step === "draft") {
+    if (!deps.llm) throw new Error("Needs ANTHROPIC_API_KEY");
+    if (!Object.keys(session.answers).length) throw new Error("Save intake answers first.");
+    const description = typeof payload.description === "string" && payload.description.trim() ? payload.description.trim() : team.name;
+    const questions = await intakeForTeam(hub, team, description, deps.github);
+    const answers = questions.map((q) => ({ ...q, value: session.answers[q.id]?.value ?? q.default ?? "" })) as IntakeQuestion[];
+    let repoSnapshot: string | undefined;
+    if (team.repo && deps.github) {
+      try { repoSnapshot = formatSnapshot(await deps.github.getRepoSnapshot(team.repo)); } catch {}
+    }
+    const templates: Record<string, string> = {
+      "SPEC.md.tmpl": TEMPLATES["SPEC.md.tmpl"],
+      "BUILD_STEPS.md.tmpl": TEMPLATES["BUILD_STEPS.md.tmpl"],
+      "AGENTS.md.tmpl": TEMPLATES["AGENTS.md.tmpl"],
+    };
+    const r = await draftPlan({ idea: description, answers, buildTypes: [], templates, repoSnapshot }, deps.llm);
+    const docs: Record<string, string> = {
+      "SPEC.md": r.specMd,
+      "BUILD_STEPS.md": r.buildStepsMd,
+      "AGENTS.md": r.agentsMd,
+      "CLAUDE.md": "@AGENTS.md\n",
+      "DECISIONS.md": r.decisionsMd || TEMPLATES["DECISIONS.md.tmpl"],
+      "PROGRESS.md": progressFromSteps(r.buildStepsMd, hub.today()),
+    };
+    const next = await savePlanSession(hub, projectId, { state: "drafted", docs });
+    await hub.event(projectId, "plan_draft", {});
+    return { state: next.state, docs: next.docs, choices: next.choices, message: "Draft written. Review it, then find open choices." };
+  }
+
+  if (step === "import") {
+    if (!deps.llm) throw new Error("Needs ANTHROPIC_API_KEY");
+    if (!team.repo) throw new Error("Link a GitHub repo first.");
+    if (!deps.github) throw new Error("GitHub is not configured.");
+    const planFiles: Record<string, string> = {};
+    let total = 0;
+    const candidates = ["SPEC.md", "BUILD_STEPS.md", "BUILD.md", "PLAN.md", "docs/SPEC.md", "docs/BUILD_STEPS.md", "docs/BUILD.md", "docs/PLAN.md"];
+    for (const p of candidates) {
+      try {
+        const text = await deps.github.getFile(team.repo, p, "HEAD");
+        if (text !== undefined && total + text.length <= 60_000) { planFiles[p] = text; total += text.length; }
+      } catch {}
+    }
+    if (!Object.keys(planFiles).length) throw new Error("No existing plan files found in the linked repo.");
+    const templates: Record<string, string> = {
+      "SPEC.md.tmpl": TEMPLATES["SPEC.md.tmpl"],
+      "BUILD_STEPS.md.tmpl": TEMPLATES["BUILD_STEPS.md.tmpl"],
+      "AGENTS.md.tmpl": TEMPLATES["AGENTS.md.tmpl"],
+    };
+    const r = await importPlan({ planFiles, templates }, deps.llm);
+    const docs: Record<string, string> = {
+      "SPEC.md": r.specMd,
+      "BUILD_STEPS.md": r.buildStepsMd,
+      "AGENTS.md": r.agentsMd,
+      "CLAUDE.md": "@AGENTS.md\n",
+      "DECISIONS.md": r.decisionsMd || TEMPLATES["DECISIONS.md.tmpl"],
+      "PROGRESS.md": progressFromSteps(r.buildStepsMd, hub.today()),
+    };
+    const choices = r.interpretations.map((x, i) => ({ id: `import-${i + 1}`, source: "import", question: `${x.where}: ${x.note}`, kind: "person", steps: [] }));
+    const next = await savePlanSession(hub, projectId, { state: "drafted", docs, choices });
+    await hub.event(projectId, "plan_import", { interpretations: r.interpretations.length });
+    return { state: next.state, docs: next.docs, choices: next.choices, message: `Imported the existing plan (${r.interpretations.length} interpretation${r.interpretations.length === 1 ? "" : "s"} to review).` };
   }
 
   throw new Error(`Unknown plan step: ${step}`);
