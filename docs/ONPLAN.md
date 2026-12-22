@@ -1,6 +1,6 @@
 # onplan: everything we know, in one place
 
-Last updated: 2026-12-19. This is the single summary. Details live in the files it links to:
+Last updated: 2026-12-21. This is the single summary. Details live in the files it links to:
 [PLANNING-WORKFLOW.md](PLANNING-WORKFLOW.md) (how the workflow was first done by hand, and the web-app version of it),
 [WORKFLOW-TEST.md](WORKFLOW-TEST.md) (every test and its numbers) and [../DECISIONS.md](../DECISIONS.md) (every pinned build choice).
 
@@ -12,11 +12,11 @@ The problem it solves: a plan that reads fine to a person still leaves dozens of
 
 The rule underneath everything: **code and models find and draft; the person decides.** A model may propose options and recommend one. It never records a decision. Only the person's answer in an answers file does.
 
-onplan is a command-line tool first (`npm run plan`). The hosted web app is later, and will call the same code.
+onplan is a **web product** at https://onplan.dev, hosted on Coolify on Tim's Contabo VPS with the Anthropic and DeepSeek keys set as environment variables there. "CLI" meant a coding CLI (Claude Code, Codex, Cursor) does the programming, while onplan plans the project and keeps the coding CLI on track. The product flow: sign up on onplan.dev, describe the idea, answer the questions, approve the plan; the plan goes to the repo; Claude Code builds from it and pulls the next step through the Claude connector; `--check` runs on every pull request and reports drift back to the site. The planning engine (`packages/planner`, `npm run plan`, `--check`) is the backend the website runs, plus the check that watches the coding CLI's pull requests (DEC-81, 2026-12-21).
 
 ## The workflow, step by step
 
-Each step is plain code unless it says a model call. Every model call uses a versioned prompt file in `packages/planner/prompts/` and returns JSON that code checks.
+Each step is plain code unless it says a model call. Every model call uses a versioned prompt file in `packages/planner/prompts/` and returns JSON that code checks. The website runs these steps through the same `packages/planner` engine; `npm run plan` is the command-line entry to that backend.
 
 1. **Intake (code).** Reads the idea file, or the repo (its file list, manifests and any existing plan files). Guesses the build types (CLI, web, API, mobile, hardware, AI and so on) from file names, packages and words. Build types only pick which catalog questions and template sections the draft sees; they never decide what counts as a choice.
 2. **Intent (model call `intent`, then the person).** Before any planning, the tool writes a plain summary (who it's for, the problem, the main flows, what's out of scope, the 3 biggest assumptions) and 3 to 6 concrete examples per flow: given this input, the person sees this output, including errors. The person writes ok or a correction under each, in `intent/answers.md`. Confirmed examples become `EXAMPLES.md`, the ground truth and the acceptance tests. The summary and corrections become `INTENT.md`.
@@ -42,7 +42,7 @@ Each step is plain code unless it says a model call. Every model call uses a ver
 
 The plan never changes silently. `npm run plan -- --replan` takes blocked notes, plan-side disagreements and (with `--recheck`) newer catalog questions through the same choices flow; the outlines then re-read only the steps that changed, and the result goes in by pull request with dated DECs.
 
-To run it on every pull request, copy `templates/agent-files/files/plan-check.yml.tmpl` to `.github/workflows/plan-check.yml` in the repo being built.
+To run it on every pull request, copy `templates/agent-files/files/plan-check.yml.tmpl` to `.github/workflows/plan-check.yml` in the repo being built. The action runs `npm run plan -- --check --json` and posts the result to `POST /api/plan-check` with the project's agent token, so drift is reported back to the site as well as failing the job (DEC-82).
 
 ## The gap catalog and how it learns
 
@@ -132,7 +132,7 @@ Still to build or decide:
 
 - **A real cross-company run:** the proof used fresh Claude sessions for every model; the next run uses Claude (Sonnet 5.5 writes plans, Haiku 5.5 outlines) and DeepSeek through their APIs, as the default config does.
 - **The intent stage with real models.**
-- **onplan's own plan:** updated files are prepared in `docs/plan-updates/` (Q6 to Q10 recorded, DEC-75 to DEC-80, Q10 step restructure, Interfaces on every active step, Exact strings and Data shapes, Dependencies). A scratch copy of the repo with those files passes `--check` ("The plan and the code agree."). They still need to be copied over `SPEC.md`, `BUILD_STEPS.md` and `DECISIONS.md` (those files were permission-denied for this run).
+- **onplan's own plan:** updated files are prepared in `docs/plan-updates/` (Q6 to Q9 and the exit rule recorded, Q10 reversed by DEC-81 with the web-product framing, DEC-75 to DEC-82, all build steps 1 to 27 active again plus step 28 for the `--check` GitHub Action and drift report, Interfaces on every step, Exact strings and Data shapes, Dependencies). A scratch copy of the repo with those files passes `--check` ("The plan and the code agree."). They still need to be copied over `SPEC.md`, `BUILD_STEPS.md` and `DECISIONS.md` (those files were permission-denied for this run).
 
 ## Open decisions for Tim
 
@@ -142,12 +142,5 @@ DECISIONS.md holds the build decisions. Tim answered these on 2026-12-21:
 2. **Q7 [answered]:** DeepSeek is the second outline model.
 3. **Q8 [answered]:** keep the intake defaults as they are.
 4. **Q9 [answered]:** test stubs for JavaScript and TypeScript only.
-5. **Q10 [answered]:** drop build steps 14 to 22; replace steps 9 and 10 with the `--check` GitHub Action; move steps 2 to 4, 23 to 25 and 27 to a "Later" section; keep the existing sign-up and connector pages untouched. The recommended list was:
-   - Phase 1 (steps 2 to 4): deploying the hosted web app on Coolify. Move later.
-   - Steps 9 and 10: hosted checks through the GitHub App and the findings page. Replace with the `--check` GitHub Action and its output.
-   - Phase 4 (steps 14 to 19): the plan workflow as web pages. Drop; `npm run plan` does it.
-   - Phase 5 (steps 20 to 22): two-model outlines, acceptance criteria and lessons as web features. Drop; the tool has outline rounds, confirmed examples and the catalog's learning step.
-   - Phase 6 (steps 23 to 25): the mission control page. Move later.
-   - Step 27: the race scoreboard page. Move later; the race runner (step 26) can stay as a CLI.
-   - The sign-up, the OAuth Claude connector and the web plan pages already built stay in the repo; nothing gets deleted, they just aren't extended.
+5. **Q10 [answered then reversed 2026-12-21 by DEC-81]:** Tim first answered "drop steps 14 to 22, replace 9 and 10 with the `--check` GitHub Action, move 2 to 4, 23 to 25 and 27 to Later", then corrected the product framing: **onplan is a web product**; "CLI" meant a coding CLI does the programming. All build steps 1 to 27 are active again, and the `--check` GitHub Action is an addition (step 28), not a replacement for steps 9 and 10. The engine is the backend the website runs plus the PR check that watches the coding CLI's pull requests. Hosting is Coolify on Tim's Contabo VPS with the Anthropic and DeepSeek keys as environment variables there.
 6. **The exit rule [answered 2026-12-21]:** the loop stops when an outline round finds no guesses a user or a test would notice, or when the round limit is hit; either way it lists what's left for the user (see step 8 above).

@@ -1,6 +1,14 @@
 # Proposed plan updates for onplan's own plan (2026-12-21)
 
-The 2026-12-21 task asked for five things that touch `DECISIONS.md`, `BUILD_STEPS.md` and `SPEC.md`: record Q6 to Q10 and the exit rule, restructure the build steps per Q10, add an Interfaces line to every step, and make `npm run plan -- --check .` pass. `.claude/settings.json` in this repo denies edits to those three files (and to `.claude/**`), so the changes are prepared here as complete replacement files and verified on a scratch copy of the repo. They are not applied to the repo files.
+The task asked for changes that touch `DECISIONS.md`, `BUILD_STEPS.md` and `SPEC.md`. `.claude/settings.json` in this repo denies edits to those three files (and to `.claude/**`), so the changes are prepared here as complete replacement files and verified on a scratch copy of the repo. They are not applied to the repo files.
+
+## Product correction (Tim, 2026-12-21)
+
+onplan is a **web product**. "CLI" meant that a coding CLI (Claude Code, Codex, Cursor) does the programming, while onplan plans the project and keeps the coding CLI on track. Q10 is reversed by DEC-81: build steps 1 to 27 are all active again (2 to 4 deploy, 9 and 10 hosted checks and findings, 14 to 22 the workflow as web pages, 23 to 25 mission control, 27 scoreboard), and the `--check` GitHub Action is an addition (step 28), not a replacement. The planning engine (`packages/planner`, `npm run plan`, `--check`) is the backend the website runs, plus the check that watches the coding CLI's pull requests.
+
+Product flow planned for: sign up on onplan.dev, describe the idea, answer the questions, approve the plan; the plan goes to the repo; Claude Code builds from it and pulls the next step through the Claude connector; `--check` runs on every pull request and reports drift back to the site. Hosting is Coolify on Tim's Contabo VPS, with the Anthropic and DeepSeek keys set as environment variables there.
+
+Q6 to Q9 and the exit rule stay as answered.
 
 ## Files
 
@@ -19,9 +27,9 @@ npm run plan -- --check .
 
 ## What changed
 
-- **DECISIONS.md:** Q6 to Q10 marked answered 2026-12-21 with Tim's answers. New entries DEC-75 (revise returns section patches), DEC-76 (exit rule: stop on no guesses a user or a test would notice, or maxRounds, listing what's left), DEC-77 (Sonnet 5.5 writes plans, Haiku 5.5 and DeepSeek outline), DEC-78 (Q10 step restructure), DEC-79 (`--check` GitHub Action and its output), DEC-80 (onplan's own plan brought up to the rules).
-- **BUILD_STEPS.md (Q10):** steps 14 to 22 dropped (noted, text stays in git history); steps 9 and 10 replaced by the `--check` GitHub Action and its `--check` output for CI; steps 2 to 4, 23 to 25 and 27 moved to a "Later" section as `### Step N:` headings that are not built now; active steps are 1, 5 to 13, 26 and Final. Every active step has an Interfaces line. Step 13's "either way" is reworded.
-- **SPEC.md:** "Later and dropped (Q10)" section lists R1 to R3, R12, R13, R15 and R16 to R25 as plain bullets; active Requirements are R4 to R11 and R14, with R8 rewritten for the `--check` GitHub Action. Adds Exact strings and Data shapes sections (for `DriftFinding`, `AgentFinding`, `GitRunner`, `RaceResult` and others), a Dependencies section naming every package.json dependency at its manifest version (`pg` 8.13.0, `@electric-sql/pglite` 0.3.0, `@anthropic-ai/sdk` 1.23.0, `@modelcontextprotocol/sdk` 1.32.0, `next` 16.5.0, `react` 19.0.0, `react-dom` 19.0.0, `typescript` 5.6.0, `zod` 3.25.0), and rewords "(Slack or email)".
+- **DECISIONS.md:** Q6 to Q9 answered 2026-12-21; Q10 marked answered then reversed by DEC-81. New entries: DEC-75 (revise returns section patches), DEC-76 (exit rule), DEC-77 (Sonnet 5.5 writes plans, Haiku 5.5 and DeepSeek outline), DEC-78 (former Q10 restructure, marked reversed), DEC-79 (`--check` GitHub Action, now an addition), DEC-80 (onplan's own plan brought up to the rules), DEC-81 (Q10 reversed; onplan is a web product; product flow, hosting and keys), DEC-82 (`--check` action posts its report to `POST /api/plan-check` and the site shows it).
+- **BUILD_STEPS.md:** all original steps 1 to 27 restored to active (steps 9 and 10 are the hosted checks and the findings page again), plus new step 28 in phase 8 for the `--check` GitHub Action and drift report. Every step 1 to 28 and the Final check has an Interfaces line. Step 13's "either way" and step 16's "Decide screen" are reworded to pass the choice-phrase check.
+- **SPEC.md:** web-product Purpose and product flow, original requirements R1 to R25 restored plus R26 for the `--check` Action and drift report, original Pages/API/Environments restored (Coolify on Tim's Contabo VPS, Anthropic and DeepSeek keys as environment variables there), D-O8 dated 2026-12-21 stating the product and reversing Q10/D-O7, Exact strings and Data shapes sections, Dependencies section naming every package.json dependency at its manifest version, and "(Slack or email)" reworded.
 
 ## Verification
 
@@ -35,4 +43,4 @@ and exited 0 (no plan, library or blocked findings).
 
 ## Why the loop was not run on the repo files
 
-A `--replan` loop on the real repo would write its revised plan to the run folder; copying the result back with `--write` would do the denied edit a different way, so it was not done. The proposed files are the output of applying Q10 and the plan rules, and `--check` passes on them. Run `npm run plan -- --replan . --dir plans/onplan-replan` after applying them if you want the tool's own choices round to re-check them with real models.
+A `--replan` loop on the real repo writes its revised plan to the run folder; copying the result back with `--write` would do the denied edit a different way, so it was not done. The proposed files are the output of applying the Q10 reversal, the product framing and the plan rules, and `--check` passes on them. Run `npm run plan -- --replan . --dir plans/onplan-replan` after applying them to re-check with real models.

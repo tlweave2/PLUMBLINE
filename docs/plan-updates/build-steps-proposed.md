@@ -2,22 +2,25 @@
 
 Spec: SPEC.md. Decisions: DECISIONS.md. Status: PROGRESS.md. Product decisions: BUILD.md. Rules: AGENTS.md. Work one step at a time.
 
-These steps build onplan's next layers (SPEC.md explains the product and what already exists). Per Q10 (2026-12-21), onplan is a command-line tool first: steps 14 to 22 are dropped, steps 9 and 10 are replaced by the `--check` GitHub Action and its output, and steps 2 to 4, 23 to 25 and 27 move to the Later section at the end. Branches stack: each phase starts from the one before. Nothing here is merged by the run; Tim reviews and merges the phase PRs in order.
+These steps build onplan's next layers (SPEC.md explains the product and what already exists). Eight phases, each on its own branch, each useful even if the run stops after it. Branches stack: phase 1 starts from `claude/overnight-build` and each later phase starts from the end of the one before. Nothing here is merged by the run; Tim reviews and merges the phase PRs in order.
 
 | Phase | Branch | Steps | What Tim gets if the run stops here |
 |---|---|---|---|
-| 1 Baseline | `claude/overnight-build` | 1 | A known-good starting point |
-| 2 Agent-file monitor | `overnight/2-agent-files` | 5–10 | `doctor`, the dashboard and the `--check` GitHub Action say whether a repo is ready and whether its plan still matches the code |
+| 1 Deploy-ready | `overnight/1-deploy` | 1–4 | A start check, an env check, a Coolify guide and a live smoke test to put the base live at onplan.dev |
+| 2 Agent-file monitor | `overnight/2-agent-files` | 5–10 | `doctor` and the dashboard say whether a repo's agent files are ready |
 | 3 Git-only changes | `overnight/3-git-only` | 11–13 | Fixes to agent files arrive as pull requests |
-| 7 Multi-model runs | `overnight/7-multi-model` | 26 | The same step run by Claude Code and Codex, checked the same way |
-| Later | not built now | 2–4, 23–25, 27 | Deploy, mission control and the scoreboard, kept for later |
+| 4 Planning workflow | `overnight/4-planning` | 14–19 | onplan walks a person from an idea to a locked plan: intake, AI draft, open choices, the person decides, check, lock |
+| 5 Plan upgrades | `overnight/5-plan-upgrades` | 20–22 | Two-model comparison, acceptance criteria per step, learning from earlier builds |
+| 6 Mission control | `overnight/6-mission-control` | 23–25 | One screen with every repo's PRs and what is live |
+| 7 Multi-model runs | `overnight/7-multi-model` | 26–27 | The same step run by Claude Code and Codex, with a scoreboard |
+| 8 Plan check action | `overnight/8-plan-check` | 28 | A GitHub Action runs `--check` on every pull request and reports drift to the site |
 | Final | last phase branch | F | Everything checked again, docs and BUILD.md log updated |
 
 Every step: write the tests first and see them fail, then make them pass. `npm test` must pass at the end of every step, with no fewer tests than before. Every step lists the DECISIONS.md entries it depends on; build exactly what they say. If a step needs a choice that no decision covers, don't make it: mark the step blocked with the question. Before step 1, check DECISIONS.md: if any open question is still marked [open], write them under "Blocked" in PROGRESS.md and stop the run.
 
 ---
 
-## Phase 1: Baseline
+## Phase 1: Deploy-ready
 
 ## Step 1: Baseline
 - **Goal:** a known-good starting point recorded in PROGRESS.md.
@@ -25,11 +28,49 @@ Every step: write the tests first and see them fail, then make them pass. `npm t
 - **Decisions:** none
 - **Files:** `PROGRESS.md` only
 - **Interfaces:** None (baseline check only).
-- **Do:** check DECISIONS.md has no open question marked [open] (stop the run if it has, as the header says). Run `npm ci`, `npm test`, `npm run build:web` and `npm run e2e`, and record the test count and how long each took in "Notes from the run". If anything fails, block this step with the error and stop the run, since nothing else is safe to build on.
+- **Do:** check DECISIONS.md has no open question marked [open] (stop the run if it has, as the header says). Create the phase branch with `git switch -c overnight/1-deploy` while on claude/overnight-build. Run `npm ci`, `npm test`, `npm run build:web` and `npm run e2e`, and record the test count and how long each took in "Notes from the run". If anything fails, block this step with the error and stop the run, since nothing else is safe to build on.
 - **Check:** `npm test` → "# fail 0" in every workspace; `npm run build:web` and `npm run e2e` exit 0.
 - **Tests:** none new.
 - **Safe to repeat:** yes.
 - **Needs a person:** none.
+
+## Step 2: Production start check
+- **Goal:** proof that the commands Coolify's Railpack build runs produce a working server, and the server says which commit it runs.
+- **Covers:** R1
+- **Decisions:** DEC-13, DEC-14, SPEC D-O4
+- **Files:** `apps/web/app/api/health/route.ts`, `scripts/start-check.mjs` (new), `package.json` (root script `start-check`), `.env.example` (`SOURCE_COMMIT`).
+- **Interfaces:** `GET /api/health` response gains `commit: string | null` in `apps/web/app/api/health/route.ts`; `scripts/start-check.mjs` is a CLI script.
+- **Do:** Coolify already builds this app with Railpack: install `npm ci`, build `npm run build:web`, start `npm run start -w apps/web`, port 3000, from branch claude/lucid-mayer-p3san4. Don't change those commands and don't add a Dockerfile. Add `commit` to `/api/health` exactly as DEC-13 says. Write `scripts/start-check.mjs` exactly as DEC-14 says. Look up in Coolify's docs (coolify.io/docs) whether Coolify passes `SOURCE_COMMIT` by default or needs a setting, and write what you found in "Notes from the run".
+- **Check:** `npm run build:web && node scripts/start-check.mjs` → prints "start check: ok" and exits 0; `npm test` passes.
+- **Tests:** the start check is the test for this step.
+- **Safe to repeat:** yes.
+- **Needs a person:** turning on the source-commit setting in Coolify if the docs say it is off by default.
+
+## Step 3: Environment coverage and Coolify guide
+- **Goal:** Tim can finish the Coolify setup from one document, and no variable is undocumented.
+- **Covers:** R2
+- **Decisions:** DEC-15, DEC-16
+- **Files:** `packages/server/test/env.test.ts` (new), `docs/COOLIFY.md` (new), `.env.example`, `docs/DEPLOY.md` (one line at the top linking COOLIFY.md).
+- **Interfaces:** `packages/server/test/env.test.ts` env coverage test; `docs/COOLIFY.md` documents every variable.
+- **Do:** write the env coverage test exactly as DEC-15 says and see it fail on `docs/COOLIFY.md` being missing. Write `docs/COOLIFY.md` with the sections DEC-16 lists, for the setup that exists today: Coolify on Tim's Contabo VPS, one Coolify project holding the app and a Postgres 18 resource, domains https://onplan.dev and https://www.onplan.dev, Railpack with the three commands in step 2, branch claude/lucid-mayer-p3san4. Already set: `DATABASE_URL` (the Postgres resource's internal URL), `PLUMBLINE_PUBLIC_URL=https://onplan.dev`, `PLUMBLINE_MODEL`. Still empty, with where each value comes from: `PLUMBLINE_SESSION_SECRET` and `PLUMBLINE_ADMIN_TOKEN` (run `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` once for each), `ANTHROPIC_API_KEY` (Anthropic Console, API keys), `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` and `GITHUB_WEBHOOK_SECRET` (the GitHub App; the webhook secret is made up the same way as the session secret), `RESEND_API_KEY` and `DIGEST_FROM` (only for the email digest). Webhook URL `https://onplan.dev/api/github`, callback URL `https://onplan.dev/api/auth/github/callback`. Checks after deploying: `node scripts/check-live.mjs https://onplan.dev`, `node scripts/live-smoke.mjs https://onplan.dev`, and `node scripts/drift-eval.mjs` with a real key set in the shell. No real values anywhere.
+- **Check:** `npm test` passes, including the env coverage test.
+- **Tests:** `packages/server/test/env.test.ts`.
+- **Safe to repeat:** yes.
+- **Needs a person:** Tim fills the empty variables in Coolify and deploys.
+
+## Step 4: Live smoke test
+- **Goal:** one command shows Tim what works on the real deployment, end to end.
+- **Covers:** R3
+- **Decisions:** DEC-07, DEC-17, DEC-18
+- **Files:** `scripts/live-smoke.mjs` (new), `scripts/e2e/run.mjs`, `scripts/check-live.mjs`.
+- **Interfaces:** `scripts/live-smoke.mjs` is a CLI script; `scripts/e2e/run.mjs` calls it as its last step.
+- **Do:** write `scripts/live-smoke.mjs` exactly as DEC-17 says, add it to the e2e run and the commit line to check-live as DEC-18 says.
+- **Check:** `npm run build:web && npm run e2e` → ends with "ALL PASSED" and includes the live-smoke lines.
+- **Tests:** the e2e step.
+- **Safe to repeat:** yes; each run makes a new throwaway account and deletes its project.
+- **Needs a person:** running it against https://onplan.dev after deploying, and `scripts/drift-eval.mjs` with a real key.
+
+**End of phase 1:** run `npm test && npm run build:web && npm run e2e`, push with `git push -u origin overnight/1-deploy`, open a PR from overnight/1-deploy into claude/overnight-build (`gh pr create`, or write the compare link in PROGRESS.md if gh isn't signed in), write the link in PROGRESS.md, then start the next phase from this branch.
 
 ---
 
@@ -41,7 +82,7 @@ Every step: write the tests first and see them fail, then make them pass. `npm t
 - **Decisions:** DEC-19, DEC-20, DEC-21, Q1
 - **Files:** `packages/core/src/agentfiles.ts`, `packages/core/test/agentfiles.test.ts`, `packages/mcp/src/cli.ts` (`init`, `sync-agents`, `doctor`), `packages/mcp/test/agents.test.ts`, then the generated `.github/copilot-instructions.md` and `.cursor/rules/plumbline.mdc`.
 - **Interfaces:** `chooseSource(files: Partial<Record<"CLAUDE.md" | "AGENTS.md", string>>, prefer?: "CLAUDE.md" | "AGENTS.md"): SourceChoice` and `inSync(source: "CLAUDE.md" | "AGENTS.md", content: string, existing: Record<string, string | undefined>): string[]` in `packages/core/src/agentfiles.ts`; CLI commands `init`, `sync-agents`, `doctor` in `packages/mcp/src/cli.ts`.
-- **Do:** first create the branch: `git switch -c overnight/2-agent-files` while on claude/overnight-build. Implement DEC-19 to DEC-21. Then run `node packages/mcp/dist/src/cli.js sync-agents` in the repo root and commit any change to the two generated copies. This changes BUILD.md D19 for the import case: write that under "Needs a person" in PROGRESS.md and in the phase PR body, with the undo (revert this step's commit).
+- **Do:** first create the branch: `git switch -c overnight/2-agent-files` while on overnight/1-deploy. Implement DEC-19 to DEC-21. Then run `node packages/mcp/dist/src/cli.js sync-agents` in the repo root and commit any change to the two generated copies. This changes BUILD.md D19 for the import case: write that under "Needs a person" in PROGRESS.md and in the phase PR body, with the undo (revert this step's commit).
 - **Check:** `npm test` passes; `node packages/mcp/dist/src/cli.js doctor` prints no FIX line about CLAUDE.md, AGENTS.md or the copies; `git status --porcelain` after the sync lists nothing outside the two generated copies.
 - **Tests:** import case; import plus Claude-only lines; `@./AGENTS.md`; HTML comment before the import; CLAUDE.md as a full file keeps today's behavior; init in an empty folder; doctor's snippet check.
 - **Safe to repeat:** yes.
@@ -83,29 +124,31 @@ Every step: write the tests first and see them fail, then make them pass. `npm t
 - **Safe to repeat:** yes.
 - **Needs a person:** none.
 
-## Step 9: The `--check` GitHub Action
-- **Goal:** a pull request in a repo with a locked plan runs onplan's maintain mode automatically and fails when the code and the plan disagree.
+## Step 9: Hosted checks on push and PR
+- **Goal:** the hosted app runs agent-file checks automatically.
 - **Covers:** R8
-- **Decisions:** Q10, DEC-73, DEC-79
-- **Files:** `templates/agent-files/files/plan-check.yml.tmpl`, `.github/workflows/plan-check.yml` (new), `docs/ONPLAN.md`.
-- **Interfaces:** workflow template `templates/agent-files/files/plan-check.yml.tmpl` and this repo's workflow `.github/workflows/plan-check.yml`, both running `npm run plan --silent -- --check "$GITHUB_WORKSPACE"` on `pull_request`.
-- **Do:** implement DEC-79. The workflow checks out the repo with `fetch-depth: 0`, checks out the onplan tool at `claude/overnight-build` into `.onplan-tool`, sets up Node 22, runs `npm ci` in the tool folder and runs `npm run plan --silent -- --check "$GITHUB_WORKSPACE"`. Copy the template into this repo as `.github/workflows/plan-check.yml` and document it in `docs/ONPLAN.md`. The action is read-only: it never edits the plan.
-- **Check:** `npm test` passes; `npm run plan -- --check .` exits 0 locally; the workflow file has `pull_request` under `on:` and runs the check command.
-- **Tests:** a test reads `templates/agent-files/files/plan-check.yml.tmpl` and checks the trigger, Node 22, `fetch-depth: 0` and the `--check` command.
+- **Decisions:** DEC-04, DEC-05, DEC-12, DEC-31, DEC-32, DEC-33
+- **Files:** `packages/server/src/github.ts` (git tree at a commit, commit, commit pulls, check runs), `packages/server/src/agentcheck.ts` (new), `packages/server/src/webhook.ts`, `packages/server/src/hub.ts` (store and read results), `packages/server/src/db.ts` (`agent_checks`), `packages/server/test/agentcheck.test.ts` (new), `scripts/e2e/mocks.mjs` (the new GitHub endpoints).
+- **Interfaces:** `handleGithubWebhook` in `packages/server/src/webhook.ts`; `storeAgentCheck(teamId: string, result: AgentCheckResult): Promise<void>` in `packages/server/src/hub.ts`; table `agent_checks` in `packages/server/src/db.ts`.
+- **Do:** implement DEC-31 to DEC-33. Add `Push` to the events in `github-app-manifest.json`.
+- **Check:** `npm test` passes; the new tests drive `handleGithubWebhook` with mock GitHub and see a stored result for a push, a PR comment section for a PR that adds a block finding, no section for a PR that doesn't, and the last stored result kept when GitHub returns 500.
+- **Tests:** as in the Check.
+- **Safe to repeat:** yes.
+- **Needs a person:** adding the Push event to the real GitHub App (docs/COOLIFY.md already says so).
+
+## Step 10: Show the findings
+- **Goal:** people and agents see agent-file readiness where they already look.
+- **Covers:** R8
+- **Decisions:** DEC-34, DEC-10
+- **Files:** `apps/web/app/dashboard/[id]/page.tsx`, `packages/server/src/hub.ts` (`extras` for the hosted `get_plan`), `packages/mcp/src/server.ts` (local `get_plan`), `packages/server/src/digest.ts`, `scripts/e2e/flow.mjs`, tests in `packages/server/test` and `packages/mcp/test`.
+- **Interfaces:** `AgentFilesSummary` `{ ready: boolean, block: number, warn: number }` in `packages/server/src/hub.ts`; dashboard block in `apps/web/app/dashboard/[id]/page.tsx`; `get_plan` text line `Agent files: ready` or `Agent files: N blocking problems`.
+- **Do:** implement DEC-34 exactly. Add an e2e step that links a mock repo whose agent files have a known block finding and finds the "Agent files" block and "Not ready" on the dashboard.
+- **Check:** `npm test`, `npm run build:web` and `npm run e2e` pass.
+- **Tests:** `get_plan` text, digest line, e2e step.
 - **Safe to repeat:** yes.
 - **Needs a person:** none.
 
-## Step 10: `--check` output for CI
-- **Goal:** when the action fails, its log says exactly which side to change for every disagreement.
-- **Covers:** R8
-- **Decisions:** Q10, DEC-73, DEC-79
-- **Files:** `packages/planner/src/maintain.ts`, `packages/planner/src/cli.ts`, `packages/planner/test/maintain.test.ts`, `docs/ONPLAN.md`.
-- **Interfaces:** `checkRepo(repo: string, opts?: CheckOptions): { findings: DriftFinding[], summary: string }` and `formatFindings(findings: DriftFinding[]): string` in `packages/planner/src/maintain.ts`; CLI `npm run plan -- --check [repo] [--json]` in `packages/planner/src/cli.ts`.
-- **Do:** implement DEC-79's output contract: one summary line, which is `The plan and the code agree.` when there are no findings and `<N> disagreement(s): <check> <count>, ...` when there are, then one line per finding with the check, the location, the text and the update label; exit 0 when there are no findings and 1 when there are; `--json` prints `{ summary, findings }` and changes nothing else. Keep `checkRepo` pure of network calls and make tests cover each check kind.
-- **Check:** `npm test` passes; `npm run plan -- --check . --json` prints JSON with `summary` and `findings`.
-- **Tests:** a repo that matches its plan passes; each finding kind is caught and formatted with the right update label; exit codes 0 and 1.
-- **Safe to repeat:** yes.
-- **Needs a person:** none.
+**End of phase 2:** run `npm test && npm run build:web && npm run e2e`, push with `git push -u origin overnight/2-agent-files`, open a PR from overnight/2-agent-files into overnight/1-deploy (`gh pr create`, or write the compare link in PROGRESS.md if gh isn't signed in), write the link in PROGRESS.md, then start the next phase from this branch.
 
 ---
 
@@ -140,14 +183,182 @@ Every step: write the tests first and see them fail, then make them pass. `npm t
 - **Covers:** R11
 - **Decisions:** DEC-04, DEC-40, Q2
 - **Files:** `packages/server/src/db.ts`, `packages/server/src/hub.ts` (`Team.sourceOfTruth`, `createTeam`), `packages/server/src/webhook.ts`, `apps/web/app/api/projects/[id]/[action]/route.ts` (`plan` and `source-setting`), `apps/web/app/dashboard/[id]/page.tsx`, tests, `docs/API.md`.
-- **Interfaces:** `Team.sourceOfTruth: "hosted" | "repo"` in `packages/server/src/hub.ts`; action `source-setting` in `apps/web/app/api/projects/[id]/[action]/route.ts`.
+- **Interfaces:** `sourceOfTruth: "hosted" | "repo"` on the team record in `packages/server/src/hub.ts`; action `source-setting` in `apps/web/app/api/projects/[id]/[action]/route.ts`.
 - **Do:** implement DEC-40. This changes D14 and D18 for new projects: write that under "Needs a person" in PROGRESS.md and in the phase PR body, with the undo (revert this step's commit; existing projects are unaffected in both cases).
 - **Check:** `npm test`, `npm run build:web` and `npm run e2e` pass.
 - **Tests:** both modes for the PR check source and the plan save; an existing project stays `hosted` after migration.
 - **Safe to repeat:** yes; the migration only adds a column.
 - **Needs a person:** Tim's answer to Q2 before the run.
 
-**End of phase 3:** run `npm test && npm run build:web && npm run e2e`, push with `git push -u origin overnight/3-git-only`, open a PR from overnight/3-git-only into claude/overnight-build (`gh pr create`, or write the compare link in PROGRESS.md if gh isn't signed in), write the link in PROGRESS.md, then start the next phase from this branch.
+**End of phase 3:** run `npm test && npm run build:web && npm run e2e`, push with `git push -u origin overnight/3-git-only`, open a PR from overnight/3-git-only into overnight/2-agent-files (`gh pr create`, or write the compare link in PROGRESS.md if gh isn't signed in), write the link in PROGRESS.md, then start the next phase from this branch.
+
+---
+
+## Phase 4: Planning workflow
+
+> Waits on Q10: `npm run plan` (DEC-73) already does this workflow as a command-line tool. Tim decides whether these web steps are dropped.
+
+The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, the inputs and the output JSON shapes. Build them exactly as written there and in the decisions each step lists.
+
+## Step 14: Intake
+- **Goal:** a person can start a plan for a project by answering the fixed questions for its build types, with defaults filled in, in dependency order.
+- **Covers:** R16
+- **Decisions:** DEC-27, DEC-38, DEC-55, DEC-56, DEC-57, DEC-62, Q8
+- **Files:** `packages/core/src/intake.ts` (new), `scripts/gen-templates.mjs` (also copies `templates/agent-files/intake.json`), `packages/core/src/templates.ts` (regenerated), `packages/server/src/db.ts` (`plan_sessions`), `packages/server/src/plansession.ts` (new: load, save, state changes), `apps/web/app/dashboard/[id]/plan/page.tsx` (new, Intake section), `apps/web/app/api/projects/[id]/plan-step/route.ts` (new, step `intake`), `apps/web/app/dashboard/[id]/page.tsx` (link), tests in `packages/core/test` and `packages/server/test`, `docs/API.md`.
+- **Interfaces:** `intakeQuestions(tree: string[], manifests: Record<string, string>, description: string): IntakeQuestion[]` in `packages/core/src/intake.ts`; `POST /api/projects/[id]/plan-step` with `step=intake`.
+- **Do:** first create the branch: `git switch -c overnight/4-planning` while on overnight/3-git-only. Implement DEC-55 to DEC-57 and DEC-62.
+- **Check:** `npm test` and `npm run build:web` pass; tests show a Next.js repo gets the common, web, api, full-stack and deploy questions in group order with defaults filled, and saved answers record `source: "default"` for untouched defaults; a description "a command-line tool" with no repo suggests the CLI type, and its question list has no `missing_keys` or `secrets` question and shows the CLI wording of `hosting`.
+- **Tests:** detection to question list for three repo shapes and one description with no repo; `only_for` and `type_overrides`; ordering; saving answers.
+- **Safe to repeat:** yes; the migration only adds a table.
+- **Needs a person:** Tim's answer to Q8 before the run.
+
+## Step 15: Draft
+- **Goal:** one button turns the intake answers into SPEC.md and BUILD_STEPS.md.
+- **Covers:** R17
+- **Decisions:** DEC-07, DEC-58, DEC-59, DEC-60, DEC-72, Q6
+- **Files:** `packages/core/src/planflow.ts` (new: the workflow's AI calls and their validators), `packages/server/src/plansession.ts`, the plan page (Draft section), the `plan-step` route (step `draft`), `scripts/e2e/mocks.mjs` (tag routing), `.env.example` and `docs/COOLIFY.md` (`PLUMBLINE_PLAN_MODEL`), tests.
+- **Interfaces:** `draftPlan(input: DraftInput, llm: Llm): Promise<DraftResult>` in `packages/core/src/planflow.ts`; `POST /api/projects/[id]/plan-step` with `step=draft`.
+- **Do:** implement the Draft call from docs/PLANNING-WORKFLOW.md step 2 and the Import call from step 0 (DEC-72) with DEC-58, the mock routing in DEC-59 and the model setting in DEC-60. Draft and import return AGENTS.md too; code writes CLAUDE.md (`@AGENTS.md`) and PROGRESS.md (rows from the steps).
+- **Check:** `npm test` passes; tests with a fake `Llm` cover a valid draft, a draft that fails lint and is retried once, a second failure that changes nothing, and an import whose step count doesn't match the source and is rejected.
+- **Tests:** as in the Check.
+- **Safe to repeat:** yes.
+- **Needs a person:** Tim's answer to Q6 before the run.
+
+## Step 16: Find open choices and decide
+- **Goal:** onplan lists every open choice with evidence or options, and the person settles them on one screen; code writes DECISIONS.md.
+- **Covers:** R18, R19
+- **Decisions:** DEC-58, DEC-61, DEC-63, DEC-64
+- **Files:** `packages/core/src/planflow.ts` (word scan, Choices call, DECISIONS.md renderer, Decisions-line rewriter), `packages/server/src/plansession.ts`, the plan page (Choices section), the `plan-step` route (steps `choices` and `decide`), tests.
+- **Interfaces:** `findChoices(input: ChoicesInput, llm: Llm): Promise<ChoiceCandidate[]>`, `renderDecisions(choices: ChoiceCandidate[], answers: ChoiceAnswer[]): string` and `rewriteDecisionsLines(buildStepsMd: string, choices: ChoiceCandidate[]): string` in `packages/core/src/planflow.ts`.
+- **Do:** implement workflow step 3 (word scan, structure checks, Choices call) and step 4 (decision screen, DECISIONS.md renderer, Revise call) from docs/PLANNING-WORKFLOW.md with DEC-61, DEC-63 and DEC-64. The repo excerpt bundle for a linked repo is: the tree, the manifest files (as `getRepoSnapshot` returns them), and every `process.env` name found in the tree's source files (read with `getFile` from at most 40 source files in tree order, skipping tests, `dist` and `node_modules`).
+- **Check:** `npm test` passes; tests show every scan and structure hit lands in a choice, a person choice can't be saved with nothing picked, "Accept all of these" accepts only non-person choices, DECISIONS.md renders in this repo's format, Decisions lines are rewritten, and a Revise answer that changes a requirement id is rejected.
+- **Tests:** as in the Check, plus a validator test that rejects `answered_by_repo` evidence naming a file not in the tree.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
+
+## Step 17: Check the plan
+- **Goal:** a plan can't move on until lint finds no blocking problem and a stranger read finds no gap.
+- **Covers:** R20
+- **Decisions:** DEC-58, DEC-65, DEC-61
+- **Files:** `packages/core/src/agentlint.ts` (add B6, B7, B8 and F12 from the checklist), `packages/core/src/planflow.ts` (Stranger call), `packages/server/src/plansession.ts`, the plan page (Check section), the `plan-step` route (step `check`), tests.
+- **Interfaces:** `strangerRead(input: StrangerInput, llm: Llm): Promise<StrangerResult>` in `packages/core/src/planflow.ts`; checklist rules B6, B7, B8 and F12 in `packages/core/src/agentlint.ts`.
+- **Do:** add checklist rules F12 and B6 to B8 to agentLint (B6 uses DEC-61's phrases), add the checklist's "New repos" rule to F8, A9 and A10 as DEC-65 says, and implement workflow step 5 with DEC-65.
+- **Check:** `npm test` passes; this repo's own plan files pass B6 to B8 and F12 in the complete-repo fixture; a plan with a gap returns to `deciding` with the gap saved; a plan for an empty repo whose AGENTS.md names `src/cli.ts` and `npm test` passes A9 and A10 when step 1's Files line creates `src/cli.ts` and `package.json`.
+- **Tests:** each new rule; the New repos rule; the gap loop.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
+
+## Step 18: Lock
+- **Goal:** a checked plan goes into the repo as one pull request, and agents are told not to start before that.
+- **Covers:** R21
+- **Decisions:** DEC-35, DEC-66
+- **Files:** `packages/server/src/plansession.ts`, `packages/server/src/db.ts` (`plan_locks`), the plan page (Lock section), the `plan-step` route (step `lock`), `packages/server/src/hub.ts` (`extras`), `packages/mcp/src/server.ts`, tests, `scripts/e2e/flow.mjs`.
+- **Interfaces:** `lockPlan(projectId: string, files: Record<string, string>): Promise<{ prUrl: string }>` in `packages/server/src/plansession.ts`; table `plan_locks` in `packages/server/src/db.ts`; `POST /api/projects/[id]/plan-step` with `step=lock`.
+- **Do:** implement DEC-66. Add an e2e step that runs a whole plan session against the mocks (intake, draft, choices, the person's answers, check, lock) and sees one PR with the seven files in the mock GitHub and no write to the base branch.
+- **Check:** `npm test`, `npm run build:web` and `npm run e2e` pass.
+- **Tests:** lock refused before `checked`; lock without write access shows the docs; `get_plan` lines for locked and unlocked.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
+
+## Step 19: New choices during the build
+- **Goal:** when an agent hits a choice the plan doesn't cover, it stops and the choice comes back to the person.
+- **Covers:** R22
+- **Decisions:** DEC-67
+- **Files:** `packages/server/src/hub.ts` (`raiseQuestion`), `packages/server/src/webhook.ts` (decision-citing drift flags), `packages/server/src/plansession.ts`, tests.
+- **Interfaces:** `raiseQuestion(teamId: string, question: string): Promise<{ id: number }>` in `packages/server/src/hub.ts`; decision-citing drift flags in `packages/server/src/webhook.ts`.
+- **Do:** implement DEC-67.
+- **Check:** `npm test` passes; a test calls `raise_question` over the hosted MCP on a locked project and sees the choice, the state change and the reply text; deciding and locking again opens "Plan: update 1".
+- **Tests:** as in the Check, plus the drift-flag path.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
+
+**End of phase 4:** run `npm test && npm run build:web && npm run e2e`, push with `git push -u origin overnight/4-planning`, open a PR from overnight/4-planning into overnight/3-git-only (`gh pr create`, or write the compare link in PROGRESS.md if gh isn't signed in), write the link in PROGRESS.md, then start the next phase from this branch.
+
+---
+
+## Phase 5: Plan upgrades
+
+> Waits on Q10: the tool already has outline rounds by several models, confirmed examples as acceptance tests, and the catalog's learning step (DEC-73).
+
+## Step 20: Two models outline the build
+- **Goal:** differences between two models' readings of the plan become open choices.
+- **Covers:** R23
+- **Decisions:** DEC-58, DEC-60, DEC-68, Q7
+- **Files:** `packages/core/src/planflow.ts` (Outline and Outline-diff calls, file-set comparison), `packages/server/src/plansession.ts`, the plan page (an Outline button in the Choices section), the `plan-step` route (step `outline`), `.env.example` and `docs/COOLIFY.md` (the three second-model variables), tests.
+- **Interfaces:** `outlineBuild(input: OutlineInput, llm: Llm): Promise<OutlineResult>` and `diffOutlines(a: OutlineResult, b: OutlineResult): OutlineDifference[]` in `packages/core/src/planflow.ts`.
+- **Do:** first create the branch: `git switch -c overnight/5-plan-upgrades` while on overnight/4-planning. Implement upgrade A from docs/PLANNING-WORKFLOW.md with DEC-68. Look up DeepSeek's Anthropic-format endpoint at api-docs.deepseek.com and write it in docs/COOLIFY.md as the example value for `PLUMBLINE_SECOND_BASE_URL`, and record it in "Notes from the run".
+- **Check:** `npm test` passes; with two fake `Llm`s that disagree on one step's files and one assumption, two choice candidates appear tagged `outline`.
+- **Tests:** as in the Check, plus the "Needs PLUMBLINE_SECOND_MODEL" path.
+- **Safe to repeat:** yes.
+- **Needs a person:** Tim's answer to Q7 before the run, and the second model's key in Coolify later.
+
+## Step 21: Acceptance criteria per step
+- **Goal:** each step's meaning is pinned by checkable criteria, schema and API shapes before any code.
+- **Covers:** R24
+- **Decisions:** DEC-58, DEC-69, Q9
+- **Files:** `packages/core/src/planflow.ts` (Acceptance call and ACCEPTANCE.md renderer, test stub writer), `packages/server/src/plansession.ts` (acceptance docs included in lock), the plan page, the `plan-step` route (step `acceptance`), tests.
+- **Interfaces:** `writeAcceptance(input: AcceptanceInput, llm: Llm): Promise<AcceptanceResult>` and `writeTestStubs(acceptance: AcceptanceResult, repoShape: RepoShape): Record<string, string>` in `packages/core/src/planflow.ts`.
+- **Do:** implement upgrade B from docs/PLANNING-WORKFLOW.md with DEC-69.
+- **Check:** `npm test` passes; tests show ACCEPTANCE.md sections, stub files only for the repo shapes DEC-69 names, and `open_choices` landing as candidates.
+- **Tests:** as in the Check.
+- **Safe to repeat:** yes.
+- **Needs a person:** Tim's answer to Q9 before the run.
+
+## Step 22: Learning from earlier builds
+- **Goal:** choices that came up mid-build are asked up front in the same person's next plan.
+- **Covers:** R25
+- **Decisions:** DEC-04, DEC-71
+- **Files:** `packages/server/src/db.ts` (`lessons`), `packages/server/src/plansession.ts`, `packages/core/src/intake.ts` (extra questions), tests.
+- **Interfaces:** `lessonsForUser(userId: string, buildTypes: string[]): Promise<Lesson[]>` in `packages/server/src/plansession.ts`; table `lessons` in `packages/server/src/db.ts`.
+- **Do:** implement DEC-71.
+- **Check:** `npm test` passes; a lesson from one project appears in the same owner's next intake with a shared build type, and never in another user's.
+- **Tests:** as in the Check, plus the limit of 10.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
+
+**End of phase 5:** run `npm test && npm run build:web && npm run e2e`, push with `git push -u origin overnight/5-plan-upgrades`, open a PR from overnight/5-plan-upgrades into overnight/4-planning (`gh pr create`, or write the compare link in PROGRESS.md if gh isn't signed in), write the link in PROGRESS.md, then start the next phase from this branch.
+
+---
+
+## Phase 6: Mission control
+
+## Step 23: Repo state from GitHub
+- **Goal:** per linked repo: default-branch head, branches, open PRs with age, stale flag, mergeable state, CI state and drift flag.
+- **Covers:** R12
+- **Decisions:** DEC-04, DEC-05, DEC-41
+- **Files:** `packages/server/src/github.ts` (repo, branches, open PRs, one PR, check runs), `packages/server/src/mission.ts` (new), `packages/server/src/db.ts` (`repo_state`), `packages/server/test/mission.test.ts` (new), `scripts/e2e/mocks.mjs`.
+- **Interfaces:** `getRepoState(teamId: string, repo: RepoRef): Promise<RepoState>` in `packages/server/src/mission.ts`; table `repo_state` in `packages/server/src/db.ts`.
+- **Do:** first create the branch: `git switch -c overnight/6-mission-control` while on overnight/5-plan-upgrades. Implement DEC-41 exactly.
+- **Check:** `npm test` passes.
+- **Tests:** PR classification (stale, unmergeable, each CI state, drift); cache reuse under 5 minutes and refresh after; cached data with its age when GitHub returns 500.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
+
+## Step 24: What's live
+- **Goal:** mission control knows which commit each deployment runs.
+- **Covers:** R13
+- **Decisions:** DEC-05, DEC-08, DEC-42, DEC-43
+- **Files:** `packages/server/src/deploys.ts` (new), `packages/server/src/db.ts`, `apps/web/app/api/coolify/[token]/route.ts` (new), `apps/web/app/api/projects/[id]/[action]/route.ts` (`deploy-setting`), `apps/web/app/dashboard/[id]/page.tsx` (deploy settings form), `packages/server/test/deploys.test.ts` (new), `scripts/e2e/mocks.mjs` (mock Coolify endpoints), `docs/API.md`, `docs/COOLIFY.md` (API token and notification steps).
+- **Interfaces:** `readCoolifyDeployment(app: CoolifyConfig): Promise<DeploymentInfo>` and `readGithubDeployments(repo: RepoRef): Promise<DeploymentInfo[]>` in `packages/server/src/deploys.ts`; `POST /api/coolify/[token]`.
+- **Do:** implement DEC-42 and DEC-43. Record the Coolify endpoints and field names used in "Notes from the run".
+- **Check:** `npm test` passes.
+- **Tests:** Coolify adapter against the mock; GitHub Deployments adapter; behind-by count; the notification route returns 404 for a wrong token and marks the state stale for the right one; the Coolify token is stored sealed.
+- **Safe to repeat:** yes.
+- **Needs a person:** a Coolify API token and the notification URL set in Coolify (written in docs/COOLIFY.md).
+
+## Step 25: The mission control page
+- **Goal:** one screen for all of a user's projects.
+- **Covers:** R12, R13
+- **Decisions:** DEC-07, DEC-10, DEC-44
+- **Files:** `apps/web/app/mission/page.tsx` (new), `apps/web/app/api/mission/refresh/route.ts` (new), `apps/web/app/dashboard/page.tsx` (link), `scripts/e2e/flow.mjs`, `docs/API.md`.
+- **Interfaces:** `buildMissionRows(userId: string): Promise<MissionRow[]>` in `packages/server/src/mission.ts`; page `apps/web/app/mission/page.tsx`; `POST /api/mission/refresh`.
+- **Do:** implement DEC-44 exactly. Add an e2e step with a seeded project, an open PR in the mock GitHub and a deployment in the mock Coolify, and find all three on the page.
+- **Check:** `npm test`, `npm run build:web` and `npm run e2e` pass.
+- **Tests:** the e2e step; a server test of the function that builds the rows.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
+
+**End of phase 6:** run `npm test && npm run build:web && npm run e2e`, push with `git push -u origin overnight/6-mission-control`, open a PR from overnight/6-mission-control into overnight/5-plan-upgrades (`gh pr create`, or write the compare link in PROGRESS.md if gh isn't signed in), write the link in PROGRESS.md, then start the next phase from this branch.
 
 ---
 
@@ -159,107 +370,53 @@ Every step: write the tests first and see them fail, then make them pass. `npm t
 - **Decisions:** DEC-09, DEC-14, DEC-45, DEC-46, DEC-47, DEC-48, Q4
 - **Files:** `packages/mcp/src/race.ts` (new), `packages/mcp/src/cli.ts` (`race`), `packages/mcp/test/race.test.ts` (new), `packages/mcp/test/fixtures/fake-agent-pass.mjs`, `fake-agent-fail.mjs` and `fake-agent-hang.mjs` (new), `README.md` (a Races section).
 - **Interfaces:** `runRace(options: RaceOptions): Promise<RaceResult[]>` in `packages/mcp/src/race.ts`; CLI `plumbline-mcp race --step N [--agents claude,codex] [--timeout 30] [--check "CMD"] [--upload]` in `packages/mcp/src/cli.ts`.
-- **Do:** first create the branch: `git switch -c overnight/7-multi-model` while on overnight/3-git-only. Implement DEC-45 to DEC-48. Fake agents are node scripts: pass edits a file so the Check passes and prints Claude-style JSON with `total_cost_usd`; fail edits nothing; hang sleeps past the timeout. Tests set agent commands through a `plumbline.race.json` in the temp repo. The run never calls real `claude` or `codex`.
+- **Do:** first create the branch: `git switch -c overnight/7-multi-model` while on overnight/6-mission-control. Implement DEC-45 to DEC-48. Fake agents are node scripts: pass edits a file so the Check passes and prints Claude-style JSON with `total_cost_usd`; fail edits nothing; hang sleeps past the timeout. Tests set agent commands through a `plumbline.race.json` in the temp repo. The run never calls real `claude` or `codex`.
 - **Check:** `npm test` passes; the race test gets passed, failed and timed out for the three fakes, three worktrees exist afterwards, and the original branch's head is unchanged.
 - **Tests:** worktree setup, timeout, cost parsing from recorded Claude and Codex output samples saved as fixtures, the scoreboard table.
 - **Safe to repeat:** yes.
 - **Needs a person:** a first real race on a small step with Claude Code and Codex signed in.
 
----
-
-## Later
-
-Moved here by Q10 (2026-12-21). These are not built now; they stay in the plan so the work is not lost. Their requirements are listed under "Later and dropped" in SPEC.md.
-
-### Step 2: Production start check
-- **Goal:** proof that the commands Coolify's Railpack build runs produce a working server, and the server says which commit it runs.
-- **Covers:** R1 (later)
-- **Decisions:** DEC-13, DEC-14, SPEC D-O4
-- **Files:** `apps/web/app/api/health/route.ts`, `scripts/start-check.mjs` (new), `package.json` (root script `start-check`), `.env.example` (`SOURCE_COMMIT`).
-- **Do:** the original text is in git history; build it when deploying the web app again.
-- **Check:** `npm run build:web && node scripts/start-check.mjs` → prints "start check: ok" and exits 0.
-- **Tests:** the start check is the test for this step.
-- **Safe to repeat:** yes.
-- **Needs a person:** turning on the source-commit setting in Coolify if the docs say it is off by default.
-
-### Step 3: Environment coverage and Coolify guide
-- **Goal:** Tim can finish the Coolify setup from one document, and no variable is undocumented.
-- **Covers:** R2 (later)
-- **Decisions:** DEC-15, DEC-16
-- **Files:** `packages/server/test/env.test.ts` (new), `docs/COOLIFY.md` (new), `.env.example`, `docs/DEPLOY.md`.
-- **Do:** the original text is in git history; build it when deploying the web app again.
-- **Check:** `npm test` passes, including the env coverage test.
-- **Tests:** `packages/server/test/env.test.ts`.
-- **Safe to repeat:** yes.
-- **Needs a person:** Tim fills the empty variables in Coolify and deploys.
-
-### Step 4: Live smoke test
-- **Goal:** one command shows Tim what works on the real deployment, end to end.
-- **Covers:** R3 (later)
-- **Decisions:** DEC-07, DEC-17, DEC-18
-- **Files:** `scripts/live-smoke.mjs` (new), `scripts/e2e/run.mjs`, `scripts/check-live.mjs`.
-- **Do:** the original text is in git history; build it when deploying the web app again.
-- **Check:** `npm run build:web && npm run e2e` → ends with "ALL PASSED" and includes the live-smoke lines.
-- **Tests:** the e2e step.
-- **Safe to repeat:** yes; each run makes a new throwaway account and deletes its project.
-- **Needs a person:** running it against https://onplan.dev after deploying, and `scripts/drift-eval.mjs` with a real key.
-
-### Step 23: Repo state from GitHub
-- **Goal:** per linked repo: default-branch head, branches, open PRs with age, stale flag, mergeable state, CI state and drift flag.
-- **Covers:** R12 (later)
-- **Decisions:** DEC-04, DEC-05, DEC-41
-- **Files:** `packages/server/src/github.ts`, `packages/server/src/mission.ts` (new), `packages/server/src/db.ts` (`repo_state`), `packages/server/test/mission.test.ts` (new), `scripts/e2e/mocks.mjs`.
-- **Do:** the original text is in git history; build it with the mission control page.
-- **Check:** `npm test` passes.
-- **Tests:** PR classification (stale, unmergeable, each CI state, drift); cache reuse under 5 minutes and refresh after; cached data with its age when GitHub returns 500.
-- **Safe to repeat:** yes.
-- **Needs a person:** none.
-
-### Step 24: What's live
-- **Goal:** mission control knows which commit each deployment runs.
-- **Covers:** R13 (later)
-- **Decisions:** DEC-05, DEC-08, DEC-42, DEC-43
-- **Files:** `packages/server/src/deploys.ts` (new), `packages/server/src/db.ts`, `apps/web/app/api/coolify/[token]/route.ts` (new), `apps/web/app/api/projects/[id]/[action]/route.ts` (`deploy-setting`), `apps/web/app/dashboard/[id]/page.tsx`, `packages/server/test/deploys.test.ts` (new), `scripts/e2e/mocks.mjs`, `docs/API.md`, `docs/COOLIFY.md`.
-- **Do:** the original text is in git history; build it with the mission control page.
-- **Check:** `npm test` passes.
-- **Tests:** Coolify adapter against the mock; GitHub Deployments adapter; behind-by count; the notification route returns 404 for a wrong token and marks the state stale for the right one; the Coolify token is stored sealed.
-- **Safe to repeat:** yes.
-- **Needs a person:** a Coolify API token and the notification URL set in Coolify (written in docs/COOLIFY.md).
-
-### Step 25: The mission control page
-- **Goal:** one screen for all of a user's projects.
-- **Covers:** R12, R13 (later)
-- **Decisions:** DEC-07, DEC-10, DEC-44
-- **Files:** `apps/web/app/mission/page.tsx` (new), `apps/web/app/api/mission/refresh/route.ts` (new), `apps/web/app/dashboard/page.tsx` (link), `scripts/e2e/flow.mjs`, `docs/API.md`.
-- **Do:** the original text is in git history; build it after steps 23 and 24.
-- **Check:** `npm test`, `npm run build:web` and `npm run e2e` pass.
-- **Tests:** the e2e step; a server test of the function that builds the rows.
-- **Safe to repeat:** yes.
-- **Needs a person:** none.
-
-### Step 27: The scoreboard
+## Step 27: The scoreboard
 - **Goal:** race results show on the project's page.
-- **Covers:** R15 (later)
+- **Covers:** R15
 - **Decisions:** DEC-04, DEC-06, DEC-49, SPEC D-O3
-- **Files:** `apps/web/app/api/races/route.ts` (new), `packages/server/src/hub.ts`, `packages/server/src/db.ts` (`races`), `apps/web/app/dashboard/[id]/page.tsx`, `packages/mcp/src/cli.ts` (`--upload`), tests in `packages/server/test`, `scripts/e2e/flow.mjs`, `docs/API.md`.
-- **Do:** the original text is in git history; build it when the hosted pages are extended again.
-- **Check:** `npm test`, `npm run build:web` and `npm run e2e` pass.
+- **Files:** `apps/web/app/api/races/route.ts` (new), `packages/server/src/hub.ts` and `packages/server/src/db.ts` (`races`), `apps/web/app/dashboard/[id]/page.tsx` (Scoreboard block), `packages/mcp/src/cli.ts` (`--upload`), tests in `packages/server/test`, `scripts/e2e/flow.mjs`, `docs/API.md`.
+- **Interfaces:** `POST /api/races` accepting `{ results: RaceResult[] }` with an agent token; table `races` in `packages/server/src/db.ts`; Scoreboard block in `apps/web/app/dashboard/[id]/page.tsx`.
+- **Do:** implement DEC-49 exactly.
+- **Check:** `npm test`, `npm run build:web` and `npm run e2e` pass; the e2e step uploads a recorded result with the agent token and finds it in the Scoreboard block; an upload without a token gets 401.
 - **Tests:** auth, storage, the page block.
 - **Safe to repeat:** yes.
 - **Needs a person:** none.
 
-### Dropped by Q10: steps 14 to 22
-Steps 14 (Intake), 15 (Draft), 16 (Find open choices and decide), 17 (Check the plan), 18 (Lock), 19 (New choices during the build), 20 (Two models outline the build), 21 (Acceptance criteria per step) and 22 (Learning from earlier builds) are dropped from this build. `npm run plan` covers them as a command-line tool (DEC-73 to DEC-79). Their full text stays in git history.
+**End of phase 7:** run `npm test && npm run build:web && npm run e2e`, push with `git push -u origin overnight/7-multi-model`, open a PR from overnight/7-multi-model into overnight/6-mission-control (`gh pr create`, or write the compare link in PROGRESS.md if gh isn't signed in), write the link in PROGRESS.md, then start the next phase from this branch.
+
+---
+
+## Phase 8: Plan check action
+
+## Step 28: The `--check` GitHub Action and drift report
+- **Goal:** a pull request in a repo with a locked plan runs onplan's maintain mode automatically, fails when the code and the plan disagree, and reports the drift back to the site.
+- **Covers:** R26
+- **Decisions:** DEC-73, DEC-74, DEC-79, DEC-82
+- **Files:** `templates/agent-files/files/plan-check.yml.tmpl`, `.github/workflows/plan-check.yml` (new), `apps/web/app/api/plan-check/route.ts` (new), `packages/server/src/hub.ts` (store the result), `packages/planner/src/maintain.ts`, `packages/planner/test/maintain.test.ts`, `docs/ONPLAN.md`, `docs/API.md`.
+- **Interfaces:** workflow template `templates/agent-files/files/plan-check.yml.tmpl`; `checkRepo(repo: string, opts?: CheckOptions): { findings: DriftFinding[], summary: string }` and `formatFindings(findings: DriftFinding[]): string` in `packages/planner/src/maintain.ts`; `POST /api/plan-check` accepting `{ repo: string, commit: string, summary: string, findings: DriftFinding[] }` with `Authorization: Bearer <agent token>` and returning `{ stored: true }`.
+- **Do:** first create the branch: `git switch -c overnight/8-plan-check` while on overnight/7-multi-model. Implement DEC-79 and DEC-82. The workflow checks out the repo with `fetch-depth: 0`, checks out the onplan tool at `claude/overnight-build` into `.onplan-tool`, sets up Node 22, runs `npm ci` in the tool folder, runs `npm run plan --silent -- --check "$GITHUB_WORKSPACE" --json`, and posts the JSON result to `POST /api/plan-check` with the project's agent token from the `PLUMBLINE_TOKEN` secret. The site stores the result and shows it with the project's agent-file findings. The action is read-only on the repo: it never edits the plan.
+- **Check:** `npm test` passes; `npm run plan -- --check .` exits 0 locally; the workflow file has `pull_request` under `on:` and runs the check command; `POST /api/plan-check` stores a result for a valid agent token and returns 401 for a missing or wrong token.
+- **Tests:** a test reads `templates/agent-files/files/plan-check.yml.tmpl` and checks the trigger, Node 22, `fetch-depth: 0` and the `--check` command; route tests for storage and auth; the maintain-mode tests.
+- **Safe to repeat:** yes.
+- **Needs a person:** adding the `PLUMBLINE_TOKEN` secret to the repo's GitHub Actions secrets and copying the workflow into the repo being checked.
+
+**End of phase 8:** run `npm test`, push with `git push -u origin overnight/8-plan-check`, open a PR from overnight/8-plan-check into claude/overnight-build (`gh pr create`, or write the compare link in PROGRESS.md if gh isn't signed in), write the link in PROGRESS.md, then do the Final check on this branch.
 
 ---
 
 ## Final check
 - **Goal:** everything verified once more and written up, so Tim can review in the morning.
-- **Covers:** R4 to R11, R14 (verification only)
+- **Covers:** R1 to R26 (verification only)
 - **Decisions:** none
 - **Files:** `README.md`, `docs/API.md`, `BUILD.md` (Agent log lines and milestone ticks only), `PROGRESS.md`
 - **Interfaces:** None (verification only).
-- **Do:** on the last phase branch: run the four commands in the Check; run `node packages/mcp/dist/src/cli.js doctor` on this repo and paste the result into "Notes from the run"; add the new commands and pages to README.md; add one Agent log line per finished phase to BUILD.md and tick the milestones for the finished phases only; rewrite "Run status" in PROGRESS.md, ending with a line that says only RUN COMPLETE. Commit and push the branch.
+- **Do:** on the last phase branch: run the four commands in the Check; run `node packages/mcp/dist/src/cli.js doctor` on this repo and paste the result into "Notes from the run"; add the new commands and pages to README.md; add one Agent log line per finished phase to BUILD.md and tick M11 to M16 only where every step of that phase is done; rewrite "Run status" in PROGRESS.md, ending with a line that says only RUN COMPLETE. Commit and push the branch.
 - **Check:** `npm ci && npm test && npm run build:web && npm run e2e` → all exit 0.
 - **Tests:** none new.
 - **Safe to repeat:** yes.

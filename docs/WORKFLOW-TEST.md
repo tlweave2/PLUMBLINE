@@ -1,5 +1,7 @@
 # Planning workflow: hand test, 2026-12-19
 
+Note (2026-12-21): onplan is a web product; "CLI" meant a coding CLI does the programming. The runs below test the planning engine (`packages/planner`, `npm run plan`) that the website runs, plus `--check`, the check that watches the coding CLI's pull requests and reports drift back to the site. Q10 was reversed by DEC-81; the engine is the backend, not the product.
+
 Claude ran docs/PLANNING-WORKFLOW.md by hand on two projects that aren't onplan, playing each AI call with the doc's own prompts, and used a fresh helper with no context for the stranger reads and a second outline. The person's answers used the recommended picks, including the then-open DECISIONS.md Q6 to Q9, so treat those parts as provisional. Gemini, DeepSeek, ChatGPT and Grok then ran the packet (tests C and D below), and the workflow became a tool that was run on three projects (test E). The packet is in the project folder `workflow-test-packet`.
 
 ## Result in one line
@@ -137,10 +139,11 @@ Findings:
 
 ## Test F: sample run for the 2026-12-21 finish (manual mode)
 
-A small new CLI idea (Slug) was run through `npm run plan` with a $10 budget cap on 2026-12-21. The environment had no `ANTHROPIC_API_KEY` and the `DEEPSEEK_API_KEY` was rejected with 401, so every call ran in manual mode with manual stand-ins (details in `docs/workflow-test/tool-runs/real-sample/README.md`). Result: intent (3 flows, 9 confirmed examples, trace check clean), draft (all 38 catalog questions answered), round 0 (2 lint items, dismissed), outline round 1 (2 guesses about unknown `--flags` -> 1 person choice DEC-11), revise with 4 section/find patches (`revise.v3.md`), outline round 2 (0 items; exit rule stopped with nothing left open), preview (all 9 examples ok), generalize (1 proposed catalog question). $0.00 spent. The run also surfaced two manual-resume bugs (preview and generalize), fixed with tests.
+This tests the planning engine (`npm run plan`), the backend the onplan website runs, and the intent stage it shares with the site. A small new CLI idea (Slug) was run through `npm run plan` with a $10 budget cap on 2026-12-21. The environment had no `ANTHROPIC_API_KEY` and the `DEEPSEEK_API_KEY` was rejected with 401, so every call ran in manual mode with manual stand-ins (details in `docs/workflow-test/tool-runs/real-sample/README.md`). Result: intent (3 flows, 9 confirmed examples, trace check clean), draft (all 38 catalog questions answered), round 0 (2 lint items, dismissed), outline round 1 (2 guesses about unknown `--flags` -> 1 person choice DEC-11), revise with 4 section/find patches (`revise.v3.md`), outline round 2 (0 items; exit rule stopped with nothing left open), preview (all 9 examples ok), generalize (1 proposed catalog question). $0.00 spent. The run also surfaced two manual-resume bugs (preview and generalize), fixed with tests.
 
 ## Still to test
 
 - `npm run plan` with Claude (Sonnet 5.5 writes, Haiku 5.5 outlines) and DeepSeek through their APIs (real cross-company outlines), including the intent stage.
 - More outline rounds on linkwatch and teamnotes, to see where the guesses level off.
 - The drone import once revise returns edits instead of whole files.
+- The web product flow end to end with real keys: sign up on onplan.dev, describe an idea, answer the questions, approve the plan, the plan goes to the repo, Claude Code builds from it and pulls the next step through the Claude connector, and `--check` runs on every pull request and reports drift back to the site.
