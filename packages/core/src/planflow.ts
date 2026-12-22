@@ -494,3 +494,83 @@ export async function strangerRead(input: StrangerInput, llm: Llm): Promise<Stra
   }
   throw new Error("The AI's answer didn't fit; try again");
 }
+
+/* ------------------------------ two-model outline (step 20) ------------------------------ */
+
+export interface OutlineInput {
+  planFiles: Record<string, string>;
+}
+export interface OutlineStep {
+  step: number;
+  files: string[];
+  approach: string;
+  assumptions: string[];
+}
+export interface OutlineResult {
+  model: string;
+  couldBuild: boolean;
+  steps: OutlineStep[];
+  missing: Gap[];
+}
+export interface OutlineDifference {
+  step: number;
+  what: string;
+  a: string;
+  b: string;
+}
+
+export const OUTLINE_SYSTEM = `[onplan:outline] Without writing code, say how you would build each step of this plan: the files you would create or change, your approach in two sentences, and every assumption you are making that the plan doesn't state. Return JSON only.`;
+
+export async function outlineBuild(input: OutlineInput, llm: Llm, model = "model"): Promise<OutlineResult> {
+  const user = headings({ planFiles: Object.entries(input.planFiles).map(([k, v]) => `### ${k}\n${v}`).join("\n\n") });
+  let feedback: string | undefined;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const raw = await llm(OUTLINE_SYSTEM, feedback ? `${user}\n\n## validation errors\n\n${feedback}` : user);
+    let parsed: any;
+    try { parsed = extractJson(raw); } catch (e: any) { feedback = `Not valid JSON: ${e?.message ?? e}`; continue; }
+    const errors: string[] = [];
+    if (!Array.isArray(parsed?.steps)) errors.push("steps must be an array");
+    else for (const s of parsed.steps) {
+      if (typeof s?.step !== "number" || !Array.isArray(s?.files) || typeof s?.approach !== "string" || !Array.isArray(s?.assumptions)) errors.push("each step needs step, files, approach, assumptions");
+    }
+    if (!errors.length) {
+      return {
+        model,
+        couldBuild: typeof parsed.could_build === "boolean" ? parsed.could_build : true,
+        steps: parsed.steps.map((s: any) => ({ step: s.step, files: s.files.map(String), approach: String(s.approach), assumptions: s.assumptions.map(String) })),
+        missing: Array.isArray(parsed.missing) ? parsed.missing.map((g: any) => ({ where: String(g.where ?? ""), question: String(g.missing ?? g.question ?? "") })) : [],
+      };
+    }
+    feedback = errors.join("\n");
+  }
+  throw new Error("The AI's answer didn't fit; try again");
+}
+
+/** Per-step file-set differences between two outlines (DEC-68). */
+export function diffOutlines(a: OutlineResult, b: OutlineResult): OutlineDifference[] {
+  const out: OutlineDifference[] = [];
+  const steps = [...new Set([...a.steps.map((s) => s.step), ...b.steps.map((s) => s.step)])].sort((x, y) => x - y);
+  for (const n of steps) {
+    const fa = new Set(a.steps.find((s) => s.step === n)?.files ?? []);
+    const fb = new Set(b.steps.find((s) => s.step === n)?.files ?? []);
+    const onlyA = [...fa].filter((f) => !fb.has(f)).sort();
+    const onlyB = [...fb].filter((f) => !fa.has(f)).sort();
+    if (onlyA.length || onlyB.length) out.push({ step: n, what: "files", a: onlyA.join(", "), b: onlyB.join(", ") });
+  }
+  return out;
+}
+
+export const OUTLINE_DIFF_SYSTEM = `[onplan:outline-diff] Here are two outlines of the same plan by different builders. List every place where they would build something different (approach or assumption), as a question the plan should answer. Ignore wording differences. Return JSON only.`;
+
+export async function outlineDiff(a: OutlineResult, b: OutlineResult, llm: Llm): Promise<{ step: number; a: string; b: string; question: string }[]> {
+  const user = headings({ outlineA: JSON.stringify(a), outlineB: JSON.stringify(b) });
+  let feedback: string | undefined;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const raw = await llm(OUTLINE_DIFF_SYSTEM, feedback ? `${user}\n\n## validation errors\n\n${feedback}` : user);
+    let parsed: any;
+    try { parsed = extractJson(raw); } catch (e: any) { feedback = `Not valid JSON: ${e?.message ?? e}`; continue; }
+    if (!Array.isArray(parsed?.differences)) { feedback = "differences must be an array"; continue; }
+    return parsed.differences.map((d: any) => ({ step: Number(d.step ?? 0), a: String(d.a ?? ""), b: String(d.b ?? ""), question: String(d.question ?? "") }));
+  }
+  throw new Error("The AI's answer didn't fit; try again");
+}

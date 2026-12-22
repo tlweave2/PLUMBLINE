@@ -1,4 +1,4 @@
-import { intakeQuestions, draftPlan, importPlan, progressFromSteps, formatSnapshot, TEMPLATES, findChoices, renderDecisions, rewriteDecisionsLines, revisePlan, validateChoiceAnswers, acceptAllNonPerson, strangerRead, agentLint, type IntakeQuestion, type Llm, type ChoiceCandidate, type ChoiceAnswer } from "@plumbline/core";
+import { intakeQuestions, draftPlan, importPlan, progressFromSteps, formatSnapshot, TEMPLATES, findChoices, renderDecisions, rewriteDecisionsLines, revisePlan, validateChoiceAnswers, acceptAllNonPerson, strangerRead, agentLint, outlineBuild, diffOutlines, outlineDiff, type IntakeQuestion, type Llm, type ChoiceCandidate, type ChoiceAnswer } from "@plumbline/core";
 import type { Hub, Team } from "./hub.js";
 import type { GithubApi } from "./github.js";
 
@@ -54,6 +54,7 @@ export async function savePlanSession(hub: Hub, teamId: string, patch: Partial<P
 export interface PlanStepDeps {
   github?: GithubApi;
   llm?: Llm;
+  secondLlm?: Llm;
 }
 
 /** Read the repo snapshot for intake when a repo is linked and readable. */
@@ -251,6 +252,31 @@ export async function runPlanStep(
     const next = await savePlanSession(hub, projectId, { state: "locked", docs: files });
     await hub.event(projectId, "plan_lock", { prUrl });
     return { state: next.state, docs: next.docs, choices: next.choices, message: `Locked. Opened a pull request: ${prUrl}` };
+  }
+
+  if (step === "outline") {
+    if (!deps.llm) throw new Error("Needs ANTHROPIC_API_KEY");
+    if (!deps.secondLlm) throw new Error("Needs PLUMBLINE_SECOND_MODEL");
+    if (!session.docs["SPEC.md"] || !session.docs["BUILD_STEPS.md"]) throw new Error("Draft the plan first.");
+    const planFiles: Record<string, string> = {};
+    for (const name of ["AGENTS.md", "CLAUDE.md", "SPEC.md", "BUILD_STEPS.md", "DECISIONS.md", "PROGRESS.md"]) if (session.docs[name] !== undefined) planFiles[name] = session.docs[name];
+    const a = await outlineBuild({ planFiles }, deps.llm, "plan-model");
+    const b = await outlineBuild({ planFiles }, deps.secondLlm, "second-model");
+    const fileDiffs = diffOutlines(a, b);
+    const aiDiffs = await outlineDiff(a, b, deps.llm);
+    const existing = session.choices as ChoiceCandidate[];
+    const added: ChoiceCandidate[] = [];
+    let n = 0;
+    for (const d of fileDiffs) {
+      added.push({ id: `outline-file-${++n}`, source: "outline", question: `Step ${d.step}: the two outlines list different files (A: ${d.a || "none"}; B: ${d.b || "none"}). Which files should this step touch?`, kind: "person", steps: [d.step] });
+    }
+    for (const d of aiDiffs) {
+      added.push({ id: `outline-ai-${++n}`, source: "outline", question: d.question || `Step ${d.step}: the outlines differ.`, kind: "person", steps: d.step ? [d.step] : [] });
+    }
+    const docs = { ...session.docs, "outline-a.json": JSON.stringify(a), "outline-b.json": JSON.stringify(b) };
+    const next = await savePlanSession(hub, projectId, { state: "deciding", docs, choices: [...existing, ...added] });
+    await hub.event(projectId, "plan_outline", { differences: added.length });
+    return { state: next.state, docs: next.docs, choices: next.choices, message: `Two outlines compared: ${added.length} difference${added.length === 1 ? "" : "s"} added as choices.` };
   }
 
   throw new Error(`Unknown plan step: ${step}`);

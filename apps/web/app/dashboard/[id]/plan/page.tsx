@@ -17,6 +17,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const session = await loadPlanSession(hub, id);
   const questions = await intakeForTeam(hub, team, team.name, githubFor(team));
   const ai = !!getLlm();
+  const secondModel = !!(process.env.PLUMBLINE_SECOND_BASE_URL && process.env.PLUMBLINE_SECOND_API_KEY && process.env.PLUMBLINE_SECOND_MODEL);
   const state = session?.state ?? "intake";
   const saved = session?.answers ?? {};
   const choices = (session?.choices ?? []) as any[];
@@ -70,6 +71,10 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         <form method="post" action={`/api/projects/${id}/plan-step`}>
           <input type="hidden" name="step" value="choices" />
           <button disabled={!ai || !session?.docs["SPEC.md"]}>Find open choices</button> {!ai && <span className="mute">Needs ANTHROPIC_API_KEY</span>}
+        </form>
+        <form method="post" action={`/api/projects/${id}/plan-step`} style={{ marginTop: 8 }}>
+          <input type="hidden" name="step" value="outline" />
+          <button className="ghost" disabled={!ai || !secondModel || !session?.docs["SPEC.md"]}>Outline with two models</button> {!secondModel && <span className="mute">Needs PLUMBLINE_SECOND_MODEL</span>}
         </form>
         {choices.length > 0 && (
           <form method="post" action={`/api/projects/${id}/plan-step`} style={{ marginTop: 12 }}>

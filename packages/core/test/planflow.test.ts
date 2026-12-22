@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { draftPlan, importPlan, progressFromSteps, strangerRead, type Llm } from "../src/index.js";
+import { draftPlan, importPlan, progressFromSteps, strangerRead, outlineBuild, diffOutlines, type Llm } from "../src/index.js";
 
 const SPEC = `# Demo spec
 
@@ -123,4 +123,20 @@ test("strangerRead sends the [onplan:stranger] prompt, caps input at 60k and map
   assert.deepEqual(r, { couldBuild: false, gaps: [{ where: "SPEC.md: step 1", question: "What exit code on failure?" }] });
   const ok = await strangerRead({ planFiles: { "SPEC.md": "x" }, repoFiles: {} }, async () => JSON.stringify({ could_build: true, gaps: [] }));
   assert.deepEqual(ok, { couldBuild: true, gaps: [] });
+});
+
+test("outlineBuild validates the outline and diffOutlines reports file-set differences", async () => {
+  let system = "";
+  const llm: Llm = async (s) => ((system = s), JSON.stringify({ steps: [{ step: 1, files: ["src/a.ts", "src/b.ts"], approach: "Write it.", assumptions: ["uses node"] }] }));
+  const a = await outlineBuild({ planFiles: { "SPEC.md": "x" } }, llm, "a");
+  assert.match(system, /^\[onplan:outline\]/);
+  assert.equal(a.model, "a");
+  const b = { ...a, model: "b", steps: [{ step: 1, files: ["src/a.ts", "src/c.ts"], approach: "Write it.", assumptions: ["uses bun"] }] };
+  const diffs = diffOutlines(a, b);
+  assert.equal(diffs.length, 1);
+  assert.equal(diffs[0].step, 1);
+  assert.equal(diffs[0].what, "files");
+  assert.equal(diffs[0].a, "src/b.ts");
+  assert.equal(diffs[0].b, "src/c.ts");
+  assert.deepEqual(diffOutlines(a, { ...a, model: "b" }), []);
 });

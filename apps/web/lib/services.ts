@@ -10,6 +10,14 @@ export function getPlanLlm(): Llm | undefined {
   return key ? anthropicLlm({ apiKey: key, model: process.env.PLUMBLINE_PLAN_MODEL || "claude-sonnet-5-6", baseUrl: process.env.ANTHROPIC_BASE_URL }) : undefined;
 }
 
+export function getSecondLlm(): Llm | undefined {
+  const key = process.env.PLUMBLINE_SECOND_API_KEY;
+  const model = process.env.PLUMBLINE_SECOND_MODEL;
+  const baseUrl = process.env.PLUMBLINE_SECOND_BASE_URL;
+  if (!key || !model || !baseUrl) return undefined;
+  return anthropicLlm({ apiKey: key, model, baseUrl });
+}
+
 export function appConfigured(): boolean {
   return !!(process.env.GITHUB_APP_ID && process.env.GITHUB_APP_PRIVATE_KEY && process.env.GITHUB_WEBHOOK_SECRET);
 }

@@ -161,3 +161,24 @@ test("a drift flag that cites a decision adds a choice and moves a locked sessio
   assert.equal(s.state, "deciding");
   assert.ok((s.choices as any[]).some((c) => c.question.includes("D1") && c.question.includes("PR #3")));
 });
+
+test("outline runs two models, stores both outlines and adds file and assumption differences as outline choices", async () => {
+  const db = await openPglite(); dbs.push(db); await migrate(db);
+  const hub = new Hub(db);
+  const { team } = await hub.createTeam("Outline", "acme/outline");
+  await savePlanSession(hub, team.id, { state: "drafted", docs: validDocs(), choices: [] });
+  const outlineA = JSON.stringify({ steps: [{ step: 1, files: ["src/a.ts"], approach: "Write it.", assumptions: ["uses node"] }] });
+  const outlineB = JSON.stringify({ steps: [{ step: 1, files: ["src/b.ts"], approach: "Write it.", assumptions: ["uses bun"] }] });
+  const diff = JSON.stringify({ differences: [{ step: 1, a: "uses node", b: "uses bun", question: "Which runtime should the app use?" }] });
+  const planLlm: Llm = async (sys) => (sys.startsWith("[onplan:outline-diff]") ? diff : outlineA);
+  const secondLlm: Llm = async () => outlineB;
+  const r = await runPlanStep(hub, team.id, "outline", {}, { llm: planLlm, secondLlm });
+  assert.equal(r.state, "deciding");
+  const outlineChoices = (r.choices as any[]).filter((c) => c.source === "outline");
+  assert.equal(outlineChoices.length, 2);
+  assert.ok(outlineChoices.some((c) => c.question.includes("different files")));
+  assert.ok(outlineChoices.some((c) => c.question.includes("Which runtime")));
+  const s = (await loadPlanSession(hub, team.id))!;
+  assert.ok(s.docs["outline-a.json"] && s.docs["outline-b.json"]);
+  await assert.rejects(() => runPlanStep(hub, team.id, "outline", {}, { llm: planLlm }), /Needs PLUMBLINE_SECOND_MODEL/);
+});
