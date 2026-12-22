@@ -91,6 +91,8 @@ export function jobLabel(job: Pick<Job, "kind" | "payload">): string {
     };
     return labels[step] ?? "working on the plan";
   }
+  if (job.kind === "plan-run") return job.payload.start ? "starting the plan run" : "running the plan";
+  if (job.kind === "plan-apply") return "updating the plan";
   const labels: Record<string, string> = {
     "design-draft": "drafting the design",
     "design-answer": "updating the design",

@@ -29,7 +29,7 @@ try {
   run(npx, ["next", "start", "-p", String(port)], {
     DATABASE_URL: "", ONPLAN_DATA_DIR: dir, ONPLAN_PUBLIC_URL: `http://localhost:${port}`, ONPLAN_SESSION_SECRET: "e2e-secret-e2e-secret-e2e-secret",
     GITHUB_APP_ID: "1", GITHUB_WEBHOOK_SECRET: "whsec", GITHUB_APP_PRIVATE_KEY: privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
-    ANTHROPIC_API_KEY: "test", GITHUB_APP_CLIENT_ID: "Iv1.e2e", GITHUB_APP_CLIENT_SECRET: "e2e-secret", GITHUB_WEB_URL: "http://localhost:3222", GITHUB_APP_SLUG: "onplan-e2e", ONPLAN_ADMIN_TOKEN: "admin-e2e", ONPLAN_DIGEST_ALLOW: "http://localhost:3222/slack/", GITHUB_API_URL: "http://localhost:3222", ANTHROPIC_BASE_URL: "http://localhost:3222",
+    ANTHROPIC_API_KEY: "test", GITHUB_APP_CLIENT_ID: "Iv1.e2e", GITHUB_APP_CLIENT_SECRET: "e2e-secret", GITHUB_WEB_URL: "http://localhost:3222", GITHUB_APP_SLUG: "onplan-e2e", ONPLAN_ADMIN_TOKEN: "admin-e2e", ONPLAN_DIGEST_ALLOW: "http://localhost:3222/slack/", GITHUB_API_URL: "http://localhost:3222", ANTHROPIC_BASE_URL: "http://localhost:3222", ONPLAN_SECOND_MODEL: "deepseek-chat", ONPLAN_SECOND_BASE_URL: "http://localhost:3222", ONPLAN_SECOND_API_KEY: "test",
   }, join(root, "apps", "web"), { shell: process.platform === "win32" });
   await waitFor(`http://localhost:${port}/api/health`);
   await waitFor("http://localhost:3222/__seen");

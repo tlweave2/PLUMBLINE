@@ -1,19 +1,18 @@
-import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { PlanConfig, validateConfig } from "./config.js";
 import { ModelClient, NeedsManualAnswer, anthropicClient, manualClient } from "./models.js";
-import { Prompt, loadPrompt } from "./prompts.js";
+import { Prompt, loadPrompt, loadTemplateFile } from "./prompts.js";
 import { extractJson } from "./json.js";
 import { Catalog, CatalogAddition, loadCatalog, normalise, questionsFor } from "./catalog.js";
 import { Finding, blocking, lintPlanFiles } from "./lint.js";
 import { Item, Outline, collectItems, validateOutline } from "./collect.js";
 import { Choice, appendDecisions, coverLeftovers, parseAnswers, renderAnswers, resolve, validateChoices } from "./choices.js";
 import { PLAN_FILE_NAMES, PlanFiles, backticked, looksLikePath, parseSteps } from "./planfiles.js";
-import { templatesDir } from "./paths.js";
 import { IntentDraft, Preview, exampleIds, ideaSentences, lintTrace, numbered, parseIntentAnswers, parsePreviewAnswers, renderIntentAnswers, renderPreviewAnswers, validateIntent, writeIntentFiles } from "./intent.js";
 import { ReviseAnswer, applyReviseAnswer } from "./revise.js";
-import type { Source } from "./source.js";
+import { readRepoFileFromDir, type Source } from "./source.js";
+import { FsStore, RunStore } from "./store.js";
 
 export const PROMPT_NAMES = ["intent", "draft", "import", "outline", "sort", "revise", "preview", "generalize"] as const;
 export type PromptName = (typeof PROMPT_NAMES)[number];
@@ -69,6 +68,10 @@ export interface Deps {
   today?: () => string;
   catalogFile?: string;
   promptsDir?: string;
+  /** Where the run's files live. Defaults to a folder on disk at dir (FsStore). */
+  store?: RunStore;
+  /** Read a repo file for repoContext (GitHub on the website, the local folder for the CLI). */
+  readRepoFile?: (rel: string) => string | undefined | Promise<string | undefined>;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -82,26 +85,32 @@ export class PlanRun {
   private prompts = new Map<string, Prompt>();
   private catalog!: Catalog;
   private manualWaits: NeedsManualAnswer[] = [];
+  private store: RunStore;
+  private fsStore: boolean;
 
   constructor(dir: string, private deps: Deps) {
     this.dir = path.resolve(dir);
     validateConfig(deps.config);
-    this.clients = deps.clients ?? buildClients(deps.config, path.join(this.dir, "manual"), deps.env ?? process.env);
+    this.store = deps.store ?? new FsStore(dir);
+    this.fsStore = this.store instanceof FsStore;
+    this.clients = deps.clients ?? buildClients(deps.config, this.fsStore ? path.join(this.dir, "manual") : "manual", deps.env ?? process.env);
   }
 
   /* ---------- files ---------- */
   p(...parts: string[]) {
-    return path.join(this.dir, ...parts);
+    return this.fsStore ? path.join(this.dir, ...parts) : parts.join("/");
   }
   write(rel: string, text: string) {
-    fs.mkdirSync(path.dirname(this.p(rel)), { recursive: true });
-    fs.writeFileSync(this.p(rel), text);
+    this.store.write(rel, text);
   }
   read(rel: string) {
-    return fs.readFileSync(this.p(rel), "utf8");
+    return this.store.read(rel);
   }
   exists(rel: string) {
-    return fs.existsSync(this.p(rel));
+    return this.store.exists(rel);
+  }
+  async flush() {
+    await this.store.flush?.();
   }
   roundDir(r = this.state.round) {
     return `rounds/${String(r).padStart(2, "0")}`;
@@ -174,11 +183,11 @@ export class PlanRun {
 
   static open(dir: string, deps: Omit<Deps, "config"> & { config?: PlanConfig }): PlanRun {
     const abs = path.resolve(dir);
-    const stateFile = path.join(abs, "state.json");
-    if (!fs.existsSync(stateFile)) throw new Error(`No plan run in ${abs}. Start one with: npm run plan -- <idea file or repo folder> --dir ${dir}`);
-    const config = deps.config ?? (JSON.parse(fs.readFileSync(path.join(abs, "config.json"), "utf8")) as PlanConfig);
-    const state = JSON.parse(fs.readFileSync(stateFile, "utf8")) as State;
-    const run = new PlanRun(abs, { ...deps, config, catalogFile: deps.catalogFile ?? state.record.catalogFile });
+    const store = deps.store ?? new FsStore(dir);
+    if (!store.exists("state.json")) throw new Error(`No plan run in ${abs}. Start one with: npm run plan -- <idea file or repo folder> --dir ${dir}`);
+    const config = deps.config ?? (JSON.parse(store.read("config.json")) as PlanConfig);
+    const state = JSON.parse(store.read("state.json")) as State;
+    const run = new PlanRun(abs, { ...deps, config, store, catalogFile: deps.catalogFile ?? state.record.catalogFile });
     run.state = state;
     return run;
   }
@@ -201,19 +210,21 @@ export class PlanRun {
   }
 
   /** For a plan about an existing repo: the repo files the plan names, so readers see the real interfaces. */
-  repoContext(files: PlanFiles, cap = 40_000): string {
+  async repoContext(files: PlanFiles, cap = 40_000): Promise<string> {
     if (this.state.source.kind === "idea") return "";
     const tree = new Set(this.state.source.tree);
     const named = [...new Set(backticked(`${files["BUILD_STEPS.md"]}\n${files["SPEC.md"]}`).filter(looksLikePath))].filter((f) => tree.has(f));
+    const readRepoFile = this.deps.readRepoFile ?? readRepoFileFromDir(this.state.source.path);
     const parts: string[] = [];
     let used = 0;
     for (const rel of named) {
-      let body: string;
+      let body: string | undefined;
       try {
-        body = fs.readFileSync(path.join(this.state.source.path, rel), "utf8");
+        body = await readRepoFile(rel);
       } catch {
         continue;
       }
+      if (body === undefined) continue;
       if (used + body.length > cap) continue;
       used += body.length;
       parts.push(`===== REPO FILE: ${rel} =====\n${body}`);
@@ -260,6 +271,7 @@ export class PlanRun {
       u.estimated += 1;
     }
     this.write(rec, j({ callId, prompt: pr.file, promptSha256: pr.sha256, model: client.spec, userSha256: sha(user), user, response, usage: result.usage ?? null, at: new Date().toISOString() }));
+    await this.flush();
     return response;
   }
 
@@ -301,15 +313,18 @@ export class PlanRun {
       } catch (e) {
         if (e instanceof NeedsManualAnswer) {
           this.save();
+          await this.flush();
           return this.manualStop([e]);
         }
         if (e instanceof BudgetReached) {
           this.save();
+          await this.flush();
           return { phase: this.state.phase, message: e.message, files: [this.p("run-log.md")] };
         }
         throw e;
       }
       this.save();
+      await this.flush();
       if (stop) return stop;
     }
     throw new Error("The loop didn't settle; see run-log.md");
@@ -361,6 +376,7 @@ export class PlanRun {
       const pv = await this.callJson<Preview>("preview", this.deps.config.drafter, this.fullPlanText(files), (x) =>
         Array.isArray((x as Preview)?.previews) ? [] : ['"previews" must be a list.'],
       );
+      this.write("preview/preview.json", j(pv));
       this.write("preview/answers.md", renderPreviewAnswers(pv, this.read("plan/EXAMPLES.md"), this.relDir()));
     } catch (e) {
       if (e instanceof NeedsManualAnswer) {
@@ -407,7 +423,7 @@ export class PlanRun {
     const importing = Object.keys(existing).length > 0;
     const questions = questionsFor(this.catalog, this.state.source.buildTypes);
     const templates = ["SPEC.md.tmpl", "BUILD_STEPS.md.tmpl", "AGENTS.md.tmpl", "DECISIONS.md.tmpl"]
-      .map((t) => `### ${t}\n\n${fs.readFileSync(path.join(templatesDir, "files", t), "utf8")}`)
+      .map((t) => `### ${t}\n\n${loadTemplateFile(t)}`)
       .join("\n\n");
     const intentParts = [
       this.exists("plan/INTENT.md") ? `## INTENT.md (confirmed by the person)\n\n${this.read("plan/INTENT.md")}` : "",
@@ -464,7 +480,7 @@ export class PlanRun {
 
   private async doSort(): Promise<RunResult | undefined> {
     const items = JSON.parse(this.read(`${this.roundDir()}/items.json`)) as Item[];
-    const user = `${this.fullPlanText(this.planFiles())}${this.repoContext(this.planFiles())}\n\n## Items\n${items.map((i) => `- ${i.id} [${i.source}${i.models.length ? `; ${i.models.join(", ")}` : ""}${i.step ? `; step ${i.step}` : ""}]: ${i.text}`).join("\n")}`;
+    const user = `${this.fullPlanText(this.planFiles())}${await this.repoContext(this.planFiles())}\n\n## Items\n${items.map((i) => `- ${i.id} [${i.source}${i.models.length ? `; ${i.models.join(", ")}` : ""}${i.step ? `; step ${i.step}` : ""}]: ${i.text}`).join("\n")}`;
     let choices: Choice[];
     try {
       const raw = await this.callJson<unknown>("sort", this.deps.config.sorter, user, (x) => validateChoices(x, items).errors.filter((e) => !e.startsWith("Every item")));
@@ -526,7 +542,7 @@ export class PlanRun {
     const decisionsMd = this.read("plan/DECISIONS.md");
     const before = parseSteps(files["BUILD_STEPS.md"]);
     if (res.decisions.length || res.clarifications.length) {
-      const user = `${this.fullPlanText({ ...files, "DECISIONS.md": decisionsMd })}${this.repoContext(files)}\n\n## New decisions\n${res.decisions.map((d) => `- ${d.id} (steps ${d.steps.join(", ") || "any"}): ${d.text}`).join("\n") || "None."}\n\n## Clarifications\n${res.clarifications.map((c) => `- (steps ${c.steps.join(", ") || "any"}): ${c.text}`).join("\n") || "None."}`;
+      const user = `${this.fullPlanText({ ...files, "DECISIONS.md": decisionsMd })}${await this.repoContext(files)}\n\n## New decisions\n${res.decisions.map((d) => `- ${d.id} (steps ${d.steps.join(", ") || "any"}): ${d.text}`).join("\n") || "None."}\n\n## Clarifications\n${res.clarifications.map((c) => `- (steps ${c.steps.join(", ") || "any"}): ${c.text}`).join("\n") || "None."}`;
       try {
         const rev = await this.callJson<ReviseAnswer>("revise", this.deps.config.reviser, user, (x) => applyReviseAnswer(files, x).errors);
         const applied = applyReviseAnswer(files, rev);
@@ -538,6 +554,7 @@ export class PlanRun {
       } catch (e) {
         if (e instanceof NeedsManualAnswer) {
           this.save();
+          await this.flush();
           return this.manualStop([e]);
         }
         throw e;
@@ -552,6 +569,7 @@ export class PlanRun {
     }
     if (this.state.lastAnswers) {
       this.save();
+      await this.flush();
       return this.finish("stopped");
     }
     this.state.round += 1;
@@ -564,7 +582,7 @@ export class PlanRun {
     const files = this.planFiles();
     const only = this.state.onlySteps;
     const scope = only.length ? `\n\n## Outline only these steps\nSteps ${only.join(", ")}. Read the rest of the plan for context but leave other steps out of "steps".` : "";
-    const user = `${this.fullPlanText(files)}${this.repoContext(files)}${scope}`;
+    const user = `${this.fullPlanText(files)}${await this.repoContext(files)}${scope}`;
     const outlines: Record<string, Outline> = {};
     const waits: NeedsManualAnswer[] = [];
     for (const id of this.deps.config.outliners) {
@@ -647,6 +665,7 @@ export class PlanRun {
       } catch (e) {
         if (e instanceof NeedsManualAnswer) {
           this.save();
+          await this.flush();
           return this.manualStop([e]);
         }
         throw e;

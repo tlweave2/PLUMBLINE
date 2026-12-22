@@ -1,0 +1,408 @@
+import { readEnv } from "@onplan/core";
+import {
+  PlanRun,
+  BudgetReached,
+  anthropicClient,
+  costOf,
+  sourceFromIdea,
+  sourceFromSnapshot,
+  renderAnswers,
+  parseAnswers,
+  renderIntentAnswers,
+  parseIntentAnswers,
+  renderPreviewAnswers,
+  parsePreviewAnswers,
+  exampleIds,
+  type PlanConfig,
+  type ModelClient,
+  type ModelSpec,
+  type Source,
+  type Deps,
+  type IntentDraft,
+  type Preview,
+  type Choice,
+  type Item,
+  type PlanFiles,
+  type RunResult,
+  type CatalogAddition,
+} from "@onplan/planner";
+import type { Hub, Team } from "./hub.js";
+import type { GithubApi } from "./github.js";
+import { repoDefaultBranch } from "./github.js";
+import { DbStore, createDbStore, activeRun, latestRun, saveRunMeta, type PlanRunRow } from "./runstore.js";
+import { assertBudget, recordUsage, priceFor } from "./usage.js";
+import { lockPlan, loadPlanSession, savePlanSession } from "./plansession.js";
+
+const iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
+
+export const ONE_OUTLINER_NOTE = "Only one outline model is set, so the cross-company check is off.";
+
+export interface PlanModelInfo {
+  planModel: string;
+  outlineModel: string;
+  secondModel?: string;
+  secondBaseUrl?: string;
+  note?: string;
+  maxRounds: number;
+  budgetUsd: number;
+}
+
+export function planModelInfo(env: Record<string, string | undefined> = process.env): PlanModelInfo {
+  const planModel = readEnv("PLAN_MODEL", env) || "claude-sonnet-5-6";
+  const outlineModel = readEnv("MODEL", env) || "claude-haiku-5-5";
+  const secondModel = readEnv("SECOND_MODEL", env);
+  const secondBaseUrl = readEnv("SECOND_BASE_URL", env);
+  const secondApiKey = readEnv("SECOND_API_KEY", env);
+  const hasSecond = !!(secondModel && secondBaseUrl && secondApiKey);
+  const rounds = Number(readEnv("PLAN_MAX_ROUNDS", env) ?? 4);
+  const maxRounds = Number.isFinite(rounds) && rounds >= 1 ? Math.floor(rounds) : 4;
+  const budget = Number(readEnv("PLAN_RUN_BUDGET_USD", env) ?? 20);
+  const budgetUsd = Number.isFinite(budget) && budget >= 0 ? budget : 20;
+  return {
+    planModel,
+    outlineModel,
+    secondModel: hasSecond ? secondModel : undefined,
+    secondBaseUrl: hasSecond ? secondBaseUrl : undefined,
+    note: hasSecond ? undefined : ONE_OUTLINER_NOTE,
+    maxRounds,
+    budgetUsd,
+  };
+}
+
+export function buildPlanConfig(env: Record<string, string | undefined> = process.env): PlanConfig {
+  const info = planModelInfo(env);
+  const models: ModelSpec[] = [
+    { id: "claude", api: "anthropic", model: info.planModel, maxTokens: 32000, effort: "medium", pricePerMTok: priceFor(info.planModel, env) },
+    { id: "claude-outline", api: "anthropic", model: info.outlineModel, maxTokens: 16000, effort: "low", pricePerMTok: priceFor(info.outlineModel, env) },
+  ];
+  if (info.secondModel) {
+    models.push({ id: "second", api: "anthropic", model: info.secondModel, baseUrl: info.secondBaseUrl, maxTokens: 8000, pricePerMTok: priceFor(info.secondModel, env) });
+  }
+  return {
+    drafter: "claude",
+    sorter: "claude",
+    reviser: "claude",
+    generalizer: "claude",
+    outliners: info.secondModel ? ["claude-outline", "second"] : ["claude-outline"],
+    models,
+    maxRounds: info.maxRounds,
+    whenKeyMissing: "error",
+    budgetUsd: info.budgetUsd,
+  };
+}
+
+export function buildPlanClients(hub: Hub, teamId: string, config: PlanConfig, env: Record<string, string | undefined> = process.env): Record<string, ModelClient> {
+  const key = env.ANTHROPIC_API_KEY;
+  if (!key) throw new Error("AI plan generation needs ANTHROPIC_API_KEY on the server.");
+  const out: Record<string, ModelClient> = {};
+  for (const spec of config.models) {
+    const apiKey = spec.id === "second" ? readEnv("SECOND_API_KEY", env) ?? "" : key;
+    const raw = anthropicClient(spec, apiKey);
+    out[spec.id] = {
+      spec: raw.spec,
+      async call(req) {
+        await assertBudget(hub, teamId, env);
+        const r = await raw.call(req);
+        if (r.usage) {
+          await recordUsage(hub, teamId, spec.model ?? spec.id, { inputTokens: r.usage.input, outputTokens: r.usage.output }, "plan", env);
+        }
+        return r;
+      },
+    };
+  }
+  return out;
+}
+
+export interface PlanRunJobDeps {
+  env?: Record<string, string | undefined>;
+  config?: PlanConfig;
+  clients?: Record<string, ModelClient>;
+  github?: GithubApi;
+  readRepoFile?: (rel: string) => string | undefined | Promise<string | undefined>;
+  today?: () => string;
+}
+
+async function baseDeps(hub: Hub, team: Team, opts: PlanRunJobDeps) {
+  const env = opts.env ?? process.env;
+  const config = opts.config ?? buildPlanConfig(env);
+  const clients = opts.clients ?? buildPlanClients(hub, team.id, config, env);
+  let readRepoFile = opts.readRepoFile;
+  if (!readRepoFile && opts.github && team.repo) {
+    const base = await repoDefaultBranch(opts.github, team.repo);
+    readRepoFile = async (rel) => {
+      try {
+        return await opts.github!.getFile(team.repo!, rel, base);
+      } catch {
+        return undefined;
+      }
+    };
+  }
+  return { env, config, clients, readRepoFile };
+}
+
+function withStore(base: Awaited<ReturnType<typeof baseDeps>>, store: DbStore, opts: PlanRunJobDeps): Deps {
+  return { config: base.config, clients: base.clients, store, readRepoFile: base.readRepoFile, today: opts.today, env: base.env };
+}
+
+async function finishRun(hub: Hub, teamId: string, run: PlanRun, store: DbStore, config: PlanConfig, result: RunResult): Promise<RunResult> {
+  await run.flush();
+  await saveRunMeta(hub.db, teamId, store.runId, { phase: run.state.phase, round: run.state.round, spentUsd: costOf(run.state, config) });
+  return result;
+}
+
+async function safeRun(fn: () => Promise<RunResult>, run: PlanRun): Promise<RunResult> {
+  try {
+    return await fn();
+  } catch (e) {
+    if (e instanceof BudgetReached) return { phase: run.state.phase, message: e.message, files: [] };
+    throw e;
+  }
+}
+
+/** "plan-run": start a new run (payload.start) or resume the active one. */
+export async function runPlanStartJob(hub: Hub, teamId: string, payload: Record<string, unknown> = {}, opts: PlanRunJobDeps = {}): Promise<RunResult> {
+  const team = await hub.teamById(teamId);
+  if (!team) throw new Error("Project not found");
+  const base = await baseDeps(hub, team, opts);
+  if (payload.start) {
+    let source: Source;
+    if (payload.useRepo) {
+      if (!team.repo) throw new Error("Link a GitHub repo first.");
+      if (!opts.github) throw new Error("GitHub is not configured.");
+      const snap = await opts.github.getRepoSnapshot(team.repo);
+      const branch = await repoDefaultBranch(opts.github, team.repo);
+      const existingPlan: Record<string, string> = {};
+      let used = 0;
+      for (const name of ["BUILD_STEPS.md", "SPEC.md", "DECISIONS.md", "AGENTS.md", "CLAUDE.md", "BUILD.md", "PLAN.md", "PROGRESS.md"]) {
+        try {
+          const t = await opts.github.getFile(team.repo, name, branch);
+          if (t !== undefined && used + t.length <= 90_000) {
+            existingPlan[name] = t;
+            used += t.length;
+          }
+        } catch {}
+      }
+      source = sourceFromSnapshot(snap.tree, snap.files, existingPlan);
+    } else {
+      const idea = String(payload.idea ?? "").trim();
+      if (!idea) throw new Error("Write the idea first.");
+      source = sourceFromIdea(idea);
+    }
+    const store = await createDbStore(hub.db, teamId);
+    const run = PlanRun.start(store.runId, source, withStore(base, store, opts));
+    await store.flush();
+    const result = await safeRun(() => run.run(), run);
+    return finishRun(hub, teamId, run, store, base.config, result);
+  }
+  const row = await activeRun(hub.db, teamId);
+  if (!row) throw new Error("Start a plan run first.");
+  const store = await DbStore.open(hub.db, teamId, row.id);
+  const run = PlanRun.open(row.id, { ...withStore(base, store, opts), config: base.config });
+  const result = await safeRun(() => run.run(), run);
+  return finishRun(hub, teamId, run, store, base.config, result);
+}
+
+function fillAnswerLines(rendered: string, ids: string[], values: Record<string, string>): string {
+  const wanted = new Set(ids);
+  const parts = rendered.split(/^## /m);
+  const out = [parts[0]];
+  for (const part of parts.slice(1)) {
+    const id = /^([A-Za-z0-9]+)\b/.exec(part)?.[1];
+    if (id && wanted.has(id) && values[id] !== undefined) {
+      out.push(part.replace(/^Answer:[ \t]*.*$/m, `Answer: ${values[id].replace(/\r?\n/g, " ").trim()}`));
+    } else out.push(part);
+  }
+  return out.join("## ");
+}
+
+async function answerTextFor(store: DbStore, phase: string, values: Record<string, string>, stateRound: number): Promise<{ file: string; text: string; errors: string[] }> {
+  if (phase === "intent_answer") {
+    const draft = JSON.parse(store.read("intent/intent-draft.json")) as IntentDraft;
+    const rendered = renderIntentAnswers(draft, ".");
+    const text = fillAnswerLines(rendered, ["P1", ...draft.examples.map((e) => e.id)], values);
+    return { file: "intent/answers.md", text, errors: parseIntentAnswers(text, draft).errors };
+  }
+  if (phase === "answer") {
+    const dir = `rounds/${String(stateRound).padStart(2, "0")}`;
+    const choices = JSON.parse(store.read(`${dir}/choices.json`)) as Choice[];
+    const items = JSON.parse(store.read(`${dir}/items.json`)) as Item[];
+    const rendered = renderAnswers(stateRound, ".", choices, items);
+    const text = fillAnswerLines(rendered, choices.map((c) => c.id), values);
+    return { file: `${dir}/answers.md`, text, errors: parseAnswers(text, choices).errors };
+  }
+  if (phase === "preview_answer") {
+    const pv = JSON.parse(store.read("preview/preview.json")) as Preview;
+    const examples = store.read("plan/EXAMPLES.md");
+    const rendered = renderPreviewAnswers(pv, examples, ".");
+    const ids = [...new Set([...pv.previews.map((p) => p.example), ...exampleIds(examples)])];
+    const text = fillAnswerLines(rendered, ids, values);
+    return { file: "preview/answers.md", text, errors: parsePreviewAnswers(text, ids).errors };
+  }
+  throw new Error(`Nothing to answer at phase "${phase}".`);
+}
+
+/** Build the same answers.md text the CLI uses from the website's form values, and report parser errors. */
+export async function buildPlanAnswers(hub: Hub, teamId: string, phase: string, values: Record<string, string>): Promise<{ file: string; text: string; errors: string[] }> {
+  const row = await activeRun(hub.db, teamId);
+  if (!row) throw new Error("Start a plan run first.");
+  const store = await DbStore.open(hub.db, teamId, row.id);
+  const state = JSON.parse(store.read("state.json")) as { round: number };
+  return answerTextFor(store, phase, values, state.round);
+}
+
+/** "plan-apply": write the person's answers and continue the run. */
+export async function runPlanApplyJob(hub: Hub, teamId: string, payload: Record<string, unknown> = {}, opts: PlanRunJobDeps = {}): Promise<RunResult> {
+  const team = await hub.teamById(teamId);
+  if (!team) throw new Error("Project not found");
+  const row = await activeRun(hub.db, teamId);
+  if (!row) throw new Error("Start a plan run first.");
+  const store = await DbStore.open(hub.db, teamId, row.id);
+  const base = await baseDeps(hub, team, opts);
+  const run = PlanRun.open(row.id, { ...withStore(base, store, opts), config: base.config });
+  const phase = typeof payload.phase === "string" && payload.phase ? payload.phase : run.state.phase;
+  let file: string;
+  let text: string;
+  if (typeof payload.text === "string") {
+    file = phase === "intent_answer" ? "intent/answers.md" : phase === "answer" ? `${run.roundDir()}/answers.md` : phase === "preview_answer" ? "preview/answers.md" : "";
+    if (!file) throw new Error(`Nothing to apply at phase "${phase}".`);
+    text = payload.text;
+  } else {
+    const built = await answerTextFor(store, phase, (payload.values ?? {}) as Record<string, string>, run.state.round);
+    if (built.errors.length) throw new Error(`The answers file isn't finished:\n${built.errors.map((e) => `- ${e}`).join("\n")}`);
+    file = built.file;
+    text = built.text;
+  }
+  store.write(file, text);
+  const result = await safeRun(async () => {
+    await run.apply();
+    return run.run();
+  }, run);
+  return finishRun(hub, teamId, run, store, base.config, result);
+}
+
+export interface RunFileView {
+  row: PlanRunRow;
+  state: any;
+}
+
+export async function activeRunView(hub: Hub, teamId: string): Promise<RunFileView | undefined> {
+  const row = await activeRun(hub.db, teamId);
+  if (!row) return undefined;
+  const s = (await hub.db.query(`select body from plan_run_files where team_id = $1 and run_id = $2 and path = 'state.json'`, [teamId, row.id]))[0];
+  if (!s) return undefined;
+  return { row, state: JSON.parse(s.body) };
+}
+
+export async function getRunFile(hub: Hub, teamId: string, filePath: string): Promise<string | undefined> {
+  const row = await activeRun(hub.db, teamId);
+  if (!row) return undefined;
+  const r = (await hub.db.query(`select body from plan_run_files where team_id = $1 and run_id = $2 and path = $3`, [teamId, row.id, filePath]))[0];
+  return r?.body;
+}
+
+export async function getRunFiles(hub: Hub, teamId: string, prefix: string): Promise<Record<string, string>> {
+  const row = await activeRun(hub.db, teamId);
+  if (!row) return {};
+  const rows = await hub.db.query(`select path, body from plan_run_files where team_id = $1 and run_id = $2 and path like $3 order by path`, [teamId, row.id, `${prefix.replace(/[%_]/g, (m) => `\\${m}`)}%`]);
+  return Object.fromEntries(rows.map((r: any) => [r.path, r.body]));
+}
+
+export async function listRunPaths(hub: Hub, teamId: string, prefix: string): Promise<string[]> {
+  const row = await activeRun(hub.db, teamId);
+  if (!row) return [];
+  const rows = await hub.db.query(`select path from plan_run_files where team_id = $1 and run_id = $2 and path like $3 order by path`, [teamId, row.id, `${prefix.replace(/[%_]/g, (m) => `\\${m}`)}%`]);
+  return rows.map((r: any) => r.path);
+}
+
+/** Lock the finished run: send final/ files as one PR, keeping the plan-check workflow file lockPlan adds. */
+export async function lockPlanRun(hub: Hub, teamId: string, github?: GithubApi): Promise<{ prUrl: string; message: string; files: Record<string, string> }> {
+  const row = await activeRun(hub.db, teamId);
+  if (!row) throw new Error("Start a plan run first.");
+  const store = await DbStore.open(hub.db, teamId, row.id);
+  const state = JSON.parse(store.read("state.json")) as { phase: string };
+  if (state.phase !== "done" && state.phase !== "stopped") throw new Error("The plan run isn't finished yet.");
+  const names = ["SPEC.md", "BUILD_STEPS.md", "AGENTS.md", "DECISIONS.md", "INTENT.md", "EXAMPLES.md", "PREVIEW.md", "CLAUDE.md", "PROGRESS.md", "onplan-record.json"];
+  const files: Record<string, string> = {};
+  for (const n of names) if (store.exists(`final/${n}`)) files[n] = store.read(`final/${n}`);
+  if (!files["SPEC.md"]) throw new Error("No final plan files to lock.");
+  const { prUrl } = await lockPlan(teamId, files, { hub, github });
+  await savePlanSession(hub, teamId, { state: "checked", docs: files });
+  await hub.event(teamId, "plan_lock", { prUrl });
+  return { prUrl, files, message: `Opened a pull request: ${prUrl}. The plan stays unlocked until the pull request is merged.` };
+}
+
+/** Start a replan run from the locked plan (drift-raised choices, later decision changes). */
+export async function adoptReplanRun(hub: Hub, team: Team, items: Omit<Item, "id">[], opts: { github?: GithubApi; env?: Record<string, string | undefined>; today?: () => string } = {}): Promise<{ runId: string; store: DbStore }> {
+  const env = opts.env ?? process.env;
+  const prevRow = await activeRun(hub.db, team.id);
+  let files: PlanFiles | undefined;
+  let tree: string[] = [];
+  if (prevRow) {
+    const prev = await DbStore.open(hub.db, team.id, prevRow.id);
+    if (prev.exists("state.json")) {
+      try {
+        tree = (JSON.parse(prev.read("state.json")) as { source?: { tree?: string[] } }).source?.tree ?? [];
+      } catch {}
+    }
+    const names: (keyof PlanFiles)[] = ["SPEC.md", "BUILD_STEPS.md", "AGENTS.md", "DECISIONS.md"];
+    if (names.every((n) => prev.exists(`final/${n}`))) {
+      files = Object.fromEntries(names.map((n) => [n, prev.read(`final/${n}`)])) as unknown as PlanFiles;
+    }
+  }
+  if (!files) {
+    const session = await loadPlanSession(hub, team.id);
+    if (session && ["SPEC.md", "BUILD_STEPS.md", "AGENTS.md", "DECISIONS.md"].every((n) => typeof session.docs[n] === "string" && session.docs[n])) {
+      files = { "SPEC.md": session.docs["SPEC.md"], "BUILD_STEPS.md": session.docs["BUILD_STEPS.md"], "AGENTS.md": session.docs["AGENTS.md"], "DECISIONS.md": session.docs["DECISIONS.md"] };
+    }
+  }
+  if (!files && team.repo && opts.github) {
+    const base = await repoDefaultBranch(opts.github, team.repo);
+    const got: Record<string, string> = {};
+    for (const n of ["SPEC.md", "BUILD_STEPS.md", "AGENTS.md", "DECISIONS.md"]) {
+      try {
+        const t = await opts.github.getFile(team.repo, n, base);
+        if (t !== undefined) got[n] = t;
+      } catch {}
+    }
+    if (got["SPEC.md"] && got["BUILD_STEPS.md"]) files = { "SPEC.md": got["SPEC.md"], "BUILD_STEPS.md": got["BUILD_STEPS.md"], "AGENTS.md": got["AGENTS.md"] ?? "", "DECISIONS.md": got["DECISIONS.md"] ?? "" };
+  }
+  if (!files) throw new Error("No locked plan files found to replan from.");
+  const config = buildPlanConfig(env);
+  const store = await createDbStore(hub.db, team.id);
+  const run = PlanRun.adopt(store.runId, "repo", files, tree, items, { config, clients: {}, store, today: opts.today, env });
+  await store.flush();
+  await saveRunMeta(hub.db, team.id, store.runId, { phase: run.state.phase, round: run.state.round, spentUsd: costOf(run.state, config) });
+  return { runId: store.runId, store };
+}
+
+export interface CatalogAdditionRow {
+  teamId: string;
+  teamName: string;
+  runId: string;
+  createdAt: string;
+  additions: CatalogAddition[];
+}
+
+export async function listCatalogAdditions(hub: Hub): Promise<CatalogAdditionRow[]> {
+  const rows = await hub.db.query(
+    `select f.team_id, f.run_id, f.body, r.created_at, t.name from plan_run_files f
+     join plan_runs r on r.team_id = f.team_id and r.id = f.run_id
+     join teams t on t.id = f.team_id
+     where f.path = 'catalog-additions.json' order by r.created_at desc`,
+  );
+  const out: CatalogAdditionRow[] = [];
+  for (const r of rows) {
+    let additions: CatalogAddition[] = [];
+    try {
+      const parsed = JSON.parse(r.body);
+      if (Array.isArray(parsed)) additions = parsed;
+    } catch {}
+    out.push({ teamId: r.team_id, teamName: r.name, runId: r.run_id, createdAt: r.created_at, additions });
+  }
+  return out;
+}
+
+/** True when a project has an old plan_sessions row but no planner run yet. */
+export function isOldWorkflowSession(hasRun: boolean, session: { state?: string; docs?: Record<string, string> } | undefined): boolean {
+  return !hasRun && !!session;
+}

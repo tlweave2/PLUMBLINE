@@ -6,6 +6,8 @@ import { verifySignature, type GithubApi } from "./github.js";
 import { handleMerged } from "./merge.js";
 import { changedAgentFiles, runAgentCheck, newBlockFindings, renderAgentSection } from "./agentcheck.js";
 import { recordLesson, markPlanLockMerged } from "./plansession.js";
+import { adoptReplanRun } from "./planrun.js";
+import { enqueueJob } from "./jobs.js";
 import { meteredLlm, overBudget } from "./usage.js";
 
 export interface WebhookDeps {
@@ -143,11 +145,13 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
   if (result.decision) {
     const s = (await hub.db.query(`select state, choices, build_types from plan_sessions where team_id = $1`, [team.id]))[0];
     if (s) {
-      const choices = JSON.parse(s.choices ?? "[]");
-      choices.push({ id: `drift-${number}-${result.decision}`, source: "scan", question: `PR #${number} may contradict ${result.decision}: ${result.reason}`, kind: "person", steps: [] });
-      const state = s.state === "locked" ? "deciding" : s.state;
-      await hub.db.query(`update plan_sessions set state = $2, choices = $3, updated_at = $4 where team_id = $1`, [team.id, state, JSON.stringify(choices), iso()]);
-      await hub.event(team.id, "plan_new_choice", { drift: number, decision: result.decision });
+      try {
+        const { runId } = await adoptReplanRun(hub, team, [{ source: "lint", models: [], text: `PR #${number} may contradict ${result.decision}: ${result.reason}` }], { github: gh });
+        await enqueueJob(hub, team.id, "plan-run", { adopted: true }).catch(() => {});
+        await hub.event(team.id, "plan_new_choice", { drift: number, decision: result.decision, runId });
+      } catch (e: any) {
+        await hub.event(team.id, "plan_new_choice_error", { drift: number, message: String(e?.message ?? e).slice(0, 200) });
+      }
       let types: string[] = [];
       try { types = JSON.parse(s.build_types ?? "[]"); } catch {}
       await recordLesson(hub, team.id, `PR #${number}: ${result.reason}`, result.decision, types);
