@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parsePlan, appendLog, addQuestion, addDecision, setMilestoneDone, answerQuestion, progress, SKELETON, formatLogEntry, parseLogLine } from "../src/index.js";
+import { parsePlan, appendLog, addQuestion, addDecision, setMilestoneDone, answerQuestion, progress, SKELETON, formatLogEntry, parseLogLine, addDesignItem, addMilestone, setMilestoneCheck, designProgress, nextTask, milestoneMissing } from "../src/index.js";
 
 const sample = `# Demo
 
@@ -90,4 +90,48 @@ test("sections are created when missing, skeleton parses", () => {
 test("headings inside code fences are ignored", () => {
   const md = "# T\n\n## Goal\n\n```\n## Decisions\n```\n";
   assert.equal(parsePlan(md).decisions.length, 0);
+});
+
+const EMPTY_DESIGN = "# Demo\n\n## Goal\n\nA real goal that is long enough to count.\n\n## Design\n\n## Milestones\n\n## Decisions\n\n## Out of scope\n\n## Open questions\n\n## Agent log\n";
+
+test("Design items parse and a milestone is only done when its check passes and its design items exist", () => {
+  let md = EMPTY_DESIGN;
+  const a = addDesignItem(md, "Shows one todo list screen backed by SQLite.");
+  md = a.md;
+  assert.equal(a.item.id, "S1");
+  md = addMilestone(md, "List UI", "items render", "ana", { designItems: ["S1"], check: "`npm test`" }).md;
+  const plan = parsePlan(md);
+  assert.equal(plan.design[0].id, "S1");
+  const m = plan.milestones.find((x) => x.id === "M1")!;
+  assert.deepEqual(m.designItems, ["S1"]);
+  assert.equal(m.check, "`npm test`");
+  assert.ok(milestoneMissing(plan, m).some((x) => x.includes("check has not passed")));
+  md = setMilestoneCheck(md, "M1", true, "2026-12-22");
+  let p2 = parsePlan(md);
+  assert.equal(p2.milestones.find((x) => x.id === "M1")!.done, true);
+  assert.equal(designProgress(p2).find((d) => d.id === "S1")!.built, true);
+  md = setMilestoneCheck(md, "M1", false, "2026-12-22");
+  p2 = parsePlan(md);
+  assert.equal(p2.milestones.find((x) => x.id === "M1")!.done, false);
+  assert.match(nextTask(p2), /M1 List UI: check npm test has not passed/);
+});
+
+test("a passed check does not tick a milestone whose design item is missing or listed wrongly", () => {
+  const md = SKELETON("Demo").replace("- [ ] **M1** First milestone — owner: you — done when: you can describe the finish line", "- [ ] **M1** First — owner: you — delivers: S9 — check: `npm test` — done when: it works");
+  const after = setMilestoneCheck(md, "M1", true, "2026-12-22");
+  assert.equal(parsePlan(after).milestones[0].done, false);
+  assert.ok(milestoneMissing(parsePlan(after), parsePlan(after).milestones[0]).some((x) => x.includes("S9")));
+});
+
+test("nextTask returns the next unbuilt design item when checks pass, and old plans still work", () => {
+  let md = EMPTY_DESIGN;
+  md = addDesignItem(md, "Shows one todo list screen backed by SQLite.").md;
+  md = addDesignItem(md, "Rule: a restart keeps every saved item.").md;
+  md = addMilestone(md, "List UI", "items render", "ana", { designItems: ["S1"], check: "https://demo.example/health" }).md;
+  md = setMilestoneCheck(md, "M1", true, "2026-12-22");
+  const plan = parsePlan(md);
+  assert.match(nextTask(plan), /Design item S2:/);
+  const legacy = parsePlan("# Old\n\n## Milestones\n\n- [ ] **M1** Old — owner: x — done when: y\n");
+  assert.equal(legacy.design.length, 0);
+  assert.match(nextTask(legacy), /M1 Old/);
 });

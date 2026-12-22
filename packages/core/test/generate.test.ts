@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { generatePlan, extractMarkdown, validateGenerated, formatSnapshot, lintPlan, healthText, parsePlan, SKELETON, type Llm } from "../src/index.js";
+import { generatePlan, extractMarkdown, validateGenerated, formatSnapshot, lintPlan, healthText, parsePlan, SKELETON, draftDesign, completeDesignPlan, type Llm } from "../src/index.js";
 
 const GOOD = `# Todo app
 
@@ -8,10 +8,16 @@ const GOOD = `# Todo app
 
 A tiny todo app students can host for free, with persistence.
 
+## Design
+
+- **S1** Shows a list of todo items on one screen, stored in SQLite.
+- **S2** A restart keeps every saved item.
+- **S3** Rule: there is no login screen and no mobile app.
+
 ## Milestones
 
-- [x] **M1** List UI — owner: unassigned — done when: items render
-- [ ] **M2** Persistence — owner: unassigned — done when: items survive a restart
+- [x] **M1** List UI — owner: unassigned — delivers: S1 — check: \`npm test\` — done when: items render
+- [ ] **M2** Persistence — owner: unassigned — delivers: S2 — check: \`npm test\` — done when: items survive a restart
 
 ## Decisions
 
@@ -70,4 +76,29 @@ test("lintPlan finds gaps, stale questions and ghost milestones", () => {
   assert.ok(c2.includes("quiet"));
   assert.match(healthText(f), /gaps?\./);
   assert.equal(healthText([]), "Plan health: no gaps found.");
+});
+
+test("draftDesign returns numbered S items and asks unclear questions before milestones", async () => {
+  let system = "";
+  const llm: Llm = async (s) => ((system = s), JSON.stringify({ design: [{ text: "Shows a list of todos on one screen." }, { text: "Rule: no login screen is ever shown." }], questions: ["Which database should store the todos?"] }));
+  const d = await draftDesign(llm, { description: "todo app", today: "2026-12-22" });
+  assert.match(system, /Design section/);
+  assert.deepEqual(d.design.map((x) => x.id), ["S1", "S2"]);
+  assert.deepEqual(d.questions, ["Which database should store the todos?"]);
+});
+
+test("draftDesign retries once on a bad answer", async () => {
+  let calls = 0;
+  const llm: Llm = async () => (++calls === 1 ? "not json" : JSON.stringify({ design: [{ text: "Shows a list of todos on one screen." }], questions: [] }));
+  const d = await draftDesign(llm, { description: "todo app", today: "2026-12-22" });
+  assert.equal(calls, 2);
+  assert.equal(d.design.length, 1);
+});
+
+test("completeDesignPlan keeps the approved Design and rejects a changed one", async () => {
+  const design = parsePlan(GOOD).design;
+  const r = await completeDesignPlan(async () => GOOD, { description: "todo app", today: "2026-12-05" }, design);
+  assert.equal(r.attempts, 1);
+  await assert.rejects(() => completeDesignPlan(async () => GOOD.replace("A restart keeps every saved item.", "Something else entirely."), { description: "todo app", today: "2026-12-05" }, design), /could not produce a valid plan/);
+  await assert.rejects(() => completeDesignPlan(async () => GOOD, { description: "todo app", today: "2026-12-05" }, []), /Approve a Design section/);
 });

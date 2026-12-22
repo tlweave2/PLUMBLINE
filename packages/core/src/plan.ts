@@ -14,12 +14,23 @@
  * touch the section they own, so hand edits are never lost.
  */
 
+export interface DesignItem {
+  id: string;
+  number: number;
+  text: string;
+}
 export interface Milestone {
   id: string;
   title: string;
   done: boolean;
   owner?: string;
   doneWhen?: string;
+  /** Design items (S1, S2...) this milestone delivers. */
+  designItems?: string[];
+  /** Runnable check: a test command in backticks or a URL. */
+  check?: string;
+  checkPassed?: boolean;
+  checkAt?: string;
 }
 export interface Decision {
   id: string;
@@ -46,6 +57,7 @@ export interface LogEntry {
 export interface Plan {
   title: string;
   goal: string;
+  design: DesignItem[];
   milestones: Milestone[];
   decisions: Decision[];
   outOfScope: string[];
@@ -55,6 +67,7 @@ export interface Plan {
 
 export const SECTIONS = {
   goal: "Goal",
+  design: "Design",
   milestones: "Milestones",
   decisions: "Decisions",
   outOfScope: "Out of scope",
@@ -105,12 +118,25 @@ function parseMilestone(raw: string): Milestone | undefined {
   const parts = m[3].split(/\s+—\s+/);
   const ms: Milestone = { id: m[2], title: parts[0].trim(), done: m[1].toLowerCase() === "x" };
   for (const p of parts.slice(1)) {
-    const o = /^owner:\s*(.+)$/i.exec(p.trim());
-    const d = /^done when:\s*(.+)$/i.exec(p.trim());
+    const t = p.trim();
+    const o = /^owner:\s*(.+)$/i.exec(t);
+    const d = /^done when:\s*(.+)$/i.exec(t);
+    const del = /^(?:delivers|delivers|design items?):\s*(.+)$/i.exec(t);
+    const chk = /^check:\s*(.+)$/i.exec(t);
+    const res = /^check result:\s*(pass|fail)(?:\s*\((\d{4}-\d{2}-\d{2})\))?/i.exec(t);
     if (o) ms.owner = o[1].trim();
     if (d) ms.doneWhen = d[1].trim();
+    if (del) ms.designItems = [...new Set([...del[1].matchAll(/\bS\d+\b/g)].map((x) => x[0]))];
+    if (chk) ms.check = chk[1].trim();
+    if (res) { ms.checkPassed = res[1].toLowerCase() === "pass"; if (res[2]) ms.checkAt = res[2]; }
   }
   return ms;
+}
+
+function parseDesign(raw: string): DesignItem | undefined {
+  const m = /^\*\*(S\d+)\*\*\s*[—:-]?\s*(.*)$/.exec(raw);
+  if (!m) return undefined;
+  return { id: m[1], number: Number(m[1].slice(1)), text: m[2].trim() };
 }
 
 function parseDecision(raw: string): Decision | undefined {
@@ -158,6 +184,7 @@ export function parsePlan(md: string): Plan {
   const plan: Plan = {
     title: titleLine ? titleLine.replace(/^#\s+/, "").trim() : "Untitled",
     goal: "",
+    design: [],
     milestones: [],
     decisions: [],
     outOfScope: [],
@@ -170,6 +197,9 @@ export function parsePlan(md: string): Plan {
     switch (key) {
       case "goal":
         plan.goal = s.lines.join("\n").trim();
+        break;
+      case "design":
+        plan.design = bullets(s.lines).map(parseDesign).filter((x): x is DesignItem => !!x);
         break;
       case "milestones":
         plan.milestones = bullets(s.lines).map(parseMilestone).filter((x): x is Milestone => !!x);
@@ -195,6 +225,56 @@ export function progress(plan: Plan): { done: number; total: number; percent: nu
   const total = plan.milestones.length;
   const done = plan.milestones.filter((m) => m.done).length;
   return { done, total, percent: total ? Math.round((done / total) * 100) : 0 };
+}
+
+/** True when a milestone check is a runnable test command (in backticks) or an http(s) URL. */
+export function isRunnableCheck(check: string | undefined): boolean {
+  if (!check) return false;
+  const t = check.trim();
+  return /^https?:\/\/\S+$/i.test(t) || /`[^`]+`/.test(t) || /^(npm|node|npx|pnpm|yarn|pytest|python|cargo|go|make|bash|sh)\b/.test(t);
+}
+
+/** Extract the runnable part of a check (the command in backticks or the URL). */
+export function checkCommand(check: string | undefined): string {
+  if (!check) return "";
+  const t = check.trim();
+  const m = /`([^`]+)`/.exec(t);
+  if (m) return m[1].trim();
+  return t;
+}
+
+/** Why a milestone is not ready to be marked done (empty when it is ready). */
+export function milestoneMissing(plan: Plan, m: Milestone): string[] {
+  const missing: string[] = [];
+  if (plan.design.length || m.designItems?.length || m.check) {
+    if (!isRunnableCheck(m.check)) missing.push("no runnable check (test command in backticks or URL)");
+    for (const id of m.designItems ?? []) if (!plan.design.some((d) => d.id === id)) missing.push(`design item ${id} does not exist`);
+    if (!m.designItems?.length) missing.push("no design items listed (delivers: S#)");
+    if (!m.checkPassed) missing.push("check has not passed");
+  }
+  return missing;
+}
+
+/** Which design items are built: every milestone that delivers an item is done. */
+export function designProgress(plan: Plan): { id: string; text: string; built: boolean; milestones: string[] }[] {
+  return plan.design.map((d) => {
+    const ms = plan.milestones.filter((m) => (m.designItems ?? []).includes(d.id));
+    return { id: d.id, text: d.text, built: ms.length > 0 && ms.every((m) => m.done), milestones: ms.map((m) => m.id) };
+  });
+}
+
+/** The next thing to build: a failing/unrun check, or the next unbuilt design item. */
+export function nextTask(plan: Plan): string {
+  const failing = plan.milestones.find((m) => !m.done && isRunnableCheck(m.check) && m.checkPassed !== true);
+  if (failing) {
+    const extra = milestoneMissing(plan, failing).filter((x) => x !== "check has not passed" && x !== "check has not passed");
+    return `Milestone ${failing.id} ${failing.title}: check ${checkCommand(failing.check)} has not passed${extra.length ? ` (${extra.join("; ")})` : ""}.`;
+  }
+  const unbuilt = designProgress(plan).find((d) => !d.built);
+  if (unbuilt) return `Design item ${unbuilt.id}: ${unbuilt.text}${unbuilt.milestones.length ? ` (delivered by ${unbuilt.milestones.join(", ")})` : " (no milestone delivers it yet)"}.`;
+  const open = plan.milestones.find((m) => !m.done);
+  if (open) return `Milestone ${open.id} ${open.title}${open.check ? `: check ${checkCommand(open.check)}` : ""}.`;
+  return "All milestones and design items are built.";
 }
 
 /* ------------------------------ writers ------------------------------ */
@@ -268,6 +348,46 @@ export function addDecision(md: string, text: string, date: string): { md: strin
   return { md: ensureTrailingNewline(joinDoc(doc)), decision };
 }
 
+export function formatDesignItem(d: DesignItem): string {
+  return `- **${d.id}** ${clean(d.text)}`;
+}
+
+export function addDesignItem(md: string, text: string): { md: string; item: DesignItem } {
+  const plan = parsePlan(md);
+  const n = Math.max(0, ...plan.design.map((d) => d.number)) + 1;
+  const item: DesignItem = { id: `S${n}`, number: n, text: clean(text) };
+  const doc = splitDoc(md);
+  appendBullet(getOrCreateSection(doc, "design"), formatDesignItem(item));
+  return { md: ensureTrailingNewline(joinDoc(doc)), item };
+}
+
+function formatMilestoneLine(m: Milestone): string {
+  const parts = [`- [${m.done ? "x" : " "}] **${m.id}** ${clean(m.title)}`];
+  if (m.owner) parts.push(`owner: ${clean(m.owner)}`);
+  if (m.designItems?.length) parts.push(`delivers: ${m.designItems.join(", ")}`);
+  if (m.check) parts.push(`check: ${clean(m.check)}`);
+  if (m.checkPassed !== undefined) parts.push(`check result: ${m.checkPassed ? "pass" : "fail"}${m.checkAt ? ` (${m.checkAt})` : ""}`);
+  if (m.doneWhen) parts.push(`done when: ${clean(m.doneWhen)}`);
+  return parts.join(" — ");
+}
+
+/** Record a milestone's check result. It is ticked only when the check passed and its design items exist. */
+export function setMilestoneCheck(md: string, id: string, passed: boolean, date = new Date().toISOString().slice(0, 10)): string {
+  const plan = parsePlan(md);
+  const m = plan.milestones.find((x) => x.id === id);
+  if (!m) throw new Error(`No milestone ${id} in plan`);
+  if (!isRunnableCheck(m.check)) throw new Error(`Milestone ${id} has no runnable check`);
+  m.checkPassed = passed;
+  m.checkAt = date;
+  const missingItems = (m.designItems ?? []).filter((d) => !plan.design.some((x) => x.id === d));
+  const noItems = plan.design.length > 0 && !(m.designItems ?? []).length;
+  m.done = passed && missingItems.length === 0 && !noItems;
+  const lines = md.replace(/\r\n/g, "\n").split("\n");
+  const idx = lines.findIndex((l) => new RegExp(`^\\s*[-*]\\s+\\[[ xX]\\]\\s+\\*\\*${id}\\*\\*`).test(l));
+  if (idx >= 0) lines[idx] = formatMilestoneLine(m);
+  return ensureTrailingNewline(lines.join("\n"));
+}
+
 /** Mark a milestone done/undone by rewriting only its checkbox. */
 export function setMilestoneDone(md: string, id: string, done: boolean): string {
   const re = new RegExp(`^(\\s*[-*]\\s+)\\[[ xX]\\](\\s+\\*\\*${id}\\*\\*)`, "m");
@@ -309,6 +429,10 @@ export const SKELETON = (title: string, goal = "Describe what this build is for,
 
 ${goal}
 
+## Design
+
+- **S1** What the product does, in one specific sentence a code change could clearly break.
+
 ## Milestones
 
 - [ ] **M1** First milestone — owner: you — done when: you can describe the finish line
@@ -346,11 +470,11 @@ export function withQuestions(md: string, questions: Question[]): string {
 }
 
 /** Append a milestone with the next free M number. */
-export function addMilestone(md: string, title: string, doneWhen?: string, owner = "unassigned"): { md: string; milestone: Milestone } {
+export function addMilestone(md: string, title: string, doneWhen?: string, owner = "unassigned", opts: { designItems?: string[]; check?: string } = {}): { md: string; milestone: Milestone } {
   const plan = parsePlan(md);
   const n = Math.max(0, ...plan.milestones.map((m) => Number(m.id.slice(1)))) + 1;
-  const milestone: Milestone = { id: `M${n}`, title: clean(title), done: false, owner, doneWhen: doneWhen ? clean(doneWhen) : undefined };
+  const milestone: Milestone = { id: `M${n}`, title: clean(title), done: false, owner, doneWhen: doneWhen ? clean(doneWhen) : undefined, ...(opts.designItems?.length ? { designItems: opts.designItems } : {}), ...(opts.check ? { check: opts.check } : {}) };
   const doc = splitDoc(md);
-  appendBullet(getOrCreateSection(doc, "milestones"), `- [ ] **${milestone.id}** ${milestone.title} — owner: ${owner}${milestone.doneWhen ? ` — done when: ${milestone.doneWhen}` : ""}`);
+  appendBullet(getOrCreateSection(doc, "milestones"), formatMilestoneLine(milestone));
   return { md: ensureTrailingNewline(joinDoc(doc)), milestone };
 }

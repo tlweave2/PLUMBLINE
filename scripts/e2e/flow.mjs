@@ -51,10 +51,10 @@ const ref = await (await fetch(asm.token_endpoint, form({ grant_type: "refresh_t
 const pay = JSON.stringify({ action: "closed", installation: { id: 42 }, repository: { full_name: "acme/app" }, pull_request: { number: 6, merged: true, user: { type: "User" }, base: { ref: "main" }, head: { sha: "abc" } } });
 const wh = await fetch(B + "/api/github", { method: "POST", headers: { "x-github-event": "pull_request", "x-hub-signature-256": "sha256=" + createHmac("sha256", "whsec").update(pay).digest("hex") }, body: pay });
 const whj = await wh.json(); must(whj.merged && whj.logged && whj.proposals === 1, "merge webhook logged the PR and filed 1 proposal: " + JSON.stringify(whj));
-const m2 = await (await req(`/dashboard/${teamId}`)).text(); must(m2.includes("Mark milestone done") && m2.includes("PR #6"), "manage page shows the proposal");
+const m2 = await (await req(`/dashboard/${teamId}`)).text(); must(m2.includes("Record a decision") && m2.includes("PR #6"), "manage page shows the proposal");
 const pid = m2.match(/name="proposal" value="(\d+)"/)[1];
-r = await req(`/api/projects/${teamId}/apply`, form({ proposal: pid })); must(decodeURIComponent(r.headers.get("location")).includes("Marked M1 done"), "human applies it: M1 marked done");
-const gp2 = await claude.callTool({ name: "get_plan", arguments: {} }); must(gp2.content[0].text.includes("1/2 milestones") && gp2.content[0].text.includes("Merged PR #6"), "agents now see M1 done and the merged PR in the log");
+r = await req(`/api/projects/${teamId}/apply`, form({ proposal: pid })); must(decodeURIComponent(r.headers.get("location")).includes("Recorded D2"), "human applies it: decision recorded");
+const gp2 = await claude.callTool({ name: "get_plan", arguments: {} }); must(gp2.content[0].text.includes("0/2 milestones") && gp2.content[0].text.includes("Merged PR #6") && gp2.content[0].text.includes("Next:"), "agents now see the merged PR in the log and the next check");
 const pub = await (await fetch(B + "/t/" + (await (await req(`/dashboard/${teamId}`)).text()).match(/\/t\/([\w-]+)/)[1])).text(); must(pub.includes("Who has what") && pub.includes("claude-code"), "public team page shows claims");
 
 // --- teammates, feed, AI review, delete
@@ -93,6 +93,18 @@ const qid = qs2.match(/dashboard\/(t_[^?]+)/)[1];
 const qtoken = decodeURIComponent((cookie.match(/plm_flash=([^;]+)/) ?? [])[1] ?? "");
 const qpage = await (await req(`/dashboard/${qid}`)).text();
 must(qpage.includes("Persistence") && qpage.includes(".cursor/mcp.json") && qpage.includes(".vscode/mcp.json") && qpage.includes("sync-agents"), "project page has the plan and per-agent setup (Cursor, Copilot, Codex)");
+must(qpage.includes("Design") && qpage.includes("not built"), "project page shows which Design items are built and not built");
+r = await req(`/api/projects/${qid}/generate`, form({ description: "a todo app", overwrite: "1" }));
+let dmsg = decodeURIComponent(r.headers.get("location") ?? "");
+must(dmsg.includes("Design drafted") && dmsg.includes("Answer 1 question"), "AI drafts Design and asks unclear points before milestones: " + dmsg.split("msg=")[1]);
+const draftPage = await (await req(`/dashboard/${qid}`)).text();
+must(draftPage.includes("Design draft") && draftPage.includes("Which database should store the todos?"), "project page shows the Design draft and its questions");
+r = await req(`/api/projects/${qid}/design-answer`, form({ answers: "Use SQLite." }));
+dmsg = decodeURIComponent(r.headers.get("location") ?? "");
+must(dmsg.includes("Design updated") && dmsg.includes("approve the Design"), "answering updates the Design and milestones wait for approval: " + dmsg.split("msg=")[1]);
+r = await req(`/api/projects/${qid}/design-approve`, form({}));
+dmsg = decodeURIComponent(r.headers.get("location") ?? "");
+must(dmsg.includes("Design approved and plan written by AI"), "user approval writes the milestones: " + dmsg.split("msg=")[1]);
 
 const demo = await fetch(B + "/demo", { redirect: "manual" }); must(demo.status === 303 && demo.headers.get("location").endsWith("/t/demo"), "/demo redirects to the sample project");
 const dpage = await (await fetch(B + "/t/demo")).text(); must(dpage.includes("sample project") && dpage.includes("ben/cursor") && dpage.includes("Out of scope"), "anyone can click through the demo without signing up");
@@ -161,4 +173,10 @@ must(up.status === 200 && (await up.json()).stored === 1, "race result uploaded 
 const racePage = await (await req(`/dashboard/${qid}`)).text();
 must(racePage.includes("Scoreboard") && racePage.includes("race/step-1-claude"), "project page shows the Scoreboard block");
 
+// an old plan without a Design section keeps working and shows a prompt to add one
+r = await req(`/api/projects/${qid}/source-setting`, form({ source: "hosted" }));
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("Source of truth: the hosted copy"), "source switched to hosted for the old-plan check");
+r = await req(`/api/projects/${qid}/plan`, form({ plan: "# Old\n\n## Goal\n\nA simple old plan with no Design section.\n\n## Milestones\n\n- [ ] **M1** Old — owner: x — done when: y\n\n## Decisions\n\n- **D1** (2026-12-01) Keep it.\n" }));
+const oldPage = await (await req(`/dashboard/${qid}`)).text();
+must(oldPage.includes("no Design section yet"), "old plans show a prompt to add a Design section");
 log("\nALL PASSED"); await claude.close(); await code.close();

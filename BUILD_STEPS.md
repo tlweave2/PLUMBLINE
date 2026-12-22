@@ -2,7 +2,7 @@
 
 Spec: SPEC.md. Decisions: DECISIONS.md. Status: PROGRESS.md. Product decisions: BUILD.md. Rules: AGENTS.md. Work one step at a time.
 
-These steps build onplan's next layers (SPEC.md explains the product and what already exists). Eight phases, each on its own branch, each useful even if the run stops after it. Branches stack: phase 1 starts from `claude/overnight-build` and each later phase starts from the end of the one before. Nothing here is merged by the run; Tim reviews and merges the phase PRs in order.
+These steps build onplan's next layers (SPEC.md explains the product and what already exists). Nine phases, each on its own branch, each useful even if the run stops after it. Branches stack: phase 1 starts from `claude/overnight-build` and each later phase starts from the end of the one before. Nothing here is merged by the run; Tim reviews and merges the phase PRs in order.
 
 | Phase | Branch | Steps | What Tim gets if the run stops here |
 |---|---|---|---|
@@ -14,6 +14,7 @@ These steps build onplan's next layers (SPEC.md explains the product and what al
 | 6 Mission control | `overnight/6-mission-control` | 23–25 | One screen with every repo's PRs and what is live |
 | 7 Multi-model runs | `overnight/7-multi-model` | 26–27 | The same step run by Claude Code and Codex, with a scoreboard |
 | 8 Plan check action | `overnight/8-plan-check` | 28 | A GitHub Action runs `--check` on every pull request and reports drift to the site |
+| 9 Design section | `design-section` | 29–36 | A Design section with numbered items, approval before milestones, check-based milestones and PR drift on design |
 | Final | last phase branch | F | Everything checked again, docs and BUILD.md log updated |
 
 Every step: write the tests first and see them fail, then make them pass. `npm test` must pass at the end of every step, with no fewer tests than before. Every step lists the DECISIONS.md entries it depends on; build exactly what they say. If a step needs a choice that no decision covers, don't make it: mark the step blocked with the question. Before step 1, check DECISIONS.md: if any open question is still marked [open], write them under "Blocked" in PROGRESS.md and stop the run.
@@ -407,6 +408,106 @@ The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, th
 - **Needs a person:** adding the `PLUMBLINE_TOKEN` secret to the repo's GitHub Actions secrets and copying the workflow into the repo being checked.
 
 **End of phase 8:** run `npm test`, push with `git push -u origin overnight/8-plan-check`, open a PR from overnight/8-plan-check into claude/overnight-build (`gh pr create`, or write the compare link in PROGRESS.md if gh isn't signed in), write the link in PROGRESS.md, then do the Final check on this branch.
+
+---
+
+## Phase 9: Design section
+
+## Step 29: Design section in the plan format
+- **Goal:** BUILD.md has a `## Design` section with numbered S items, and milestones list the design items they deliver and a runnable check with its result.
+- **Covers:** R27
+- **Decisions:** DEC-83
+- **Files:** `packages/core/src/plan.ts`, `packages/core/src/index.ts`, `packages/core/test/plan.test.ts`, `README.md`.
+- **Interfaces:** `parsePlan` fills `plan.design`; `addDesignItem(md, text)`, `setMilestoneCheck(md, id, passed, date)`, `designProgress(plan)`, `nextTask(plan)`, `isRunnableCheck(check)`, `checkCommand(check)` and `milestoneMissing(plan, m)` exported from `packages/core/src/index.ts`.
+- **Do:** parse a `## Design` section of `- **S1** ...` items in order, parse `delivers: S1, S2`, `check:` and `check result: pass|fail (YYYY-MM-DD)` on milestone lines, write the milestone format back, tick a milestone only when its check passed and every design item it delivers exists, leave legacy milestones without a check parseable and tickable by hand, and describe the format in README.md.
+- **Check:** `npm test` passes with the new parser, writer and progress tests.
+- **Tests:** `packages/core/test/plan.test.ts` covers S item numbering, milestone delivers and check fields, `setMilestoneCheck`, `designProgress`, `nextTask` and legacy plans.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
+
+## Step 30: Draft the Design first and ask questions
+- **Goal:** the AI drafts the Design section from the idea and the repo snapshot and asks about every unclear point before any milestone is written.
+- **Covers:** R28
+- **Decisions:** DEC-83
+- **Files:** `packages/core/src/generate.ts`, `packages/core/test/generate.test.ts`, `packages/server/src/project.ts`, `packages/server/src/db.ts`, `packages/server/test/design.test.ts` (new).
+- **Interfaces:** `draftDesign(llm, input)` in `packages/core/src/generate.ts` returns `{ design, questions }`; `startDesignDraft(hub, team, llm, options)`, `answerDesignQuestions(hub, team, llm, answers)`, `approveDesign(hub, team, llm)` and `loadDesignDraft(hub, teamId)` in `packages/server/src/project.ts`; table `design_drafts` in `packages/server/src/db.ts`.
+- **Do:** draft only the Design items and questions with the model, store the draft in `design_drafts`, refuse approval while questions are unanswered, draft again after the answers, write milestones only after approval, and keep `planMd` empty until then.
+- **Check:** `npm test` passes, including the design draft test with a fake model.
+- **Tests:** `packages/server/test/design.test.ts` covers questions before milestones, refusal of early approval, answers, approval and the written plan; `packages/core/test/generate.test.ts` covers the Design draft call.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
+
+## Step 31: Milestones that pass a check and deliver design items
+- **Goal:** a milestone is complete only when its runnable check passed and every design item it delivers exists; model merge advice never completes a milestone.
+- **Covers:** R29
+- **Decisions:** DEC-83
+- **Files:** `packages/server/src/hub.ts`, `packages/server/src/merge.ts`, `packages/server/test/product.test.ts`, `packages/server/test/design.test.ts`.
+- **Interfaces:** `applyProposal(teamId, id)` in `packages/server/src/hub.ts` refuses a `complete_milestone` proposal until the check passed and the design items exist; `packages/server/src/merge.ts` stops proposing milestone completion.
+- **Do:** make merge proposals advisory text only, refuse a completion in `applyProposal` while `milestoneMissing(plan, milestone)` is not empty, and record the check result through `setMilestoneCheck` when a runnable check passes.
+- **Check:** `npm test` passes with tests that a merge proposal cannot tick a milestone and a failed check leaves it open.
+- **Tests:** `packages/server/test/design.test.ts` and `packages/server/test/product.test.ts` cover the refused completion and the check-based tick.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
+
+## Step 32: The PR check names the design item a change breaks
+- **Goal:** the PR drift check reads the Design section and flags a change that breaks a design item with the exact item id.
+- **Covers:** R30
+- **Decisions:** DEC-83
+- **Files:** `packages/server/src/drift.ts`, `packages/server/test/drift.test.ts`.
+- **Interfaces:** verdict `breaks_design` in `VERDICTS`; `DriftResult` gains `designItem` and `designChange`; `designSectionChanged(files)` in `packages/server/src/drift.ts`.
+- **Do:** put the Design items into the review prompt, add `breaks_design` with the cited `S#` checked against the plan, render `this breaks S#` in the comment with the item text, and raise no flag when the cited item does not exist.
+- **Check:** `npm test` passes with drift tests for `breaks_design` and an invented item id.
+- **Tests:** `packages/server/test/drift.test.ts` covers `breaks_design`, the comment text and validation of the design item id.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
+
+## Step 33: A PR that changes the design needs the owner's approval
+- **Goal:** a PR that edits the Design section is flagged as a design change that only counts after the project owner approves and merges it.
+- **Covers:** R30
+- **Decisions:** DEC-83
+- **Files:** `packages/server/src/drift.ts`, `packages/server/test/drift.test.ts`.
+- **Interfaces:** `designSectionChanged(files)` detects edits to the Design section; `checkDrift(llm, plan, pr)` sets `designChange: true`; `shouldComment(result)` comments on a design change; `renderComment(result, plan, links)` adds the owner-approval note.
+- **Do:** detect added or removed Design headings and `S#` lines in the BUILD.md patch, attach `designChange: true` even to a trivial change, comment on it regardless of confidence, and add the note that the change only counts after the project owner approves and merges it.
+- **Check:** `npm test` passes with drift tests for a Design section edit and a clean PR.
+- **Tests:** `packages/server/test/drift.test.ts` covers `designSectionChanged`, the comment note and a PR that edits no Design.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
+
+## Step 34: The agent loop returns the next design item and what is left
+- **Goal:** `get_plan` returns the next unbuilt design item or failing check, and `log_change` says what is still left.
+- **Covers:** R31
+- **Decisions:** DEC-83
+- **Files:** `packages/mcp/src/server.ts`, `packages/mcp/test/server.test.ts`.
+- **Interfaces:** `get_plan` output gains `Next: ...` and `Design: N/M items built.`; `log_change` output gains `Still left: ...` and `Still unbuilt Design items: ...`; structured content gains `next` and `design`.
+- **Do:** add the `Next:` line from `nextTask(plan)`, the Design count line, and the still-left reply with the unbuilt design item ids, keeping the existing not-locked warning, summary and Agent files lines.
+- **Check:** `npm test` passes with the MCP server tests for `get_plan` and `log_change`.
+- **Tests:** `packages/mcp/test/server.test.ts` covers the next failing check, the next unbuilt item, the Design count and the still-left reply.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
+
+## Step 35: The project page shows built and unbuilt design items
+- **Goal:** the project page shows each design item as built or not built, and old plans without a Design section keep working with a prompt to add one.
+- **Covers:** R32
+- **Decisions:** DEC-83
+- **Files:** `apps/web/app/dashboard/[id]/page.tsx`, `apps/web/app/api/projects/[id]/[action]/route.ts`, `scripts/e2e/flow.mjs`, `scripts/e2e/mocks.mjs`, `packages/server/test/product.test.ts`.
+- **Interfaces:** project actions `design-draft`, `design-answer` and `design-approve` in `apps/web/app/api/projects/[id]/[action]/route.ts`; `Design` block, Design draft forms and old-plan prompt in `apps/web/app/dashboard/[id]/page.tsx`.
+- **Do:** render the `Design` block with `built` or `not built` for each item, show the draft, answer and approve forms, prompt for a `## Design` section when the plan has none, and extend the e2e flow to find the Design block and the old-plan prompt.
+- **Check:** `npm test`, `npm run build:web` and `npm run e2e` pass.
+- **Tests:** `scripts/e2e/flow.mjs` checks the Design block and the old-plan prompt; `packages/server/test/product.test.ts` covers the design actions.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
+
+## Step 36: Design section docs and end-to-end check
+- **Goal:** the Design section is documented in the plan files and the full check passes on this repo.
+- **Covers:** R27, R28, R29, R30, R31, R32
+- **Decisions:** DEC-83
+- **Files:** `SPEC.md`, `DECISIONS.md`, `BUILD_STEPS.md`, `PROGRESS.md`.
+- **Interfaces:** None (docs and verification only).
+- **Do:** record DEC-83 in `DECISIONS.md`, add the Design section rules, exact strings and data shapes to `SPEC.md`, add the Design section steps to `BUILD_STEPS.md`, and record the commands and results in `PROGRESS.md`.
+- **Check:** `npm ci && npm test && npm run build:web && npm run e2e && npm run plan -- --check .` exits 0 and prints `The plan and the code agree.`
+- **Tests:** none new; the full suite and the plan check are the test.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
 
 ---
 

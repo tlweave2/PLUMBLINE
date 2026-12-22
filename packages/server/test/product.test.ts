@@ -1,7 +1,7 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, createHmac, randomBytes } from "node:crypto";
-import { parsePlan, SKELETON, type Llm } from "@plumbline/core";
+import { parsePlan, setMilestoneCheck, SKELETON, type Llm } from "@plumbline/core";
 import {
   openPglite, migrate, Hub, signUp, logIn, makeSession, readSession, createProject, projectsFor, isMember, rotateToken,
   registerClient, checkAuthorize, approve, tokenEndpoint, signConsent, readConsent, handleMcp, authServerMetadata, resourceMetadata,
@@ -21,10 +21,15 @@ const PLAN = `# Todo
 
 A tiny todo app students can host for free.
 
+## Design
+
+- **S1** Shows a list of todo items on one screen, stored in SQLite.
+- **S2** A restart keeps every saved item.
+
 ## Milestones
 
-- [ ] **M1** List UI — owner: ana — done when: items render
-- [ ] **M2** Persistence — owner: ben — done when: items survive restart
+- [ ] **M1** List UI — owner: ana — delivers: S1 — check: \`npm test\` — done when: items render
+- [ ] **M2** Persistence — owner: ben — delivers: S2 — check: \`npm test\` — done when: items survive restart
 
 ## Decisions
 
@@ -270,7 +275,9 @@ test("validateAdvice drops anything it cannot verify", () => {
   assert.deepEqual(validateAdvice('{"milestone":"M1","completes_milestone":true,"confidence":"low","reason":"x"}', plan).proposals, []);
   assert.equal(validateAdvice('{"milestone":"M9","completes_milestone":true,"confidence":"high","reason":"x"}', plan).proposals.length, 0);
   const good = validateAdvice('{"milestone":"M1","completes_milestone":true,"decision":"Use Vite for the build","question":null,"confidence":"high","reason":"List renders"}', plan);
-  assert.deepEqual(good.proposals.map((p) => p.kind), ["complete_milestone", "add_decision"]);
+  assert.equal(good.milestone, "M1");
+  assert.deepEqual(good.proposals.map((p) => p.kind), ["add_decision"]); // a model never marks a milestone done
+
 });
 
 test("a merged PR logs itself, files proposals, dedupes redelivery, and a human applies them", async () => {
@@ -281,7 +288,7 @@ test("a merged PR logs itself, files proposals, dedupes redelivery, and a human 
   const pr = { title: "Render the todo list", body: "", author: "ana", files: [{ filename: "src/List.tsx", additions: 60, deletions: 0, patch: "+x" }] };
   const llm: Llm = async () => '{"milestone":"M1","completes_milestone":true,"decision":"Render lists with plain DOM, no framework","question":"Should completed items be hidden?","confidence":"high","reason":"List UI is in."}';
   const r = await handleMerged(h, team, plan, pr, 7, llm);
-  assert.deepEqual(r, { logged: true, proposals: 3 });
+  assert.deepEqual(r, { logged: true, proposals: 2 });
   assert.deepEqual(await handleMerged(h, team, plan, pr, 7, llm), { logged: false, proposals: 0 });
 
   const merged = (await h.merged((await h.teamById(team.id))!)).plan;
@@ -292,14 +299,24 @@ test("a merged PR logs itself, files proposals, dedupes redelivery, and a human 
 
   await h.claim(team, "M1", "ana/claude", "claim");
   const props = await h.openProposals(team.id);
-  assert.equal(props.length, 3);
+  assert.equal(props.length, 2);
   for (const p of props) await h.applyProposal(team.id, p.id);
   const after2 = (await h.merged((await h.teamById(team.id))!)).plan;
-  assert.equal(after2.milestones[0].done, true);
+  assert.equal(after2.milestones[0].done, false);
   assert.equal(after2.decisions.at(-1)!.id, "D2");
   assert.equal(after2.questions[0].text, "Should completed items be hidden?");
-  assert.equal((await h.activeClaims(team.id)).length, 0); // finishing a milestone releases its claim
   await assert.rejects(() => h.applyProposal(team.id, props[0].id), /no longer open/);
+
+  // A person can apply a complete proposal only after the milestone's runnable check has passed.
+  await h.addProposal(team.id, "complete_milestone", { milestone: "M1" }, "check passed", "test");
+  const cp = (await h.openProposals(team.id)).find((p) => p.kind === "complete_milestone")!;
+  await assert.rejects(() => h.applyProposal(team.id, cp.id), /not done yet/);
+  const passed = setMilestoneCheck((await h.teamById(team.id))!.planMd, "M1", true, "2026-12-05");
+  await h.db.query(`update teams set plan_md = $2 where id = $1`, [team.id, passed]);
+  await h.applyProposal(team.id, cp.id);
+  const after3 = (await h.merged((await h.teamById(team.id))!)).plan;
+  assert.equal(after3.milestones[0].done, true);
+  assert.equal((await h.activeClaims(team.id)).length, 0); // finishing a milestone releases its claim
 
   const more = await handleMerged(h, team, plan, { ...pr }, 8, async () => '{"decision":"Render lists with plain DOM, no framework","confidence":"high"}');
   assert.equal(more.proposals, 1);

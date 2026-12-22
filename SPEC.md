@@ -66,6 +66,21 @@ Not yet done: running live on real repos (M10), and requirements R4 onward.
 - **R24** Each step gets acceptance criteria, schema and API shapes in ACCEPTANCE.md before code, plus failing test stubs for JavaScript and TypeScript repos — check: tests.
 - **R25** Choices that came up mid-build become intake questions in the same person's next plan, never another person's — check: tests.
 - **R26** A GitHub Action runs `npm run plan -- --check` on every pull request and reports drift back to the site, failing the job when the code and the plan disagree — check: workflow template test, `packages/planner/test/maintain.test.ts` and the `/api/plan-check` route test.
+- **R27** BUILD.md has a `## Design` section with numbered S items that parse and round-trip, and milestones carry `delivers: S#`, a runnable check and its result — check: core parser and progress tests.
+- **R28** The AI drafts the Design section and asks unclear questions before any milestones are written, and writes milestones only after the person approves the Design — check: design tests with a fake model.
+- **R29** A milestone is done only when its check passed and every design item it delivers exists; model merge proposals never complete milestones — check: server and core tests.
+- **R30** The PR check flags a change that breaks a design item with verdict `breaks_design` naming the exact item (`this breaks S#`), and flags a PR that edits the Design section as needing the owner's approval — check: drift tests.
+- **R31** `get_plan` returns the next unbuilt design item or failing check and `log_change` says what is left — check: MCP server tests.
+- **R32** The project page shows built and unbuilt design items, and old plans without a Design section keep working with a prompt to add one — check: e2e step and server tests.
+
+## Design section
+
+- Design section format: BUILD.md has a `## Design` section with numbered items `- **S1** ...`, numbered S1, S2... in order, covering what it does, the screens, the data, the connections and must-follow rules. A milestone line lists `delivers: S1, S2`, a runnable `check:` that is a test command in backticks or an http(s) URL, and `check result: pass|fail (YYYY-MM-DD)`. A milestone is done only when its check passed and every design item it delivers exists. Old plans without a Design section still parse, and a person can tick a legacy milestone by hand.
+- Drafting and approval rule: the AI drafts the Design section first and asks about every unclear point; milestones are not written until the person answers the questions and approves the Design. Only then does the AI write the milestones. The model never approves a Design or completes a milestone.
+- Milestone check and deliver rule: a milestone is done only when its runnable check passes and the design items it lists under `delivers:` exist. A failed check leaves it open. Model merge proposals never complete a milestone.
+- PR check `breaks_design`: the drift check reads the Design section; a change that breaks a design item gets verdict `breaks_design`, names the exact item (`this breaks S#`) and is commented only with high confidence. A PR that edits the Design section is flagged as a design change that only counts after the project owner approves and merges it.
+- Project page Design block: `/dashboard/[id]` shows a `Design` block listing each design item as `built` or `not built`, plus the Design draft, question, approve and redraft forms.
+- Legacy prompt: old plans without a Design section keep working; `get_plan` and the project page tell the reader to add a `## Design` section with numbered S1, S2... items.
 
 ## Out of scope
 
@@ -110,14 +125,14 @@ Every dependency in every `package.json`, at the version its manifest pins:
 
 ## Pages
 
-- `/` home, `/login` sign-up and log-in, `/dashboard` project list, `/dashboard/[id]` project (plan, health, members, settings; gains Agent files, Propose fix and Scoreboard), `/dashboard/[id]/plan` plan workflow page (new, R16 to R22), `/t/[slug]` public team page, `/invite/[token]`, `/demo`, `/oauth/authorize` consent screen. New: `/mission` mission control.
+- `/` home, `/login` sign-up and log-in, `/dashboard` project list, `/dashboard/[id]` project (plan, health, members, settings; gains Agent files, Propose fix, Scoreboard, and the Design block with draft and approve forms), `/dashboard/[id]/plan` plan workflow page (new, R16 to R22), `/t/[slug]` public team page, `/invite/[token]`, `/demo`, `/oauth/authorize` consent screen. New: `/mission` mission control.
 - Design source: none; plain pages that work on a phone.
 - Accessibility target: WCAG 2.1 AA. Supported browsers: current Chrome, Safari, Firefox and Edge.
 
 ## API, data and auth
 
 - Endpoint contract: `docs/API.md`. New endpoints in this build: `POST /api/races` (agent token, DEC-49), `POST /api/coolify/[token]` (DEC-43), `POST /api/mission/refresh` (DEC-44), `POST /api/projects/[id]/plan-step` (DEC-56), `POST /api/plan-check` (agent token, DEC-82), and the project actions `propose-fix`, `source-setting` and `deploy-setting`.
-- Data model (tables in `packages/server/src/db.ts`): teams (projects), users, memberships, invites, log_entries, questions, events, installs, drift_checks, claims, proposals, oauth_clients, oauth_codes, oauth_tokens. This build adds the tables `agent_checks`, `repo_state`, `races`, `plan_sessions`, `plan_locks` and `lessons`, and project columns for the source of truth and the deploy source (DECISIONS.md).
+- Data model (tables in `packages/server/src/db.ts`): teams (projects), users, memberships, invites, log_entries, questions, events, installs, drift_checks, claims, proposals, oauth_clients, oauth_codes, oauth_tokens. This build adds the tables `agent_checks`, `repo_state`, `races`, `plan_sessions`, `plan_locks`, `lessons` and `design_drafts`, and project columns for the source of truth and the deploy source (DECISIONS.md).
 - Auth: session cookie (signed with `PLUMBLINE_SESSION_SECRET`) for browsers, agent token or OAuth bearer for agents, HMAC signature for the GitHub webhook, a per-project URL token for Coolify notifications.
 - Rate limits: in-memory fixed window in `apps/web/lib/ratelimit.ts`; limited requests get status 429.
 - Error format: JSON with an `error` message and a 4xx or 5xx status.
@@ -164,6 +179,14 @@ Every dependency in every `package.json`, at the version its manifest pins:
 - `packages/mcp/src/race.ts` (new): `runRace(options)` returning `RaceResult[]` (DEC-48).
 - `apps/web/app/api/plan-check/route.ts` (new): `POST /api/plan-check` storing a `--check` result for the site (DEC-82).
 - Templates: `templates/agent-files/files/plan-check.yml.tmpl` (the `--check` GitHub Action, DEC-79, DEC-82).
+- `packages/core/src/plan.ts`: `parsePlan` reads `## Design` into `plan.design`; `addDesignItem`, `setMilestoneCheck`, `designProgress`, `nextTask`, `isRunnableCheck`, `checkCommand` and `milestoneMissing` (DEC-83).
+- `packages/core/src/generate.ts`: `draftDesign` and `completeDesignPlan` (DEC-83).
+- `packages/server/src/project.ts`: `startDesignDraft`, `answerDesignQuestions`, `approveDesign` and `loadDesignDraft` (DEC-83).
+- `packages/server/src/drift.ts`: verdict `breaks_design`, `designSectionChanged`, and `DriftResult.designItem` and `designChange` (DEC-83).
+- `packages/server/src/hub.ts`: `applyProposal` refuses a `complete_milestone` proposal until the milestone check passed and its design items exist (DEC-83).
+- `packages/mcp/src/server.ts`: `get_plan` adds `Next:` and `Design:` lines; `log_change` adds a `Still left:` reply (DEC-83).
+- `apps/web/app/api/projects/[id]/[action]/route.ts`: actions `design-draft`, `design-answer` and `design-approve` (DEC-83).
+- `apps/web/app/dashboard/[id]/page.tsx`: `Design` block, draft and approve forms, and the old-plan Design prompt (DEC-83).
 
 ## Exact strings
 
@@ -175,6 +198,10 @@ Every dependency in every `package.json`, at the version its manifest pins:
 - `npm run plan -- --check --json` prints JSON with keys `summary` and `findings` (the findings keep the `DriftFinding` fields below).
 - `POST /api/plan-check` returns `{ "stored": true }` on success, `{ "error": "unauthorized" }` with status 401 for a missing or wrong agent token, and `{ "error": "<message>" }` with status 400 for a malformed body.
 - Dashboard Agent files block: heading `Agent files`, then `Ready for agents` or `Not ready: N blocking problems`.
+- `get_plan` Design lines: `Next: <next task>`, then `Design: <built>/<total> items built.`; for a plan with no Design section, `Design: no Design section yet (add a ## Design section with S1, S2... items).`; `nextTask` ends with `All milestones and design items are built.` when nothing is left.
+- `log_change` reply ends with `Still left: <next task>` and, when design items are unbuilt, `Still unbuilt Design items: S1, S2.`.
+- PR drift comment for a broken design item: `this breaks S#: “<item text>”`; design change note: `**Design change proposed:** this PR edits the Design section; it only counts after the project owner approves and merges it.`
+- Project page Design block: heading `Design`, each item marked `built` or `not built`; a plan with no Design section shows `This plan has no Design section yet. Add a ## Design section with numbered S1, S2... items so checks can follow it.`; the draft button reads `Draft the Design with AI` or `Redraft the Design with AI`; the approval button reads `Approve Design and write milestones`.
 
 ## Data shapes
 
@@ -212,6 +239,10 @@ Every dependency in every `package.json`, at the version its manifest pins:
 - `RaceOptions`: `{ step: number | string, agents: string[], timeoutMinutes: number, check?: string, upload: boolean, repoDir: string }`
 - `RaceResult`: `{ step: number | string, agent: string, passed: boolean, seconds: number, costUsd: number | null, inputTokens: number | null, outputTokens: number | null, files: string[], added: number, removed: number, branch: string, exitCode: number, timedOut: boolean }`
 - `PlanCheckReport`: `{ repo: string, commit: string, summary: string, findings: DriftFinding[] }`
+- `DesignItem`: `{ id: string, number: number, text: string }`
+- `DesignProgress`: `{ id: string, text: string, built: boolean, milestones: string[] }`
+- `DesignDraft`: `{ design: DesignItem[], questions: string[] }`
+- `DriftResult`: `{ verdict: "ok" | "contradiction" | "breaks_design" | "out_of_scope" | "no_milestone" | "skipped", decision: string | null, designItem?: string | null, confidence: "high" | "low", reason: string, designChange?: boolean }`
 
 ## Edge cases and failure modes
 

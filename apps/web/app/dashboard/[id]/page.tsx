@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { isMember, isOwner, listMembers } from "@plumbline/server";
-import { codexToml, isFixable, mcpConfigs, progress } from "@plumbline/core";
+import { isMember, isOwner, listMembers, loadDesignDraft } from "@plumbline/server";
+import { codexToml, designProgress, isFixable, mcpConfigs, progress } from "@plumbline/core";
 import { getHub, baseUrl } from "../../../lib/hub";
 import { currentUser } from "../../../lib/auth";
 import { appConfigured, getLlm } from "../../../lib/services";
@@ -40,6 +40,8 @@ export default async function Manage({ params, searchParams }: { params: Promise
   const races = await hub.recentRaceResults(team.id);
   const raceByStep = new Map<string, typeof races>();
   for (const r of races) raceByStep.set(String(r.step), [...(raceByStep.get(String(r.step)) ?? []), r]);
+  const designDraft = await loadDesignDraft(hub, team.id);
+  const design = plan ? designProgress(plan) : [];
 
   return (
     <>
@@ -100,8 +102,35 @@ export default async function Manage({ params, searchParams }: { params: Promise
           ? <form method="post" action={`/api/projects/${id}/propose-fix`}><p><button>Propose fix</button> <span className="mute">Opens one pull request with the automatic fixes.</span></p></form>
           : <p className="mute">Needs Contents: write on the GitHub App</p>)}
       </div>
+      {plan && design.length > 0 && (
+        <div className="card">
+          <h3>Design</h3>
+          <ul>{design.map((d) => <li key={d.id}><b>{d.id}</b> {d.text} <span className={d.built ? "done" : "mute"}>{d.built ? "built" : "not built"}</span></li>)}</ul>
+        </div>
+      )}
+      {plan && design.length === 0 && <p className="mute" style={{ color: "var(--warn)" }}>This plan has no Design section yet. Add a <code>## Design</code> section with numbered <code>S1</code>, <code>S2</code>... items so checks can follow it.</p>}
+      {designDraft && designDraft.status !== "approved" && (
+        <div className="card">
+          <h3>Design draft</h3>
+          <ol>{designDraft.design.map((d) => <li key={d.id}><b>{d.id}</b> {d.text}</li>)}</ol>
+          {designDraft.questions.length > 0 && (
+            <form method="post" action={`/api/projects/${id}/design-answer`}>
+              <p><b>Unclear points to answer before milestones are made:</b></p>
+              <ul>{designDraft.questions.map((q, i) => <li key={i}>{q}</li>)}</ul>
+              <p><textarea name="answers" rows={4} placeholder="Answer each question here" style={{ width: "100%" }} /></p>
+              <button>Send answers</button>
+            </form>
+          )}
+          {designDraft.status === "awaiting_approval" && (
+            <form method="post" action={`/api/projects/${id}/design-approve`}>
+              <p className="mute">Milestones are not written until you approve this Design.</p>
+              <button>Approve Design and write milestones</button>
+            </form>
+          )}
+        </div>
+      )}
       <form method="post" action={`/api/projects/${id}/generate`} className="card">
-        <p><b>{team.planMd.trim() ? "Redraft with AI" : "Draft the plan with AI"}</b> {!ai && <span className="mute">(needs ANTHROPIC_API_KEY on this server)</span>}</p>
+        <p><b>{team.planMd.trim() ? "Redraft the Design with AI" : "Draft the Design with AI"}</b> {!ai && <span className="mute">(needs ANTHROPIC_API_KEY on this server)</span>}</p>
         <p><textarea name="description" rows={3} placeholder="What are you building, and for whom?" style={{ width: "100%" }} /></p>
         <p>
           <label><input type="checkbox" name="from_repo" value="1" defaultChecked={!!team.repo} /> Read the linked repo ({team.repo ?? "none linked"})</label>
