@@ -24,10 +24,12 @@ export interface Outline {
 /** Anything a builder would have to guess. Code decides what is an item; no model call does. */
 export interface Item {
   id: string;
-  source: "guess" | "missing" | "diff" | "files" | "lint" | "catalog" | "example" | "preview";
+  source: "guess" | "missing" | "diff" | "files" | "lint" | "catalog" | "example" | "preview" | "intake" | "change";
   /** Outliner ids that raised it (for guesses, missing questions and file additions). */
   models: string[];
   step?: number;
+  /** Topic hint for intake/change items (stack, hosting, users, look, data, cost, other). */
+  topic?: string;
   text: string;
 }
 

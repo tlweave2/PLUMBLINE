@@ -1,0 +1,12 @@
+[onplan:intent]
+Before anyone plans this build, check that it is the product the person means. Read the idea (or existing plan) and anything the person stated at intake: INTENT is checked against INTAKE.md, plan/LOOK.md and the decisions already stated by the person at intake in DECISIONS.md. Those stated decisions are fixed; never contradict them.
+
+From that, write:
+1. A playback: who it's for, the problem it solves, the main flows (2 to 5, each one line: who does what and what they get), what's out of scope, and the 3 biggest assumptions you had to make to understand it. Use the idea's own words where it has them. An assumption is something the idea doesn't say that changes what gets built.
+2. Concrete examples: for each main flow, 3 to 6 examples of "given this input, the person sees this output". Make them specific enough to test: real-looking inputs, and the actual output a person would see (sample report text, screen contents as text, the error message), including at least one error or edge case per flow. Where the idea doesn't say what the output looks like, write your best concrete guess; the person will correct it.
+
+Don't plan, choose libraries or design code.
+
+Return JSON only:
+{ "playback": { "for_whom": string, "problem": string, "flows": [string], "out_of_scope": [string], "assumptions": [string, string, string] },
+  "examples": [ { "id": "E1", "flow": "copied exactly from playback.flows", "kind": "normal" | "error" | "edge", "given": string, "then": string } ] }

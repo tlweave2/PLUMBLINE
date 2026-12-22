@@ -1,7 +1,9 @@
 import { notFound, redirect } from "next/navigation";
-import { isMember, loadPlanSession, latestJob, jobLabel, spentThisMonth, budgetUsd, activeRunView, getRunFile, listRunPaths, planModelInfo, isOldWorkflowSession } from "@onplan/server";
+import { isMember, isOwner, loadPlanSession, latestJob, jobLabel, spentThisMonth, budgetUsd, activeRunView, getRunFile, listRunPaths, planModelInfo, isOldWorkflowSession, loadLockedDecisions, parseDecisions } from "@onplan/server";
+import { SENSITIVE_TOPICS, renderLayoutHtml } from "@onplan/planner";
 import { getHub } from "../../../../lib/hub";
 import { currentUser } from "../../../../lib/auth";
+import { githubFor } from "../../../../lib/services";
 
 export const dynamic = "force-dynamic";
 
@@ -54,8 +56,31 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const startForm = (
     <>
       <h2>Start a plan</h2>
-      <form method="post" action={ACTION(id)} className="card">
+      <form method="post" action={ACTION(id)} encType="multipart/form-data" className="card">
         <input type="hidden" name="step" value="start" />
+        <h3>Before the idea (all optional; write "you choose" where the decision is yours later)</h3>
+        <fieldset>
+          <legend>Users</legend>
+          <p><label>Who they are<br /><input name="users_who" style={{ width: "100%" }} /></label></p>
+          <p><label>How many<br /><input name="users_how_many" style={{ width: "100%" }} /></label></p>
+          <p><label>How technical<br /><input name="users_technical" style={{ width: "100%" }} /></label></p>
+        </fieldset>
+        <p><label>Must have<br /><textarea name="must_have" rows={2} style={{ width: "100%" }} /></label></p>
+        <p><label>Must not have<br /><textarea name="must_not_have" rows={2} style={{ width: "100%" }} /></label></p>
+        <fieldset>
+          <legend>Stack</legend>
+          <p><label>Language<br /><input name="stack_language" placeholder="you choose" style={{ width: "100%" }} /></label></p>
+          <p><label>Framework<br /><input name="stack_framework" placeholder="you choose" style={{ width: "100%" }} /></label></p>
+          <p><label>Database<br /><input name="stack_database" placeholder="you choose" style={{ width: "100%" }} /></label></p>
+        </fieldset>
+        <p><label>Hosting (where it runs, or "you choose")<br /><input name="hosting" placeholder="you choose" style={{ width: "100%" }} /></label></p>
+        <fieldset>
+          <legend>Budget</legend>
+          <p><label>Hosting per month<br /><input name="budget_hosting" style={{ width: "100%" }} /></label></p>
+          <p><label>AI per month (when the idea uses AI)<br /><input name="budget_ai" style={{ width: "100%" }} /></label></p>
+        </fieldset>
+        <p><label>Look and feel: references as text ("like X")<br /><textarea name="look_references" rows={2} style={{ width: "100%" }} /></label></p>
+        <p><label>Look and feel images (PNG, JPEG or WebP; up to 5, 2 MB each, 8 MB total)<br /><input type="file" name="images" accept="image/png,image/jpeg,image/webp" multiple /></label></p>
         <p>
           <label htmlFor="idea">Describe the idea<br />
             <textarea id="idea" name="idea" rows={5} style={{ width: "100%" }} placeholder="A command-line tool that counts words in a file." />
@@ -173,9 +198,10 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           <input type="hidden" name="step" value="answer" />
           {choices.map((c) => {
             const raised = (c.item_ids ?? []).map((iid: string) => byId.get(iid)).filter(Boolean);
+            const sensitive = SENSITIVE_TOPICS.includes(c.topic ?? "other");
             return (
               <div key={c.id} className="card">
-                <p><b>{`${c.id} · ${c.question}`}</b> <span className="tag">{c.kind}</span></p>
+                <p><b>{`${c.id} · ${c.question}`}</b> <span className="tag">{c.kind}</span>{c.topic && c.topic !== "other" && <> <span className="tag">{c.topic}</span></>}</p>
                 {raised.length > 0 && <p className="mute">Raised by: {raised.map((i: any) => i.text).join("; ")}</p>}
                 {c.kind === "person" && (
                   <>
@@ -190,13 +216,21 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
                   <>
                     <p>Proposed: {c.proposed_decision}</p>
                     {c.reason && <p className="mute">Why: {c.reason}</p>}
-                    <p><label>Answer (accept, or write your own)<br /><input name={`answer_${c.id}`} defaultValue="accept" style={{ width: "100%" }} /></label></p>
+                    {sensitive ? (
+                      <>
+                        <p><label><input type="checkbox" name={`accept_${c.id}`} value="accept" /> Accept this default</label></p>
+                        <p><label>Or write your own answer<br /><input name={`answer_${c.id}`} style={{ width: "100%" }} /></label></p>
+                      </>
+                    ) : (
+                      <p><label>Answer (accept, or write your own)<br /><input name={`answer_${c.id}`} defaultValue="accept" style={{ width: "100%" }} /></label></p>
+                    )}
                   </>
                 )}
                 {c.kind === "find_out" && (
                   <>
                     <p>To find out: {c.proposed_decision}{c.find_out_where ? ` Look in: ${c.find_out_where}` : ""}</p>
-                    <p><label>What did you find out?<br /><input name={`answer_${c.id}`} placeholder="The fact" style={{ width: "100%" }} /></label></p>
+                    {sensitive && <p><label><input type="checkbox" name={`accept_${c.id}`} value="accept" /> Accept as an instruction to find out</label></p>}
+                    <p><label>What did you find out?<br /><input name={`answer_${c.id}`} placeholder="The fact" defaultValue={sensitive ? undefined : "accept"} style={{ width: "100%" }} /></label></p>
                   </>
                 )}
                 {c.kind === "answered_by_plan" && (
@@ -216,6 +250,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
               </div>
             );
           })}
+          <p><label><input type="checkbox" name="accept_all_other" value="1" /> Accept all other defaults (not the unticked stack, hosting, users, look or cost ones)</label></p>
           <button disabled={busy}>Send answers</button>
         </form>
       </>
@@ -241,6 +276,14 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
               <p><label>Ok, or what's wrong?<br /><input name={`preview_${pr.example}`} placeholder="ok, or what's wrong" style={{ width: "100%" }} /></label></p>
             </div>
           ))}
+          {(pv.screens ?? []).map((sc: any) => (
+            <div key={sc.id} className="card">
+              <h3>{`${sc.id} ${sc.name}`}</h3>
+              <p className="mute">Rough layout, not the final style. Examples: {sc.examples?.join(", ")}</p>
+              <div dangerouslySetInnerHTML={{ __html: renderLayoutHtml(sc.layout) }} />
+              <p><label>Ok, or what's wrong?<br /><input name={`preview_${sc.id}`} placeholder="ok, or what's wrong" style={{ width: "100%" }} /></label></p>
+            </div>
+          ))}
           <button disabled={busy}>Send answers</button>
         </form>
       </>
@@ -255,6 +298,12 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       finalFiles[p.replace(/^final\//, "")] = (await getRunFile(hub, id, p)) ?? "";
     }
     const leftovers = await getRunFile(hub, id, "final/LEFTOVERS.md");
+    const owner = await isOwner(hub, user.id, id);
+    let decisions: ReturnType<typeof parseDecisions> = [];
+    try {
+      const md = await loadLockedDecisions(hub, team, githubFor(team));
+      if (md) decisions = parseDecisions(md);
+    } catch {}
     return (
       <>
         {header}
@@ -287,6 +336,30 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           </form>
           {session?.state === "locked" && <p className="done">The plan is locked.</p>}
         </div>
+        {decisions.length > 0 && (
+          <>
+            <h2>Decisions</h2>
+            <div className="card">
+              <p className="mute">Change a decision by starting a replan run; it opens a Plan: update PR and the plan stays as it is until that PR is merged.</p>
+              {decisions.map((d) => (
+                <details key={d.id}>
+                  <summary><b>{d.id}</b> {d.text}</summary>
+                  {owner ? (
+                    <form method="post" action={ACTION(id)}>
+                      <input type="hidden" name="step" value="change-decision" />
+                      <input type="hidden" name="decision_id" value={d.id} />
+                      <p><label>New decision<br /><textarea name="new_decision" rows={2} style={{ width: "100%" }} /></label></p>
+                      <p><label>Reason<br /><input name="why" style={{ width: "100%" }} /></label></p>
+                      <button disabled={busy}>Change this decision</button>
+                    </form>
+                  ) : (
+                    <p className="mute">Only the project owner can change a decision.</p>
+                  )}
+                </details>
+              ))}
+            </div>
+          </>
+        )}
       </>
     );
   }

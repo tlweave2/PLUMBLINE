@@ -307,6 +307,15 @@ const SCHEMA = [
      updated_at text not null,
      primary key (team_id, run_id, path)
    )`,
+  `create table if not exists plan_uploads (
+     team_id text not null references teams(id),
+     run_id text not null,
+     sha256 text not null,
+     media_type text not null,
+     bytes bytea not null,
+     created_at text not null,
+     primary key (team_id, run_id, sha256)
+   )`,
 ];
 
 export async function migrate(db: Db): Promise<void> {

@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { loadConfig } from "./config.js";
 import { PlanRun, RunResult } from "./engine.js";
 import { readSource } from "./source.js";
+import { parseIntake } from "./intake.js";
 import { checkRepo, findPlanFiles, formatFindings, parseProgress } from "./maintain.js";
 import { loadCatalog, mergeAdditions, questionsFor, CatalogAddition } from "./catalog.js";
 import { catalogFile } from "./paths.js";
@@ -13,8 +14,10 @@ import type { Item } from "./collect.js";
 
 const USAGE = `onplan planning tool
 
-  npm run plan -- <idea.md | repo folder> [--dir plans/NAME] [--config plan.config.json]
+  npm run plan -- <idea.md | repo folder> [--intake intake.md] [--dir plans/NAME] [--config plan.config.json]
       Start a plan: draft it, then loop outlines and choices until the outlines agree.
+  npm run plan -- --change DEC-12 "new decision" --why "reason" --dir plans/NAME
+      Start a replan that replaces one locked decision (same loop as --replan).
   npm run plan -- --dir plans/NAME
       Continue a run (after pasting manual answers, or after raising maxRounds).
   npm run plan -- --apply --dir plans/NAME
@@ -48,6 +51,9 @@ interface Args {
   mergeCatalog?: boolean;
   write?: boolean;
   upgradePrompts?: boolean;
+  intake?: string;
+  change?: string;
+  why?: string;
   help?: boolean;
 }
 
@@ -72,6 +78,9 @@ export function parseArgs(argv: string[]): Args {
     else if (t === "--merge-catalog") a.mergeCatalog = true;
     else if (t === "--write") a.write = true;
     else if (t === "--upgrade-prompts") a.upgradePrompts = true;
+    else if (t === "--intake") a.intake = next();
+    else if (t === "--change") a.change = next();
+    else if (t === "--why") a.why = next();
     else if (t === "--help" || t === "-h") a.help = true;
     else if (t.startsWith("--")) throw new Error(`Unknown option ${t}`);
     else if (a.positional) throw new Error(`Only one idea file or repo folder, got "${a.positional}" and "${t}"`);
@@ -98,6 +107,35 @@ export async function main(argv: string[]): Promise<number> {
   if (a.help || (!a.positional && !a.dir && !a.check && !a.replan)) {
     console.log(USAGE);
     return a.help ? 0 : 2;
+  }
+
+  if (a.change) {
+    const newDecision = a.positional;
+    if (!newDecision) {
+      console.error('onplan: --change needs the new decision in quotes after the DEC id, and --why "reason"');
+      return 2;
+    }
+    if (!a.why) {
+      console.error('onplan: --change needs --why "reason"');
+      return 2;
+    }
+    const repo = ".";
+    const found = findPlanFiles(repo);
+    if (!found) {
+      console.error(`onplan: no locked plan (SPEC.md and BUILD_STEPS.md) in ${repo}`);
+      return 2;
+    }
+    const line = found.files["DECISIONS.md"].split("\n").find((l) => l.includes(`**${a.change}**`));
+    if (!line) {
+      console.error(`onplan: ${a.change} is not in DECISIONS.md`);
+      return 2;
+    }
+    const oldText = line.replace(/^[-*]\s*/, "").replace(`**${a.change}**`, "").trim();
+    const item = { source: "change" as const, models: [] as string[], text: `The person changed ${a.change} from "${oldText}" to "${newDecision}", because ${a.why}` };
+    const dir = a.dir ?? defaultDir(repo, "-change");
+    const run = PlanRun.adopt(dir, repo, found.files, listTree(repo), [item], { config: loadConfig(a.config), change: { from: a.change, to: newDecision, why: a.why } });
+    print(await run.run());
+    return 0;
   }
 
   if (a.check) {
@@ -209,6 +247,11 @@ export async function main(argv: string[]): Promise<number> {
     return 2;
   }
   const source = await readSource(a.positional);
+  if (a.intake) {
+    const form = parseIntake(fs.readFileSync(a.intake, "utf8"));
+    form.look.images = form.look.images.map((p) => (path.isAbsolute(p) ? p : path.resolve(path.dirname(a.intake!), p)));
+    source.intake = form;
+  }
   const run = PlanRun.start(dir, source, { config: loadConfig(a.config), catalogFile: a.catalog });
   print(await run.run());
   return 0;

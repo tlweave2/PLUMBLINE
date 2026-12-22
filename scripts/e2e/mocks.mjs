@@ -83,7 +83,8 @@ const PLANNER_DECISIONS = `# demo build decisions
 None.
 `;
 const PLANNER_INTENT = JSON.stringify({ playback: { for_whom: "Writers", problem: "Knowing a file's length", flows: ["Count the words in a file"], out_of_scope: ["Counting lines"], assumptions: ["Words are split on whitespace", "Output goes to stdout", "Files are UTF-8"] }, examples: [1, 2, 3].map((n) => ({ id: `E${n}`, flow: "Count the words in a file", kind: n === 3 ? "error" : "normal", given: `file ${n}`, then: `words: ${n}` })) });
-const PLANNER_PREVIEW = JSON.stringify({ previews: [1, 2, 3].map((n) => ({ example: `E${n}`, output: `words: ${n}` })) });
+const PLANNER_PREVIEW = JSON.stringify({ previews: [1, 2, 3].map((n) => ({ example: `E${n}`, output: `words: ${n}` })), screens: [{ id: "SCR1", name: "Word count", examples: ["E1"], layout: { type: "header", label: "Word counter", children: [{ type: "form", label: "Choose a file", children: [{ type: "field", label: "File" }, { type: "button", label: "Count words" }] }, { type: "text", label: "words: 1" }] } }] });
+const PLANNER_LOOK = JSON.stringify({ look_md: "# Look\n\n- Layout: one column\n- Colours: #112233 background, #fafafa text\n- Type: system sans\n- Spacing: 8px scale\n- Component style: plain buttons\n- Copy from reference: calm spacing\n- Not copy: Notion branding\n- [NOT PINNED: hover colours]" });
 const PLANNER_GENERALIZE = JSON.stringify({ additions: [{ type: "cli", id: "cli_missing_input_code", question: "Which exit code does a missing input file give?", why: "Asked in an outline round." }] });
 const plannerOutlineCalls = {};
 function plannerOutlineAnswer(model, id) {
@@ -160,16 +161,27 @@ http.createServer(async (req, res) => {
       if (j.stream) { res.writeHead(200, { "content-type": "text/event-stream" }); return res.end(sse(text, j.model ?? "claude-haiku-5-5")); }
       return send(200, { content: [{ type: "text", text }], usage: { input_tokens: 10, output_tokens: 20 }, stop_reason: "end_turn", model: j.model });
     };
+    if (tag("look")) return reply(PLANNER_LOOK);
     if (tag("intent")) return reply(PLANNER_INTENT);
     if (tag("preview")) return reply(PLANNER_PREVIEW);
     if (tag("generalize")) return reply(PLANNER_GENERALIZE);
     if (tag("draft") || tag("import")) {
       const ids = [...userText.matchAll(/^- ([a-z_]+): /gm)].map((m) => m[1]);
-      return reply(JSON.stringify({ spec_md: PLANNER_SPEC, build_steps_md: PLANNER_STEPS, agents_md: PLANNER_AGENTS, decisions_md: PLANNER_DECISIONS, catalog: ids.map((q) => (q === "versions" ? { id: q, status: "open", where: "the idea names no versions" } : { id: q, status: "answered", answer: "x", where: "idea" })) }));
+      const keep = [...userText.matchAll(/^- \*\*DEC-\d+\*\*.*$/gm)].map((m) => m[0]);
+      const decisions_md = keep.length ? `# Decisions\n\n## Stated by the person at intake (2026-12-22)\n\n${keep.join("\n")}\n` : PLANNER_DECISIONS;
+      const ui = new Set(["pages", "design_source", "accessibility", "browsers", "styling", "device_features", "controls"]);
+      const catalog = ids.map((q) => (q === "versions" ? { id: q, status: "open", where: "the idea leaves this open" } : q === "styling" ? { id: q, status: "answered", answer: "x", where: "idea" } : ui.has(q) ? { id: q, status: "answered", answer: "x", where: "LOOK.md" } : { id: q, status: "answered", answer: "x", where: "idea" }));
+      return reply(JSON.stringify({ spec_md: PLANNER_SPEC, build_steps_md: PLANNER_STEPS, agents_md: PLANNER_AGENTS, decisions_md, catalog }));
     }
     if (tag("sort")) {
       const items = [...userText.matchAll(/^- (I\d+) \[/gm)].map((m) => m[1]);
-      return reply(JSON.stringify({ choices: [{ item_ids: items, question: "Which TypeScript version?", steps: [1], kind: "person", options: [{ label: "5.7.2", decision: "Pin typescript 5.7.2.", changes: "Newest." }, { label: "5.6.3", decision: "Pin typescript 5.6.3.", changes: "Older." }], recommended: 0, reason: "Newest stable." }] }));
+      if (items.length >= 2) {
+        return reply(JSON.stringify({ choices: [
+          { item_ids: [items[0]], question: "Which TypeScript version?", steps: [1], topic: "stack", kind: "default", proposed_decision: "Pin typescript 5.7.2.", reason: "Newest stable." },
+          { item_ids: items.slice(1), question: "Which test framework?", steps: [1], topic: "other", kind: "person", options: [{ label: "node:test", decision: "Use node:test.", changes: "Built in." }, { label: "Vitest", decision: "Use Vitest.", changes: "Extra dependency." }], recommended: 0, reason: "No new dependency." },
+        ] }));
+      }
+      return reply(JSON.stringify({ choices: [{ item_ids: items, question: "Which exit code for a missing file?", steps: [1], topic: "other", kind: "person", options: [{ label: "1", decision: "Exit 1 when the file is missing.", changes: "Same as problems found." }, { label: "2", decision: "Exit 2 when the file is missing.", changes: "Bad usage." }], recommended: 0, reason: "Simple." }] }));
     }
     if (tag("revise")) return reply(JSON.stringify({ spec_md: PLANNER_SPEC.replace("## Interfaces", "Pinned: typescript 5.7.2 (DEC-01).\n\n## Interfaces"), build_steps_md: PLANNER_STEPS.replace("**Decisions:** none", "**Decisions:** DEC-01"), agents_md: PLANNER_AGENTS, changes: [] }));
     if (tag("outline")) return reply(plannerOutlineAnswer(String(j.model ?? ""), String(j.model ?? "")));
