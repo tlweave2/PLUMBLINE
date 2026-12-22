@@ -4,7 +4,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createServer } from "@plumbline/mcp";
 import assert from "node:assert/strict";
-import { openPglite, migrate, Hub, runPlanStep, loadPlanSession, savePlanSession, intakeForTeam, handleGithubWebhook, lessonsForUser, type GithubApi, type Llm } from "../src/index.js";
+import { openPglite, migrate, Hub, runPlanStep, loadPlanSession, savePlanSession, intakeForTeam, handleGithubWebhook, lessonsForUser, markPlanLockMerged, type GithubApi, type Llm } from "../src/index.js";
 
 const dbs: { close(): Promise<void> }[] = [];
 after(async () => { for (const d of dbs) await d.close(); });
@@ -69,15 +69,34 @@ test("lock is refused before checked, opens one PR with seven files, and numbers
   const calls: { title: string; files: Record<string, string | null> }[] = [];
   const gh = { async proposeFilesPr(_r: string, _b: string, files: Record<string, string | null>, title: string) { calls.push({ title, files }); return "https://github.com/acme/lock/pull/1"; } } as unknown as GithubApi;
   const r = await runPlanStep(hub, team.id, "lock", {}, { github: gh });
-  assert.equal(r.state, "locked");
+  assert.equal(r.state, "checked");
+  assert.match(r.message, /stays unlocked until the pull request is merged/);
   assert.equal(calls[0].title, "Plan: lock");
   assert.deepEqual(Object.keys(calls[0].files).sort(), ["ACCEPTANCE.md", "AGENTS.md", "BUILD_STEPS.md", "CLAUDE.md", "DECISIONS.md", "PROGRESS.md", "SPEC.md"]);
   const rows = await hub.db.query(`select version, pr_url from plan_locks where team_id = $1 order by id`, [team.id]);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].version, 1);
+  assert.equal(await markPlanLockMerged(hub, team.id, "https://github.com/acme/lock/pull/other"), false);
+  assert.equal(await markPlanLockMerged(hub, team.id, "https://github.com/acme/lock/pull/1"), true);
+  assert.equal((await loadPlanSession(hub, team.id))!.state, "locked");
   await savePlanSession(hub, team.id, { state: "checked" });
-  await runPlanStep(hub, team.id, "lock", {}, { github: gh });
+  const r2 = await runPlanStep(hub, team.id, "lock", {}, { github: gh });
+  assert.equal(r2.state, "checked");
   assert.equal(calls[1].title, "Plan: update 1");
+});
+
+test("intake keeps the description and detected build types for draft generation", async () => {
+  const db = await openPglite(); dbs.push(db); await migrate(db);
+  const hub = new Hub(db);
+  const { team } = await hub.createTeam("Describe", "acme/describe");
+  await runPlanStep(hub, team.id, "intake", { description: "a command-line tool for notes", answers: { purpose: "A notes CLI" } });
+  const session = (await loadPlanSession(hub, team.id))!;
+  assert.equal(session.description, "a command-line tool for notes");
+  assert.ok(session.buildTypes.includes("cli"));
+  const prompts: string[] = [];
+  const llm: Llm = async (_s, u) => (prompts.push(u), "{}");
+  await assert.rejects(() => runPlanStep(hub, team.id, "draft", {}, { llm }), /didn't fit/);
+  assert.match(prompts[0], /## buildTypes\n\ncli/);
 });
 
 test("lock without write access keeps the docs and says why it cannot open a PR", async () => {
@@ -137,7 +156,8 @@ test("raise_question over the hosted MCP on a locked plan becomes a choice, stop
   const gh = { async proposeFilesPr(_r: string, _b: string, _f: any, title: string) { titles.push(title); return "https://github.com/acme/locked/pull/2"; } } as unknown as GithubApi;
   await hub.db.query(`insert into plan_locks (team_id, created_at, version, pr_url) values ($1,'2026-12-21T00:00:00Z',1,'https://github.com/acme/locked/pull/1')`, [team.id]);
   const r = await runPlanStep(hub, team.id, "lock", {}, { github: gh });
-  assert.equal(r.state, "locked");
+  assert.equal(r.state, "checked");
+  assert.match(r.message, /stays unlocked/);
   assert.deepEqual(titles, ["Plan: update 1"]);
   await client.close();
 });

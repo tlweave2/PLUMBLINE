@@ -133,7 +133,7 @@ must(decodeURIComponent(r.headers.get("location") ?? "").includes("Decisions sav
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "check" }));
 must(decodeURIComponent(r.headers.get("location") ?? "").includes("Check passed"), "plan check passed");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "lock" }));
-must(decodeURIComponent(r.headers.get("location") ?? "").includes("Locked"), "plan locked as a pull request");
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("stays unlocked until the pull request is merged"), "plan PR opened and stays unlocked until merged");
 const allWrites = (await (await fetch("http://localhost:3222/__writes")).json()).map(parseW);
 const lockPrs = allWrites.filter((w) => w.url.endsWith("/repos/acme/agents/pulls") && w.body?.title === "Plan: lock");
 must(lockPrs.length === 1, "mock GitHub received one Plan: lock pull request");
@@ -143,13 +143,12 @@ const seven = ["ACCEPTANCE.md", "AGENTS.md", "BUILD_STEPS.md", "CLAUDE.md", "DEC
 must(JSON.stringify(lockPaths) === JSON.stringify(seven), "lock PR has the seven plan files: " + lockPaths.join(", "));
 must(!allWrites.some((w) => w.body?.ref === "refs/heads/main" || w.body?.branch === "main" || w.url.includes("refs/heads/main")), "no plan write to the base branch");
 
-// --- mission control: project, open PR and a Coolify deployment on one page
+// --- mission control: project and open PR on one page; a localhost Coolify URL is refused
 r = await req(`/api/projects/${qid}/deploy-setting`, form({ kind: "coolify", coolify_url: "http://localhost:3222", coolify_token: "tok", coolify_app_uuid: "app1" }));
-must(decodeURIComponent(r.headers.get("location") ?? "").includes("Coolify deploy settings saved"), "Coolify deploy settings saved");
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("https"), "localhost Coolify URL is refused");
 const missionPage = await (await req("/mission")).text();
 must(missionPage.includes("Mission control") && missionPage.includes("app2"), "mission control lists the project");
 must(missionPage.includes("1 open"), "mission control shows the open PR count");
-must(missionPage.includes("abc1234") && missionPage.includes("onplan-prod"), "mission control shows the Coolify deployment");
 r = await req("/api/mission/refresh", form({}));
 must(decodeURIComponent(r.headers.get("location") ?? "").includes("Refreshed"), "mission control refresh works");
 
