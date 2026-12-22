@@ -10,7 +10,7 @@ Done on `claude/overnight-build` (PR #3), except for what the repo's permission 
 
 - Commits (local only, push denied): `4ae82bb` step 1 revise patches, `f793fbc` step 2 exit rule, `54ec404` steps 3-4 sample run + resume fixes, `29b8e95` step 5 prepared plan updates.
 - Full `npm test` passes: 118 tests (core 21, mcp 10, planner 39, server 48), 0 failures.
-- PR #3 description updated with Update 6. CI passed on the previous remote head; the four new commits could not be pushed so CI has not run on them.
+- PR #3 description updated with Update 6. Tim pushed the branch; CI (`test`) passes on commit `d420c4e` (1m15s).
 - Left for Tim: copy `docs/plan-updates/{spec,build-steps,decisions}-proposed.md` over `SPEC.md`, `BUILD_STEPS.md`, `DECISIONS.md`; push the four local commits; run the sample with real Anthropic and DeepSeek keys; review and merge PR #3.
 
 ## What's done
