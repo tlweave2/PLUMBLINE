@@ -4,7 +4,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createServer } from "@plumbline/mcp";
 import assert from "node:assert/strict";
-import { openPglite, migrate, Hub, runPlanStep, loadPlanSession, savePlanSession, intakeForTeam, handleGithubWebhook, type GithubApi, type Llm } from "../src/index.js";
+import { openPglite, migrate, Hub, runPlanStep, loadPlanSession, savePlanSession, intakeForTeam, handleGithubWebhook, lessonsForUser, type GithubApi, type Llm } from "../src/index.js";
 
 const dbs: { close(): Promise<void> }[] = [];
 after(async () => { for (const d of dbs) await d.close(); });
@@ -146,9 +146,11 @@ test("a drift flag that cites a decision adds a choice and moves a locked sessio
   const db = await openPglite(); dbs.push(db); await migrate(db);
   const hub = new Hub(db);
   const { team } = await hub.createTeam("Drift", "acme/drift");
+  await hub.db.query(`insert into users (id, email, pass_hash, created_at) values ('u_drift','d@example.com','x','2026-12-01T00:00:00Z')`);
+  await hub.db.query(`insert into memberships (user_id, team_id, role) values ('u_drift', $1, 'owner')`, [team.id]);
   const PLAN = "# Demo\n\n## Goal\n\nx\n\n## Milestones\n\n- [ ] **M1** A — owner: x\n\n## Decisions\n\n- **D1** (2026-12-01) Use SQLite — because simple.\n\n## Out of scope\n\n- Login\n\n## Open questions\n\n## Agent log\n";
   await hub.pushPlan(team, PLAN);
-  await savePlanSession(hub, team.id, { state: "locked", choices: [] });
+  await savePlanSession(hub, team.id, { state: "locked", choices: [], buildTypes: ["web"] });
   const gh = {
     async getFile() { return undefined; },
     async getPull() { return { title: "Add Postgres", body: "", files: [{ filename: "a.ts", additions: 90, deletions: 0, patch: "+x" }] }; },
@@ -160,6 +162,8 @@ test("a drift flag that cites a decision adds a choice and moves a locked sessio
   const s = (await loadPlanSession(hub, team.id))!;
   assert.equal(s.state, "deciding");
   assert.ok((s.choices as any[]).some((c) => c.question.includes("D1") && c.question.includes("PR #3")));
+  const lessons = await lessonsForUser(hub, "u_drift", ["web"]);
+  assert.ok(lessons.some((l) => l.question.includes("PR #3") && l.stepTitle === "D1"));
 });
 
 test("outline runs two models, stores both outlines and adds file and assumption differences as outline choices", async () => {
@@ -197,4 +201,38 @@ test("acceptance writes ACCEPTANCE.md, test stubs for a node:test repo, and open
   assert.ok(r.docs["tests/acceptance/step-1.test.js"]?.includes("not built yet"));
   assert.ok((r.choices as any[]).some((c) => c.source === "acceptance" && c.question === "Which auth?"));
   assert.equal(r.state, "deciding");
+});
+
+test("lessons from a locked project appear in the same owner's next intake with a shared build type, never another user's, capped at 10", async () => {
+  const db = await openPglite(); dbs.push(db); await migrate(db);
+  const hub = new Hub(db);
+  for (const u of ["u_a", "u_b"]) await hub.db.query(`insert into users (id, email, pass_hash, created_at) values ($1,$2,'x','2026-12-01T00:00:00Z')`, [u, `${u}@example.com`]);
+  const p1 = await hub.createTeam("A1", "acme/a1");
+  await hub.db.query(`insert into memberships (user_id, team_id, role) values ('u_a', $1, 'owner')`, [p1.team.id]);
+  await runPlanStep(hub, p1.team.id, "intake", { description: "a command-line tool", answers: {} });
+  const s1 = (await loadPlanSession(hub, p1.team.id))!;
+  assert.ok(s1.buildTypes.includes("cli"));
+  await savePlanSession(hub, p1.team.id, { state: "locked" });
+  await hub.raiseQuestion(p1.team.id, "Which flag style should the CLI use?");
+
+  const p2 = await hub.createTeam("A2", "acme/a2");
+  await hub.db.query(`insert into memberships (user_id, team_id, role) values ('u_a', $1, 'owner')`, [p2.team.id]);
+  const r2 = await runPlanStep(hub, p2.team.id, "intake", { description: "a command-line tool", answers: {} });
+  const lessonQ = (r2.questions ?? []).find((q) => q.question === "Which flag style should the CLI use?");
+  assert.ok(lessonQ);
+  assert.equal(lessonQ!.group, "Earlier builds needed to decide");
+  assert.equal(lessonQ!.default, undefined);
+
+  const p3 = await hub.createTeam("B1", "acme/b1");
+  await hub.db.query(`insert into memberships (user_id, team_id, role) values ('u_b', $1, 'owner')`, [p3.team.id]);
+  const r3 = await runPlanStep(hub, p3.team.id, "intake", { description: "a command-line tool", answers: {} });
+  assert.ok(!(r3.questions ?? []).some((q) => q.question === "Which flag style should the CLI use?"));
+
+  for (let i = 1; i <= 12; i++) {
+    await hub.db.query(`insert into lessons (team_id, created_at, user_id, build_types, question, step_title) values ($1,'2026-12-21T00:00:00Z','u_a','["cli"]',$2,'s')`, [p1.team.id, `Lesson ${i}`]);
+  }
+  const lessons = await lessonsForUser(hub, "u_a", ["cli"]);
+  assert.equal(lessons.length, 10);
+  assert.equal(lessons[0].question, "Lesson 12");
+  assert.deepEqual(await lessonsForUser(hub, "u_a", ["mobile"]), []);
 });

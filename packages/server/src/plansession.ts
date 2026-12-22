@@ -1,4 +1,4 @@
-import { intakeQuestions, draftPlan, importPlan, progressFromSteps, formatSnapshot, TEMPLATES, findChoices, renderDecisions, rewriteDecisionsLines, revisePlan, validateChoiceAnswers, acceptAllNonPerson, strangerRead, agentLint, outlineBuild, diffOutlines, outlineDiff, writeAcceptance, writeTestStubs, detectRepoShape, type IntakeQuestion, type Llm, type ChoiceCandidate, type ChoiceAnswer } from "@plumbline/core";
+import { intakeQuestions, intakeTypes, draftPlan, importPlan, progressFromSteps, formatSnapshot, TEMPLATES, findChoices, renderDecisions, rewriteDecisionsLines, revisePlan, validateChoiceAnswers, acceptAllNonPerson, strangerRead, agentLint, outlineBuild, diffOutlines, outlineDiff, writeAcceptance, writeTestStubs, detectRepoShape, type IntakeQuestion, type Llm, type ChoiceCandidate, type ChoiceAnswer } from "@plumbline/core";
 import type { Hub, Team } from "./hub.js";
 import type { GithubApi } from "./github.js";
 
@@ -11,6 +11,7 @@ export interface PlanSession {
   docs: Record<string, string>;
   choices: unknown[];
   gaps: unknown[];
+  buildTypes: string[];
   updatedAt: string;
 }
 
@@ -26,6 +27,7 @@ export async function loadPlanSession(hub: Hub, teamId: string): Promise<PlanSes
     docs: JSON.parse(r.docs ?? "{}"),
     choices: JSON.parse(r.choices ?? "[]"),
     gaps: JSON.parse(r.gaps ?? "[]"),
+    buildTypes: JSON.parse(r.build_types ?? "[]"),
     updatedAt: r.updated_at,
   };
 }
@@ -41,14 +43,48 @@ export async function ensurePlanSession(hub: Hub, teamId: string): Promise<PlanS
   return (await loadPlanSession(hub, teamId))!;
 }
 
-export async function savePlanSession(hub: Hub, teamId: string, patch: Partial<Pick<PlanSession, "state" | "answers" | "docs" | "choices" | "gaps">>): Promise<PlanSession> {
+export async function savePlanSession(hub: Hub, teamId: string, patch: Partial<Pick<PlanSession, "state" | "answers" | "docs" | "choices" | "gaps" | "buildTypes">>): Promise<PlanSession> {
   const cur = await ensurePlanSession(hub, teamId);
   const next = { ...cur, ...patch, updatedAt: iso(hub.now()) };
   await hub.db.query(
-    `update plan_sessions set state = $2, answers = $3, docs = $4, choices = $5, gaps = $6, updated_at = $7 where team_id = $1`,
-    [teamId, next.state, JSON.stringify(next.answers), JSON.stringify(next.docs), JSON.stringify(next.choices), JSON.stringify(next.gaps), next.updatedAt],
+    `update plan_sessions set state = $2, answers = $3, docs = $4, choices = $5, gaps = $6, updated_at = $7, build_types = $8 where team_id = $1`,
+    [teamId, next.state, JSON.stringify(next.answers), JSON.stringify(next.docs), JSON.stringify(next.choices), JSON.stringify(next.gaps), next.updatedAt, JSON.stringify(next.buildTypes)],
   );
   return next;
+}
+
+export interface Lesson {
+  id: string;
+  question: string;
+  stepTitle: string;
+}
+
+/** Lessons from this owner's earlier projects that share a build type, newest first, at most 10 (DEC-71). */
+export async function lessonsForUser(hub: Hub, userId: string, buildTypes: string[]): Promise<Lesson[]> {
+  const rows = await hub.db.query(`select id, question, step_title, build_types from lessons where user_id = $1 order by id desc`, [userId]);
+  const out: Lesson[] = [];
+  for (const r of rows) {
+    let types: string[] = [];
+    try { types = JSON.parse(r.build_types ?? "[]"); } catch {}
+    if (types.some((t) => buildTypes.includes(t))) {
+      out.push({ id: String(r.id), question: r.question, stepTitle: r.step_title ?? "" });
+      if (out.length >= 10) break;
+    }
+  }
+  return out;
+}
+
+export async function projectOwner(hub: Hub, teamId: string): Promise<string | undefined> {
+  return (await hub.db.query(`select user_id from memberships where team_id = $1 and role = 'owner' limit 1`, [teamId]))[0]?.user_id;
+}
+
+export async function recordLesson(hub: Hub, teamId: string, question: string, stepTitle: string, buildTypes: string[]): Promise<void> {
+  const owner = await projectOwner(hub, teamId);
+  if (!owner) return;
+  await hub.db.query(
+    `insert into lessons (team_id, created_at, user_id, build_types, question, step_title) values ($1,$2,$3,$4,$5,$6)`,
+    [teamId, iso(hub.now()), owner, JSON.stringify(buildTypes), question.slice(0, 1000), stepTitle.slice(0, 200)],
+  );
 }
 
 export interface PlanStepDeps {
@@ -84,7 +120,19 @@ export async function runPlanStep(
 
   if (step === "intake") {
     const description = typeof payload.description === "string" && payload.description.trim() ? payload.description.trim() : team.name;
-    const questions = await intakeForTeam(hub, team, description, deps.github);
+    const baseQuestions = await intakeForTeam(hub, team, description, deps.github);
+    let tree: string[] = [];
+    let manifests: Record<string, string> = {};
+    if (team.repo && deps.github) {
+      try { const snap = await deps.github.getRepoSnapshot(team.repo); tree = snap.tree; manifests = snap.files; } catch {}
+    }
+    const buildTypes = intakeTypes(tree, manifests, description);
+    const owner = await projectOwner(hub, projectId);
+    const lessons = owner ? await lessonsForUser(hub, owner, buildTypes) : [];
+    const questions: IntakeQuestion[] = [
+      ...baseQuestions,
+      ...lessons.map((l) => ({ id: `lesson-${l.id}`, question: l.question, group: "Earlier builds needed to decide" })),
+    ];
     const given = (payload.answers ?? {}) as Record<string, string | undefined>;
     const answers: PlanSession["answers"] = { ...session.answers };
     for (const q of questions) {
@@ -93,7 +141,7 @@ export async function runPlanStep(
       const isDefault = q.default !== undefined && value === q.default;
       answers[q.id] = { value, source: isDefault ? "default" : "user" };
     }
-    const next = await savePlanSession(hub, projectId, { state: session.state === "intake" ? "intake" : session.state, answers });
+    const next = await savePlanSession(hub, projectId, { state: session.state === "intake" ? "intake" : session.state, answers, buildTypes });
     await hub.event(projectId, "plan_intake", { questions: questions.length });
     return { state: next.state, docs: next.docs, choices: next.choices, questions, message: `Intake saved (${questions.length} questions).` };
   }

@@ -51,10 +51,15 @@ function clean(q: RawQuestion): IntakeQuestion {
   return { id: q.id, question: q.question, ...(q.default !== null && q.default !== undefined ? { default: q.default } : {}), group: q.group };
 }
 
+/** The build types intake uses: detected from the repo, else suggested from the description (DEC-57). */
+export function intakeTypes(tree: string[], manifests: Record<string, string>, description: string): string[] {
+  const hasRepo = tree.length > 0 || Object.keys(manifests).length > 0;
+  return hasRepo ? detectBuildTypes(tree, manifests) : suggestTypes(description);
+}
+
 /** Intake questions for the detected build types, in dependency order (DEC-57). */
 export function intakeQuestions(tree: string[], manifests: Record<string, string>, description: string): IntakeQuestion[] {
-  const hasRepo = tree.length > 0 || Object.keys(manifests).length > 0;
-  const detected = hasRepo ? detectBuildTypes(tree, manifests) : suggestTypes(description);
+  const detected = intakeTypes(tree, manifests, description);
   const types = Object.keys(INTAKE.types).filter((t) => detected.includes(t));
   const out: RawQuestion[] = [];
   const overrides = INTAKE.type_overrides ?? {};

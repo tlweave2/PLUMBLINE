@@ -319,12 +319,14 @@ export class Hub {
         );
         const number = rows[0].number as number;
         await this.event(team.id, "question_raised", { by });
-        const ps = (await this.db.query(`select state, choices from plan_sessions where team_id = $1`, [team.id]))[0];
+        const ps = (await this.db.query(`select state, choices, build_types from plan_sessions where team_id = $1`, [team.id]))[0];
         if (ps && ps.state === "locked") {
           const choices = JSON.parse(ps.choices ?? "[]");
           choices.push({ id: `question-${number}`, source: "scan", question: text.trim(), kind: "person", steps: [] });
           await this.db.query(`update plan_sessions set state = 'deciding', choices = $2, updated_at = $3 where team_id = $1`, [team.id, JSON.stringify(choices), iso(this.now())]);
           await this.event(team.id, "plan_new_choice", { question: number });
+          const owner = (await this.db.query(`select user_id from memberships where team_id = $1 and role = 'owner' limit 1`, [team.id]))[0]?.user_id;
+          if (owner) await this.db.query(`insert into lessons (team_id, created_at, user_id, build_types, question, step_title) values ($1,$2,$3,$4,$5,$6)`, [team.id, iso(this.now()), owner, ps.build_types ?? "[]", text.trim().slice(0, 1000), "During the build"]);
         }
         return { id: `Q${number}`, number, status: "open", text: text.trim(), raisedBy: by, date };
       } catch (e: any) {

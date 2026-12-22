@@ -5,6 +5,7 @@ import { checkDrift, renderComment, shouldComment, MARKER, type Llm } from "./dr
 import { verifySignature, type GithubApi } from "./github.js";
 import { handleMerged } from "./merge.js";
 import { changedAgentFiles, runAgentCheck, newBlockFindings, renderAgentSection } from "./agentcheck.js";
+import { recordLesson } from "./plansession.js";
 
 export interface WebhookDeps {
   secret: string;
@@ -133,13 +134,16 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
   );
   await hub.event(team.id, "drift_check", { verdict: result.verdict });
   if (result.decision) {
-    const s = (await hub.db.query(`select state, choices from plan_sessions where team_id = $1`, [team.id]))[0];
+    const s = (await hub.db.query(`select state, choices, build_types from plan_sessions where team_id = $1`, [team.id]))[0];
     if (s) {
       const choices = JSON.parse(s.choices ?? "[]");
       choices.push({ id: `drift-${number}-${result.decision}`, source: "scan", question: `PR #${number} may contradict ${result.decision}: ${result.reason}`, kind: "person", steps: [] });
       const state = s.state === "locked" ? "deciding" : s.state;
       await hub.db.query(`update plan_sessions set state = $2, choices = $3, updated_at = $4 where team_id = $1`, [team.id, state, JSON.stringify(choices), iso()]);
       await hub.event(team.id, "plan_new_choice", { drift: number, decision: result.decision });
+      let types: string[] = [];
+      try { types = JSON.parse(s.build_types ?? "[]"); } catch {}
+      await recordLesson(hub, team.id, `PR #${number}: ${result.reason}`, result.decision, types);
     }
   }
 

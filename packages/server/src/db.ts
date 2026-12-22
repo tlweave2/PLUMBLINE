@@ -191,14 +191,25 @@ const SCHEMA = [
      docs text not null default '{}',
      choices text not null default '[]',
      gaps text not null default '[]',
-     updated_at text not null
+     updated_at text not null,
+     build_types text not null default '[]'
    )`,
+  `alter table plan_sessions add column if not exists build_types text not null default '[]'`,
   `create table if not exists plan_locks (
      id serial primary key,
      team_id text not null references teams(id),
      created_at text not null,
      version int not null,
      pr_url text not null
+   )`,
+  `create table if not exists lessons (
+     id serial primary key,
+     team_id text not null references teams(id),
+     created_at text not null,
+     user_id text not null,
+     build_types text not null,
+     question text not null,
+     step_title text
    )`,
 ];
 
