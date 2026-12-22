@@ -67,6 +67,7 @@ None.
 ## Notes from the run
 
 - `.claude/hooks/pins.sha256` pins the old `SPEC.md`, `BUILD_STEPS.md` and `DECISIONS.md` from the previous overnight run. On Tim's explicit instruction those three files were updated from `docs/plan-updates/` (web-product framing, Q10 reversed by DEC-81, step 28 `--check` Action, Interfaces on every step, `claude-sonnet-5-6`) and committed. The pin hashes are stale for this task; restoring those files would undo Tim's requested correction. Do not restore them.
+- 2026-12-21 rename branch (`rename-onplan`): the stop hook still reports `SPEC.md is missing or changed` because of the stale pin above; `SPEC.md` was not touched by the rename. The hook's suggestion to restore it is deliberately not applied. `.claude/settings.json` also denies edits to `SPEC.md`, `BUILD_STEPS.md`, `DECISIONS.md` and `AGENTS.md`, so the rename decision is in `BUILD.md` D22 until Tim updates those files and the pins.
 
 ## Decision log
 
