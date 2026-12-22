@@ -114,9 +114,32 @@ must(agentPage.includes("Agent files") && agentPage.includes("Not ready"), "dash
 must(agentPage.includes("Propose fix"), "dashboard shows the Propose fix button");
 r = await req(`/api/projects/${qid}/propose-fix`, form({}));
 must(decodeURIComponent(r.headers.get("location") ?? "").includes("Opened a pull request"), "Propose fix opens a pull request");
-const writes = await (await fetch("http://localhost:3222/__writes")).json();
+const parseW = (w) => ({ ...w, body: typeof w.body === "string" && w.body ? (() => { try { return JSON.parse(w.body); } catch { return w.body; } })() : w.body });
+const writes = (await (await fetch("http://localhost:3222/__writes")).json()).map(parseW);
 const agentWrites = writes.filter((w) => w.url.includes("/repos/acme/agents/"));
 must(agentWrites.filter((w) => w.method === "POST" && w.url.endsWith("/pulls")).length === 1, "mock GitHub received one PR from Propose fix");
 must(!agentWrites.some((w) => w.body?.ref === "refs/heads/main" || w.body?.branch === "main" || w.url.includes("refs/heads/main")), "no write to the base branch");
+
+// --- planning workflow: intake, draft, choices, answers, check, lock
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "intake", description: "a todo web app" }));
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("Intake saved"), "plan intake saved");
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "draft" }));
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("Draft written"), "plan draft written");
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "choices" }));
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("open choice"), "plan choices found");
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "decide", answer_C1: "1", accept_all: "1" }));
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("Decisions saved"), "person's answers saved as DECISIONS.md");
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "check" }));
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("Check passed"), "plan check passed");
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "lock" }));
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("Locked"), "plan locked as a pull request");
+const allWrites = (await (await fetch("http://localhost:3222/__writes")).json()).map(parseW);
+const lockPrs = allWrites.filter((w) => w.url.endsWith("/repos/acme/agents/pulls") && w.body?.title === "Plan: lock");
+must(lockPrs.length === 1, "mock GitHub received one Plan: lock pull request");
+const lockTree = allWrites.find((w) => w.url.endsWith("/repos/acme/agents/git/trees") && w.body?.tree?.some((e) => e.path === "ACCEPTANCE.md"));
+const lockPaths = (lockTree?.body?.tree ?? []).map((e) => e.path).sort();
+const seven = ["ACCEPTANCE.md", "AGENTS.md", "BUILD_STEPS.md", "CLAUDE.md", "DECISIONS.md", "PROGRESS.md", "SPEC.md"];
+must(JSON.stringify(lockPaths) === JSON.stringify(seven), "lock PR has the seven plan files: " + lockPaths.join(", "));
+must(!allWrites.some((w) => w.body?.ref === "refs/heads/main" || w.body?.branch === "main" || w.url.includes("refs/heads/main")), "no plan write to the base branch");
 
 log("\nALL PASSED"); await claude.close(); await code.close();

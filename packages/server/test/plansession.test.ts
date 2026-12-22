@@ -52,3 +52,50 @@ test("check returns to deciding with gaps saved, and passes when the stranger re
   assert.equal(r2.state, "checked");
   assert.equal((await loadPlanSession(hub, team.id))!.gaps.length, 0);
 });
+
+test("lock is refused before checked, opens one PR with seven files, and numbers later locks", async () => {
+  const db = await openPglite(); dbs.push(db); await migrate(db);
+  const hub = new Hub(db);
+  const { team } = await hub.createTeam("Lock", "acme/lock");
+  await hub.setInstallation(team.id, 7);
+  const docs = { "AGENTS.md": "# A\n", "CLAUDE.md": "@AGENTS.md\n", "SPEC.md": "# S\n", "BUILD_STEPS.md": "# B\n", "DECISIONS.md": "# D\n", "PROGRESS.md": "# P\n" };
+  await savePlanSession(hub, team.id, { state: "deciding", docs });
+  await assert.rejects(() => runPlanStep(hub, team.id, "lock", {}, {}), /Check the plan before locking/);
+  await savePlanSession(hub, team.id, { state: "checked" });
+  const calls: { title: string; files: Record<string, string | null> }[] = [];
+  const gh = { async proposeFilesPr(_r: string, _b: string, files: Record<string, string | null>, title: string) { calls.push({ title, files }); return "https://github.com/acme/lock/pull/1"; } } as unknown as GithubApi;
+  const r = await runPlanStep(hub, team.id, "lock", {}, { github: gh });
+  assert.equal(r.state, "locked");
+  assert.equal(calls[0].title, "Plan: lock");
+  assert.deepEqual(Object.keys(calls[0].files).sort(), ["ACCEPTANCE.md", "AGENTS.md", "BUILD_STEPS.md", "CLAUDE.md", "DECISIONS.md", "PROGRESS.md", "SPEC.md"]);
+  const rows = await hub.db.query(`select version, pr_url from plan_locks where team_id = $1 order by id`, [team.id]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].version, 1);
+  await savePlanSession(hub, team.id, { state: "checked" });
+  await runPlanStep(hub, team.id, "lock", {}, { github: gh });
+  assert.equal(calls[1].title, "Plan: update 1");
+});
+
+test("lock without write access keeps the docs and says why it cannot open a PR", async () => {
+  const db = await openPglite(); dbs.push(db); await migrate(db);
+  const hub = new Hub(db);
+  const { team } = await hub.createTeam("NoApp", "acme/noapp");
+  await savePlanSession(hub, team.id, { state: "checked", docs: { "SPEC.md": "# S\n" } });
+  const r = await runPlanStep(hub, team.id, "lock", {}, {});
+  assert.equal(r.state, "checked");
+  assert.match(r.message, /Cannot open a pull request/);
+  assert.equal(r.docs["SPEC.md"], "# S\n");
+});
+
+test("get_plan extras start with the not-locked warning until the plan is locked", async () => {
+  const db = await openPglite(); dbs.push(db); await migrate(db);
+  const hub = new Hub(db);
+  const { team } = await hub.createTeam("Warn", "acme/warn");
+  await hub.pushPlan(team, "# Demo\n\n## Milestones\n\n- [ ] **M1** A — owner: x\n\n## Decisions\n\n- **D1** (2026-12-01) X — because y.\n");
+  const fresh = (await hub.teamById(team.id))!;
+  const plan = (await hub.merged(fresh)).plan;
+  await savePlanSession(hub, team.id, { state: "deciding" });
+  assert.match(await hub.extras(fresh, plan), /^Plan not locked: don't start building yet\./);
+  await savePlanSession(hub, team.id, { state: "locked" });
+  assert.doesNotMatch(await hub.extras(fresh, plan), /^Plan not locked/);
+});

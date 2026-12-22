@@ -239,5 +239,37 @@ export async function runPlanStep(
     return { state: next.state, docs: next.docs, choices: next.choices, message: "Check passed: no blocking findings and the plan can be built." };
   }
 
+  if (step === "lock") {
+    if (session.state !== "checked") throw new Error("Check the plan before locking it.");
+    const files: Record<string, string> = { ...session.docs };
+    if (!files["ACCEPTANCE.md"]) files["ACCEPTANCE.md"] = "# Acceptance criteria\n\nNo criteria written yet.\n";
+    if (!team.repo || !team.installationId || !deps.github?.proposeFilesPr) {
+      const next = await savePlanSession(hub, projectId, { docs: files });
+      return { state: next.state, docs: next.docs, choices: next.choices, message: "Cannot open a pull request: link a repo and give the App Contents: write. The plan files are shown below as downloadable text." };
+    }
+    const { prUrl } = await lockPlan(projectId, files, { hub, github: deps.github, base: "main" });
+    const next = await savePlanSession(hub, projectId, { state: "locked", docs: files });
+    await hub.event(projectId, "plan_lock", { prUrl });
+    return { state: next.state, docs: next.docs, choices: next.choices, message: `Locked. Opened a pull request: ${prUrl}` };
+  }
+
   throw new Error(`Unknown plan step: ${step}`);
+}
+
+/** Send all plan docs as one pull request and record the lock version (DEC-66). */
+export async function lockPlan(
+  projectId: string,
+  files: Record<string, string>,
+  deps: { hub: Hub; github?: GithubApi; base?: string },
+): Promise<{ prUrl: string }> {
+  const team = await deps.hub.teamById(projectId);
+  if (!team) throw new Error("Project not found");
+  if (!team.repo) throw new Error("Link a GitHub repo first.");
+  if (!deps.github?.proposeFilesPr) throw new Error("Needs Contents: write on the GitHub App");
+  const prev = await deps.hub.db.query(`select count(*)::int n from plan_locks where team_id = $1`, [projectId]);
+  const version = Number(prev[0]?.n ?? 0) + 1;
+  const title = version === 1 ? "Plan: lock" : `Plan: update ${version - 1}`;
+  const prUrl = await deps.github.proposeFilesPr(team.repo, deps.base ?? "main", files, title, "onplan locks this plan in git. Review it like any other change.");
+  await deps.hub.db.query(`insert into plan_locks (team_id, created_at, version, pr_url) values ($1,$2,$3,$4)`, [projectId, iso(deps.hub.now()), version, prUrl]);
+  return { prUrl };
 }

@@ -242,7 +242,9 @@ export function scanChoices(planFiles: Record<string, string>): ChoiceCandidate[
       for (const h of scanText(val)) add("scan", `BUILD_STEPS.md step ${s.n} ${field}: "${h.phrase}" in: ${h.text}`, [s.n]);
     }
     const decisions = (s.fields["Decisions"] ?? "").trim().toLowerCase();
-    if (decisions === "none" && !/baseline|final check/i.test(s.title)) add("scan", `BUILD_STEPS.md step ${s.n} (${s.title}) has Decisions: none`, [s.n]);
+    if (decisions === "none" && !/baseline|final check/i.test(s.title)) {
+      out.push({ id: `scan-${++n}`, source: "scan", question: `BUILD_STEPS.md step ${s.n} (${s.title}) has Decisions: none`, kind: "default", proposedDecision: "No pinned decisions are needed for this step.", reason: "the step has no decisions", steps: [s.n] });
+    }
   }
   // Structure checks: requirement check with no test file in any Files line; file used but never created.
   const created = new Set<string>();

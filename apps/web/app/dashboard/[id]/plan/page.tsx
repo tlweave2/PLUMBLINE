@@ -74,16 +74,16 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         {choices.length > 0 && (
           <form method="post" action={`/api/projects/${id}/plan-step`} style={{ marginTop: 12 }}>
             <input type="hidden" name="step" value="decide" />
-            {choices.filter((c) => c.kind === "person").map((c) => (
+            {choices.filter((c: any) => c.kind === "person").map((c: any) => (
               <div key={c.id} className="card">
                 <p><b>{c.question}</b> <span className="tag">person</span></p>
-                {(c.options ?? []).map((o, i) => (
+                {(c.options ?? []).map((o: string, i: number) => (
                   <p key={i}><label><input type="radio" name={`answer_${c.id}`} value={String(i + 1)} /> {o}{c.recommended === i && <> <span className="tag">Recommended</span></>}</label></p>
                 ))}
                 <p><label>Or write your own answer<br /><input name={`answer_text_${c.id}`} style={{ width: "100%" }} /></label></p>
               </div>
             ))}
-            {choices.filter((c) => c.kind !== "person").map((c) => (
+            {choices.filter((c: any) => c.kind !== "person").map((c: any) => (
               <div key={c.id} className="card">
                 <p><b>{c.question}</b> <span className="tag">{c.kind}</span></p>
                 {c.proposedDecision && <p className="mute">{c.proposedDecision}</p>}
@@ -116,7 +116,21 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       </div>
 
       <h2>Lock</h2>
-      <div className="card"><p className="mute">Locking sends the plan files to the repo as one pull request.</p></div>
+      <div className="card">
+        <p className="mute">Locking sends the plan files to the repo as one pull request.</p>
+        <form method="post" action={`/api/projects/${id}/plan-step`}>
+          <input type="hidden" name="step" value="lock" />
+          <button disabled={state !== "checked"}>Lock the plan</button> {state !== "checked" && <span className="mute">Run the check first.</span>}
+        </form>
+        {Object.keys(session?.docs ?? {}).length > 0 && (
+          <details style={{ marginTop: 10 }}>
+            <summary>Plan files (downloadable text)</summary>
+            {Object.entries(session!.docs).map(([name, text]) => (
+              <div key={name}><p className="mute">{name}</p><pre>{text}</pre></div>
+            ))}
+          </details>
+        )}
+      </div>
     </>
   );
 }

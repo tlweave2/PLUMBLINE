@@ -82,3 +82,16 @@ test("local get_plan includes the Agent files line when findings are passed", as
   assert.match(text, /- A1 Add a test command\./);
   await client.close();
 });
+
+test("local get_plan starts with the not-locked warning when planNotLocked is set", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "plm-"));
+  const file = path.join(dir, "BUILD.md");
+  await writeFile(file, SKELETON("Demo"));
+  const server = createServer(new PlanStore(file), { defaultAuthor: "tester/agent", planNotLocked: true });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: "t", version: "0" });
+  await Promise.all([server.connect(a), client.connect(b)]);
+  const text = textOf(await client.callTool({ name: "get_plan", arguments: {} }));
+  assert.match(text, /^Plan not locked: don't start building yet\./);
+  await client.close();
+});

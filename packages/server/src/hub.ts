@@ -328,8 +328,10 @@ export class Hub {
   /** Runtime context appended to get_plan: who holds what, and what the plan is missing. */
   async extras(team: Team, plan: Plan): Promise<string> {
     const claims = await this.activeClaims(team.id);
+    const session = (await this.db.query(`select state from plan_sessions where team_id = $1`, [team.id]))[0];
     const health = lintPlan(plan, this.now());
     const parts: string[] = [];
+    if (session && session.state !== "locked") parts.push("Plan not locked: don't start building yet.");
     if (claims.length) parts.push("Active claims:\n" + claims.map((c) => `- ${c.milestone} — ${c.claimant} (since ${c.claimedAt})`).join("\n"));
     const since = iso(new Date(this.now().getTime() - 3 * 86_400_000));
     const recent = (await this.activity(team.id, 8)).filter((a) => a.at >= since);

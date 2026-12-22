@@ -193,6 +193,13 @@ const SCHEMA = [
      gaps text not null default '[]',
      updated_at text not null
    )`,
+  `create table if not exists plan_locks (
+     id serial primary key,
+     team_id text not null references teams(id),
+     created_at text not null,
+     version int not null,
+     pr_url text not null
+   )`,
 ];
 
 export async function migrate(db: Db): Promise<void> {
