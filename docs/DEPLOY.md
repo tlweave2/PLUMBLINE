@@ -1,79 +1,177 @@
-# Deploying Plumbline (hosted product)
+# Deploying onplan on Coolify (https://onplan.dev)
 
-You only need this to host the sign-up app, the shared team pages, the Claude connector, and the PR check. Local-only use (`plumbline-mcp`) needs none of it.
+This is the click-by-click guide for production: Coolify on Tim's Contabo VPS, the app at https://onplan.dev, and a Postgres 18 resource in the same Coolify project. The plan (SPEC.md D-O4, DEC-13, DEC-81) uses Coolify's Railpack build with `npm ci`, `npm run build:web` and `npm run start -w apps/web`; there is no Dockerfile.
 
-> Written without access to hosting, GitHub or Anthropic accounts. The code behind these steps is covered by tests and was run end to end through the real web server against **mock** GitHub and Anthropic servers (`GITHUB_API_URL` and `ANTHROPIC_BASE_URL` point it at them). The real services have not been called. After deploying, run `node scripts/check-live.mjs https://YOUR-DEPLOYMENT` and it will tell you what works and what is still missing.
+Nothing in this file contains real secrets. Put every value in Coolify's Environment Variables screen, never in the repo.
 
-## What needs which account
+## What you need
 
-| You want | You need |
+- A Contabo VPS with Coolify installed and ports 80 and 443 reachable from the internet.
+- The GitHub repo `tlweave2/PLUMBLINE` and the branch to deploy (`claude/overnight-build` now, or `main` after merge).
+- The domain `onplan.dev` at your registrar.
+- An Anthropic API key (Claude Sonnet 5.5 writes plans, Claude Haiku 5.5 runs outline checks) and a DeepSeek API key (second outline model). Both go in Coolify as environment variables: `ANTHROPIC_API_KEY` and `DEEPSEEK_API_KEY`.
+- Optional: a Resend API key and verified sender for email digests.
+
+## How the server runs
+
+- Install: `npm ci` in the repo root.
+- Build: `npm run build:web` (builds `packages/core`, `packages/mcp`, `packages/server`, `packages/planner` and then `apps/web`).
+- Start: `npm run start -w apps/web` (Next.js `next start`), listening on the `PORT` environment variable (Coolify sets `PORT=3000` for the app; Next.js reads it directly).
+- Database: `DATABASE_URL` points at Coolify's Postgres resource. Tables are created and updated on server start by `apps/web/instrumentation.ts` (it calls `migrate` in `packages/server/src/db.ts`, which only uses `create table if not exists` and `alter table ... add column if not exists`).
+- Health: `GET /health` opens the database, returns `{"status":"ok","ok":true}` with status 200, and returns 503 if the database cannot be reached. `GET /api/health` lists which features are configured (booleans only, never values).
+
+## 1. DNS records at the registrar
+
+Add these at the registrar for `onplan.dev` (TTL 300, or the registrar's default):
+
+| Type | Name | Value | Purpose |
+| --- | --- | --- | --- |
+| A | `@` | IPv4 address of the Contabo VPS | `onplan.dev` points at Coolify |
+| CNAME | `www` | `onplan.dev` | `www.onplan.dev` follows the apex (or add a second A record to the same IPv4) |
+| AAAA | `@` | IPv6 address of the VPS, only if the VPS has one | optional IPv6 |
+
+Wait until `dig +short onplan.dev` (or `nslookup onplan.dev`) returns the VPS address before requesting HTTPS. Coolify's Traefik proxy gets and renews the Let's Encrypt certificate automatically once the domain resolves to the server.
+
+## 2. Create the Postgres resource in Coolify
+
+1. Open Coolify at `http://VPS-IP:8000` (or your Coolify URL) and sign in.
+2. Open the project for onplan (create one named `onplan` if needed).
+3. Click **+ New Resource** → **Database** → **PostgreSQL**.
+4. Set **Name** to `onplan-postgres`, **PostgreSQL Version** to `18`, and leave the default database/user or set them (for example database `onplan`, user `onplan`).
+5. Click **Deploy**. Wait for the resource to show as running.
+6. Open the database resource → **General** and copy the **Internal Database URL** (it looks like `postgres://USER:PASSWORD@onplan-postgres:5432/onplan?sslmode=disable` or uses the container name shown in Coolify). You will paste it as `DATABASE_URL` on the app.
+7. On the database's **Backups** tab, turn on a scheduled backup (for example daily, keep 7). Tim should confirm backups are on before real users arrive.
+
+The app and the database share the Coolify project network, so the app connects with the internal URL; the database port is not published publicly.
+
+## 3. Create the app in Coolify
+
+1. In the same Coolify project, click **+ New Resource** → **Application**.
+2. Choose **Public Repository** (or **Private Repository** with your GitHub App) and enter `https://github.com/tlweave2/PLUMBLINE` (repo `tlweave2/PLUMBLINE`).
+3. Branch: `claude/overnight-build` for now; switch to `main` after PR #3 is merged.
+4. Build Pack: **Railpack** (the plan's choice, D-O4). If your Coolify version shows only **Nixpacks**, that works too: use the same three commands below and leave the Dockerfile field empty.
+5. **Base Directory**: `/` (the repo root; the app is in the `apps/web` workspace).
+6. Under **Build** set:
+   - Install Command: `npm ci`
+   - Build Command: `npm run build:web`
+   - Start Command: `npm run start -w apps/web`
+7. Under **Network** set **Ports Exposes** to `3000` (Coolify injects `PORT=3000`; Next.js listens on `PORT`).
+8. Under **Health Checks** set **Health Check Path** to `/health`, port `3000`, and a start period of at least 60 seconds (the first build and database migration take a moment).
+9. Leave **Watch Paths** empty so every push deploys, and set **Restart Policy** to `unless-stopped`.
+10. Click **Save**. Do not deploy yet; set the environment variables and domain first (steps 4 and 5).
+
+## 4. Set environment variables in Coolify
+
+Open the app → **Configuration** → **Environment Variables** → **Add Environment Variable** (or paste the block below in **Developer view** and replace every value). Every variable in `.env.example` is listed here; no real values are in the repo.
+
+Required for production:
+
+| Variable | Value / where it comes from |
 | --- | --- |
-| Sign-up, projects, team pages, agent tokens, claims | A host (any Node 20+ host) and a Postgres database (`DATABASE_URL`) |
-| Claude custom connector | The above on **public HTTPS**, and `PLUMBLINE_PUBLIC_URL` set to that URL |
-| AI-written plans, merge proposals, PR drift checks | An **Anthropic API key** (`ANTHROPIC_API_KEY`) |
-| PR check, merge logging, plan from a private repo | A **GitHub App** (id, private key, webhook secret) installed on the repo |
-| Plan written back to the repo as a PR (optional) | The same App with **Contents: write** |
+| `DATABASE_URL` | The **Internal Database URL** copied from the `onplan-postgres` resource in step 2 |
+| `PLUMBLINE_SESSION_SECRET` | Generate once with `openssl rand -hex 24` (or `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`); signs login cookies and OAuth state |
+| `PLUMBLINE_PUBLIC_URL` | `https://onplan.dev` (no trailing slash); used in links, OAuth metadata and the connector |
+| `ANTHROPIC_API_KEY` | Anthropic Console → API keys; used for plan drafting, PR drift checks and merge proposals |
+| `DEEPSEEK_API_KEY` | DeepSeek console → API keys; used for the second outline model in the planning engine |
+| `PLUMBLINE_MODEL` | `claude-haiku-5-5` (small model for the first pass and PR checks) |
+| `PLUMBLINE_PLAN_MODEL` | `claude-sonnet-5-5` (model that writes and checks plans, Q6) |
+| `PLUMBLINE_SECOND_BASE_URL` | `https://api.deepseek.com/anthropic` (second outline model endpoint, Q7) |
+| `PLUMBLINE_SECOND_API_KEY` | The same DeepSeek key as `DEEPSEEK_API_KEY` |
+| `PLUMBLINE_SECOND_MODEL` | `deepseek-chat` |
+| `GITHUB_APP_ID` | GitHub App settings → About → App ID (step 6) |
+| `GITHUB_APP_PRIVATE_KEY` | GitHub App settings → Private keys → Generate; paste the PEM with literal `\n` for newlines if Coolify's field is single-line |
+| `GITHUB_WEBHOOK_SECRET` | A random hex string you make up and paste in the App's webhook settings (step 6) |
+| `GITHUB_APP_CLIENT_ID` | GitHub App settings → OAuth credentials → Client ID |
+| `GITHUB_APP_CLIENT_SECRET` | GitHub App settings → OAuth credentials → Generate client secret |
+| `GITHUB_APP_SLUG` | The App's URL slug (for example `onplan`) used for install links |
 
-Nothing works without a database in production: the on-disk PGlite default is for local development.
+Set these when you need the feature:
 
-## 1. Run it locally first
+| Variable | Value / notes |
+| --- | --- |
+| `NODE_ENV` | `production` (Coolify usually sets this itself) |
+| `PORT` | `3000` (Coolify sets it; the app reads it) |
+| `HOSTNAME` | Leave unset unless the host needs a bind address |
+| `PLUMBLINE_DATA_DIR` | Only for local PGlite without `DATABASE_URL`; leave unset in production |
+| `PLUMBLINE_OPEN_TEAMS` | Leave unset in production; `1` allows anonymous `POST /api/teams` for scripts and local testing |
+| `PLUMBLINE_DRIFT_MODEL` | Optional; defaults to `PLUMBLINE_MODEL` |
+| `GITHUB_API_URL` | Optional override (GitHub Enterprise or local mocks); leave unset for github.com |
+| `GITHUB_WEB_URL` | Optional override for GitHub's web base (testing only); leave unset |
+| `ANTHROPIC_BASE_URL` | Optional override for Anthropic's API base (proxies or local mocks); leave unset |
+| `RESEND_API_KEY` | Resend API key for email digests; leave unset to disable email |
+| `DIGEST_FROM` | Verified sender for digest email (for example `onplan <digest@onplan.dev>`) |
+| `RESEND_API_URL` | Optional Resend API base override (testing only) |
+| `PLUMBLINE_DIGEST_ALLOW` | Optional comma-separated extra webhook prefixes for digests |
+| `PLUMBLINE_ADMIN_TOKEN` | Random hex token; enables `GET /api/metrics` and `POST /api/digest` with `Authorization: Bearer <token>` |
 
-```bash
-npm install && npm run build
-PLUMBLINE_OPEN_TEAMS=1 npm run dev   # http://localhost:3000, data in .plumbline/data
-```
+CLI-only variables (not read by the server; keep them in your own shell or a local `.env`):
 
-Sign up at `/login?mode=signup`, create a project. Without `ANTHROPIC_API_KEY` you write the plan yourself on the project page.
+| Variable | Notes |
+| --- | --- |
+| `PLUMBLINE_URL` | Hosted app URL, for example `https://onplan.dev`, for `plumbline-mcp` push and pull |
+| `PLUMBLINE_TOKEN` | A project's agent token; also use it as the `PLUMBLINE_TOKEN` secret in the repo's GitHub Actions for the `--check` Action |
+| `PLUMBLINE_AUTHOR` | Name to log entries under (default: git user.name) |
+| `PLUMBLINE_FILE` | Path to BUILD.md when it is not found automatically |
 
-## 2. Host it
+Click **Save**. Coolify redeploys when environment variables change.
 
-On Vercel: import the repo, set **Root Directory** to `apps/web` and enable "Include source files outside of the Root Directory". Install command `cd ../.. && npm ci`; build command `cd ../.. && npm run build:web`. Add a free Postgres (Neon or Supabase) and set the variables below. Tables are created on first request.
+## 5. Set the domain and HTTPS
 
-| Variable | Required | Notes |
-| --- | --- | --- |
-| `DATABASE_URL` | yes | Postgres connection string |
-| `PLUMBLINE_SESSION_SECRET` | yes | 16+ random characters (`openssl rand -hex 24`). Signs login cookies. |
-| `PLUMBLINE_PUBLIC_URL` | yes | e.g. `https://plumbline.example.com`, no trailing slash |
-| `ANTHROPIC_API_KEY` | for AI features | `PLUMBLINE_MODEL` / `PLUMBLINE_DRIFT_MODEL` pick the model (default `claude-haiku-5-5`) |
-| `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET` | for the PR check | private key PEM; `\n` escapes are accepted |
-| `PLUMBLINE_ADMIN_TOKEN` | optional | enables `GET /api/metrics` |
-| `PLUMBLINE_OPEN_TEAMS` | no | `1` allows anonymous `POST /api/teams` (scripts, local testing). Leave unset in production. |
+1. On the app → **Configuration** → **Domains**, enter `https://onplan.dev` and add it. Add `https://www.onplan.dev` too if you want the www host to answer.
+2. Save. Coolify's proxy (Traefik) requests a Let's Encrypt certificate for the domain. If DNS is still propagating, wait for step 1 and click **Redeploy**.
+3. Under **Configuration** → **General**, set **Direction** to `https://onplan.dev` if Coolify asks which URL to use.
+4. Make sure the VPS firewall allows inbound TCP 80 and 443 (Coolify's installer normally opens them).
 
-## 3. Register the GitHub App
+## 6. GitHub App setup (connector, PR check and sign-in)
 
-1. GitHub → Settings → Developer settings → GitHub Apps → New. Use `github-app-manifest.json` as a guide.
-2. Permissions: **Contents: read**, **Pull requests: write**, Metadata: read. Event: **Pull request**. Webhook URL: `https://YOUR-DEPLOYMENT/api/github`.
-3. Generate a webhook secret and a private key; set the three `GITHUB_*` variables.
-4. Install the App on your repo, and link that repo (`owner/name`) on the project page. One repo can belong to one project.
-5. Optional write-back: add **Contents: write** to the App, then turn on "write the plan back" on the project page. Plumbline opens a PR; it never pushes to your default branch.
+1. GitHub → Settings → Developer settings → GitHub Apps → **New GitHub App**. Use `github-app-manifest.json` as a guide.
+2. **Homepage URL**: `https://onplan.dev`.
+3. **Callback URL** (for "Continue with GitHub" sign-in): `https://onplan.dev/api/auth/github/callback`.
+4. **Webhook URL**: `https://onplan.dev/api/github`. Create a random **Webhook secret** and copy it to `GITHUB_WEBHOOK_SECRET`.
+5. **Permissions**: Repository permissions → **Contents: Read**, **Pull requests: Write**, **Metadata: Read**. Add **Contents: Write** only if you want plan write-back and fixes as pull requests.
+6. **Subscribe to events**: **Pull request** (and **Push** if you want hosted checks on pushes, DEC-31).
+7. Click **Create GitHub App**. Copy the **App ID** to `GITHUB_APP_ID`. Generate a **Private key** and paste it into `GITHUB_APP_PRIVATE_KEY` (with literal `\n` if needed). Copy the **Client ID** and generate a **Client secret** for `GITHUB_APP_CLIENT_ID` and `GITHUB_APP_CLIENT_SECRET`. Copy the App's URL slug into `GITHUB_APP_SLUG`.
+8. In the App → **Install App**, install it on `tlweave2/PLUMBLINE` (and any repo you want onplan to read). Then link the repo (`owner/name`) on the project page in onplan.
+9. Save and redeploy the app in Coolify so the new environment variables take effect.
+10. **Claude connector**: follow [CONNECTOR.md](CONNECTOR.md). The connector URL is `https://onplan.dev/mcp`; it needs `PLUMBLINE_PUBLIC_URL`, `PLUMBLINE_SESSION_SECRET`, the GitHub OAuth variables and HTTPS. Claude Code pulls the next step from the locked plan through this connector.
+11. **`--check` GitHub Action**: in the repo being checked, copy `templates/agent-files/files/plan-check.yml.tmpl` to `.github/workflows/plan-check.yml`, and add a GitHub Actions repository secret named `PLUMBLINE_TOKEN` holding that project's agent token. The workflow runs `npm run plan -- --check` on every pull request and (with step 28) posts drift to `POST /api/plan-check` on the site.
 
 Tune the PR check before trusting it: `ANTHROPIC_API_KEY=... node scripts/drift-eval.mjs`.
 
-## 4. Connect Claude
+## 7. Deploy and check it is live
 
-Follow [CONNECTOR.md](CONNECTOR.md).
+1. Click **Deploy** on the app. Watch the deployment logs: install `npm ci`, build `npm run build:web`, start `npm run start -w apps/web`. The server logs show Next.js listening on `PORT` and the startup migration creates the tables.
+2. From your machine run:
 
-## What a PR does once it is live
+```bash
+curl -fsS https://onplan.dev/health
+# {"status":"ok","ok":true}
 
-- **Opened or updated:** checked against the plan on the base branch; a comment only if confident and citing a real decision. Advisory, never blocking.
-- **Merged:** logged to the agent log automatically; the model may propose marking a milestone done, recording a decision, or raising a question. Nothing is applied until a project member clicks Apply.
+curl -fsS https://onplan.dev/api/health
+# {"ok":true,"database":"postgres","sessionSecret":true,"publicUrl":true,"anthropicKey":true,"githubApp":true,"adminToken":...}
 
-## Cost
+node scripts/check-live.mjs https://onplan.dev
+```
 
-Each checked PR and each merge is one small-model call on a capped diff (about 24k characters); trivial changes (docs, lockfiles, tiny diffs) make no call. Plan generation is one call, two if the first answer fails validation.
+3. Open https://onplan.dev/login?mode=signup, sign up, create a project, and connect Claude (docs/CONNECTOR.md). `scripts/check-live.mjs` prints PASS/TODO lines and tells you which account or key is still missing.
+4. To prove the same start path locally without Docker (Docker is not installed on this machine), run:
 
-## Teammates, feed, AI review
+```bash
+npm run build:web
+PORT=3000 npm run start -w apps/web
+curl -fsS http://localhost:3000/health
+```
 
-- **Invites:** the project owner makes a one-time link (valid 7 days) on the project page. Teammates sign up or log in, then join. Removing a member also revokes their Claude connector access to that project.
-- **Feed:** every project has a public Atom feed at `/t/<slug>/feed.xml` (agent log, drift flags, questions). It is the only notification channel; there is no email service.
-- **Install link:** set `GITHUB_APP_SLUG` to your App's slug and the project page links straight to the App install page.
-- **Known limits:** no email verification or password reset (needs a mail service). Accounts are email + password only. Delete is permanent.
-- **End-to-end check:** `npm run build:web && npm run e2e` runs the whole product against mock GitHub and Anthropic servers (sign-up, AI plan, Claude connector OAuth, claims, merge proposals, review, invites, delete).
+Without `DATABASE_URL` this uses the local PGlite database; to test Postgres locally set `DATABASE_URL=postgres://...` before starting. The app listens on `PORT` either way.
 
-## Sign in with GitHub, quick start, digest, demo
+## Troubleshooting
 
-- **Sign in with GitHub** uses the same GitHub App. In the App's settings: copy the **Client ID**, generate a **client secret**, add the callback URL `https://YOUR-HOST/api/auth/github/callback`, and (to let anyone but you sign in or install it) make the App **public**. Optionally grant **Account permissions → Email addresses: Read-only**; without it people get a private GitHub address instead of their real one. Set `GITHUB_APP_CLIENT_ID` and `GITHUB_APP_CLIENT_SECRET`, and the login page shows "Continue with GitHub". Email sign-up stays as a backup. A verified GitHub email that matches an existing account signs into that account.
-- **Quick start:** signed-in people pick a repo (the ones where the App is installed and they have access, or any public repo by name). Plumbline creates the project, has the AI write the plan from the repo, and checks the latest few pull requests against it (the first drift report; stored privately, nothing is commented on GitHub). Needs `ANTHROPIC_API_KEY`.
-- **Daily digest:** each project can paste a Slack incoming-webhook URL and/or tick "email everyone". Run `curl -X POST -H "Authorization: Bearer $PLUMBLINE_ADMIN_TOKEN" https://YOUR-HOST/api/digest` once a day from any scheduler (cron, a GitHub Actions schedule, your host's cron). Each project is sent at most once per 20 hours and only when something moved, drifted or is waiting. Email needs `RESEND_API_KEY` and `DIGEST_FROM` (a sender you have verified with Resend).
-- **Demo:** `/demo` is a public, read-only sample project that refreshes itself. Nobody owns it and its token does not exist, so it cannot be edited from outside.
-- **Agents:** the project page shows MCP config for Cursor, Copilot (VS Code) and Codex. `plumbline-mcp sync-agents` writes each agent's instruction file from one source: whichever of `CLAUDE.md` or `AGENTS.md` the repo already has, with `.github/copilot-instructions.md` and `.cursor/rules/plumbline.mdc` generated from it. `plumbline-mcp connect` writes the MCP config files.
+- **502 or certificate error right after deploy:** DNS still points elsewhere or ports 80/443 are closed. Check `dig +short onplan.dev` and the Coolify proxy logs, then redeploy.
+- **`/health` returns 503:** the app cannot reach Postgres. Check `DATABASE_URL` is the internal URL and the database resource is running. `sslmode=disable` is expected on the internal network; external Postgres URLs usually need `sslmode=require`.
+- **Login cookies fail or OAuth rejects:** `PLUMBLINE_SESSION_SECRET` is unset or `PLUMBLINE_PUBLIC_URL` has a trailing slash or wrong scheme. Both must be set in Coolify.
+- **Build runs out of memory:** build with `NODE_OPTIONS=--max-old-space-size=4096 npm run build:web` in the Build Command; the Contabo VPS has enough RAM for this normally.
+- **Migrations did not run:** check the app logs for `instrumentation` startup errors; `GET /health` also triggers the same open-and-migrate path and returns 503 with the error message if the database is unreachable.
+
+## Rollback
+
+In Coolify, open the app → **Deployments** → pick the previous successful deployment → **Redeploy**. Database changes are additive (`create table if not exists`, `alter table ... add column if not exists`), so an older app version still runs against the newer schema.
