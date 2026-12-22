@@ -104,4 +104,12 @@ r = await req(`/api/projects/${qid}/digest-test`, form({})); must(decodeURICompo
 const posted = await (await fetch("http://localhost:3222/__slack")).json(); must(posted.length === 1 && posted[0].text.includes("app2") && posted[0].text.includes("/t/"), "Slack received the digest with a link to the project page");
 must((await fetch(B + "/api/digest", { method: "POST" })).status === 401, "digest endpoint needs the admin token");
 const cron = await (await fetch(B + "/api/digest", { method: "POST", headers: { authorization: "Bearer admin-e2e" } })).json(); must(cron.projects === 1 && cron.sent === 0 && /20 hours/.test(cron.results[0].skipped), "daily run does not repeat a digest sent today");
+// --- hosted agent-file check: push to a linked repo with a block finding
+r = await req(`/api/projects/${qid}/repo`, form({ repo: "acme/agents" }));
+const agentPush = JSON.stringify({ ref: "refs/heads/main", after: "agents1", installation: { id: 9 }, repository: { full_name: "acme/agents", default_branch: "main" }, commits: [{ added: ["AGENTS.md"], modified: [], removed: [] }] });
+const agentWh = await fetch(B + "/api/github", { method: "POST", headers: { "x-github-event": "push", "x-hub-signature-256": "sha256=" + createHmac("sha256", "whsec").update(agentPush).digest("hex") }, body: agentPush });
+must(agentWh.status === 200 && (await agentWh.json()).agentCheck, "push webhook ran the hosted agent-file check");
+const agentPage = await (await req(`/dashboard/${qid}`)).text();
+must(agentPage.includes("Agent files") && agentPage.includes("Not ready"), "dashboard shows the Agent files block and Not ready");
+
 log("\nALL PASSED"); await claude.close(); await code.close();

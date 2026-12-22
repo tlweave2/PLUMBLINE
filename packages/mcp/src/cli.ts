@@ -87,6 +87,27 @@ async function syncAgents(dir: string, prefer?: (typeof SOURCES)[number]): Promi
   return notes;
 }
 
+async function localAgentFindings(dir: string): Promise<AgentFinding[]> {
+  let tree: string[] = [];
+  try {
+    tree = execFileSync("git", ["ls-files"], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 20_000_000 }).split(/\r?\n/).filter(Boolean);
+  } catch {}
+  const files: Record<string, string> = {};
+  const want = (p: string) =>
+    /(^|\/)(AGENTS|CLAUDE|SPEC|BUILD_STEPS|PROGRESS|DECISIONS|BUILD)\.md$/.test(p) ||
+    p === ".env.example" || p === ".claude/settings.json" || p === ".github/copilot-instructions.md" ||
+    /^\.cursor\/rules\/.*\.mdc$/.test(p) || /(^|\/)package\.json$/.test(p) || p === ".gitignore" ||
+    /^(packages|apps|scripts)\/.*\.(ts|tsx|mjs|js)$/.test(p);
+  for (const p of tree) {
+    if (!want(p)) continue;
+    try { files[p] = await fs.readFile(path.join(dir, p), "utf8"); } catch {}
+  }
+  for (const p of ["AGENTS.md", "CLAUDE.md", "SPEC.md", "BUILD_STEPS.md", "PROGRESS.md", "DECISIONS.md", "BUILD.md", ".env.example", ".claude/settings.json", ".github/copilot-instructions.md", ".cursor/rules/plumbline.mdc"]) {
+    if (files[p] === undefined) { const t = await read(path.join(dir, p)); if (t !== undefined) files[p] = t; }
+  }
+  return agentLint({ files, tree });
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const cmd = args[0] && !args[0].startsWith("--") ? args[0] : "serve";
@@ -292,7 +313,7 @@ async function main() {
   }
 
   // serve: stdout is the protocol channel, so log to stderr only
-  const server = createServer(new PlanStore(file), { defaultAuthor: author() });
+  const server = createServer(new PlanStore(file), { defaultAuthor: author(), agentFiles: await localAgentFindings(process.cwd()) });
   await server.connect(new StdioServerTransport());
   console.error(`plumbline-mcp serving ${file}`);
 }

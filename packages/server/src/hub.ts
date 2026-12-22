@@ -1,11 +1,12 @@
 import { createHash, randomBytes } from "node:crypto";
 import {
-  parsePlan, withLog, withQuestions, setMilestoneDone, addDecision, addMilestone, lintPlan, healthText,
+  parsePlan, withLog, withQuestions, setMilestoneDone, addDecision, addMilestone, lintPlan, healthText, agentFilesText, readiness,
   type LogEntry, type Plan, type Question, type Finding,
 } from "@plumbline/core";
 import type { PlanBackend, ClaimResult } from "@plumbline/mcp";
 import type { Db } from "./db.js";
 import type { AgentCheckResult } from "./agentcheck.js";
+import type { AgentFinding } from "@plumbline/core";
 
 export interface Team {
   id: string;
@@ -23,6 +24,8 @@ export interface Team {
 }
 
 export const CLAIM_TTL_MS = 4 * 3600_000;
+
+export interface AgentFilesSummary { ready: boolean; block: number; warn: number }
 
 export interface Claim { milestone: string; claimant: string; claimedAt: string; expiresAt: string }
 export interface Proposal { id: number; kind: "complete_milestone" | "add_decision" | "raise_question" | "add_milestone"; payload: Record<string, string>; reason: string; source: string; status: string; createdAt: string }
@@ -176,6 +179,12 @@ export class Hub {
     if (!r) return undefined;
     return { repo: r.repo, ref: r.ref, commitSha: r.commit_sha, findings: JSON.parse(r.findings) };
   }
+  async agentFilesSummary(teamId: string): Promise<{ summary: AgentFilesSummary; findings: AgentFinding[] }> {
+    const check = await this.latestAgentCheck(teamId);
+    const findings = check?.findings ?? [];
+    const r = readiness(findings);
+    return { summary: { ready: r.ready, block: r.block, warn: r.warn }, findings };
+  }
 
   async setWriteback(teamId: string, on: boolean) {
     await this.db.query(`update teams set writeback = $2 where id = $1`, [teamId, on ? 1 : 0]);
@@ -321,6 +330,8 @@ export class Hub {
     const recent = (await this.activity(team.id, 8)).filter((a) => a.at >= since);
     if (recent.length) parts.push("Recent activity (last 3 days):\n" + recent.map((a) => `- ${a.at.slice(0, 10)} ${a.title}: ${a.detail.slice(0, 120)}`).join("\n"));
     if (health.some((f) => f.level === "warn")) parts.push(healthText(health));
+    const check = await this.latestAgentCheck(team.id);
+    parts.push(agentFilesText(check?.findings ?? []));
     return parts.join("\n\n");
   }
 

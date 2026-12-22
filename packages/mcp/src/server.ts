@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { summarize, type LogEntry, type Plan, type Question } from "@plumbline/core";
+import { summarize, agentFilesText, type AgentFinding, type LogEntry, type Plan, type Question } from "@plumbline/core";
 
 /** Anything that can hold a plan: a local file today, a hosted database later. */
 export interface ClaimResult {
@@ -22,6 +22,8 @@ export interface ServerOptions {
   defaultAuthor: string;
   now?: () => Date;
   version?: string;
+  /** Local agent-file findings, shown in get_plan (DEC-34). */
+  agentFiles?: AgentFinding[];
 }
 
 export const AGENT_SNIPPET = `## Plumbline (shared build plan)
@@ -49,7 +51,7 @@ export function createServer(backend: PlanBackend, opts: ServerOptions): McpServ
     async () => {
       const { md, plan, extras } = await backend.read();
       return {
-        content: [{ type: "text" as const, text: `${summarize(plan)}${extras ? `\n\n${extras}` : ""}\n\n---\n\n${md}` }],
+        content: [{ type: "text" as const, text: `${summarize(plan)}${extras ? `\n\n${extras}` : ""}${opts.agentFiles ? `\n\n${agentFilesText(opts.agentFiles)}` : ""}\n\n---\n\n${md}` }],
         structuredContent: { summary: summarize(plan), plan: plan as unknown as Record<string, unknown> },
       };
     },

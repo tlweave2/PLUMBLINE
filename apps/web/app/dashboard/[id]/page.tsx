@@ -30,6 +30,10 @@ export default async function Manage({ params, searchParams }: { params: Promise
   const p = plan ? progress(plan) : undefined;
   const ai = !!getLlm();
   const warns = view.health.filter((f) => f.level === "warn");
+  const agent = await hub.agentFilesSummary(team.id);
+  const blockFindings = agent.findings.filter((f) => f.level === "block");
+  const warnFindings = agent.findings.filter((f) => f.level === "warn");
+  const moreFindings = Math.max(0, blockFindings.length - 10) + Math.max(0, warnFindings.length - 10);
 
   return (
     <>
@@ -72,6 +76,13 @@ export default async function Manage({ params, searchParams }: { params: Promise
         <div className="card flag"><b>Plan health: {warns.length} gap{warns.length === 1 ? "" : "s"}</b><ul>{warns.map((f) => <li key={f.code}>{f.message}</li>)}</ul></div>
       )}
       {plan && warns.length === 0 && <p className="done">Plan health: no gaps found.</p>}
+      <div className="card">
+        <h3>Agent files</h3>
+        {blockFindings.length ? <p><b>Not ready: {blockFindings.length} blocking problem{blockFindings.length === 1 ? "" : "s"}</b></p> : <p className="done">Ready for agents</p>}
+        {blockFindings.slice(0, 10).map((f, i) => <div key={`b${i}`}>- <code>{f.code}</code> {f.message}</div>)}
+        {warnFindings.slice(0, 10).map((f, i) => <div key={`w${i}`} className="mute">- <code>{f.code}</code> {f.message}</div>)}
+        {moreFindings > 0 && <p className="mute">and {moreFindings} more</p>}
+      </div>
       <form method="post" action={`/api/projects/${id}/generate`} className="card">
         <p><b>{team.planMd.trim() ? "Redraft with AI" : "Draft the plan with AI"}</b> {!ai && <span className="mute">(needs ANTHROPIC_API_KEY on this server)</span>}</p>
         <p><textarea name="description" rows={3} placeholder="What are you building, and for whom?" style={{ width: "100%" }} /></p>

@@ -334,6 +334,13 @@ export function agentLint(input: AgentLintInput, options: AgentLintOptions = {})
   return out;
 }
 
+/** Text line(s) for get_plan (DEC-34): ready, or the block count and up to 5 block messages. */
+export function agentFilesText(findings: AgentFinding[]): string {
+  const blocks = findings.filter((f) => f.level === "block");
+  if (!blocks.length) return "Agent files: ready";
+  return [`Agent files: ${blocks.length} blocking problems`, ...blocks.slice(0, 5).map((f) => `- ${f.code} ${f.message}`)].join("\n");
+}
+
 export function readiness(findings: AgentFinding[]): { ready: boolean; block: number; warn: number } {
   const block = findings.filter((f) => f.level === "block").length;
   const warn = findings.filter((f) => f.level === "warn").length;
