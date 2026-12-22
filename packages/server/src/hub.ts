@@ -238,7 +238,7 @@ export class Hub {
 
   async setDeployConfig(teamId: string, cfg: { deployKind: "none" | "coolify" | "github"; coolifyUrl?: string | null; coolifyTokenEnc?: string | null; coolifyAppUuid?: string | null; coolifyHookHash?: string | null }) {
     await this.db.query(
-      `update teams set deploy_kind = $2, coolify_url = coalesce($3, coolify_url), coolify_token_enc = coalesce($4, coolify_token_enc), coolify_app_uuid = coalesce($5, coolify_app_uuid), coolify_hook_hash = coalesce($6, coolify_hook_hash) where id = $1`,
+      `update teams set deploy_kind = $2, coolify_url = $3, coolify_token_enc = $4, coolify_app_uuid = $5, coolify_hook_hash = $6 where id = $1`,
       [teamId, cfg.deployKind, cfg.coolifyUrl ?? null, cfg.coolifyTokenEnc ?? null, cfg.coolifyAppUuid ?? null, cfg.coolifyHookHash ?? null],
     );
   }
@@ -519,6 +519,9 @@ export async function handlePlanCheck(hub: Hub, req: Request): Promise<Response>
     if (!f || typeof f.check !== "string" || typeof f.update !== "string" || typeof f.where !== "string" || typeof f.text !== "string") {
       return Response.json({ error: "each finding needs check, update, where and text" }, { status: 400 });
     }
+  }
+  if (!team.repo || body.repo.toLowerCase() !== team.repo.toLowerCase()) {
+    return Response.json({ error: "repo does not match the project's linked repo" }, { status: 400 });
   }
   await hub.storePlanCheck(team.id, { repo: body.repo, commit: body.commit, summary: body.summary, findings: body.findings });
   await hub.event(team.id, "plan_check_report", { findings: body.findings.length });

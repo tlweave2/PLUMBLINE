@@ -37,7 +37,7 @@ test("proposeFilesPr: one file, one commit on a plumbline/ branch, never the bas
   const url = await gh.proposeFilesPr!("o/r", "main", { "BUILD.md": "# Plan\n" }, "Update BUILD.md", "body");
   assert.equal(url, "https://github.com/o/r/pull/1");
   const refWrite = writes.find((w) => w.url.endsWith("/git/refs"))!;
-  assert.match(refWrite.body.ref, /^refs\/heads\/plumbline\/plan-update-\d{8}-\d{6}$/);
+  assert.match(refWrite.body.ref, /^refs\/heads\/plumbline\/plan-update-\d{8}-\d{6}-[0-9a-f]{6}$/);
   assert.ok(!writes.some((w) => w.body?.ref === "refs/heads/main"));
   assert.ok(!writes.some((w) => w.url.includes("/contents/")));
   assert.equal(writes.filter((w) => w.url.endsWith("/git/commits")).length, 1);

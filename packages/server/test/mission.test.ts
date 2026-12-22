@@ -119,7 +119,7 @@ test("buildMissionRows lists the user's projects with repo state, live deploymen
   assert.ok(rows[0].updated);
 
   const secret = "secret-secret-secret-1234";
-  await saveDeploySetting(hub, team.id, { kind: "coolify", url: "http://localhost:3222", token: "tok", appUuid: "app1" }, secret);
+  await saveDeploySetting(hub, team.id, { kind: "coolify", url: "https://coolify.example.com", token: "tok", appUuid: "app1" }, secret);
   const fetchImpl: typeof fetch = async (input) => {
     const url = String(input);
     if (url.endsWith("/api/v1/applications/app1")) return Response.json({ name: "onplan-prod" });

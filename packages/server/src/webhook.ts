@@ -5,7 +5,7 @@ import { checkDrift, renderComment, shouldComment, MARKER, type Llm } from "./dr
 import { verifySignature, type GithubApi } from "./github.js";
 import { handleMerged } from "./merge.js";
 import { changedAgentFiles, runAgentCheck, newBlockFindings, renderAgentSection } from "./agentcheck.js";
-import { recordLesson } from "./plansession.js";
+import { recordLesson, markPlanLockMerged } from "./plansession.js";
 
 export interface WebhookDeps {
   secret: string;
@@ -91,7 +91,8 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
   // The hosted plan is the source of truth for a project. Only if none exists yet do we read BUILD.md
   // from the base branch (never the PR's own copy, so a PR cannot quietly rewrite the plan to pass).
   const baseRef: string = p.pull_request?.base?.ref ?? "main";
-  const repoMd = await gh.getFile(repo, "BUILD.md", baseRef);
+  const needRepoMd = team.sourceOfTruth === "repo" || !team.planMd.trim();
+  const repoMd = needRepoMd ? await gh.getFile(repo, "BUILD.md", baseRef) : undefined;
   const md = team.sourceOfTruth === "repo" ? (repoMd ?? team.planMd) : team.planMd.trim() ? team.planMd : (repoMd ?? "");
   if (!md.trim()) return json(200, { ignored: "no BUILD.md" });
   const plan = parsePlan(md);
@@ -115,8 +116,9 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
   }
   if (merged) {
     if (p.pull_request?.user?.type === "Bot") return json(200, { ignored: "bot merge" });
+    const locked = await markPlanLockMerged(hub, team.id, String(p.pull_request?.html_url ?? ""));
     const r = await handleMerged(hub, team, plan, pr, number, deps.llm);
-    return json(200, { merged: true, ...r });
+    return json(200, { merged: true, ...(locked ? { planLocked: true } : {}), ...r });
   }
   let result;
   try {

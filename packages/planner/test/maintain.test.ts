@@ -91,6 +91,10 @@ test("the plan-check workflow template has the trigger, Node 22, fetch-depth 0, 
   assert.match(t, /npm run plan --silent -- --check "\$GITHUB_WORKSPACE" --json/);
   assert.match(t, /PLUMBLINE_TOKEN/);
   assert.match(t, /\/api\/plan-check/);
+  assert.match(t, /ref: main/);
+  assert.doesNotMatch(t, /claude\/overnight-build/);
   const wf = fs.readFileSync(path.join(root, ".github/workflows/plan-check.yml"), "utf8");
   assert.match(wf, /--check/);
+  assert.match(wf, /ref: main/);
+  assert.doesNotMatch(wf, /claude\/overnight-build/);
 });

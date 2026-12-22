@@ -1,6 +1,6 @@
 import { intakeQuestions, intakeTypes, draftPlan, importPlan, progressFromSteps, formatSnapshot, TEMPLATES, findChoices, renderDecisions, rewriteDecisionsLines, revisePlan, validateChoiceAnswers, acceptAllNonPerson, strangerRead, agentLint, outlineBuild, diffOutlines, outlineDiff, writeAcceptance, writeTestStubs, detectRepoShape, type IntakeQuestion, type Llm, type ChoiceCandidate, type ChoiceAnswer } from "@plumbline/core";
 import type { Hub, Team } from "./hub.js";
-import type { GithubApi } from "./github.js";
+import { repoDefaultBranch, type GithubApi } from "./github.js";
 
 export type PlanState = "intake" | "drafted" | "deciding" | "checked" | "locked";
 
@@ -12,6 +12,7 @@ export interface PlanSession {
   choices: unknown[];
   gaps: unknown[];
   buildTypes: string[];
+  description: string;
   updatedAt: string;
 }
 
@@ -28,6 +29,7 @@ export async function loadPlanSession(hub: Hub, teamId: string): Promise<PlanSes
     choices: JSON.parse(r.choices ?? "[]"),
     gaps: JSON.parse(r.gaps ?? "[]"),
     buildTypes: JSON.parse(r.build_types ?? "[]"),
+    description: r.description ?? "",
     updatedAt: r.updated_at,
   };
 }
@@ -43,12 +45,12 @@ export async function ensurePlanSession(hub: Hub, teamId: string): Promise<PlanS
   return (await loadPlanSession(hub, teamId))!;
 }
 
-export async function savePlanSession(hub: Hub, teamId: string, patch: Partial<Pick<PlanSession, "state" | "answers" | "docs" | "choices" | "gaps" | "buildTypes">>): Promise<PlanSession> {
+export async function savePlanSession(hub: Hub, teamId: string, patch: Partial<Pick<PlanSession, "state" | "answers" | "docs" | "choices" | "gaps" | "buildTypes" | "description">>): Promise<PlanSession> {
   const cur = await ensurePlanSession(hub, teamId);
   const next = { ...cur, ...patch, updatedAt: iso(hub.now()) };
   await hub.db.query(
-    `update plan_sessions set state = $2, answers = $3, docs = $4, choices = $5, gaps = $6, updated_at = $7, build_types = $8 where team_id = $1`,
-    [teamId, next.state, JSON.stringify(next.answers), JSON.stringify(next.docs), JSON.stringify(next.choices), JSON.stringify(next.gaps), next.updatedAt, JSON.stringify(next.buildTypes)],
+    `update plan_sessions set state = $2, answers = $3, docs = $4, choices = $5, gaps = $6, updated_at = $7, build_types = $8, description = $9 where team_id = $1`,
+    [teamId, next.state, JSON.stringify(next.answers), JSON.stringify(next.docs), JSON.stringify(next.choices), JSON.stringify(next.gaps), next.updatedAt, JSON.stringify(next.buildTypes), next.description],
   );
   return next;
 }
@@ -141,7 +143,7 @@ export async function runPlanStep(
       const isDefault = q.default !== undefined && value === q.default;
       answers[q.id] = { value, source: isDefault ? "default" : "user" };
     }
-    const next = await savePlanSession(hub, projectId, { state: session.state === "intake" ? "intake" : session.state, answers, buildTypes });
+    const next = await savePlanSession(hub, projectId, { state: session.state === "intake" ? "intake" : session.state, answers, buildTypes, description });
     await hub.event(projectId, "plan_intake", { questions: questions.length });
     return { state: next.state, docs: next.docs, choices: next.choices, questions, message: `Intake saved (${questions.length} questions).` };
   }
@@ -149,19 +151,27 @@ export async function runPlanStep(
   if (step === "draft") {
     if (!deps.llm) throw new Error("Needs ANTHROPIC_API_KEY");
     if (!Object.keys(session.answers).length) throw new Error("Save intake answers first.");
-    const description = typeof payload.description === "string" && payload.description.trim() ? payload.description.trim() : team.name;
+    const description = session.description.trim() || (typeof payload.description === "string" && payload.description.trim() ? payload.description.trim() : team.name);
     const questions = await intakeForTeam(hub, team, description, deps.github);
     const answers = questions.map((q) => ({ ...q, value: session.answers[q.id]?.value ?? q.default ?? "" })) as IntakeQuestion[];
     let repoSnapshot: string | undefined;
+    let tree: string[] = [];
+    let manifests: Record<string, string> = {};
     if (team.repo && deps.github) {
-      try { repoSnapshot = formatSnapshot(await deps.github.getRepoSnapshot(team.repo)); } catch {}
+      try {
+        const snap = await deps.github.getRepoSnapshot(team.repo);
+        tree = snap.tree;
+        manifests = snap.files;
+        repoSnapshot = formatSnapshot(snap);
+      } catch {}
     }
+    const buildTypes = session.buildTypes.length ? session.buildTypes : intakeTypes(tree, manifests, description);
     const templates: Record<string, string> = {
       "SPEC.md.tmpl": TEMPLATES["SPEC.md.tmpl"],
       "BUILD_STEPS.md.tmpl": TEMPLATES["BUILD_STEPS.md.tmpl"],
       "AGENTS.md.tmpl": TEMPLATES["AGENTS.md.tmpl"],
     };
-    const r = await draftPlan({ idea: description, answers, buildTypes: [], templates, repoSnapshot }, deps.llm);
+    const r = await draftPlan({ idea: description, answers, buildTypes, templates, repoSnapshot }, deps.llm);
     const docs: Record<string, string> = {
       "SPEC.md": r.specMd,
       "BUILD_STEPS.md": r.buildStepsMd,
@@ -296,10 +306,10 @@ export async function runPlanStep(
       const next = await savePlanSession(hub, projectId, { docs: files });
       return { state: next.state, docs: next.docs, choices: next.choices, message: "Cannot open a pull request: link a repo and give the App Contents: write. The plan files are shown below as downloadable text." };
     }
-    const { prUrl } = await lockPlan(projectId, files, { hub, github: deps.github, base: "main" });
-    const next = await savePlanSession(hub, projectId, { state: "locked", docs: files });
+    const { prUrl } = await lockPlan(projectId, files, { hub, github: deps.github });
+    const next = await savePlanSession(hub, projectId, { docs: files });
     await hub.event(projectId, "plan_lock", { prUrl });
-    return { state: next.state, docs: next.docs, choices: next.choices, message: `Locked. Opened a pull request: ${prUrl}` };
+    return { state: next.state, docs: next.docs, choices: next.choices, message: `Opened a pull request: ${prUrl}. The plan stays unlocked until the pull request is merged.` };
   }
 
   if (step === "outline") {
@@ -373,7 +383,21 @@ export async function lockPlan(
   const prev = await deps.hub.db.query(`select count(*)::int n from plan_locks where team_id = $1`, [projectId]);
   const version = Number(prev[0]?.n ?? 0) + 1;
   const title = version === 1 ? "Plan: lock" : `Plan: update ${version - 1}`;
-  const prUrl = await deps.github.proposeFilesPr(team.repo, deps.base ?? "main", files, title, "onplan locks this plan in git. Review it like any other change.");
+  const base = deps.base ?? (await repoDefaultBranch(deps.github, team.repo));
+  const prUrl = await deps.github.proposeFilesPr(team.repo, base, files, title, "onplan locks this plan in git. Review it like any other change.");
   await deps.hub.db.query(`insert into plan_locks (team_id, created_at, version, pr_url) values ($1,$2,$3,$4)`, [projectId, iso(deps.hub.now()), version, prUrl]);
   return { prUrl };
+}
+
+/** A plan PR was merged: lock the session only now that the plan is in git (DEC-66). */
+export async function markPlanLockMerged(hub: Hub, teamId: string, prUrl: string): Promise<boolean> {
+  if (!prUrl) return false;
+  const lock = (await hub.db.query(
+    `select l.id from plan_locks l join plan_sessions s on s.team_id = l.team_id where l.team_id = $1 and l.pr_url = $2 and s.state = 'checked' order by l.id desc limit 1`,
+    [teamId, prUrl],
+  ))[0];
+  if (!lock) return false;
+  await hub.db.query(`update plan_sessions set state = 'locked', updated_at = $2 where team_id = $1`, [teamId, iso(hub.now())]);
+  await hub.event(teamId, "plan_locked", { prUrl });
+  return true;
 }

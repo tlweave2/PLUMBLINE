@@ -212,6 +212,7 @@ const SCHEMA = [
      build_types text not null default '[]'
    )`,
   `alter table plan_sessions add column if not exists build_types text not null default '[]'`,
+  `alter table plan_sessions add column if not exists description text not null default ''`,
   `create table if not exists plan_locks (
      id serial primary key,
      team_id text not null references teams(id),

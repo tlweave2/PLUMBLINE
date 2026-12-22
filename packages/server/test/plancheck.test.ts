@@ -21,6 +21,7 @@ test("POST /api/plan-check needs a valid agent token, validates the body and sto
   assert.equal((await post(report, "plm_wrong")).status, 401);
   assert.equal((await post({ repo: "acme/app" }, token)).status, 400);
   assert.equal((await post({ ...report, findings: [{ check: "export" }] }, token)).status, 400);
+  assert.equal((await post({ ...report, repo: "acme/other" }, token)).status, 400);
   const ok = await post(report, token);
   assert.equal(ok.status, 200);
   assert.deepEqual(await ok.json(), { stored: true });

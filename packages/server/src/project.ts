@@ -1,6 +1,6 @@
 import { formatSnapshot, generatePlan, generatedGaps, draftDesign, completeDesignPlan, type DesignItem, type Finding, type Llm } from "@plumbline/core";
 import type { Hub, Team } from "./hub.js";
-import type { GithubApi } from "./github.js";
+import { repoDefaultBranch, type GithubApi } from "./github.js";
 
 export interface GenerateOptions {
   description?: string;
@@ -100,10 +100,11 @@ export async function generateProjectPlan(hub: Hub, team: Team, llm: Llm, o: Gen
  * Never pushes to the default branch; a human merges the PR. Needs contents: write.
  */
 /** Save the dashboard plan editor: in repo mode send a PR when possible, else save the hosted copy (DEC-40). */
-export async function savePlan(hub: Hub, team: Team, md: string, github: GithubApi, baseBranch = "main"): Promise<{ prUrl?: string; message: string }> {
+export async function savePlan(hub: Hub, team: Team, md: string, github: GithubApi, baseBranch?: string): Promise<{ prUrl?: string; message: string }> {
   const fresh = (await hub.teamById(team.id)) ?? team;
   if (fresh.sourceOfTruth === "repo" && fresh.repo && fresh.installationId && github.proposeFilesPr) {
-    const url = await github.proposeFilesPr(fresh.repo, baseBranch, { "BUILD.md": md }, "Update BUILD.md from onplan", "onplan proposes this update to the shared plan. Review it like any other change; nothing is applied until you merge.");
+    const base = baseBranch ?? (await repoDefaultBranch(github, fresh.repo));
+    const url = await github.proposeFilesPr(fresh.repo, base, { "BUILD.md": md }, "Update BUILD.md from onplan", "onplan proposes this update to the shared plan. Review it like any other change; nothing is applied until you merge.");
     await hub.event(fresh.id, "plan_pr", { url });
     return { prUrl: url, message: `Opened a pull request: ${url}` };
   }
@@ -112,12 +113,13 @@ export async function savePlan(hub: Hub, team: Team, md: string, github: GithubA
   return { message: `Plan saved (${r.imported.log} log entries and ${r.imported.questions} questions imported from it).` };
 }
 
-export async function writebackPlan(hub: Hub, team: Team, github: GithubApi, baseBranch = "main"): Promise<string> {
+export async function writebackPlan(hub: Hub, team: Team, github: GithubApi, baseBranch?: string): Promise<string> {
   const fresh = (await hub.teamById(team.id)) ?? team;
   if (!fresh.writeback) throw new Error("Write-back is off for this project");
   if (!fresh.repo) throw new Error("No GitHub repo linked");
   const { md } = await hub.merged(fresh);
-  const url = await github.proposePlanPr(fresh.repo, baseBranch, md, "Update BUILD.md from Plumbline", "Plumbline proposes this update to the shared plan after recent merges. Review it like any other change; nothing is applied until you merge.");
+  const base = baseBranch ?? (await repoDefaultBranch(github, fresh.repo));
+  const url = await github.proposePlanPr(fresh.repo, base, md, "Update BUILD.md from Plumbline", "Plumbline proposes this update to the shared plan after recent merges. Review it like any other change; nothing is applied until you merge.");
   await hub.event(fresh.id, "writeback_pr", { url });
   return url;
 }

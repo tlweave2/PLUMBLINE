@@ -103,7 +103,7 @@ export function parseAgentOutput(stdout: string): { costUsd: number | null; inpu
   return { costUsd, inputTokens, outputTokens };
 }
 
-/** Quote the prompt for the shell that runs the agent command so plan text is never treated as shell syntax. */
+/** Quote an argument for cmd.exe (used only to launch .cmd shims on Windows). */
 export function quotePrompt(prompt: string, platform: NodeJS.Platform = process.platform): string {
   if (platform === "win32") {
     // cmd.exe does not expand backticks or $(), so double quotes protect them. Escape embedded quotes,
@@ -114,9 +114,43 @@ export function quotePrompt(prompt: string, platform: NodeJS.Platform = process.
   return `'${prompt.replace(/'/g, "'\\''")}'`;
 }
 
-function runCommand(cmd: string, cwd: string, timeoutMs?: number): Promise<{ code: number; stdout: string; timedOut: boolean }> {
+/** Split a command template into argv, honouring single and double quotes and backslash escapes. */
+export function splitCommand(cmd: string): string[] {
+  const out: string[] = [];
+  let cur = "";
+  let quote: '"' | "'" | null = null;
+  let started = false;
+  for (let i = 0; i < cmd.length; i++) {
+    const ch = cmd[i];
+    if (quote) {
+      if (ch === quote) quote = null;
+      else if (ch === "\\" && quote === '"' && i + 1 < cmd.length && (cmd[i + 1] === '"' || cmd[i + 1] === "\\")) cur += cmd[++i];
+      else cur += ch;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+      started = true;
+    } else if (ch === "\\" && i + 1 < cmd.length) {
+      cur += cmd[++i];
+      started = true;
+    } else if (/\s/.test(ch)) {
+      if (started) { out.push(cur); cur = ""; started = false; }
+    } else {
+      cur += ch;
+      started = true;
+    }
+  }
+  if (started) out.push(cur);
+  return out;
+}
+
+/** Build the argv for one agent: the prompt is one argument, never shell syntax. */
+export function buildAgentArgv(rawCmd: string, prompt: string): string[] {
+  return splitCommand(rawCmd).map((tok) => (tok.includes("{prompt}") ? tok.split("{prompt}").join(prompt) : tok));
+}
+
+function runCommand(argv: string[], cwd: string, timeoutMs?: number): Promise<{ code: number; stdout: string; timedOut: boolean }> {
   return new Promise((resolve) => {
-    const child = spawn(cmd, { cwd, shell: true, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" });
+    const child = spawn(argv[0], argv.slice(1), { cwd, shell: false, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" });
     let stdout = "";
     let timedOut = false;
     const timer = timeoutMs ? setTimeout(() => { timedOut = true; killTree(child.pid); }, timeoutMs) : undefined;
@@ -130,6 +164,24 @@ function runCommand(cmd: string, cwd: string, timeoutMs?: number): Promise<{ cod
   });
 }
 
+/** Run a command. Windows .cmd/.bat shims need cmd.exe; their arguments are quoted, never raw prompt text. */
+function runAgentCommand(argv: string[], cwd: string, timeoutMs?: number): Promise<{ code: number; stdout: string; timedOut: boolean }> {
+  if (process.platform === "win32" && /\.(cmd|bat)$/i.test(argv[0])) {
+    const line = argv.map((a) => quotePrompt(a, "win32")).join(" ");
+    return new Promise((resolve) => {
+      const child = spawn(line, { cwd, shell: true, stdio: ["ignore", "pipe", "pipe"] });
+      let stdout = "";
+      let timedOut = false;
+      const timer = timeoutMs ? setTimeout(() => { timedOut = true; killTree(child.pid); }, timeoutMs) : undefined;
+      child.stdout?.on("data", (d) => { if (stdout.length < 200_000) stdout += String(d); });
+      child.stderr?.on("data", () => {});
+      child.on("close", (code) => { if (timer) clearTimeout(timer); resolve({ code: code ?? 1, stdout, timedOut }); });
+      child.on("error", () => { if (timer) clearTimeout(timer); resolve({ code: 1, stdout, timedOut }); });
+    });
+  }
+  return runCommand(argv, cwd, timeoutMs);
+}
+
 /** Race one build step across several agents in separate git worktrees (DEC-45 to DEC-48). */
 export async function runRace(options: RaceOptions): Promise<RaceResult[]> {
   const repoDir = path.resolve(options.repoDir);
@@ -141,51 +193,53 @@ export async function runRace(options: RaceOptions): Promise<RaceResult[]> {
     commands = { ...commands, ...cfg };
   } catch {}
   const baseHead = git(repoDir, ["rev-parse", "HEAD"]);
-  const results: RaceResult[] = [];
-  for (const agent of options.agents) {
-    const branch = `race/step-${options.step}-${agent}-${stamp()}`;
-    const worktree = path.join(repoDir, ".plumbline", "race", branch);
-    git(repoDir, ["worktree", "add", worktree, "-b", branch]);
-    const rawCmd = commands[agent] ?? DEFAULT_AGENT_COMMANDS[agent];
-    if (!rawCmd) throw new Error(`No command for agent ${agent}`);
-    const cmd = rawCmd.replace(/\{prompt\}/g, () => quotePrompt(prompt));
-    const t0 = Date.now();
-    const agentRun = await runCommand(cmd, worktree, Math.max(1, options.timeoutMinutes * 60_000));
-    const seconds = Math.round((Date.now() - t0) / 1000);
-    const parsed = parseAgentOutput(agentRun.stdout);
-    let dirty = "";
-    try { dirty = git(worktree, ["status", "--porcelain"]); } catch {}
-    if (dirty) {
-      try { git(worktree, ["add", "-A"]); git(worktree, ["commit", "-m", `race: ${agent} step ${options.step}`]); } catch {}
-    }
-    let files: string[] = [], added = 0, removed = 0;
-    try {
-      const names = git(worktree, ["diff", "--name-only", baseHead]);
-      files = names.split(/\r?\n/).filter(Boolean);
-      const num = git(worktree, ["diff", "--numstat", baseHead]);
-      for (const l of num.split(/\r?\n/).filter(Boolean)) {
-        const [a, r] = l.split("\t");
-        added += Number(a) || 0;
-        removed += Number(r) || 0;
+  const results = await Promise.all(
+    options.agents.map(async (agent): Promise<RaceResult> => {
+      const branch = `race/step-${options.step}-${agent}-${stamp()}`;
+      const worktree = path.join(repoDir, ".plumbline", "race", branch);
+      git(repoDir, ["worktree", "add", worktree, "-b", branch]);
+      const rawCmd = commands[agent] ?? DEFAULT_AGENT_COMMANDS[agent];
+      if (!rawCmd) throw new Error(`No command for agent ${agent}`);
+      const argv = buildAgentArgv(rawCmd, prompt);
+      const t0 = Date.now();
+      const agentRun = await runAgentCommand(argv, worktree, Math.max(1, options.timeoutMinutes * 60_000));
+      const seconds = Math.round((Date.now() - t0) / 1000);
+      const parsed = parseAgentOutput(agentRun.stdout);
+      let dirty = "";
+      try { dirty = git(worktree, ["status", "--porcelain"]); } catch {}
+      if (dirty) {
+        try { git(worktree, ["add", "-A"]); git(worktree, ["commit", "-m", `race: ${agent} step ${options.step}`]); } catch {}
       }
-    } catch {}
-    const checkRun = agentRun.timedOut ? { code: 1, timedOut: true } : await runCommand(check, worktree);
-    results.push({
-      step: options.step,
-      agent,
-      passed: !agentRun.timedOut && checkRun.code === 0,
-      seconds,
-      costUsd: parsed.costUsd,
-      inputTokens: parsed.inputTokens,
-      outputTokens: parsed.outputTokens,
-      files,
-      added,
-      removed,
-      branch,
-      exitCode: checkRun.code,
-      timedOut: agentRun.timedOut,
-    });
-  }
+      let files: string[] = [], added = 0, removed = 0;
+      try {
+        const names = git(worktree, ["diff", "--name-only", baseHead]);
+        files = names.split(/\r?\n/).filter(Boolean);
+        const num = git(worktree, ["diff", "--numstat", baseHead]);
+        for (const l of num.split(/\r?\n/).filter(Boolean)) {
+          const [a, r] = l.split("\t");
+          added += Number(a) || 0;
+          removed += Number(r) || 0;
+        }
+      } catch {}
+      const checkArgv = splitCommand(check);
+      const checkRun = agentRun.timedOut ? { code: 1, timedOut: true } : await runAgentCommand(checkArgv, worktree);
+      return {
+        step: options.step,
+        agent,
+        passed: !agentRun.timedOut && checkRun.code === 0,
+        seconds,
+        costUsd: parsed.costUsd,
+        inputTokens: parsed.inputTokens,
+        outputTokens: parsed.outputTokens,
+        files,
+        added,
+        removed,
+        branch,
+        exitCode: checkRun.code,
+        timedOut: agentRun.timedOut,
+      };
+    }),
+  );
   const resultsPath = path.join(repoDir, "race-results.json");
   let existing: any[] = [];
   try { existing = JSON.parse(await fs.readFile(resultsPath, "utf8")); } catch {}

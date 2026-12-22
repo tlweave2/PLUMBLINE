@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { runRace, renderScoreboard, parseAgentOutput, quotePrompt } from "../src/race.js";
+import { runRace, renderScoreboard, parseAgentOutput, quotePrompt, splitCommand, buildAgentArgv } from "../src/race.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fixtures = path.resolve(here, "../../test/fixtures");
@@ -67,6 +67,13 @@ test("parseAgentOutput reads recorded Claude and Codex samples", () => {
 test("quotePrompt keeps shell metacharacters inside quotes", () => {
   assert.equal(quotePrompt("a'b `x` $(y)", "linux"), "'a'\\''b `x` $(y)'");
   assert.equal(quotePrompt('a"b %PATH% c\nd', "win32"), '"a\\"b "^%"PATH"^%" c\\nd"');
+});
+
+test("the prompt is one argv argument, never shell syntax", () => {
+  assert.deepEqual(splitCommand(`claude -p {prompt} --allowedTools "Bash(npm *)" "Bash(node *)"`), ["claude", "-p", "{prompt}", "--allowedTools", "Bash(npm *)", "Bash(node *)"]);
+  const prompt = 'step `touch x` $(touch y) "quoted" \'single\'';
+  const argv = buildAgentArgv(`node "fake agent.mjs" --prompt={prompt}`, prompt);
+  assert.deepEqual(argv, ["node", "fake agent.mjs", `--prompt=${prompt}`]);
 });
 
 test("plan text is passed to the agent as data, never run as shell syntax", async () => {
