@@ -212,6 +212,24 @@ const SCHEMA = [
      data text,
      fetched_at text
    )`,
+  `create table if not exists races (
+     id serial primary key,
+     team_id text not null references teams(id),
+     created_at text not null,
+     step text not null,
+     agent text not null,
+     passed int not null,
+     seconds int not null,
+     cost_usd double precision,
+     input_tokens int,
+     output_tokens int,
+     files text not null default '[]',
+     added int not null default 0,
+     removed int not null default 0,
+     branch text not null,
+     exit_code int not null default 0,
+     timed_out int not null default 0
+   )`,
   `create table if not exists lessons (
      id serial primary key,
      team_id text not null references teams(id),

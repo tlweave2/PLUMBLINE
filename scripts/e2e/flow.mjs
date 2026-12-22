@@ -90,6 +90,7 @@ must(dash.includes("octo-e2e") && dash.includes("acme/app2") && dash.includes("Q
 r = await req("/api/quickstart", form({ repo_pick: "acme/app2" })); const qs2 = decodeURIComponent(r.headers.get("location"));
 must(qs2.includes("Plan written by AI from acme/app2") && qs2.includes("First drift report: 1 recent pull request checked"), "quick start: plan + first drift report in one step: " + qs2.split("msg=")[1]);
 const qid = qs2.match(/dashboard\/(t_[^?]+)/)[1];
+const qtoken = decodeURIComponent((cookie.match(/plm_flash=([^;]+)/) ?? [])[1] ?? "");
 const qpage = await (await req(`/dashboard/${qid}`)).text();
 must(qpage.includes("Persistence") && qpage.includes(".cursor/mcp.json") && qpage.includes(".vscode/mcp.json") && qpage.includes("sync-agents"), "project page has the plan and per-agent setup (Cursor, Copilot, Codex)");
 
@@ -151,5 +152,14 @@ must(missionPage.includes("1 open"), "mission control shows the open PR count");
 must(missionPage.includes("abc1234") && missionPage.includes("onplan-prod"), "mission control shows the Coolify deployment");
 r = await req("/api/mission/refresh", form({}));
 must(decodeURIComponent(r.headers.get("location") ?? "").includes("Refreshed"), "mission control refresh works");
+
+// --- scoreboard: upload a race result with the agent token
+const raceRes = { step: 1, agent: "claude", passed: true, seconds: 12, costUsd: 0.0123, inputTokens: 100, outputTokens: 20, files: ["src/a.ts"], added: 10, removed: 2, branch: "race/step-1-claude-20261221-120000", exitCode: 0, timedOut: false };
+const noAuth = await fetch(B + "/api/races", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ results: [raceRes] }) });
+must(noAuth.status === 401, "race upload without a token gets 401");
+const up = await fetch(B + "/api/races", { method: "POST", headers: { authorization: `Bearer ${qtoken}`, "content-type": "application/json" }, body: JSON.stringify({ results: [raceRes] }) });
+must(up.status === 200 && (await up.json()).stored === 1, "race result uploaded with the agent token");
+const racePage = await (await req(`/dashboard/${qid}`)).text();
+must(racePage.includes("Scoreboard") && racePage.includes("race/step-1-claude"), "project page shows the Scoreboard block");
 
 log("\nALL PASSED"); await claude.close(); await code.close();

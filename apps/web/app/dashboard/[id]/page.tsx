@@ -36,6 +36,9 @@ export default async function Manage({ params, searchParams }: { params: Promise
   const warnFindings = agent.findings.filter((f) => f.level === "warn");
   const moreFindings = Math.max(0, blockFindings.length - 10) + Math.max(0, warnFindings.length - 10);
   const fixable = agent.findings.some(isFixable);
+  const races = await hub.recentRaceResults(team.id);
+  const raceByStep = new Map<string, typeof races>();
+  for (const r of races) raceByStep.set(String(r.step), [...(raceByStep.get(String(r.step)) ?? []), r]);
 
   return (
     <>
@@ -103,6 +106,32 @@ export default async function Manage({ params, searchParams }: { params: Promise
         <textarea name="plan" rows={22} style={{ width: "100%", fontFamily: "ui-monospace,Menlo,monospace", fontSize: 13 }} defaultValue={team.planMd} />
         <p><button>Save plan</button></p>
       </form>
+
+      {races.length > 0 && (
+        <div className="card">
+          <h3>Scoreboard</h3>
+          {[...raceByStep.entries()].map(([step, list]) => (
+            <div key={step}>
+              <p className="mute">Step {step}</p>
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead><tr><th align="left">Agent</th><th align="left">Check</th><th align="left">Time</th><th align="left">Cost</th><th align="left">Files</th><th align="left">Lines</th></tr></thead>
+                <tbody>
+                  {list.map((r, i) => (
+                    <tr key={i}>
+                      <td>{r.agent} <span className="mute">{r.branch}</span></td>
+                      <td>{r.timedOut ? "timeout" : r.passed ? "pass" : "fail"}</td>
+                      <td>{r.seconds}s</td>
+                      <td>{r.costUsd !== null ? `$${r.costUsd.toFixed(4)}` : r.inputTokens !== null || r.outputTokens !== null ? `${r.inputTokens ?? 0}/${r.outputTokens ?? 0} tok` : "—"}</td>
+                      <td>{r.files.length}</td>
+                      <td>+{r.added}/-{r.removed}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </div>
+      )}
 
       <h2>3 · Keeping up</h2>
       <form method="post" action={`/api/projects/${id}/review`}>

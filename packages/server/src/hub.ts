@@ -7,6 +7,7 @@ import type { PlanBackend, ClaimResult } from "@plumbline/mcp";
 import type { Db } from "./db.js";
 import type { AgentCheckResult } from "./agentcheck.js";
 import type { AgentFinding } from "@plumbline/core";
+import type { RaceResult } from "@plumbline/mcp";
 
 export interface Team {
   id: string;
@@ -190,6 +191,35 @@ export class Hub {
     const findings = check?.findings ?? [];
     const r = readiness(findings);
     return { summary: { ready: r.ready, block: r.block, warn: r.warn }, findings };
+  }
+
+  async storeRaceResults(teamId: string, results: RaceResult[]) {
+    for (const r of results) {
+      await this.db.query(
+        `insert into races (team_id, created_at, step, agent, passed, seconds, cost_usd, input_tokens, output_tokens, files, added, removed, branch, exit_code, timed_out)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+        [teamId, iso(this.now()), String(r.step), r.agent, r.passed ? 1 : 0, Math.round(r.seconds), r.costUsd, r.inputTokens, r.outputTokens, JSON.stringify(r.files ?? []), r.added ?? 0, r.removed ?? 0, r.branch, r.exitCode ?? 0, r.timedOut ? 1 : 0],
+      );
+    }
+  }
+
+  async recentRaceResults(teamId: string): Promise<RaceResult[]> {
+    const rows = await this.db.query(`select * from races where team_id = $1 order by id desc limit 20`, [teamId]);
+    return rows.map((r) => ({
+      step: /^\d+$/.test(String(r.step)) ? Number(r.step) : r.step,
+      agent: r.agent,
+      passed: Number(r.passed) === 1,
+      seconds: Number(r.seconds),
+      costUsd: r.cost_usd == null ? null : Number(r.cost_usd),
+      inputTokens: r.input_tokens == null ? null : Number(r.input_tokens),
+      outputTokens: r.output_tokens == null ? null : Number(r.output_tokens),
+      files: JSON.parse(r.files ?? "[]"),
+      added: Number(r.added),
+      removed: Number(r.removed),
+      branch: r.branch,
+      exitCode: Number(r.exit_code),
+      timedOut: Number(r.timed_out) === 1,
+    }));
   }
 
   async setDeployConfig(teamId: string, cfg: { deployKind: "none" | "coolify" | "github"; coolifyUrl?: string | null; coolifyTokenEnc?: string | null; coolifyAppUuid?: string | null; coolifyHookHash?: string | null }) {
@@ -433,4 +463,24 @@ export class Hub {
       claim: (milestone, who, action) => hub.claim(team, milestone, who, action),
     };
   }
+}
+
+/** POST /api/races: agent token auth, validate results, store them (DEC-49). */
+export async function handleRaceUpload(hub: Hub, req: Request): Promise<Response> {
+  const auth = req.headers.get("authorization") ?? "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  const team = token ? await hub.teamByToken(token) : undefined;
+  if (!team) return Response.json({ error: "unauthorized" }, { status: 401 });
+  let body: any;
+  try { body = await req.json(); } catch { return Response.json({ error: "bad json" }, { status: 400 }); }
+  const results = body?.results;
+  if (!Array.isArray(results) || results.length === 0) return Response.json({ error: "results must be a non-empty array" }, { status: 400 });
+  for (const r of results) {
+    if (!r || r.step === undefined || typeof r.agent !== "string" || typeof r.passed !== "boolean" || typeof r.seconds !== "number" || typeof r.branch !== "string") {
+      return Response.json({ error: "each result needs step, agent, passed, seconds and branch" }, { status: 400 });
+    }
+  }
+  await hub.storeRaceResults(team.id, results as RaceResult[]);
+  await hub.event(team.id, "race_upload", { results: results.length });
+  return Response.json({ stored: results.length });
 }
