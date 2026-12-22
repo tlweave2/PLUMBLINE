@@ -1,4 +1,4 @@
-import { sendDigest, validWebhook, createInvite, deleteProject, generateProjectPlan, removeMember, reviewProject, rotateToken, writebackPlan, readAgentInput, proposeAgentFix, savePlan, saveDeploySetting } from "@plumbline/server";
+import { sendDigest, validWebhook, createInvite, deleteProject, generateProjectPlan, removeMember, reviewProject, rotateToken, writebackPlan, readAgentInput, proposeAgentFix, savePlan, saveDeploySetting, repoDefaultBranch } from "@plumbline/server";
 import { baseUrl, getHub } from "../../../../../lib/hub";
 import { rateLimit } from "../../../../../lib/ratelimit";
 import { memberOf, redirect, sessionSecret } from "../../../../../lib/auth";
@@ -94,7 +94,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         if (!team.installationId || !appConfigured()) return back("Needs Contents: write on the GitHub App", true);
         const gh = githubFor(team);
         const input = await readAgentInput(gh, check.repo, check.commitSha);
-        const url = await proposeAgentFix(gh, check.repo, "main", input, check.findings);
+        const base = await repoDefaultBranch(gh, check.repo);
+        const url = await proposeAgentFix(gh, check.repo, base, input, check.findings);
         return back(`Opened a pull request: ${url}`);
       }
       case "deploy-setting": {

@@ -1,4 +1,4 @@
-import { createHmac, createSign, timingSafeEqual } from "node:crypto";
+import { createHmac, createSign, randomBytes, timingSafeEqual } from "node:crypto";
 import type { PrFile } from "./drift.js";
 import { formatSnapshot, type RepoSnapshot } from "@plumbline/core";
 
@@ -57,6 +57,17 @@ const b64 = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 export function assertProposalRef(ref: string, base: string): void {
   if (!ref.startsWith("refs/heads/plumbline/")) throw new Error(`Refusing to write to ${ref}: proposal branches must start with refs/heads/plumbline/`);
   if (ref === `refs/heads/${base}`) throw new Error(`Refusing to write to the base branch ${base}`);
+}
+
+/** The repository's default branch, falling back to main when the client cannot read it. */
+export async function repoDefaultBranch(gh: GithubApi | undefined, repo: string): Promise<string> {
+  try {
+    if (gh?.getRepo) {
+      const r = await gh.getRepo(repo);
+      if (r?.defaultBranch) return r.defaultBranch;
+    }
+  } catch {}
+  return "main";
 }
 
 export function appJwt(appId: string, privateKeyPem: string, nowSec = Math.floor(Date.now() / 1000)): string {
@@ -211,7 +222,7 @@ function makeClient(o: ClientOpts): GithubApi {
       const commit: any = await (await need(await gh(`/repos/${repo}/git/commits`, { method: "POST", body: JSON.stringify({ message: title, tree: newTree.sha, parents: [baseSha] }) }), "commit write")).json();
       const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z").replace("T", "-").slice(0, 15);
       const kind = /agent files/i.test(title) ? "fix-agent-files" : "plan-update";
-      const branch = `plumbline/${kind}-${stamp}`;
+      const branch = `plumbline/${kind}-${stamp}-${randomBytes(3).toString("hex")}`;
       const ref = `refs/heads/${branch}`;
       assertProposalRef(ref, base);
       await need(await gh(`/repos/${repo}/git/refs`, { method: "POST", body: JSON.stringify({ ref, sha: commit.sha }) }), "create branch");
