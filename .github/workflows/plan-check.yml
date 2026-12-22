@@ -1,10 +1,13 @@
 # Copy to .github/workflows/plan-check.yml in a repo that has a locked onplan plan.
 # On every pull request it runs onplan's maintain mode: does the code still match the plan?
-# It fails when they disagree and says which side to change. It reads only; it never edits the plan.
+# On every push to the default branch it runs the open milestones' command checks and reports them.
 name: plan-check
-on: pull_request
+on:
+  pull_request:
+  push:
 jobs:
   plan-check:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -42,3 +45,41 @@ jobs:
             }).catch(() => {});
           ' "$RUNNER_TEMP/plan-check.json" "$ONPLAN_API_URL" "$ONPLAN_TOKEN" "$GITHUB_REPOSITORY" "$GITHUB_SHA"
           exit $code
+  milestone-checks:
+    if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run milestone checks and report them to onplan
+        env:
+          ONPLAN_TOKEN: ${{ secrets.ONPLAN_TOKEN }}
+          ONPLAN_API_URL: ${{ vars.ONPLAN_API_URL || 'https://onplan.dev' }}
+        run: |
+          node - <<'NODE'
+          const { spawnSync } = require("node:child_process");
+          const api = (process.env.ONPLAN_API_URL || "https://onplan.dev").replace(/\/$/, "");
+          const token = process.env.ONPLAN_TOKEN || "";
+          (async () => {
+            const res = await fetch(api + "/api/milestones", { headers: { authorization: "Bearer " + token } });
+            if (!res.ok) { console.error("GET /api/milestones", res.status); process.exit(1); }
+            const body = await res.json();
+            const milestones = Array.isArray(body) ? body : (body.milestones || []);
+            const results = [];
+            for (const m of milestones) {
+              if (!m.check || /^https?:\/\//i.test(m.check)) continue;
+              const r = spawnSync(m.check, { shell: true, timeout: 600000, encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
+              const out = `${r.stdout || ""}${r.stderr || ""}`;
+              results.push({ milestone: m.id, passed: r.status === 0 && !r.error, outputTail: out.slice(-2000) });
+            }
+            if (!results.length) return;
+            const post = await fetch(api + "/api/milestone-check", {
+              method: "POST",
+              headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+              body: JSON.stringify({ repo: process.env.GITHUB_REPOSITORY, commit: process.env.GITHUB_SHA, results })
+            });
+            if (!post.ok) { console.error("POST /api/milestone-check", post.status); process.exit(1); }
+            if (results.some((r) => !r.passed)) process.exitCode = 1;
+          })().catch((e) => { console.error(e); process.exit(1); });
+          NODE

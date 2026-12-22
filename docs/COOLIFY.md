@@ -94,3 +94,13 @@ ANTHROPIC_API_KEY=... node scripts/drift-eval.mjs
 ```
 
 `live-smoke.mjs` and `drift-eval.mjs` need the deployment live and a real key in your shell; no real key belongs in the repo.
+
+## GitHub Actions workflow variables
+
+These are not server variables; the `plan-check` and `milestone-checks` workflow jobs read them in the user's repo:
+
+| Variable | Source | Notes |
+| --- | --- | --- |
+| `ONPLAN_API_URL` | repo variable | Base URL to post results to; defaults to `https://onplan.dev` |
+| `GITHUB_REPOSITORY` | GitHub Actions | Set automatically |
+| `GITHUB_SHA` | GitHub Actions | Set automatically |

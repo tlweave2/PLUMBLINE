@@ -40,6 +40,8 @@ export interface GithubApi {
   getDeploymentStatus?(repo: string, id: string): Promise<{ state: string; createdAt?: string }>;
   /** ahead_by from comparing base...head. */
   compareAhead?(repo: string, base: string, head: string): Promise<number>;
+  /** GitHub compare status of base...head. */
+  compareStatus?(repo: string, base: string, head: string): Promise<"ahead" | "behind" | "diverged" | "identical">;
 }
 
 export function verifySignature(secret: string, rawBody: string, header: string | null): boolean {
@@ -194,6 +196,13 @@ function makeClient(o: ClientOpts): GithubApi {
       if (!res.ok) return 0;
       const j: any = await res.json();
       return Number(j.ahead_by ?? 0);
+    },
+    async compareStatus(repo, base, head) {
+      const res = await gh(`/repos/${repo}/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}`);
+      if (!res.ok) return "diverged";
+      const j: any = await res.json();
+      const st = String(j.status ?? "");
+      return st === "ahead" || st === "behind" || st === "identical" ? st : "diverged";
     },
     async getPullMeta(repo, number) {
       const pr: any = await (await need(await gh(`/repos/${repo}/pulls/${number}`), "pull")).json();

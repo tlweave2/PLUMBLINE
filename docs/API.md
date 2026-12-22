@@ -5,7 +5,7 @@ The contract for every HTTP route in `apps/web/app`. Update this file in the sam
 ## Health and admin
 | Method | Path | Auth | What it does |
 |---|---|---|---|
-| GET | `/api/health` | none | Booleans for what this deployment has configured (database kind, secrets present, App configured). Never values. |
+| GET | `/api/health`, `/health` | none | Booleans and labels for what this deployment has configured (database kind, ai, secondModel, githubApp, githubSignIn, secrets present, commit). Never values. |
 | GET | `/api/metrics` | `ONPLAN_ADMIN_TOKEN` bearer | Usage counts for the owner. |
 | POST | `/api/digest` | `ONPLAN_ADMIN_TOKEN` bearer | Sends due daily digests (called by a scheduler once a day). |
 
@@ -21,13 +21,16 @@ The contract for every HTTP route in `apps/web/app`. Update this file in the sam
 | Method | Path | Auth | What it does |
 |---|---|---|---|
 | POST | `/api/projects` | session | Creates a project. |
-| POST | `/api/projects/[id]/[action]` | session, member | `plan` save, `generate` AI plan, `rotate` agent token, `repo` link, `apply` or `dismiss` a proposal, `review` AI plan review, `invite`, `remove-member`, `delete`, `digest-setting`, `digest-test`, `writeback-setting`, `writeback`, `propose-fix`, `source-setting`, `deploy-setting`. |
-| POST | `/api/projects/[id]/plan-step` | session, member | Runs one planning-workflow step (`step` = `intake`, `draft`, `choices`, `decide`, `check`, `outline`, `acceptance`, `lock`). |
+| POST | `/api/projects/[id]/[action]` | session, member | `plan` save, `generate` AI plan, `rotate` agent token, `repo` link, `apply` or `dismiss` a proposal, `review` AI plan review, `invite`, `remove-member`, `delete`, `digest-setting`, `digest-test`, `writeback-setting`, `writeback`, `propose-fix`, `source-setting`, `deploy-setting`, `url-checks`. |
+| POST | `/api/projects/[id]/plan-step` | session, member | Planner engine actions: `start` (idea, optional intake fields and image files), `intent-answer`, `answer`, `preview-answer`, `change-decision` (owner), `lock`. Form posts become the shared answers.md text and parser errors show on the page. |
+| GET | `/api/projects/[id]/uploads/[sha]` | session, member | Serves a project's uploaded look image with the sniffed type, `X-Content-Type-Options: nosniff` and `Content-Disposition: inline`. Never public. |
 | POST | `/api/quickstart` | session | Creates a project from a repo, writes the plan with AI, checks recent PRs. |
 | POST | `/api/teams` | open only when `ONPLAN_OPEN_TEAMS=1` | Anonymous team creation for scripts and local tests. |
 | GET, PUT | `/api/plan` | agent token | Read or replace the hosted BUILD.md (CLI `push` and `pull`). |
 | POST | `/api/races` | agent token | Upload race results `{ results: RaceResult[] }` for the project's Scoreboard. |
 | POST | `/api/plan-check` | agent token | Upload a `--check` report `{ repo, commit, summary, findings }`; returns `{ "stored": true }`, 401 for a bad token, 400 for a bad body. |
+| GET | `/api/milestones` | agent token | Open milestones with `id`, `title` and `check` command as `{ "milestones": [...] }`. |
+| POST | `/api/milestone-check` | agent token | CI reports `{ repo, commit, results: [{ milestone, passed, outputTail }] }`; refuses a repo mismatch or a commit not on the default branch when the App is installed; stores the last failing output tail and ticks a milestone only when its check passed and Design items exist. |
 | GET | `/api/feedback` | none | Thumbs up or down on a drift comment (links in the PR comment). |
 
 ## GitHub

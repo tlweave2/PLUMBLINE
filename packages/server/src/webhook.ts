@@ -8,6 +8,7 @@ import { changedAgentFiles, runAgentCheck, newBlockFindings, renderAgentSection 
 import { recordLesson, markPlanLockMerged } from "./plansession.js";
 import { adoptReplanRun } from "./planrun.js";
 import { enqueueJob } from "./jobs.js";
+import { runUrlChecks } from "./milestones.js";
 import { meteredLlm, overBudget } from "./usage.js";
 
 export interface WebhookDeps {
@@ -121,7 +122,13 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
     if (p.pull_request?.user?.type === "Bot") return json(200, { ignored: "bot merge" });
     const locked = await markPlanLockMerged(hub, team.id, String(p.pull_request?.html_url ?? ""));
     const r = await handleMerged(hub, team, plan, pr, number, deps.llm);
-    return json(200, { merged: true, ...(locked ? { planLocked: true } : {}), ...r });
+    let urlChecks: Awaited<ReturnType<typeof runUrlChecks>> = [];
+    try {
+      urlChecks = await runUrlChecks(hub, team.id);
+    } catch (e: any) {
+      await hub.event(team.id, "url_check_error", { message: String(e?.message ?? e).slice(0, 200) });
+    }
+    return json(200, { merged: true, ...(locked ? { planLocked: true } : {}), ...r, ...(urlChecks.length ? { urlChecks: urlChecks.length } : {}) });
   }
   if (await overBudget(hub, team.id)) {
     await hub.event(team.id, "drift_budget_skipped");
