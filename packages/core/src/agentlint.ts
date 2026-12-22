@@ -1,4 +1,5 @@
 import { chooseSource, inSync, isClaudeImport } from "./agentfiles.js";
+import { detectBuildTypes, buildTypeFindings } from "./buildtypes.js";
 
 export type AgentLevel = "block" | "warn" | "info";
 export interface AgentFinding {
@@ -321,6 +322,14 @@ export function agentLint(input: AgentLintInput, options: AgentLintOptions = {})
     const stale = inSync(choice.source, files[choice.source]!, files);
     for (const p of stale) add("warn", "C4", `Regenerate ${p} from ${choice.source} (run sync-agents).`, p);
   }
+
+  // Build-type checks T-* (step 7).
+  const manifests: Record<string, string> = {};
+  for (const [p, t] of Object.entries(files)) {
+    if (/(^|\/)(package\.json|Dockerfile|docker-compose\.ya?ml|pyproject\.toml|requirements\.txt|go\.mod|Cargo\.toml|Gemfile|pubspec\.yaml|build\.gradle(?:\.kts)?|Podfile|app\.json|project\.godot)$/.test(p)) manifests[p] = t;
+  }
+  const types = detectBuildTypes([...new Set([...tree, ...Object.keys(files)])], manifests);
+  out.push(...buildTypeFindings(types, input));
 
   return out;
 }
