@@ -92,6 +92,7 @@ Set these when you need the feature:
 | `NODE_ENV` | `production` (Coolify usually sets this itself) |
 | `PORT` | `3000` (Coolify sets it; the app reads it) |
 | `HOSTNAME` | Leave unset unless the host needs a bind address |
+| `SOURCE_COMMIT` | Set by Coolify at build time; leave empty locally. Shown by `/api/health` |
 | `PLUMBLINE_DATA_DIR` | Only for local PGlite without `DATABASE_URL`; leave unset in production |
 | `PLUMBLINE_OPEN_TEAMS` | Leave unset in production; `1` allows anonymous `POST /api/teams` for scripts and local testing |
 | `PLUMBLINE_DRIFT_MODEL` | Optional; defaults to `PLUMBLINE_MODEL` |
