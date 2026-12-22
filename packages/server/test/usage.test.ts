@@ -59,7 +59,7 @@ test("a PR drift check skips the model call when the project is over budget and 
   let called = 0;
   const gh: GithubApi = {
     async getFile() { return undefined; },
-    async getPull() { return { title: "Change", body: "", files: [{ filename: "src/a.ts", status: "modified", additions: 40, deletions: 0, patch: "+code" }] }; },
+    async getPull() { return { title: "M1: Change", body: "", files: [{ filename: "src/a.ts", status: "modified", additions: 40, deletions: 0, patch: "+code" }] }; },
     async upsertComment() { return "1"; },
     async getRepoSnapshot() { return { tree: [], files: {}, commits: [] }; },
     async proposePlanPr() { return "x"; },

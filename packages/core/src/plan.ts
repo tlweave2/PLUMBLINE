@@ -425,6 +425,34 @@ function ensureTrailingNewline(s: string) {
   return s.endsWith("\n") ? s : s + "\n";
 }
 
+/** The work order block get_plan starts with: the next milestone, what it delivers, its check, cited decisions, out of scope and rules. */
+export function workOrder(plan: Plan): string {
+  const m = plan.milestones.find((x) => !x.done);
+  if (!m) return "";
+  const items = plan.design.filter((d) => (m.designItems ?? []).includes(d.id));
+  const text = [m.title, m.doneWhen ?? "", m.check ?? "", ...items.map((d) => d.text)].join(" ");
+  const cited = [...new Set([...text.matchAll(/\b(?:DEC-|D)(\d+)\b/g)].map((x) => `D${x[1]}`))];
+  const decisions = plan.decisions.filter((d) => cited.includes(d.id));
+  const check = isRunnableCheck(m.check) ? checkCommand(m.check) : "none";
+  const lines = [
+    "## Work order",
+    `Milestone: ${m.id} ${m.title}`,
+    "Delivers Design items:",
+    ...(items.length ? items.map((d) => `- ${d.id}: ${d.text}`) : ["- (none listed)"]),
+    `Check: ${check}`,
+    ...(decisions.length ? ["Decisions:", ...decisions.map((d) => `- ${d.id}: ${d.text}`)] : []),
+    "Out of scope:",
+    ...(plan.outOfScope.length ? plan.outOfScope.map((o) => `- ${o}`) : ["- (none)"]),
+    "Rules:",
+    `- Write ${m.id} to .onplan/current-milestone when you start it.`,
+    "- One milestone per PR.",
+    `- The PR title starts with "${m.id}:".`,
+    "- Run the check before you stop.",
+    "- If the plan doesn't settle a choice, call raise_question and stop that milestone instead of guessing.",
+  ];
+  return lines.join("\n");
+}
+
 /** Short plain-words summary for agents that only need the headline. */
 export function summarize(plan: Plan): string {
   const p = progress(plan);

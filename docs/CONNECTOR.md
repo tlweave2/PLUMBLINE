@@ -43,7 +43,11 @@ Or skip OAuth with a project agent token (shown once when you create the project
 
 ## What the connector can do
 
-`get_plan`, `log_change`, `raise_question` and `claim_milestone` for that one project. Nothing else: it cannot see your other projects, your account, or your repo.
+`get_plan`, `log_change`, `raise_question`, `claim_milestone` and `report_check` for that one project. `get_plan` starts with a work order for the next milestone (its Design items, check, cited decisions, out of scope and rules). `report_check` records an agent-reported result for the project page; it never ticks a milestone (only CI does). Nothing else: it cannot see your other projects, your account, or your repo.
+
+## Stop hook
+
+The plan lock pull request adds `.claude/hooks/onplan-stop.mjs` and a Stop hook in `.claude/settings.json` (and `.cursor/hooks.json` for Cursor). When the agent tries to finish, it runs the current milestone's check (picked from `.onplan/current-milestone`, then the branch name, then the first open milestone with a runnable check) and blocks the stop while the check fails, showing the last output. It stops blocking after 3 tries so a person can look. Turn it off with `ONPLAN_STOP_HOOK=off` in the environment, or delete the hook entry from `.claude/settings.json` (or `.cursor/hooks.json`), or create `.onplan/stop-hook-off` in the repo.
 
 ## Revoking
 

@@ -636,3 +636,19 @@ The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, th
 - **Tests:** `packages/server/test/milestones.test.ts` covers auth, repo mismatch, default-branch refusal, pass ticking only with Design items, claims/log, failing output tail and URL refusals; `packages/mcp/test/server.test.ts` covers Next/Still left output; `packages/planner/test/maintain.test.ts` covers the push job; `scripts/e2e/flow.mjs` posts a passing result and checks the page.
 - **Safe to repeat:** yes.
 - **Needs a person:** none.
+
+---
+
+## Phase 17: Work order and Stop hook
+
+## Step 44: Give the coding agent a work order, and don't let it finish while the check fails
+- **Goal:** get_plan opens with a work order for the next milestone, report_check records agent-reported results without ticking milestones, drift reads the milestone from PR titles, and a Stop hook blocks finishing while the milestone check fails.
+- **Covers:** R40
+- **Decisions:** DEC-91
+- **Files:** `packages/core/src/plan.ts`, `packages/mcp/src/server.ts`, `packages/mcp/test/server.test.ts`, `packages/server/src/drift.ts`, `packages/server/src/milestones.ts`, `packages/server/src/db.ts`, `packages/server/src/accounts.ts`, `packages/server/src/hub.ts`, `packages/server/src/planrun.ts`, `packages/server/src/index.ts`, `packages/server/test/stop-hook.test.ts` (new), `packages/server/test/oneplan.test.ts`, `packages/server/test/milestones.test.ts`, `packages/server/test/drift.test.ts`, `apps/web/app/api/check-report/route.ts` (new), `apps/web/app/api/projects/[id]/plan-step/route.ts`, `apps/web/app/dashboard/[id]/page.tsx`, `templates/agent-files/files/onplan-stop.mjs` (new), `templates/agent-files/files/claude-settings.json.tmpl`, `templates/agent-files/files/AGENTS.md.tmpl`, `packages/core/src/templates.ts`, `scripts/gen-templates.mjs`, `packages/core/test/templates.test.ts`, `scripts/e2e/flow.mjs`, `.env.example`, `docs/COOLIFY.md`, `docs/API.md`, `docs/CONNECTOR.md`, `docs/ONPLAN.md`.
+- **Interfaces:** `workOrder(plan)` in core; MCP `report_check` and `PlanBackend.reportCheck`; `POST /api/check-report`; `milestoneFromTitle` and `DriftResult.milestone`; `onplan-stop.mjs` with exported `parseMilestones`, `isRunnableCheck`, `checkCommand`, `pickMilestone`; `lockPlanRun(..., { stopHook })`.
+- **Do:** add the work order and 30 KB cut; add report_check and check-report storage/page display; take the PR milestone from titles and give no_milestone; add work-order rules to the AGENTS template; write the Stop hook script, hook settings, Cursor hooks file and .onplan/ gitignore entry in the lock PR behind the ticked box; add tests and docs.
+- **Check:** `npm test && npm run build:web && npm run e2e && npm run plan -- --check .` exits 0 and prints `The plan and the code agree.`
+- **Tests:** `packages/server/test/stop-hook.test.ts` covers off switches, clean repos, milestone picking, blocking, cap/reset, timeout, report POST and parser agreement with core; `packages/server/test/oneplan.test.ts` covers the lock checkbox; `packages/server/test/milestones.test.ts` covers agent-reported results; `packages/mcp/test/server.test.ts` covers the work order, 30 KB cut and report_check; `packages/server/test/drift.test.ts` covers title milestones and no_milestone.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.

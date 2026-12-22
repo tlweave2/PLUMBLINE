@@ -56,7 +56,7 @@ function fakeGithub(trees: Record<string, Record<string, string>>, files: PrFile
   const api: GithubApi = {
     async getFile(_r, path, ref) { if (fail) throw new Error("GitHub contents 500"); return trees[ref]?.[path]; },
     async getTree(_r, ref) { if (fail) throw new Error("GitHub tree 500"); return Object.keys(trees[ref] ?? {}); },
-    async getPull() { return { title: "Change", body: "", files }; },
+    async getPull() { return { title: "M1: Change", body: "", files }; },
     async upsertComment(_r, n, body) { comments.set(n, body); return "555"; },
     async getRepoSnapshot() { return { tree: [], files: {}, commits: [] }; },
     async proposePlanPr() { return "https://x/pr/1"; },

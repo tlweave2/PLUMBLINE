@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { summarize, agentFilesText, nextTask, nextTaskDetail, designProgress, type AgentFinding, type LogEntry, type Plan, type Question } from "@onplan/core";
+import { summarize, agentFilesText, nextTask, nextTaskDetail, designProgress, workOrder, type AgentFinding, type LogEntry, type Plan, type Question } from "@onplan/core";
 
 /** Anything that can hold a plan: a local file today, a hosted database later. */
 export interface ClaimResult {
@@ -15,6 +15,8 @@ export interface PlanBackend {
   claim?(milestone: string, who: string, action: "claim" | "release"): Promise<ClaimResult>;
   logChange(entry: LogEntry): Promise<LogEntry>;
   raiseQuestion(text: string, by: string, date: string): Promise<Question>;
+  /** Hosted projects only: record an agent-reported check result without ticking the milestone. */
+  reportCheck?(report: { milestone: string; command: string; passed: boolean; outputTail: string }): Promise<void>;
 }
 
 export interface ServerOptions {
@@ -56,7 +58,11 @@ export function createServer(backend: PlanBackend, opts: ServerOptions): McpServ
       const next = nextTaskDetail(plan);
       const design = designProgress(plan);
       const designLine = design.length ? `Design: ${design.filter((d) => d.built).length}/${design.length} items built.` : "Design: no Design section yet (add a ## Design section with S1, S2... items).";
-      const body = `${summarize(plan)}\nNext: ${next}\n${designLine}${extras ? `\n\n${extras}` : ""}${opts.agentFiles ? `\n\n${agentFilesText(opts.agentFiles)}` : ""}\n\n---\n\n${md}`;
+      const work = workOrder(plan);
+      const cut = 30_000;
+      const fullPlan = md.length > cut ? `${md.slice(0, cut)}\n\n[The full plan was cut at 30 KB. Read BUILD.md in the repo for the rest.]` : md;
+      const rest = `${summarize(plan)}\nNext: ${next}\n${designLine}${extras ? `\n\n${extras}` : ""}${opts.agentFiles ? `\n\n${agentFilesText(opts.agentFiles)}` : ""}\n\n---\n\n${fullPlan}`;
+      const body = work ? `${work}\n\n---\n\n${rest}` : rest;
       return {
         content: [{ type: "text" as const, text: notLocked ? `Plan not locked: don't start building yet.\n\n${body}` : body }],
         structuredContent: { summary: summarize(plan), next, design, plan: plan as unknown as Record<string, unknown> },
@@ -112,6 +118,28 @@ export function createServer(backend: PlanBackend, opts: ServerOptions): McpServ
       const q = await backend.raiseQuestion(question, author ?? opts.defaultAuthor, now().toISOString().slice(0, 10));
       const stop = (q as any).stopWork ? " Recorded. Stop work on this step until the plan is updated." : "";
       return text(`Raised ${q.id}: ${q.text}. Carry on with anything the plan does cover; a teammate will answer in BUILD.md.${stop}`);
+    },
+  );
+
+  server.registerTool(
+    "report_check",
+    {
+      title: "Report a milestone check result",
+      description: "Report what happened when you ran a milestone's check. Recorded for the project page as agent-reported; it never ticks the milestone (only CI does).",
+      inputSchema: {
+        milestone: z.string().regex(/^M\d+$/).describe("Milestone id such as M2"),
+        command: z.string().max(500).describe("The command you ran"),
+        passed: z.boolean(),
+        outputTail: z.string().max(2000).optional().describe("The last part of the output"),
+      },
+    },
+    async ({ milestone, command, passed, outputTail }) => {
+      const { plan } = await backend.read();
+      if (!plan.milestones.some((m) => m.id === milestone)) {
+        return { ...text(`Unknown milestone ${milestone}. Known: ${plan.milestones.map((m) => m.id).join(", ") || "none"}.`), isError: true };
+      }
+      if (backend.reportCheck) await backend.reportCheck({ milestone, command, passed, outputTail: (outputTail ?? "").slice(-2000) });
+      return text(`Recorded: agent says ${passed ? "pass" : "fail"} for ${milestone}. This never ticks the milestone; only CI does.`);
     },
   );
 

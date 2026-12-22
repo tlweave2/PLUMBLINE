@@ -118,8 +118,8 @@ test("first drift report checks recent PRs against the new plan, stores results,
   await h.pushPlan(team, PLAN);
   let commented = 0;
   const gh = {
-    listRecentPulls: async () => [{ number: 3, title: "Add login", merged: true }, { number: 2, title: "Persist items", merged: true }, { number: 1, title: "init", merged: true }],
-    getPull: async (_r: string, n: number) => ({ title: n === 3 ? "Add login" : "Persist items", body: "", files: [{ filename: "src/a.ts", status: "modified", additions: 40, deletions: 2, patch: "+code" }] }),
+    listRecentPulls: async () => [{ number: 3, title: "M1: Add login", merged: true }, { number: 2, title: "M1: Persist items", merged: true }, { number: 1, title: "init", merged: true }],
+    getPull: async (_r: string, n: number) => ({ title: n === 3 ? "M1: Add login" : "M1: Persist items", body: "", files: [{ filename: "src/a.ts", status: "modified", additions: 40, deletions: 2, patch: "+code" }] }),
     upsertComment: async () => { commented++; return "1"; },
   } as unknown as GithubApi;
   const llm = async (_s: string, user: string) => user.includes("Add login")

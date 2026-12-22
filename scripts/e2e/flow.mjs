@@ -50,7 +50,7 @@ const tok = await (await fetch(asm.token_endpoint, form({ grant_type: "authoriza
 // --- real MCP client using the OAuth token
 const connect = async (t, who) => { const c = new Client({ name: who, version: "1" }); await c.connect(new StreamableHTTPClientTransport(new URL(B + "/mcp"), { requestInit: { headers: { authorization: `Bearer ${t}` } } })); return c; };
 const claude = await connect(tok.access_token, "claude"); const code = await connect(token, "claude-code");
-must((await claude.listTools()).tools.map((t) => t.name).sort().join() === "claim_milestone,get_plan,log_change,raise_question", "connector sees the 4 tools");
+must((await claude.listTools()).tools.map((t) => t.name).sort().join() === "claim_milestone,get_plan,log_change,raise_question,report_check", "connector sees the 4 tools");
 const gp = await claude.callTool({ name: "get_plan", arguments: {} }); must(gp.content[0].text.includes("Todo App: 0/2") && !gp.content[0].text.includes("Plan health"), "get_plan returns the AI-written plan (complete plan, so no health gaps listed)");
 must(!(await claude.callTool({ name: "claim_milestone", arguments: { milestone: "M1", author: "claude.ai" } })).isError, "Claude claims M1");
 const clash = await code.callTool({ name: "claim_milestone", arguments: { milestone: "M1", author: "claude-code" } }); must(clash.isError && clash.content[0].text.includes("claimed by claude.ai"), "Claude Code is refused M1: " + clash.content[0].text.slice(0, 60));
@@ -181,8 +181,8 @@ planPage = await waitPage(`/dashboard/${qid}/plan`, "Last look before the plan i
 must(planPage.includes("words: 2") && planPage.includes("Rough layout, not the final style") && planPage.includes("SCR1 Word count"), "preview shows each confirmed example and the rough screen layout");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "preview-answer", preview_E1: "ok", preview_E2: "ok", preview_E3: "ok", preview_SCR1: "ok" }));
 planPage = await waitPage(`/dashboard/${qid}/plan`, "The outlines agree", "preview approved and plan finished");
-must(planPage.includes("SPEC.md") && planPage.includes("DECISIONS.md") && planPage.includes("Lock the plan") && planPage.includes("Change this decision"), "done screen lists final files, decisions and the Lock button");
-r = await req(`/api/projects/${qid}/plan-step`, form({ step: "lock" }));
+must(planPage.includes("SPEC.md") && planPage.includes("DECISIONS.md") && planPage.includes("Lock the plan") && planPage.includes("Change this decision") && planPage.includes("Block the agent from finishing while the check fails"), "done screen lists final files, decisions, the hook box and the Lock button");
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "lock", stop_hook: "1" }));
 let lockLoc = new URL(r.headers.get("location"));
 await waitPage(lockLoc.pathname + lockLoc.search, "stays unlocked until the pull request is merged", "plan PR opened and stays unlocked until merged");
 let allWrites = (await (await fetch("http://localhost:3222/__writes")).json()).map(parseW);
@@ -190,7 +190,7 @@ const lockPrs = allWrites.filter((w) => w.url.endsWith("/repos/acme/agents/pulls
 must(lockPrs.length === 1, "mock GitHub received one Plan: lock pull request");
 const lockTree = allWrites.find((w) => w.url.endsWith("/repos/acme/agents/git/trees") && w.body?.tree?.some((e) => e.path === "onplan-record.json"));
 const lockPaths = (lockTree?.body?.tree ?? []).map((e) => e.path).sort();
-const expectedLock = [".github/workflows/onplan.yml", "AGENTS.md", "BUILD.md", "BUILD_STEPS.md", "CLAUDE.md", "DECISIONS.md", "EXAMPLES.md", "INTAKE.md", "INTENT.md", "LOOK.md", "PREVIEW.md", "PROGRESS.md", "SPEC.md", "onplan-record.json"];
+const expectedLock = [".claude/hooks/onplan-stop.mjs", ".claude/settings.json", ".cursor/hooks.json", ".github/workflows/onplan.yml", ".gitignore", "AGENTS.md", "BUILD.md", "BUILD_STEPS.md", "CLAUDE.md", "DECISIONS.md", "EXAMPLES.md", "INTAKE.md", "INTENT.md", "LOOK.md", "PREVIEW.md", "PROGRESS.md", "SPEC.md", "onplan-record.json"];
 must(JSON.stringify(lockPaths) === JSON.stringify(expectedLock), "lock PR has the final files including INTAKE.md and LOOK.md: " + lockPaths.join(", "));
 must(!allWrites.some((w) => w.body?.ref === "refs/heads/main" || w.body?.branch === "main" || w.url.includes("refs/heads/main")), "no plan write to the base branch");
 const qclient = new Client({ name: "q", version: "1" });
@@ -213,7 +213,7 @@ must(planPage.includes("The person changed DEC-01"), "replan item names the chan
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "answer", answer_C1: "1" }));
 planPage = await waitPage(`/dashboard/${qid}/plan`, "The outlines agree", "changed decision run finishes");
 must(planPage.includes("replaced by DEC-") && planPage.includes("Users are editors who write long documents"), "old decision is marked replaced and the new decision is recorded");
-r = await req(`/api/projects/${qid}/plan-step`, form({ step: "lock" }));
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "lock", stop_hook: "1" }));
 lockLoc = new URL(r.headers.get("location"));
 await waitPage(lockLoc.pathname + lockLoc.search, "stays unlocked until the pull request is merged", "update plan PR opened");
 allWrites = (await (await fetch("http://localhost:3222/__writes")).json()).map(parseW);

@@ -307,6 +307,16 @@ const SCHEMA = [
      updated_at text not null,
      primary key (team_id, run_id, path)
    )`,
+  `create table if not exists milestone_reports (
+     id serial primary key,
+     team_id text not null references teams(id),
+     created_at text not null,
+     milestone text not null,
+     command text not null,
+     passed int not null,
+     output_tail text not null default '',
+     source text not null
+   )`,
   `create table if not exists plan_uploads (
      team_id text not null references teams(id),
      run_id text not null,

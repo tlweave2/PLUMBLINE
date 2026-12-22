@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dir = path.join(root, "templates", "agent-files", "files");
 const templates = {};
 const read = (p) => fs.readFileSync(p, "utf8").replace(/\r\n/g, "\n");
-for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".tmpl")).sort()) {
+for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".tmpl") || x === "onplan-stop.mjs").sort()) {
   templates[f] = read(path.join(dir, f));
 }
 const intakePath = path.join(root, "templates", "agent-files", "intake.json");

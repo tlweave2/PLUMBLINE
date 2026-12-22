@@ -31,6 +31,7 @@ The contract for every HTTP route in `apps/web/app`. Update this file in the sam
 | POST | `/api/plan-check` | agent token | Upload a `--check` report `{ repo, commit, summary, findings }`; returns `{ "stored": true }`, 401 for a bad token, 400 for a bad body. |
 | GET | `/api/milestones` | agent token | Open milestones with `id`, `title` and `check` command as `{ "milestones": [...] }`. |
 | POST | `/api/milestone-check` | agent token | CI reports `{ repo, commit, results: [{ milestone, passed, outputTail }] }`; refuses a repo mismatch or a commit not on the default branch when the App is installed; stores the last failing output tail and ticks a milestone only when its check passed and Design items exist. |
+| POST | `/api/check-report` | agent token | The stop hook reports `{ milestone, command, passed, outputTail? }` exactly like MCP `report_check`; shows on the project page as "agent says pass/fail" and never ticks a milestone. |
 | GET | `/api/feedback` | none | Thumbs up or down on a drift comment (links in the PR comment). |
 
 ## GitHub
@@ -44,7 +45,7 @@ The contract for every HTTP route in `apps/web/app`. Update this file in the sam
 ## MCP and OAuth (Claude custom connector)
 | Method | Path | Auth | What it does |
 |---|---|---|---|
-| GET, POST, DELETE | `/mcp` | agent token or OAuth bearer | Hosted MCP server: `get_plan`, `log_change`, `raise_question`, `claim_milestone`. |
+| GET, POST, DELETE | `/mcp` | agent token or OAuth bearer | Hosted MCP server: `get_plan` (starts with a work order), `log_change`, `raise_question`, `claim_milestone`, `report_check`. |
 | GET | `/.well-known/oauth-protected-resource`, `/.well-known/oauth-protected-resource/mcp` | none | Protected-resource metadata. |
 | GET | `/.well-known/oauth-authorization-server` | none | Authorization-server metadata. |
 | POST | `/oauth/register` | none | Dynamic client registration. |

@@ -97,7 +97,7 @@ test("a PR drift check runs on a project whose plan came from the workflow lock"
   const gh = {
     async proposeFilesPr() { return "https://github.com/acme/one/pull/1"; },
     async getFile() { return undefined; },
-    async getPull() { return { title: "Add cache", body: "", files: [{ filename: "src/a.ts", status: "modified", additions: 40, deletions: 0, patch: "+code" }] }; },
+    async getPull() { return { title: "M1: Add cache", body: "", files: [{ filename: "src/a.ts", status: "modified", additions: 40, deletions: 0, patch: "+code" }] }; },
     async upsertComment() { return "1"; },
   } as unknown as GithubApi;
   await lockPlanRun(hub, team.id, gh);
@@ -107,4 +107,22 @@ test("a PR drift check runs on a project whose plan came from the workflow lock"
   assert.deepEqual(await res.json(), { verdict: "ok", decision: null, commented: false });
   const rows = await hub.db.query(`select verdict from drift_checks where team_id = $1`, [team.id]);
   assert.equal(rows.length, 1);
+});
+
+test("the lock PR adds the stop hook files by default and omits them when the box is unticked", async () => {
+  const { hub, team } = await runWithFinal();
+  const writes: Record<string, string | null>[] = [];
+  const gh = {
+    async getFile() { return "node_modules/\n"; },
+    async proposeFilesPr(_r: string, _b: string, files: Record<string, string | null>) { writes.push(files); return "https://github.com/acme/one/pull/1"; },
+  } as unknown as GithubApi;
+  await lockPlanRun(hub, team.id, gh);
+  assert.ok(writes[0][".claude/hooks/onplan-stop.mjs"]);
+  assert.match(String(writes[0][".claude/settings.json"]), /node \.claude\/hooks\/onplan-stop\.mjs/);
+  assert.match(String(writes[0][".claude/settings.json"]), /"timeout": 600/);
+  assert.match(String(writes[0][".cursor/hooks.json"]), /--cursor/);
+  assert.match(String(writes[0][".gitignore"]), /node_modules\/\n\.onplan\//);
+  await lockPlanRun(hub, team.id, gh, { stopHook: false });
+  assert.equal(writes[1][".claude/hooks/onplan-stop.mjs"], undefined);
+  assert.equal(writes[1][".claude/settings.json"], undefined);
 });

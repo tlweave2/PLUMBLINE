@@ -58,6 +58,14 @@ Rules for this file (sources in templates/agent-files/GUIDANCE.md):
 <!-- Things that have tripped up an agent or a person before. Add one every time something is corrected twice [A1][O3]. -->
 - <gotcha>
 
+## Work order
+<!-- get_plan starts with a work order for the next milestone; follow it. -->
+- Write the milestone id (for example `M2`) to `.onplan/current-milestone` when you start it.
+- One milestone per PR; the PR title starts with the milestone id, for example `M2: short title`.
+- Run the milestone's check before you stop. If it fails, fix it and run the check again.
+- If the plan doesn't settle a choice, call `raise_question` and stop that milestone instead of guessing.
+- A Stop hook runs the check when you try to finish. Turn it off with `ONPLAN_STOP_HOOK=off` or by deleting the hook entry in `.claude/settings.json`.
+
 ## Working on a step
 1. Read the step in BUILD_STEPS.md and its row in PROGRESS.md.
 2. Do one step at a time. If the plan doesn't answer something, stop and ask instead of guessing.
