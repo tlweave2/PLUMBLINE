@@ -1,6 +1,10 @@
 import test, { after } from "node:test";
+import { createHmac } from "node:crypto";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { createServer } from "@plumbline/mcp";
 import assert from "node:assert/strict";
-import { openPglite, migrate, Hub, runPlanStep, loadPlanSession, savePlanSession, intakeForTeam, type GithubApi, type Llm } from "../src/index.js";
+import { openPglite, migrate, Hub, runPlanStep, loadPlanSession, savePlanSession, intakeForTeam, handleGithubWebhook, type GithubApi, type Llm } from "../src/index.js";
 
 const dbs: { close(): Promise<void> }[] = [];
 after(async () => { for (const d of dbs) await d.close(); });
@@ -98,4 +102,62 @@ test("get_plan extras start with the not-locked warning until the plan is locked
   assert.match(await hub.extras(fresh, plan), /^Plan not locked: don't start building yet\./);
   await savePlanSession(hub, team.id, { state: "locked" });
   assert.doesNotMatch(await hub.extras(fresh, plan), /^Plan not locked/);
+});
+
+const validDocs = () => ({
+  "AGENTS.md": "# Agents\n\nRead SPEC.md, BUILD_STEPS.md and PROGRESS.md.\n\n## Commands\n- `npm test`\n- One test: `node --test a.test.ts`\n- Build: `npm run build`\n- Lint: `npm run lint`\n\n## Done means\n- tests pass\n\n## Never\n- no secrets\n",
+  "CLAUDE.md": "@AGENTS.md\n",
+  "SPEC.md": "# Spec\n\nLast reviewed: 2026-12-21\n\n## Purpose\n\nA useful product that helps people every day and is explained in enough clear words for anyone to understand and use it.\n\n## Requirements\n\n- **R1** Works — check: `a.test.ts`.\n\n## Out of scope\n\n- None\n\n## Decisions\n\n- **D1** (2026-12-21) Plain — because simple.\n\n## Tech stack\n\n- Node. Hosting and deploy target: Coolify.\n",
+  "BUILD_STEPS.md": "# Steps\n\n## Step 1: A\n- **Goal:** a\n- **Covers:** R1\n- **Decisions:** none\n- **Files:** `src/a.ts`\n- **Interfaces:** `a(): void`\n- **Do:** do it\n- **Check:** `npm test`\n- **Tests:** `a.test.ts`\n- **Safe to repeat:** yes\n- **Needs a person:** none\n",
+  "PROGRESS.md": "# Progress\n\nLast updated: 2026-12-21\n\n## Steps\n\n| Step | Status | Commit | Check run | Updated |\n|---|---|---|---|---|\n| 1 A | not started | | | 2026-12-21 |\n",
+});
+
+test("raise_question over the hosted MCP on a locked plan becomes a choice, stops work, and the next lock is Plan: update 1", async () => {
+  const db = await openPglite(); dbs.push(db); await migrate(db);
+  const hub = new Hub(db);
+  const { team } = await hub.createTeam("Locked", "acme/locked");
+  await hub.setInstallation(team.id, 7);
+  await savePlanSession(hub, team.id, { state: "locked", docs: validDocs(), choices: [] });
+  const server = createServer(hub.backendFor(team), { defaultAuthor: "tester" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: "t", version: "0" });
+  await Promise.all([server.connect(a), client.connect(b)]);
+  const reply = await client.callTool({ name: "raise_question", arguments: { question: "Which database?" } });
+  const txt = (reply as any).content[0].text as string;
+  assert.match(txt, /Recorded\. Stop work on this step until the plan is updated\.$/);
+  const s1 = (await loadPlanSession(hub, team.id))!;
+  assert.equal(s1.state, "deciding");
+  assert.ok((s1.choices as any[]).some((c) => c.question === "Which database?" && c.kind === "person"));
+  const cid = (s1.choices as any[]).find((c) => c.question === "Which database?").id;
+  const reviseLlm: Llm = async () => JSON.stringify({ spec_md: validDocs()["SPEC.md"], build_steps_md: validDocs()["BUILD_STEPS.md"], agents_md: validDocs()["AGENTS.md"], changes: [] });
+  await runPlanStep(hub, team.id, "decide", { answers: { [cid]: "Use Postgres." } }, { llm: reviseLlm });
+  const okLlm: Llm = async () => JSON.stringify({ could_build: true, gaps: [] });
+  await runPlanStep(hub, team.id, "check", {}, { llm: okLlm });
+  const titles: string[] = [];
+  const gh = { async proposeFilesPr(_r: string, _b: string, _f: any, title: string) { titles.push(title); return "https://github.com/acme/locked/pull/2"; } } as unknown as GithubApi;
+  await hub.db.query(`insert into plan_locks (team_id, created_at, version, pr_url) values ($1,'2026-12-21T00:00:00Z',1,'https://github.com/acme/locked/pull/1')`, [team.id]);
+  const r = await runPlanStep(hub, team.id, "lock", {}, { github: gh });
+  assert.equal(r.state, "locked");
+  assert.deepEqual(titles, ["Plan: update 1"]);
+  await client.close();
+});
+
+test("a drift flag that cites a decision adds a choice and moves a locked session back to deciding", async () => {
+  const db = await openPglite(); dbs.push(db); await migrate(db);
+  const hub = new Hub(db);
+  const { team } = await hub.createTeam("Drift", "acme/drift");
+  const PLAN = "# Demo\n\n## Goal\n\nx\n\n## Milestones\n\n- [ ] **M1** A — owner: x\n\n## Decisions\n\n- **D1** (2026-12-01) Use SQLite — because simple.\n\n## Out of scope\n\n- Login\n\n## Open questions\n\n## Agent log\n";
+  await hub.pushPlan(team, PLAN);
+  await savePlanSession(hub, team.id, { state: "locked", choices: [] });
+  const gh = {
+    async getFile() { return undefined; },
+    async getPull() { return { title: "Add Postgres", body: "", files: [{ filename: "a.ts", additions: 90, deletions: 0, patch: "+x" }] }; },
+    async upsertComment() { return "1"; },
+  } as unknown as GithubApi;
+  const raw = JSON.stringify({ action: "opened", installation: { id: 5 }, repository: { full_name: "acme/drift" }, pull_request: { number: 3, base: { ref: "main" }, head: { sha: "a" }, user: { type: "User" } } });
+  const llm: Llm = async () => '{"verdict":"contradiction","decision":"D1","confidence":"high","reason":"Adds Postgres."}';
+  await handleGithubWebhook(hub, new Request("http://x", { method: "POST", body: raw, headers: { "x-github-event": "pull_request", "x-hub-signature-256": "sha256=" + createHmac("sha256", "s").update(raw).digest("hex") } }), { secret: "s", baseUrl: "https://x", llm, github: () => gh });
+  const s = (await loadPlanSession(hub, team.id))!;
+  assert.equal(s.state, "deciding");
+  assert.ok((s.choices as any[]).some((c) => c.question.includes("D1") && c.question.includes("PR #3")));
 });

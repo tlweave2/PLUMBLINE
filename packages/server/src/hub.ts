@@ -294,8 +294,19 @@ export class Hub {
     return summary;
   }
 
+  raiseQuestion(team: Team, text: string, by: string, date: string): Promise<Question>;
+  raiseQuestion(teamId: string, question: string): Promise<{ id: number }>;
   /** Allocate the next question number safely under concurrency. */
-  async raiseQuestion(team: Team, text: string, by: string, date: string): Promise<Question> {
+  async raiseQuestion(teamOrId: Team | string, text: string, by?: string, date?: string): Promise<Question | { id: number }> {
+    if (typeof teamOrId === "string") {
+      const team = await this.teamById(teamOrId);
+      if (!team) throw new Error("Project not found");
+      const q = await this.raiseQuestion(team, text, "agent", this.today());
+      return { id: q.number };
+    }
+    const team = teamOrId;
+    by = by ?? "agent";
+    date = date ?? this.today();
     const fresh = (await this.teamById(team.id)) ?? team;
     const mdMax = Math.max(0, ...parsePlan(fresh.planMd).questions.map((q) => q.number));
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -308,6 +319,13 @@ export class Hub {
         );
         const number = rows[0].number as number;
         await this.event(team.id, "question_raised", { by });
+        const ps = (await this.db.query(`select state, choices from plan_sessions where team_id = $1`, [team.id]))[0];
+        if (ps && ps.state === "locked") {
+          const choices = JSON.parse(ps.choices ?? "[]");
+          choices.push({ id: `question-${number}`, source: "scan", question: text.trim(), kind: "person", steps: [] });
+          await this.db.query(`update plan_sessions set state = 'deciding', choices = $2, updated_at = $3 where team_id = $1`, [team.id, JSON.stringify(choices), iso(this.now())]);
+          await this.event(team.id, "plan_new_choice", { question: number });
+        }
         return { id: `Q${number}`, number, status: "open", text: text.trim(), raisedBy: by, date };
       } catch (e: any) {
         if (!/unique|duplicate/i.test(String(e?.message))) throw e;
@@ -393,7 +411,11 @@ export class Hub {
         await hub.event(team.id, "log_change", { author: entry.author, milestone: entry.milestone ?? null });
         return entry;
       },
-      raiseQuestion: (text, by, date) => hub.raiseQuestion(team, text, by, date),
+      async raiseQuestion(text, by, date) {
+        const s = (await hub.db.query(`select state from plan_sessions where team_id = $1`, [team.id]))[0];
+        const q = await hub.raiseQuestion(team, text, by, date);
+        return s?.state === "locked" ? ({ ...q, stopWork: true } as any) : q;
+      },
       claim: (milestone, who, action) => hub.claim(team, milestone, who, action),
     };
   }

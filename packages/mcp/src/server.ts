@@ -103,7 +103,8 @@ export function createServer(backend: PlanBackend, opts: ServerOptions): McpServ
     },
     async ({ question, author }) => {
       const q = await backend.raiseQuestion(question, author ?? opts.defaultAuthor, now().toISOString().slice(0, 10));
-      return text(`Raised ${q.id}: ${q.text}. Carry on with anything the plan does cover; a teammate will answer in BUILD.md.`);
+      const stop = (q as any).stopWork ? " Recorded. Stop work on this step until the plan is updated." : "";
+      return text(`Raised ${q.id}: ${q.text}. Carry on with anything the plan does cover; a teammate will answer in BUILD.md.${stop}`);
     },
   );
 
