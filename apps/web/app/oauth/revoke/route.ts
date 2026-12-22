@@ -1,4 +1,4 @@
-import { revokeToken } from "@plumbline/server";
+import { revokeToken } from "@onplan/server";
 import { getHub } from "../../../lib/hub";
 
 export const dynamic = "force-dynamic";

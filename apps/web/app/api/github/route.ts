@@ -1,4 +1,5 @@
-import { handleGithubWebhook, anthropicLlm, githubApp } from "@plumbline/server";
+import { handleGithubWebhook, anthropicLlm, githubApp } from "@onplan/server";
+import { readEnv } from "@onplan/core";
 import { getHub, baseUrl } from "../../../lib/hub";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ export async function POST(req: Request) {
   return handleGithubWebhook(await getHub(), req, {
     secret,
     baseUrl: baseUrl(req),
-    llm: anthropicLlm({ apiKey, model: process.env.PLUMBLINE_MODEL ?? process.env.PLUMBLINE_DRIFT_MODEL, baseUrl: process.env.ANTHROPIC_BASE_URL }),
+    llm: anthropicLlm({ apiKey, model: readEnv("MODEL") ?? readEnv("DRIFT_MODEL"), baseUrl: process.env.ANTHROPIC_BASE_URL }),
     github: (installationId) => githubApp({ appId, privateKey, installationId, apiUrl: process.env.GITHUB_API_URL }),
   });
 }

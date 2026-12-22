@@ -1,7 +1,7 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { parsePlan, SKELETON } from "@plumbline/core";
+import { parsePlan, SKELETON } from "@onplan/core";
 import { openPglite, migrate, Hub, checkDrift, validate, isTrivial, buildDiff, LIMITS, verifySignature, handleGithubWebhook, rateDrift, renderComment, designSectionChanged, shouldComment, type GithubApi, type PrFile, type Llm } from "../src/index.js";
 
 const PLAN_MD = `# Demo

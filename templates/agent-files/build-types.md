@@ -3,7 +3,7 @@
 The base templates fit any project. Add the block for each type that applies (a full-stack app takes both Web front end and Backend API).
 Neither company publishes per-type templates, so this file is **our addition**, built on their shared rule: write down the commands, setup and checks an agent can't work out on its own [A2][O3]. The monorepo section is the exception and follows their nested-file guidance [A1][O1][O2].
 
-Each type lists: what to add to AGENTS.md, what to add to SPEC.md, how Plumbline can detect the type, and what the checklist then requires (check ids refer to CHECKLIST.md).
+Each type lists: what to add to AGENTS.md, what to add to SPEC.md, how onplan can detect the type, and what the checklist then requires (check ids refer to CHECKLIST.md).
 
 ---
 

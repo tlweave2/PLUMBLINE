@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import type { AgentFinding } from "@plumbline/core";
+import type { AgentFinding } from "@onplan/core";
 
 export type GitRunner = (args: string[], cwd: string) => Promise<{ code: number; stdout: string }>;
 
@@ -27,7 +27,7 @@ function agentFilesOnDisk(cwd: string): string[] {
     let entries: fs.Dirent[];
     try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
     for (const e of entries) {
-      if (["node_modules", ".git", "dist", ".next", "coverage", ".plumbline"].includes(e.name)) continue;
+      if (["node_modules", ".git", "dist", ".next", "coverage", ".onplan"].includes(e.name)) continue;
       const r = rel ? `${rel}/${e.name}` : e.name;
       if (e.isDirectory()) walk(path.join(dir, e.name), r);
       else if (rel && (e.name === "AGENTS.md" || e.name === "CLAUDE.md")) out.add(r);

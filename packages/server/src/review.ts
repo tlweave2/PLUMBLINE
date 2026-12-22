@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { formatSnapshot, lintPlan, type Llm, type Plan } from "@plumbline/core";
+import { formatSnapshot, lintPlan, type Llm, type Plan } from "@onplan/core";
 import type { Hub, Team } from "./hub.js";
 import type { GithubApi } from "./github.js";
 

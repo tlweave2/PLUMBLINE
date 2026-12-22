@@ -31,20 +31,20 @@ test("fix refuses a dirty working tree and changes nothing", () => {
   assert.equal(git(d, "rev-parse", "--abbrev-ref", "HEAD"), git(d, "rev-parse", "--abbrev-ref", "HEAD"));
 });
 
-test("fix commits fixes on a plumbline/ branch, leaves the original head alone and never pushes", () => {
+test("fix commits fixes on a onplan/ branch, leaves the original head alone and never pushes", () => {
   const d = repo();
   const original = git(d, "rev-parse", "--abbrev-ref", "HEAD");
   const head = git(d, "rev-parse", "HEAD");
   const r = run(d, "fix");
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /git push -u origin plumbline\/fix-agent-files-/);
+  assert.match(r.stdout, /git push -u origin onplan\/fix-agent-files-/);
   assert.match(r.stdout, new RegExp(`git switch ${original}`));
   const branch = git(d, "rev-parse", "--abbrev-ref", "HEAD");
-  assert.match(branch, /^plumbline\/fix-agent-files-/);
+  assert.match(branch, /^onplan\/fix-agent-files-/);
   assert.equal(git(d, "rev-parse", original), head);
   assert.ok(existsSync(path.join(d, "SPEC.md")));
   assert.ok(existsSync(path.join(d, "CLAUDE.md")));
   assert.match(readFileSync(path.join(d, "CLAUDE.md"), "utf8"), /^@AGENTS\.md/);
-  assert.match(git(d, "log", "-1", "--pretty=%s"), /^Fix agent files \(plumbline-mcp fix\)$/);
+  assert.match(git(d, "log", "-1", "--pretty=%s"), /^Fix agent files \(onplan-mcp fix\)$/);
   assert.equal(git(d, "status", "--porcelain"), "");
 });

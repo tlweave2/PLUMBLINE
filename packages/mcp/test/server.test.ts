@@ -6,8 +6,8 @@ import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { SKELETON, parsePlan } from "@plumbline/core";
-import { PlanStore } from "@plumbline/core/store";
+import { SKELETON, parsePlan } from "@onplan/core";
+import { PlanStore } from "@onplan/core/store";
 import { createServer } from "../src/server.js";
 
 async function setup() {
@@ -59,7 +59,7 @@ test("real stdio process end to end (the way an agent runs it)", async () => {
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [path.resolve("dist/src/cli.js"), "--file", file],
-    env: { ...(process.env as Record<string, string>), PLUMBLINE_AUTHOR: "stdio/agent" },
+    env: { ...(process.env as Record<string, string>), ONPLAN_AUTHOR: "stdio/agent" },
     cwd: dir,
   });
   const client = new Client({ name: "t", version: "0" });

@@ -14,9 +14,9 @@ Tim sees it working when: he signs up at https://onplan.dev, describes an idea, 
 
 ## Background: what already exists
 
-The product was first built as Plumbline (the name still used in code, packages, the CLI and the repo `tlweave2/PLUMBLINE`). Everything below is built, has tests, and has only been run against mock GitHub and Anthropic servers:
+The product is onplan; the GitHub repo is still named `tlweave2/PLUMBLINE` until it is renamed (Q-O2). The npm packages, CLI and environment variables were renamed to onplan on 2026-12-22 (DEC-84). Everything below is built, has tests, and has only been run against mock GitHub and Anthropic servers:
 
-- BUILD.md format and parser, local stdio MCP server (`get_plan`, `log_change`, `raise_question`), CLI `plumbline-mcp` (init, generate, health, status, push, pull, doctor, sync-agents, connect, snippet). Milestones M1 to M4.
+- BUILD.md format and parser, local stdio MCP server (`get_plan`, `log_change`, `raise_question`), CLI `onplan-mcp` (init, generate, health, status, push, pull, doctor, sync-agents, connect, snippet). Milestones M1 to M4.
 - Hosted app (Next.js, `apps/web`): email and GitHub sign-in, projects, invites, team pages, Atom feed, demo page, daily digest through Slack and email, admin metrics. M5.
 - Claude custom connector: hosted MCP at `/mcp` with OAuth 2.1, PKCE and dynamic client registration; `claim_milestone` tool. M6, M9.
 - AI-written plans from a description or repo, plan health lint, merged PRs auto-logged with proposals a person applies, opt-in plan write-back as a PR. M7, M8.
@@ -36,7 +36,7 @@ Not yet done: running live on real repos (M10), and requirements R4 onward.
 6. A user opens Mission control → sees every linked repo on one screen: default-branch head, open, stale and unmergeable pull requests, CI state, drift flags, and which commit each deployment is running.
 7. A pull request runs the `--check` GitHub Action → the check fails when the code and the locked plan disagree and reports the drift back to the site.
 8. An agent hits a choice the locked plan doesn't cover → it calls `raise_question`, stops, and the choice comes back to the person.
-9. A user runs `plumbline-mcp race --step 3` in a repo → the same step goes to Claude Code and Codex in separate git worktrees, each result is checked with the step's own Check command, and a scoreboard (pass, time, cost) appears in the terminal and on the project page.
+9. A user runs `onplan-mcp race --step 3` in a repo → the same step goes to Claude Code and Codex in separate git worktrees, each result is checked with the step's own Check command, and a scoreboard (pass, time, cost) appears in the terminal and on the project page.
 
 ## Requirements
 
@@ -46,14 +46,14 @@ Not yet done: running live on real repos (M10), and requirements R4 onward.
 - **R4** When CLAUDE.md only imports AGENTS.md, AGENTS.md is the source and is never overwritten — check: agent-file sync tests for the import case.
 - **R5** A pure `agentLint` runs the deterministic checks in `templates/agent-files/CHECKLIST.md` (groups F, A, C, S, B, P) plus the build-type checks in `templates/agent-files/build-types.md` — check: one passing and one failing fixture per check id.
 - **R6** Git checks G1 to G4 run locally, and P3 and P4 confirm the commits named in PROGRESS.md — check: tests on temporary git repos.
-- **R7** `plumbline-mcp doctor` prints agent-file findings and exits with code 1 on any `block` finding — check: CLI test and a run on this repo.
+- **R7** `onplan-mcp doctor` prints agent-file findings and exits with code 1 on any `block` finding — check: CLI test and a run on this repo.
 - **R8** The hosted app runs agent-file checks on pushes and PRs that touch agent files and shows them on the dashboard, in `get_plan` and in the digest — check: server tests with mock GitHub and an e2e step.
-- **R9** Every change onplan makes to a user's repo is one commit on a `plumbline/` branch plus a pull request; no code path writes to the default branch — check: mock GitHub tests that fail on any write to the base ref.
+- **R9** Every change onplan makes to a user's repo is one commit on a `onplan/` branch plus a pull request; no code path writes to the default branch — check: mock GitHub tests that fail on any write to the base ref.
 - **R10** Fixes for agent-file findings (missing files from templates, the CLAUDE.md import, regenerated copies, gitignore entries) can be proposed as a PR from the dashboard and prepared on a local branch from the CLI — check: tests and an e2e step.
 - **R11** Per project, the repo's files or onplan's hosted copy can be the source of truth; new projects default to the repo — check: tests for both settings.
 - **R12** Mission control lists, per linked repo: default-branch head, open PRs with age, stale flag, mergeable state, CI state and drift flag — check: server tests with mock GitHub.
 - **R13** Mission control shows which commit each deployment runs, from Coolify's API or notifications, or GitHub Deployments, and how far it is behind the default branch — check: tests with a mock Coolify server.
-- **R14** `plumbline-mcp race` runs one step with two or more agent commands in separate git worktrees from the same commit and records the step Check's pass or fail, wall time, cost or tokens when the agent reports them, and diff size — check: tests with fake agent scripts.
+- **R14** `onplan-mcp race` runs one step with two or more agent commands in separate git worktrees from the same commit and records the step Check's pass or fail, wall time, cost or tokens when the agent reports them, and diff size — check: tests with fake agent scripts.
 - **R15** Race results upload to the hosted project and show as a scoreboard — check: server test and an e2e step.
 - **R16** Intake asks the fixed questions for the project's build types, with defaults, in dependency order — check: intake tests.
 - **R17** One AI call drafts SPEC.md and BUILD_STEPS.md from the answers and the result passes checklist groups S and B — check: tests with a fake model.
@@ -72,6 +72,7 @@ Not yet done: running live on real repos (M10), and requirements R4 onward.
 - **R30** The PR check flags a change that breaks a design item with verdict `breaks_design` naming the exact item (`this breaks S#`), and flags a PR that edits the Design section as needing the owner's approval — check: drift tests.
 - **R31** `get_plan` returns the next unbuilt design item or failing check and `log_change` says what is left — check: MCP server tests.
 - **R32** The project page shows built and unbuilt design items, and old plans without a Design section keep working with a prompt to add one — check: e2e step and server tests.
+- **R33** The product is named onplan everywhere: packages, CLI, copy, docs, agent files and env vars `ONPLAN_*`, with the old `PLUMBLINE_*` names still read as a fallback and a one-line warning — check: rename tests for `readEnv`, `templates.test.ts`, `env.test.ts` and a full grep with only the repo URL and compatibility strings left.
 
 ## Design section
 
@@ -87,7 +88,7 @@ Not yet done: running live on real repos (M10), and requirements R4 onward.
 - Deploying, setting env var values, changing DNS, or buying anything (Tim does these).
 - Calling real Claude Code, Codex, GitHub, Anthropic, Coolify or OpenAI from tests or from the build run.
 - Blocking merges (D4) or merging anything automatically.
-- Renaming the repo, the npm packages, the CLI or the Coolify app from Plumbline to onplan (an open step for Tim, see Q-O2).
+- Renaming the GitHub repo or the Coolify app (an open step for Tim, see Q-O2); the npm packages, CLI and env vars are already renamed (DEC-84).
 - GitLab and other hosts besides GitHub. Billing. A chat.
 - The hosted app running agents. Races run only on the user's own machine through the CLI.
 
@@ -97,8 +98,9 @@ Not yet done: running live on real repos (M10), and requirements R4 onward.
 - **D-O2** (2026-12-19) Agent-file checks are advisory like the PR check (D4), and model-based checks comment only when confident (D10) — because a noisy or blocking checker gets switched off. Deterministic checks run first and need no model.
 - **D-O3** (2026-12-19) Race results go to a REST endpoint authenticated with the project's agent token, not a new MCP tool — because D3 and D12 keep the MCP tool count small.
 - **D-O4** (2026-12-19) Production is built by Coolify's Railpack with `npm ci`, `npm run build:web` and `npm run start -w apps/web` on port 3000; no Dockerfile — because that setup already exists and works for this npm-workspaces repo.
-- **D-O5** (2026-12-19) The product name is onplan and the domain is onplan.dev (answers BUILD.md Q3 for the product); code keeps the Plumbline name until the rename step — because renaming packages mid-build would break every path in this plan.
+- **D-O5** (2026-12-19) The product name is onplan and the domain is onplan.dev (answers BUILD.md Q3 for the product); code kept the old name until the rename step. Renamed on 2026-12-22 (DEC-84).
 - **D-O6** (2026-12-19) The default model stays Claude Haiku through the Anthropic API. Another provider can be tried later through `ANTHROPIC_BASE_URL` if it speaks Anthropic's format, only after `scripts/drift-eval.mjs` passes against it — because onplan has only been tested with Claude.
+- **D-O9** (2026-12-22) The product is renamed from the old code name to onplan everywhere, with `ONPLAN_*` env vars and a temporary fallback that reads `PLUMBLINE_*` with a one-line warning; the GitHub repo name and URLs stay for Tim to settle later — because the product is onplan at onplan.dev (DEC-84).
 - **D-O8** (2026-12-21) onplan is a web product. "CLI" meant a coding CLI (Claude Code, Codex, Cursor) does the programming, while onplan plans the project and keeps the coding CLI on track. All build steps 1 to 27 are active; the `--check` GitHub Action is an addition, not a replacement. This reverses Q10 and D-O7. The planning engine (`packages/planner`, `npm run plan`) is the backend the website runs, plus the check that watches the coding CLI's pull requests — because Tim corrected the product framing on 2026-12-21.
 
 ## Tech stack
@@ -133,16 +135,16 @@ Every dependency in every `package.json`, at the version its manifest pins:
 
 - Endpoint contract: `docs/API.md`. New endpoints in this build: `POST /api/races` (agent token, DEC-49), `POST /api/coolify/[token]` (DEC-43), `POST /api/mission/refresh` (DEC-44), `POST /api/projects/[id]/plan-step` (DEC-56), `POST /api/plan-check` (agent token, DEC-82), and the project actions `propose-fix`, `source-setting` and `deploy-setting`.
 - Data model (tables in `packages/server/src/db.ts`): teams (projects), users, memberships, invites, log_entries, questions, events, installs, drift_checks, claims, proposals, oauth_clients, oauth_codes, oauth_tokens. This build adds the tables `agent_checks`, `repo_state`, `races`, `plan_sessions`, `plan_locks`, `lessons` and `design_drafts`, and project columns for the source of truth and the deploy source (DECISIONS.md).
-- Auth: session cookie (signed with `PLUMBLINE_SESSION_SECRET`) for browsers, agent token or OAuth bearer for agents, HMAC signature for the GitHub webhook, a per-project URL token for Coolify notifications.
+- Auth: session cookie (signed with `ONPLAN_SESSION_SECRET`) for browsers, agent token or OAuth bearer for agents, HMAC signature for the GitHub webhook, a per-project URL token for Coolify notifications.
 - Rate limits: in-memory fixed window in `apps/web/lib/ratelimit.ts`; limited requests get status 429.
 - Error format: JSON with an `error` message and a 4xx or 5xx status.
 
 ## CLI
 
-- Commands today: `plumbline-mcp` (stdio MCP server), init, generate, health, status, push, pull, doctor, sync-agents, connect, snippet; and `npm run plan` with `--dir`, `--apply`, `--status`, `--upgrade-prompts`, `--merge-catalog`, `--write`, `--check`, `--json`, `--replan`, `--recheck`, `--config`, `--catalog`. `npm run plan` is the planning engine the website runs.
+- Commands today: `onplan-mcp` (stdio MCP server), init, generate, health, status, push, pull, doctor, sync-agents, connect, snippet; and `npm run plan` with `--dir`, `--apply`, `--status`, `--upgrade-prompts`, `--merge-catalog`, `--write`, `--check`, `--json`, `--replan`, `--recheck`, `--config`, `--catalog`. `npm run plan` is the planning engine the website runs.
 - New in this build: `doctor --json`, `fix`, `race --step N` with `--agents`, `--timeout` and `--upload`.
 - Exit codes: 0 ok, 1 problems found or bad usage (the planning tool uses 2 for bad usage and 3 for a tool failure).
-- Config: `.mcp.json` for the MCP server, `plumbline.race.json` (new, DEC-46) for race agent commands; environment variables `PLUMBLINE_URL`, `PLUMBLINE_TOKEN`, `PLUMBLINE_AUTHOR`, `PLUMBLINE_FILE`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`.
+- Config: `.mcp.json` for the MCP server, `onplan.race.json` (new, DEC-46) for race agent commands; environment variables `ONPLAN_URL`, `ONPLAN_TOKEN`, `ONPLAN_AUTHOR`, `ONPLAN_FILE`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`. The old `PLUMBLINE_*` names are still read as a fallback with a one-line warning (DEC-84).
 - Output: plain text lines by default; `--json` where noted.
 
 ## AI features
@@ -161,7 +163,7 @@ Every dependency in every `package.json`, at the version its manifest pins:
 - Production: Coolify on Tim's Contabo VPS at https://onplan.dev from branch `claude/lucid-mayer-p3san4`, with `ANTHROPIC_API_KEY` and `DEEPSEEK_API_KEY` set as environment variables there. There is no staging.
 - Health check: `GET /api/health` (booleans only; R1 adds the commit).
 - Backups: none yet for the server or Postgres (Contabo auto backup is off). Tim should turn on Coolify's scheduled Postgres backups before real users arrive.
-- Env var names set in Coolify (values are Tim's and never in the repo): `DATABASE_URL` (set), `PLUMBLINE_PUBLIC_URL` (set), `PLUMBLINE_MODEL` (set), and still empty: `PLUMBLINE_SESSION_SECRET`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `PLUMBLINE_ADMIN_TOKEN`, `RESEND_API_KEY`, `DIGEST_FROM`.
+- Env var names set in Coolify (values are Tim's and never in the repo): `DATABASE_URL` (set), `ONPLAN_PUBLIC_URL` (set), `ONPLAN_MODEL` (set), and still empty: `ONPLAN_SESSION_SECRET`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `ONPLAN_ADMIN_TOKEN`, `RESEND_API_KEY`, `DIGEST_FROM`.
 
 ## Interfaces
 
@@ -193,7 +195,7 @@ Every dependency in every `package.json`, at the version its manifest pins:
 - `npm run plan -- --check` with no findings: `The plan and the code agree.`
 - `npm run plan -- --check` with findings: `<N> disagreement(s): <check> <count>, ...` then one line per finding in the form `- [<check>] <where>: <text> (<label>)`.
 - The four update labels: `change the code`, `change the plan (through a PR with a dated DEC)`, `change one side to match the other`, `a decision for a person`.
-- `plumbline-mcp doctor` agent-file line for a fixable finding: `  FIX   <code> <message>`; for an info finding: `  info  <code> <message>`; when clean: `  ok    agent files ready`.
+- `onplan-mcp doctor` agent-file line for a fixable finding: `  FIX   <code> <message>`; for an info finding: `  info  <code> <message>`; when clean: `  ok    agent files ready`.
 - Planning tool exit codes: 0 ok, 1 problems found or bad usage, 2 bad usage, 3 the tool failed.
 - `npm run plan -- --check --json` prints JSON with keys `summary` and `findings` (the findings keep the `DriftFinding` fields below).
 - `POST /api/plan-check` returns `{ "stored": true }` on success, `{ "error": "unauthorized" }` with status 401 for a missing or wrong agent token, and `{ "error": "<message>" }` with status 400 for a malformed body.
@@ -264,4 +266,4 @@ Every dependency in every `package.json`, at the version its manifest pins:
 
 ## Open questions
 
-- **Q-O2** [open] When to rename the repo, npm packages, CLI and Coolify app from Plumbline to onplan. Not needed for this build, which keeps the old names. (raised 2026-12-19)
+- **Q-O2** [open] When to rename the GitHub repo (`tlweave2/PLUMBLINE`) and the Coolify app to onplan. The npm packages, CLI and env vars were renamed on 2026-12-22 (DEC-84). (raised 2026-12-19)

@@ -152,7 +152,7 @@ const cases: [string, string, (i: AgentLintInput) => void, Parameters<typeof age
   ["C1", "warn", (i) => {
     i.files["CLAUDE.md"] = "# Claude\n\nRun `npm run other`.\n";
     i.files[".github/copilot-instructions.md"] = renderAgentFiles("CLAUDE.md", i.files["CLAUDE.md"])[".github/copilot-instructions.md"];
-    i.files[".cursor/rules/plumbline.mdc"] = renderAgentFiles("CLAUDE.md", i.files["CLAUDE.md"])[".cursor/rules/plumbline.mdc"];
+    i.files[".cursor/rules/onplan.mdc"] = renderAgentFiles("CLAUDE.md", i.files["CLAUDE.md"])[".cursor/rules/onplan.mdc"];
   }],
   ["C3", "warn", (i) => { i.files["packages/x/AGENTS.md"] = "# X\n"; i.tree.push("packages/x/AGENTS.md"); }],
   ["C4", "warn", (i) => { i.files[".github/copilot-instructions.md"] = "stale\n"; }],
@@ -183,7 +183,7 @@ test("this repo's own agent files have zero block findings", () => {
   const files: Record<string, string> = {};
   const want = new Set([
     "AGENTS.md", "CLAUDE.md", "SPEC.md", "BUILD_STEPS.md", "PROGRESS.md", "DECISIONS.md", "BUILD.md", ".env.example",
-    ".claude/settings.json", ".github/copilot-instructions.md", ".cursor/rules/plumbline.mdc", ".gitignore",
+    ".claude/settings.json", ".github/copilot-instructions.md", ".cursor/rules/onplan.mdc", ".gitignore",
   ]);
   for (const p of tree) {
     if (want.has(p) || /(^|\/)package\.json$/.test(p) || /^(packages|apps|scripts)\/.*\.(ts|tsx|mjs|js)$/.test(p)) {

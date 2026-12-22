@@ -23,7 +23,7 @@ jobs:
       - name: Run the plan check and report drift to onplan
         working-directory: .onplan-tool
         env:
-          PLUMBLINE_TOKEN: ${{ secrets.PLUMBLINE_TOKEN }}
+          ONPLAN_TOKEN: ${{ secrets.ONPLAN_TOKEN }}
           ONPLAN_API_URL: ${{ vars.ONPLAN_API_URL || 'https://onplan.dev' }}
         run: |
           set +e
@@ -38,5 +38,5 @@ jobs:
               headers: { authorization: "Bearer " + token, "content-type": "application/json" },
               body: JSON.stringify({ repo, commit, summary: r.summary, findings: r.findings })
             }).catch(() => {});
-          ' "$RUNNER_TEMP/plan-check.json" "$ONPLAN_API_URL" "$PLUMBLINE_TOKEN" "$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          ' "$RUNNER_TEMP/plan-check.json" "$ONPLAN_API_URL" "$ONPLAN_TOKEN" "$GITHUB_REPOSITORY" "$GITHUB_SHA"
           exit $code

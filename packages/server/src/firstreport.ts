@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { parsePlan, type Llm } from "@plumbline/core";
+import { parsePlan, type Llm } from "@onplan/core";
 import type { Hub, Team } from "./hub.js";
 import type { GithubApi } from "./github.js";
 import { checkDrift } from "./drift.js";

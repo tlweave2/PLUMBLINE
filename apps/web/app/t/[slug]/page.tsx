@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
-import { progress } from "@plumbline/core";
-import { DEMO_SLUG, ensureDemo } from "@plumbline/server";
+import { progress } from "@onplan/core";
+import { DEMO_SLUG, ensureDemo } from "@onplan/server";
 import { getHub } from "../../../lib/hub";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
     return (
       <>
         <h1>{team.name}</h1>
-        <p className="mute">No plan yet. Run <code>plumbline-mcp push</code> from the repo.</p>
+        <p className="mute">No plan yet. Run <code>onplan-mcp push</code> from the repo.</p>
       </>
     );
 
@@ -26,7 +26,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
   return (
     <>
       {slug === DEMO_SLUG && <p className="card">This is a sample project, so you can see what a team sees. <a href="/login?mode=signup"><b>Start your own</b></a> in about two minutes.</p>}
-      <p className="mute">{team.repo ? `${team.repo} · ` : ""}Plumbline</p>
+      <p className="mute">{team.repo ? `${team.repo} · ` : ""}onplan</p>
       <h1>{team.name}</h1>
       <p>{plan.goal}</p>
       <div className="bar" role="progressbar" aria-valuenow={p.percent} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${p.percent}%` }} /></div>

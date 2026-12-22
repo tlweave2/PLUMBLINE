@@ -1,4 +1,4 @@
-import { tokenEndpoint } from "@plumbline/server";
+import { tokenEndpoint } from "@onplan/server";
 import { getHub } from "../../../lib/hub";
 import { rateLimit } from "../../../lib/ratelimit";
 

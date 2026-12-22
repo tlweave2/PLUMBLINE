@@ -15,6 +15,7 @@ These steps build onplan's next layers (SPEC.md explains the product and what al
 | 7 Multi-model runs | `overnight/7-multi-model` | 26–27 | The same step run by Claude Code and Codex, with a scoreboard |
 | 8 Plan check action | `overnight/8-plan-check` | 28 | A GitHub Action runs `--check` on every pull request and reports drift to the site |
 | 9 Design section | `design-section` | 29–36 | A Design section with numbered items, approval before milestones, check-based milestones and PR drift on design |
+| 10 Rename | `onplan-rename` | 37 | The product, packages, CLI, docs, agent files and env vars are named onplan |
 | Final | last phase branch | F | Everything checked again, docs and BUILD.md log updated |
 
 Every step: write the tests first and see them fail, then make them pass. `npm test` must pass at the end of every step, with no fewer tests than before. Every step lists the DECISIONS.md entries it depends on; build exactly what they say. If a step needs a choice that no decision covers, don't make it: mark the step blocked with the question. Before step 1, check DECISIONS.md: if any open question is still marked [open], write them under "Blocked" in PROGRESS.md and stop the run.
@@ -53,7 +54,7 @@ Every step: write the tests first and see them fail, then make them pass. `npm t
 - **Decisions:** DEC-15, DEC-16
 - **Files:** `packages/server/test/env.test.ts` (new), `docs/COOLIFY.md` (new), `.env.example`, `docs/DEPLOY.md` (one line at the top linking COOLIFY.md).
 - **Interfaces:** `packages/server/test/env.test.ts` env coverage test; `docs/COOLIFY.md` documents every variable.
-- **Do:** write the env coverage test exactly as DEC-15 says and see it fail on `docs/COOLIFY.md` being missing. Write `docs/COOLIFY.md` with the sections DEC-16 lists, for the setup that exists today: Coolify on Tim's Contabo VPS, one Coolify project holding the app and a Postgres 18 resource, domains https://onplan.dev and https://www.onplan.dev, Railpack with the three commands in step 2, branch claude/lucid-mayer-p3san4. Already set: `DATABASE_URL` (the Postgres resource's internal URL), `PLUMBLINE_PUBLIC_URL=https://onplan.dev`, `PLUMBLINE_MODEL`. Still empty, with where each value comes from: `PLUMBLINE_SESSION_SECRET` and `PLUMBLINE_ADMIN_TOKEN` (run `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` once for each), `ANTHROPIC_API_KEY` (Anthropic Console, API keys), `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` and `GITHUB_WEBHOOK_SECRET` (the GitHub App; the webhook secret is made up the same way as the session secret), `RESEND_API_KEY` and `DIGEST_FROM` (only for the email digest). Webhook URL `https://onplan.dev/api/github`, callback URL `https://onplan.dev/api/auth/github/callback`. Checks after deploying: `node scripts/check-live.mjs https://onplan.dev`, `node scripts/live-smoke.mjs https://onplan.dev`, and `node scripts/drift-eval.mjs` with a real key set in the shell. No real values anywhere.
+- **Do:** write the env coverage test exactly as DEC-15 says and see it fail on `docs/COOLIFY.md` being missing. Write `docs/COOLIFY.md` with the sections DEC-16 lists, for the setup that exists today: Coolify on Tim's Contabo VPS, one Coolify project holding the app and a Postgres 18 resource, domains https://onplan.dev and https://www.onplan.dev, Railpack with the three commands in step 2, branch claude/lucid-mayer-p3san4. Already set: `DATABASE_URL` (the Postgres resource's internal URL), `ONPLAN_PUBLIC_URL=https://onplan.dev`, `ONPLAN_MODEL`. Still empty, with where each value comes from: `ONPLAN_SESSION_SECRET` and `ONPLAN_ADMIN_TOKEN` (run `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` once for each), `ANTHROPIC_API_KEY` (Anthropic Console, API keys), `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` and `GITHUB_WEBHOOK_SECRET` (the GitHub App; the webhook secret is made up the same way as the session secret), `RESEND_API_KEY` and `DIGEST_FROM` (only for the email digest). Webhook URL `https://onplan.dev/api/github`, callback URL `https://onplan.dev/api/auth/github/callback`. Checks after deploying: `node scripts/check-live.mjs https://onplan.dev`, `node scripts/live-smoke.mjs https://onplan.dev`, and `node scripts/drift-eval.mjs` with a real key set in the shell. No real values anywhere.
 - **Check:** `npm test` passes, including the env coverage test.
 - **Tests:** `packages/server/test/env.test.ts`.
 - **Safe to repeat:** yes.
@@ -81,7 +82,7 @@ Every step: write the tests first and see them fail, then make them pass. `npm t
 - **Goal:** the sync never overwrites AGENTS.md in the layout Anthropic recommends.
 - **Covers:** R4
 - **Decisions:** DEC-19, DEC-20, DEC-21, Q1
-- **Files:** `packages/core/src/agentfiles.ts`, `packages/core/test/agentfiles.test.ts`, `packages/mcp/src/cli.ts` (`init`, `sync-agents`, `doctor`), `packages/mcp/test/agents.test.ts`, then the generated `.github/copilot-instructions.md` and `.cursor/rules/plumbline.mdc`.
+- **Files:** `packages/core/src/agentfiles.ts`, `packages/core/test/agentfiles.test.ts`, `packages/mcp/src/cli.ts` (`init`, `sync-agents`, `doctor`), `packages/mcp/test/agents.test.ts`, then the generated `.github/copilot-instructions.md` and `.cursor/rules/onplan.mdc`.
 - **Interfaces:** `chooseSource(files: Partial<Record<"CLAUDE.md" | "AGENTS.md", string>>, prefer?: "CLAUDE.md" | "AGENTS.md"): SourceChoice` and `inSync(source: "CLAUDE.md" | "AGENTS.md", content: string, existing: Record<string, string | undefined>): string[]` in `packages/core/src/agentfiles.ts`; CLI commands `init`, `sync-agents`, `doctor` in `packages/mcp/src/cli.ts`.
 - **Do:** first create the branch: `git switch -c overnight/2-agent-files` while on overnight/1-deploy. Implement DEC-19 to DEC-21. Then run `node packages/mcp/dist/src/cli.js sync-agents` in the repo root and commit any change to the two generated copies. This changes BUILD.md D19 for the import case: write that under "Needs a person" in PROGRESS.md and in the phase PR body, with the undo (revert this step's commit).
 - **Check:** `npm test` passes; `node packages/mcp/dist/src/cli.js doctor` prints no FIX line about CLAUDE.md, AGENTS.md or the copies; `git status --porcelain` after the sync lists nothing outside the two generated copies.
@@ -114,11 +115,11 @@ Every step: write the tests first and see them fail, then make them pass. `npm t
 - **Needs a person:** none.
 
 ## Step 8: Git checks and doctor
-- **Goal:** `plumbline-mcp doctor` gives a full readiness report for the repo on disk, including git state.
+- **Goal:** `onplan-mcp doctor` gives a full readiness report for the repo on disk, including git state.
 - **Covers:** R6, R7
 - **Decisions:** DEC-07, DEC-29, DEC-30
 - **Files:** `packages/mcp/src/gitchecks.ts` (new), `packages/mcp/src/cli.ts`, `packages/mcp/test/gitchecks.test.ts` (new), `packages/mcp/test/doctor.test.ts` (new).
-- **Interfaces:** `GitRunner` and `runGitChecks(runner: GitRunner, cwd: string): Promise<AgentFinding[]>` in `packages/mcp/src/gitchecks.ts`; CLI `plumbline-mcp doctor [--json]` in `packages/mcp/src/cli.ts`.
+- **Interfaces:** `GitRunner` and `runGitChecks(runner: GitRunner, cwd: string): Promise<AgentFinding[]>` in `packages/mcp/src/gitchecks.ts`; CLI `onplan-mcp doctor [--json]` in `packages/mcp/src/cli.ts`.
 - **Do:** implement G1 to G4, P3 and P4 as DEC-29 says, and the doctor output and exit codes as DEC-30 says. Tests make temporary git repos with `git init` under `os.tmpdir()`, with no network. Run the finished `doctor` on this repo and paste its output into "Notes from the run". Don't edit this repo's pinned files to fix its own findings; list them in the notes.
 - **Check:** `npm test` passes; `node packages/mcp/dist/src/cli.js doctor --json` in the repo root prints JSON that `node -e "JSON.parse(require('fs').readFileSync(0,'utf8'))"` accepts.
 - **Tests:** each git check; exit codes 0 and 1; `--json` shape.
@@ -172,7 +173,7 @@ Every step: write the tests first and see them fail, then make them pass. `npm t
 - **Covers:** R10
 - **Decisions:** DEC-07, DEC-09, DEC-37, DEC-38, DEC-39
 - **Files:** `scripts/gen-templates.mjs` (new), `packages/core/src/templates.ts` (generated), `packages/core/src/agentfix.ts` (new), `packages/server/src/agentcheck.ts`, `apps/web/app/api/projects/[id]/[action]/route.ts` (`propose-fix`), `apps/web/app/dashboard/[id]/page.tsx`, `packages/mcp/src/cli.ts` (`fix`), tests in `packages/core/test`, `packages/server/test` and `packages/mcp/test`, `scripts/e2e/flow.mjs`, `docs/API.md`.
-- **Interfaces:** `applyFixes(input: AgentLintInput, findings: AgentFinding[]): Record<string, string>` in `packages/core/src/agentfix.ts`; CLI `plumbline-mcp fix` in `packages/mcp/src/cli.ts`; action `propose-fix` in `apps/web/app/api/projects/[id]/[action]/route.ts`.
+- **Interfaces:** `applyFixes(input: AgentLintInput, findings: AgentFinding[]): Record<string, string>` in `packages/core/src/agentfix.ts`; CLI `onplan-mcp fix` in `packages/mcp/src/cli.ts`; action `propose-fix` in `apps/web/app/api/projects/[id]/[action]/route.ts`.
 - **Do:** implement DEC-37 to DEC-39. Add `propose-fix` to the action list in `docs/API.md`.
 - **Check:** `npm test`, `npm run build:web` and `npm run e2e` pass; the e2e step presses "Propose fix" and the mock GitHub receives one PR and no write to the base branch.
 - **Tests:** each fixer; the templates match test; `fix` on a temp git repo leaves the original branch's head unchanged and refuses a dirty tree.
@@ -217,7 +218,7 @@ The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, th
 - **Goal:** one button turns the intake answers into SPEC.md and BUILD_STEPS.md.
 - **Covers:** R17
 - **Decisions:** DEC-07, DEC-58, DEC-59, DEC-60, DEC-72, Q6
-- **Files:** `packages/core/src/planflow.ts` (new: the workflow's AI calls and their validators), `packages/server/src/plansession.ts`, the plan page (Draft section), the `plan-step` route (step `draft`), `scripts/e2e/mocks.mjs` (tag routing), `.env.example` and `docs/COOLIFY.md` (`PLUMBLINE_PLAN_MODEL`), tests.
+- **Files:** `packages/core/src/planflow.ts` (new: the workflow's AI calls and their validators), `packages/server/src/plansession.ts`, the plan page (Draft section), the `plan-step` route (step `draft`), `scripts/e2e/mocks.mjs` (tag routing), `.env.example` and `docs/COOLIFY.md` (`ONPLAN_PLAN_MODEL`), tests.
 - **Interfaces:** `draftPlan(input: DraftInput, llm: Llm): Promise<DraftResult>` in `packages/core/src/planflow.ts`; `POST /api/projects/[id]/plan-step` with `step=draft`.
 - **Do:** implement the Draft call from docs/PLANNING-WORKFLOW.md step 2 and the Import call from step 0 (DEC-72) with DEC-58, the mock routing in DEC-59 and the model setting in DEC-60. Draft and import return AGENTS.md too; code writes CLAUDE.md (`@AGENTS.md`) and PROGRESS.md (rows from the steps).
 - **Check:** `npm test` passes; tests with a fake `Llm` cover a valid draft, a draft that fails lint and is retried once, a second failure that changes nothing, and an import whose step count doesn't match the source and is rejected.
@@ -287,9 +288,9 @@ The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, th
 - **Decisions:** DEC-58, DEC-60, DEC-68, Q7
 - **Files:** `packages/core/src/planflow.ts` (Outline and Outline-diff calls, file-set comparison), `packages/server/src/plansession.ts`, the plan page (an Outline button in the Choices section), the `plan-step` route (step `outline`), `.env.example` and `docs/COOLIFY.md` (the three second-model variables), tests.
 - **Interfaces:** `outlineBuild(input: OutlineInput, llm: Llm): Promise<OutlineResult>` and `diffOutlines(a: OutlineResult, b: OutlineResult): OutlineDifference[]` in `packages/core/src/planflow.ts`.
-- **Do:** first create the branch: `git switch -c overnight/5-plan-upgrades` while on overnight/4-planning. Implement upgrade A from docs/PLANNING-WORKFLOW.md with DEC-68. Look up DeepSeek's Anthropic-format endpoint at api-docs.deepseek.com and write it in docs/COOLIFY.md as the example value for `PLUMBLINE_SECOND_BASE_URL`, and record it in "Notes from the run".
+- **Do:** first create the branch: `git switch -c overnight/5-plan-upgrades` while on overnight/4-planning. Implement upgrade A from docs/PLANNING-WORKFLOW.md with DEC-68. Look up DeepSeek's Anthropic-format endpoint at api-docs.deepseek.com and write it in docs/COOLIFY.md as the example value for `ONPLAN_SECOND_BASE_URL`, and record it in "Notes from the run".
 - **Check:** `npm test` passes; with two fake `Llm`s that disagree on one step's files and one assumption, two choice candidates appear tagged `outline`.
-- **Tests:** as in the Check, plus the "Needs PLUMBLINE_SECOND_MODEL" path.
+- **Tests:** as in the Check, plus the "Needs ONPLAN_SECOND_MODEL" path.
 - **Safe to repeat:** yes.
 - **Needs a person:** Tim's answer to Q7 before the run, and the second model's key in Coolify later.
 
@@ -366,12 +367,12 @@ The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, th
 ## Phase 7: Multi-model runs
 
 ## Step 26: The race runner
-- **Goal:** `plumbline-mcp race --step N` hands one step to several agents and checks each result the same way.
+- **Goal:** `onplan-mcp race --step N` hands one step to several agents and checks each result the same way.
 - **Covers:** R14
 - **Decisions:** DEC-09, DEC-14, DEC-45, DEC-46, DEC-47, DEC-48, Q4
 - **Files:** `packages/mcp/src/race.ts` (new), `packages/mcp/src/cli.ts` (`race`), `packages/mcp/test/race.test.ts` (new), `packages/mcp/test/fixtures/fake-agent-pass.mjs`, `fake-agent-fail.mjs` and `fake-agent-hang.mjs` (new), `README.md` (a Races section).
-- **Interfaces:** `runRace(options: RaceOptions): Promise<RaceResult[]>` in `packages/mcp/src/race.ts`; CLI `plumbline-mcp race --step N [--agents claude,codex] [--timeout 30] [--check "CMD"] [--upload]` in `packages/mcp/src/cli.ts`.
-- **Do:** first create the branch: `git switch -c overnight/7-multi-model` while on overnight/6-mission-control. Implement DEC-45 to DEC-48. Fake agents are node scripts: pass edits a file so the Check passes and prints Claude-style JSON with `total_cost_usd`; fail edits nothing; hang sleeps past the timeout. Tests set agent commands through a `plumbline.race.json` in the temp repo. The run never calls real `claude` or `codex`.
+- **Interfaces:** `runRace(options: RaceOptions): Promise<RaceResult[]>` in `packages/mcp/src/race.ts`; CLI `onplan-mcp race --step N [--agents claude,codex] [--timeout 30] [--check "CMD"] [--upload]` in `packages/mcp/src/cli.ts`.
+- **Do:** first create the branch: `git switch -c overnight/7-multi-model` while on overnight/6-mission-control. Implement DEC-45 to DEC-48. Fake agents are node scripts: pass edits a file so the Check passes and prints Claude-style JSON with `total_cost_usd`; fail edits nothing; hang sleeps past the timeout. Tests set agent commands through a `onplan.race.json` in the temp repo. The run never calls real `claude` or `codex`.
 - **Check:** `npm test` passes; the race test gets passed, failed and timed out for the three fakes, three worktrees exist afterwards, and the original branch's head is unchanged.
 - **Tests:** worktree setup, timeout, cost parsing from recorded Claude and Codex output samples saved as fixtures, the scoreboard table.
 - **Safe to repeat:** yes.
@@ -401,11 +402,11 @@ The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, th
 - **Decisions:** DEC-73, DEC-74, DEC-79, DEC-82
 - **Files:** `templates/agent-files/files/plan-check.yml.tmpl`, `.github/workflows/plan-check.yml` (new), `apps/web/app/api/plan-check/route.ts` (new), `packages/server/src/hub.ts` (store the result), `packages/planner/src/maintain.ts`, `packages/planner/test/maintain.test.ts`, `docs/ONPLAN.md`, `docs/API.md`.
 - **Interfaces:** workflow template `templates/agent-files/files/plan-check.yml.tmpl`; `checkRepo(repo: string, opts?: CheckOptions): { findings: DriftFinding[], summary: string }` and `formatFindings(findings: DriftFinding[]): string` in `packages/planner/src/maintain.ts`; `POST /api/plan-check` accepting `{ repo: string, commit: string, summary: string, findings: DriftFinding[] }` with `Authorization: Bearer <agent token>` and returning `{ stored: true }`.
-- **Do:** first create the branch: `git switch -c overnight/8-plan-check` while on overnight/7-multi-model. Implement DEC-79 and DEC-82. The workflow checks out the repo with `fetch-depth: 0`, checks out the onplan tool at `claude/overnight-build` into `.onplan-tool`, sets up Node 22, runs `npm ci` in the tool folder, runs `npm run plan --silent -- --check "$GITHUB_WORKSPACE" --json`, and posts the JSON result to `POST /api/plan-check` with the project's agent token from the `PLUMBLINE_TOKEN` secret. The site stores the result and shows it with the project's agent-file findings. The action is read-only on the repo: it never edits the plan.
+- **Do:** first create the branch: `git switch -c overnight/8-plan-check` while on overnight/7-multi-model. Implement DEC-79 and DEC-82. The workflow checks out the repo with `fetch-depth: 0`, checks out the onplan tool at `claude/overnight-build` into `.onplan-tool`, sets up Node 22, runs `npm ci` in the tool folder, runs `npm run plan --silent -- --check "$GITHUB_WORKSPACE" --json`, and posts the JSON result to `POST /api/plan-check` with the project's agent token from the `ONPLAN_TOKEN` secret. The site stores the result and shows it with the project's agent-file findings. The action is read-only on the repo: it never edits the plan.
 - **Check:** `npm test` passes; `npm run plan -- --check .` exits 0 locally; the workflow file has `pull_request` under `on:` and runs the check command; `POST /api/plan-check` stores a result for a valid agent token and returns 401 for a missing or wrong token.
 - **Tests:** a test reads `templates/agent-files/files/plan-check.yml.tmpl` and checks the trigger, Node 22, `fetch-depth: 0` and the `--check` command; route tests for storage and auth; the maintain-mode tests.
 - **Safe to repeat:** yes.
-- **Needs a person:** adding the `PLUMBLINE_TOKEN` secret to the repo's GitHub Actions secrets and copying the workflow into the repo being checked.
+- **Needs a person:** adding the `ONPLAN_TOKEN` secret to the repo's GitHub Actions secrets and copying the workflow into the repo being checked.
 
 **End of phase 8:** run `npm test`, push with `git push -u origin overnight/8-plan-check`, open a PR from overnight/8-plan-check into claude/overnight-build (`gh pr create`, or write the compare link in PROGRESS.md if gh isn't signed in), write the link in PROGRESS.md, then do the Final check on this branch.
 
@@ -522,3 +523,19 @@ The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, th
 - **Tests:** none new.
 - **Safe to repeat:** yes.
 - **Needs a person:** reviewing and merging the phase PRs.
+
+---
+
+## Phase 10: Rename
+
+## Step 37: Rename to onplan
+- **Goal:** the product, packages, CLI, docs, agent files and environment variables are named onplan, with the old environment variable names still read as a fallback.
+- **Covers:** R33
+- **Decisions:** DEC-84
+- **Files:** `packages/core/src/env.ts` (new), `packages/core/src/index.ts`, `packages/core/test/env.test.ts` (new), `packages/mcp/package.json`, `packages/server/package.json`, `packages/planner/package.json`, `apps/web/package.json`, `.env.example`, `docs/DEPLOY.md`, `docs/COOLIFY.md`, `docs/DESIGN.md`, `.github/workflows/plan-check.yml`, `templates/agent-files/files/plan-check.yml.tmpl`, `AGENTS.md`, `SPEC.md`, `DECISIONS.md`, `README.md`.
+- **Interfaces:** `readEnv(name, source?)` in `packages/core/src/env.ts` reads `ONPLAN_<NAME>` and falls back to `PLUMBLINE_<NAME>` with a one-line warning; CLI `onplan-mcp`; packages `@onplan/core`, `@onplan/server`, `@onplan/mcp`, `@onplan/planner`.
+- **Do:** rename every user-facing name, package name, CLI command, doc, template and comment to onplan; rename environment variables to `ONPLAN_*` through `readEnv`; rename the Actions secret to `ONPLAN_TOKEN` and regenerate `templates.ts` and the generated agent files; keep old sealed tokens and drift comment markers readable; leave git history, the GitHub repo name and URLs to it alone.
+- **Check:** `npm ci && npm test && npm run build:web && npm run e2e && npm run plan -- --check .` exits 0 and prints `The plan and the code agree.`
+- **Tests:** `packages/core/test/env.test.ts` covers `ONPLAN_*`, the old fallback and its one-line warning; the full suite covers the renamed packages, CLI and templates.
+- **Safe to repeat:** yes.
+- **Needs a person:** renaming the GitHub repo and the Coolify app if Tim wants it.

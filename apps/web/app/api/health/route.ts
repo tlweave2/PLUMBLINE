@@ -1,4 +1,5 @@
 import { appConfigured } from "../../../lib/services";
+import { readEnv } from "@onplan/core";
 
 export const dynamic = "force-dynamic";
 
@@ -7,11 +8,11 @@ export async function GET() {
   return Response.json({
     ok: true,
     database: process.env.DATABASE_URL ? "postgres" : "local-pglite",
-    sessionSecret: !!process.env.PLUMBLINE_SESSION_SECRET,
-    publicUrl: !!process.env.PLUMBLINE_PUBLIC_URL,
+    sessionSecret: !!readEnv("SESSION_SECRET"),
+    publicUrl: !!readEnv("PUBLIC_URL"),
     anthropicKey: !!process.env.ANTHROPIC_API_KEY,
     githubApp: appConfigured(),
-    adminToken: !!process.env.PLUMBLINE_ADMIN_TOKEN,
+    adminToken: !!readEnv("ADMIN_TOKEN"),
     commit: process.env.SOURCE_COMMIT ? process.env.SOURCE_COMMIT.slice(0, 40) : "unknown",
   });
 }

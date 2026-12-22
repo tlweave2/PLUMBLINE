@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { formatSnapshot } from "@plumbline/core";
-import { snapshotDir } from "@plumbline/core/store";
+import { formatSnapshot } from "@onplan/core";
+import { snapshotDir } from "@onplan/core/store";
 
 export interface Source {
   kind: "idea" | "repo";

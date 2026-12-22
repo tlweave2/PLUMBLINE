@@ -2,34 +2,36 @@
 
 Everything Tim must do in Coolify, in the order he does it. No real values belong in this file.
 
+Variable names use the `ONPLAN_` prefix. The old `PLUMBLINE_` names are still read as a fallback for now, with a one-line warning in the log; rename them in Coolify when convenient.
+
 ## What's already set up
 
 - Coolify on Tim's Contabo VPS, one Coolify project holding the Next.js app and a Postgres 18 resource.
 - Domains: https://onplan.dev and https://www.onplan.dev.
 - Railpack build with `npm ci`, `npm run build:web` and `npm run start -w apps/web`, port 3000, branch `claude/lucid-mayer-p3san4`.
-- `DATABASE_URL` set to the Postgres resource's internal URL, `PLUMBLINE_PUBLIC_URL=https://onplan.dev`, and `PLUMBLINE_MODEL` are already set.
+- `DATABASE_URL` set to the Postgres resource's internal URL, `ONPLAN_PUBLIC_URL=https://onplan.dev`, and `ONPLAN_MODEL` are already set.
 
 ## Fill in the empty variables
 
 | Variable | Required or optional | Where the value comes from |
 | --- | --- | --- |
 | `DATABASE_URL` | required | The Postgres resource's internal database URL in Coolify |
-| `PLUMBLINE_DATA_DIR` | optional | Leave unset in production; local PGlite folder when `DATABASE_URL` is unset |
+| `ONPLAN_DATA_DIR` | optional | Leave unset in production; local PGlite folder when `DATABASE_URL` is unset |
 | `NODE_ENV` | optional | `production`; Coolify usually sets it |
 | `PORT` | optional | `3000`; Coolify sets it for the app |
 | `HOSTNAME` | optional | Leave unset unless the host needs a bind address |
 | `SOURCE_COMMIT` | optional | Set by Coolify at build time; leave empty locally |
-| `PLUMBLINE_PUBLIC_URL` | required | `https://onplan.dev` (no trailing slash) |
-| `PLUMBLINE_SESSION_SECRET` | required | Generate once with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
-| `PLUMBLINE_OPEN_TEAMS` | optional | Leave unset in production; `1` allows anonymous `POST /api/teams` for scripts and local tests |
+| `ONPLAN_PUBLIC_URL` | required | `https://onplan.dev` (no trailing slash) |
+| `ONPLAN_SESSION_SECRET` | required | Generate once with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `ONPLAN_OPEN_TEAMS` | optional | Leave unset in production; `1` allows anonymous `POST /api/teams` for scripts and local tests |
 | `ANTHROPIC_API_KEY` | required for AI features | Anthropic Console → API keys |
 | `DEEPSEEK_API_KEY` | optional | DeepSeek console → API keys; second outline model |
-| `PLUMBLINE_MODEL` | optional | Small Claude model for the first pass and PR checks, e.g. `claude-haiku-5-5` |
-| `PLUMBLINE_PLAN_MODEL` | optional | Model that writes and checks plans (Q6), e.g. `claude-sonnet-5-6` |
-| `PLUMBLINE_DRIFT_MODEL` | optional | PR drift model; defaults to `PLUMBLINE_MODEL` |
-| `PLUMBLINE_SECOND_BASE_URL` | optional | Second outline model endpoint, e.g. `https://api.deepseek.com/anthropic` (Q7) |
-| `PLUMBLINE_SECOND_API_KEY` | optional | API key for the second outline endpoint (the DeepSeek key) |
-| `PLUMBLINE_SECOND_MODEL` | optional | Model name for the second outline endpoint, e.g. `deepseek-chat` |
+| `ONPLAN_MODEL` | optional | Small Claude model for the first pass and PR checks, e.g. `claude-haiku-5-5` |
+| `ONPLAN_PLAN_MODEL` | optional | Model that writes and checks plans (Q6), e.g. `claude-sonnet-5-6` |
+| `ONPLAN_DRIFT_MODEL` | optional | PR drift model; defaults to `ONPLAN_MODEL` |
+| `ONPLAN_SECOND_BASE_URL` | optional | Second outline model endpoint, e.g. `https://api.deepseek.com/anthropic` (Q7) |
+| `ONPLAN_SECOND_API_KEY` | optional | API key for the second outline endpoint (the DeepSeek key) |
+| `ONPLAN_SECOND_MODEL` | optional | Model name for the second outline endpoint, e.g. `deepseek-chat` |
 | `GITHUB_APP_ID` | required for GitHub features | GitHub App settings → About → App ID |
 | `GITHUB_WEBHOOK_SECRET` | required for GitHub features | A random hex string you make up and paste in the App's webhook settings |
 | `GITHUB_APP_PRIVATE_KEY` | required for GitHub features | GitHub App → Private keys → Generate; paste the PEM with literal `\n` if needed |
@@ -42,12 +44,12 @@ Everything Tim must do in Coolify, in the order he does it. No real values belon
 | `RESEND_API_KEY` | optional | Resend API key for email digests |
 | `DIGEST_FROM` | optional | Verified sender for digest email, e.g. `onplan <digest@onplan.dev>` |
 | `RESEND_API_URL` | optional | Override Resend's API base URL (testing only) |
-| `PLUMBLINE_DIGEST_ALLOW` | optional | Extra webhook URL prefixes to allow for digest posts, comma separated |
-| `PLUMBLINE_ADMIN_TOKEN` | required for admin routes | Random hex string; enables `GET /api/metrics` and `POST /api/digest` |
-| `PLUMBLINE_URL` | CLI only | Hosted app URL for push and pull, e.g. `https://onplan.dev` |
-| `PLUMBLINE_TOKEN` | CLI only | Project agent token for push, pull, race upload and the `--check` Action secret |
-| `PLUMBLINE_AUTHOR` | CLI only | Name to log entries under (default: git user.name) |
-| `PLUMBLINE_FILE` | CLI only | Path to BUILD.md when it is not found automatically |
+| `ONPLAN_DIGEST_ALLOW` | optional | Extra webhook URL prefixes to allow for digest posts, comma separated |
+| `ONPLAN_ADMIN_TOKEN` | required for admin routes | Random hex string; enables `GET /api/metrics` and `POST /api/digest` |
+| `ONPLAN_URL` | CLI only | Hosted app URL for push and pull, e.g. `https://onplan.dev` |
+| `ONPLAN_TOKEN` | CLI only | Project agent token for push, pull, race upload and the `--check` Action secret |
+| `ONPLAN_AUTHOR` | CLI only | Name to log entries under (default: git user.name) |
+| `ONPLAN_FILE` | CLI only | Path to BUILD.md when it is not found automatically |
 
 Generate random values with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` once for each secret.
 
@@ -68,7 +70,7 @@ Generate random values with `node -e "console.log(require('crypto').randomBytes(
 Create a Coolify scheduled task running once a day at 14:00 UTC:
 
 ```bash
-curl -X POST -H "Authorization: Bearer $PLUMBLINE_ADMIN_TOKEN" https://onplan.dev/api/digest
+curl -X POST -H "Authorization: Bearer $ONPLAN_ADMIN_TOKEN" https://onplan.dev/api/digest
 ```
 
 ## Coolify API token and notifications

@@ -1,6 +1,6 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { parsePlan, designProgress, type Llm } from "@plumbline/core";
+import { parsePlan, designProgress, type Llm } from "@onplan/core";
 import { openPglite, migrate, Hub, startDesignDraft, answerDesignQuestions, approveDesign, loadDesignDraft } from "../src/index.js";
 
 const dbs: { close(): Promise<void> }[] = [];

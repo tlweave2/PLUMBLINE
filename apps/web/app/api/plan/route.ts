@@ -1,4 +1,4 @@
-import { handlePlanApi } from "@plumbline/server";
+import { handlePlanApi } from "@onplan/server";
 import { getHub } from "../../../lib/hub";
 
 export const dynamic = "force-dynamic";

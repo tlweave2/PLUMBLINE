@@ -1,5 +1,5 @@
 {
-  "name": "@plumbline/web",
+  "name": "@onplan/web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -8,8 +8,8 @@
     "start": "next start"
   },
   "dependencies": {
-    "@plumbline/core": "0.1.0",
-    "@plumbline/server": "0.1.0",
+    "@onplan/core": "0.1.0",
+    "@onplan/server": "0.1.0",
     "next": "^16.5.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

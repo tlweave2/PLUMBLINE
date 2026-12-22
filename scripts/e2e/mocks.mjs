@@ -65,7 +65,7 @@ http.createServer(async (req, res) => {
   if (u === "/repos/acme/agents/git/blobs") return send(201, { sha: "blob1" });
   if (u === "/repos/acme/agents/git/trees") return send(201, { sha: "tree2" });
   if (u === "/repos/acme/agents/git/commits") return send(201, { sha: "commit2" });
-  if (u === "/repos/acme/agents/git/refs") return send(201, { ref: "refs/heads/plumbline/fix-agent-files-e2e" });
+  if (u === "/repos/acme/agents/git/refs") return send(201, { ref: "refs/heads/onplan/fix-agent-files-e2e" });
   if (u === "/repos/acme/agents/pulls") return send(201, { html_url: "https://github.com/acme/agents/pull/1" });
   if (u.startsWith("/repos/acme/agents/branches?per_page=100")) return send(200, [{ name: "main" }]);
   if (u.startsWith("/repos/acme/agents/pulls?state=open&per_page=50")) return send(200, [{ number: 4, title: "Open mission PR", updated_at: new Date().toISOString(), head: { sha: "agents1" } }]);

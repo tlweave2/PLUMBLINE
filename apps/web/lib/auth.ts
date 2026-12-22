@@ -1,14 +1,15 @@
 import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
-import { SESSION_COOKIE, cookieValue, readSession, userById, makeSession, sessionCookieHeader, clearSessionCookie, isMember, type User, type Team } from "@plumbline/server";
+import { SESSION_COOKIE, cookieValue, readSession, userById, makeSession, sessionCookieHeader, clearSessionCookie, isMember, type User, type Team } from "@onplan/server";
 import { getHub, baseUrl } from "./hub";
+import { readEnv } from "@onplan/core";
 
 const g = globalThis as unknown as { __plmDevSecret?: string };
 
 export function sessionSecret(): string {
-  const s = process.env.PLUMBLINE_SESSION_SECRET;
+  const s = readEnv("SESSION_SECRET");
   if (s && s.length >= 16) return s;
-  if (process.env.NODE_ENV === "production") throw new Error("PLUMBLINE_SESSION_SECRET must be set to a random string of 16+ characters");
+  if (process.env.NODE_ENV === "production") throw new Error("ONPLAN_SESSION_SECRET must be set to a random string of 16+ characters");
   return (g.__plmDevSecret ??= randomBytes(24).toString("hex")); // dev only: sessions reset on restart
 }
 

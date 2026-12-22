@@ -1,4 +1,4 @@
-import { createProject, firstReport, generateProjectPlan, githubToken, githubWithToken } from "@plumbline/server";
+import { createProject, firstReport, generateProjectPlan, githubToken, githubWithToken } from "@onplan/server";
 import { getHub } from "../../../lib/hub";
 import { redirect, sameOrigin, sessionSecret, userFromRequest } from "../../../lib/auth";
 import { getLlm, githubFor } from "../../../lib/services";

@@ -5,7 +5,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { renderAgentFiles } from "@plumbline/core";
+import { renderAgentFiles } from "@onplan/core";
 
 const cli = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "cli.js");
 const run = (cwd: string, ...a: string[]) => spawnSync("node", [cli, ...a], { cwd, encoding: "utf8" });
@@ -16,7 +16,7 @@ function repo(): string {
   execFileSync("git", ["config", "user.email", "t@example.com"], { cwd: d });
   execFileSync("git", ["config", "user.name", "T"], { cwd: d });
   writeFileSync(path.join(d, "BUILD.md"), "# Demo\n\n## Milestones\n\n- [ ] **M1** Demo — owner: me\n");
-  const agentsText = "# Agents\n\nRead SPEC.md, BUILD_STEPS.md and PROGRESS.md.\n\n## Commands\n- `npm test`\n- One test: `node --test src/a.test.ts`\n- Build: `npm run build`\n- Lint: `npm run lint`\n\n## Done means\n- tests pass\n\n## Never\n- no secrets\n\n## Plumbline (shared build plan)\nCall get_plan.\n";
+  const agentsText = "# Agents\n\nRead SPEC.md, BUILD_STEPS.md and PROGRESS.md.\n\n## Commands\n- `npm test`\n- One test: `node --test src/a.test.ts`\n- Build: `npm run build`\n- Lint: `npm run lint`\n\n## Done means\n- tests pass\n\n## Never\n- no secrets\n\n## onplan (shared build plan)\nCall get_plan.\n";
   writeFileSync(path.join(d, "AGENTS.md"), agentsText);
   writeFileSync(path.join(d, "CLAUDE.md"), "@AGENTS.md\n");
   for (const [rel, text] of Object.entries(renderAgentFiles("AGENTS.md", agentsText))) {

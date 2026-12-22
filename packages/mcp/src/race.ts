@@ -189,14 +189,14 @@ export async function runRace(options: RaceOptions): Promise<RaceResult[]> {
   const prompt = `You are working in a git worktree of this repo. Do this build step and nothing else, following AGENTS.md: ${text} When the step's Check passes, stop. Do not push, merge or change any other branch.`;
   let commands: Record<string, string> = { ...DEFAULT_AGENT_COMMANDS };
   try {
-    const cfg = JSON.parse(await fs.readFile(path.join(repoDir, "plumbline.race.json"), "utf8"));
+    const cfg = JSON.parse(await fs.readFile(path.join(repoDir, "onplan.race.json"), "utf8"));
     commands = { ...commands, ...cfg };
   } catch {}
   const baseHead = git(repoDir, ["rev-parse", "HEAD"]);
   const results = await Promise.all(
     options.agents.map(async (agent): Promise<RaceResult> => {
       const branch = `race/step-${options.step}-${agent}-${stamp()}`;
-      const worktree = path.join(repoDir, ".plumbline", "race", branch);
+      const worktree = path.join(repoDir, ".onplan", "race", branch);
       git(repoDir, ["worktree", "add", worktree, "-b", branch]);
       const rawCmd = commands[agent] ?? DEFAULT_AGENT_COMMANDS[agent];
       if (!rawCmd) throw new Error(`No command for agent ${agent}`);
@@ -246,7 +246,7 @@ export async function runRace(options: RaceOptions): Promise<RaceResult[]> {
   await fs.writeFile(resultsPath, JSON.stringify([...(Array.isArray(existing) ? existing : []), ...results], null, 2) + "\n");
   console.log(renderScoreboard(results));
   console.log("\nWorktrees were kept. Remove them with:");
-  for (const r of results) console.log(`  git worktree remove .plumbline/race/${r.branch}`);
+  for (const r of results) console.log(`  git worktree remove .onplan/race/${r.branch}`);
   return results;
 }
 

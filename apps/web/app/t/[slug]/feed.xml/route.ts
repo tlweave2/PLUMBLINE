@@ -1,4 +1,4 @@
-import { DEMO_SLUG, ensureDemo, renderAtom } from "@plumbline/server";
+import { DEMO_SLUG, ensureDemo, renderAtom } from "@onplan/server";
 import { getHub, baseUrl } from "../../../../lib/hub";
 
 export const dynamic = "force-dynamic";

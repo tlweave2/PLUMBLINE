@@ -1,4 +1,4 @@
-import { approve, checkAuthorize, denyRedirect, projectsFor, readConsent, signConsent } from "@plumbline/server";
+import { approve, checkAuthorize, denyRedirect, projectsFor, readConsent, signConsent } from "@onplan/server";
 import { getHub, baseUrl } from "../../../lib/hub";
 import { sessionSecret, userFromRequest, sameOrigin, redirect } from "../../../lib/auth";
 
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const page = (body: string, status = 200) =>
   new Response(
-    `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Connect to Plumbline</title>
+    `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Connect to onplan</title>
 <style>body{font:16px/1.5 system-ui;max-width:30rem;margin:3rem auto;padding:0 1rem;color:#1c1c1a}label{display:block;border:1px solid #ddd;border-radius:8px;padding:10px 12px;margin:8px 0}button{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid #2f6f5e;background:#2f6f5e;color:#fff;cursor:pointer}button.n{background:#fff;color:#1c1c1a;border-color:#bbb}small{color:#666}</style>${body}`,
     { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-frame-options": "DENY", "content-security-policy": "frame-ancestors 'none'" } },
   );
@@ -23,10 +23,10 @@ export async function GET(req: Request) {
   if (!user) return redirect(`/login?next=${encodeURIComponent(url.pathname + url.search)}`, req);
 
   const projects = await projectsFor(hub, user.id);
-  if (!projects.length) return page(`<h1>Create a project first</h1><p>You need a Plumbline project to connect to. <a href="${esc(baseUrl(req))}/dashboard">Create one</a>, then start the connection again from Claude.</p>`);
+  if (!projects.length) return page(`<h1>Create a project first</h1><p>You need a onplan project to connect to. <a href="${esc(baseUrl(req))}/dashboard">Create one</a>, then start the connection again from Claude.</p>`);
   const blob = signConsent(sessionSecret(), chk.params);
   return page(`<h1>Connect ${esc(chk.clientName)}</h1>
-<p><b>${esc(chk.clientName)}</b> wants to read and update one Plumbline project: its plan, agent log and questions, and claim milestones. It can't see your other projects or your account.</p>
+<p><b>${esc(chk.clientName)}</b> wants to read and update one onplan project: its plan, agent log and questions, and claim milestones. It can't see your other projects or your account.</p>
 <form method=post action="${esc(baseUrl(req))}/oauth/authorize">
 <input type=hidden name=blob value="${esc(blob)}">
 ${projects.map((p, i) => `<label><input type=radio name=team_id value="${esc(p.id)}" ${i === 0 ? "checked" : ""}> <b>${esc(p.name)}</b>${p.repo ? ` <small>${esc(p.repo)}</small>` : ""}</label>`).join("")}

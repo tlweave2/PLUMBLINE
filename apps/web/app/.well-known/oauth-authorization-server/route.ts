@@ -1,4 +1,4 @@
-import { authServerMetadata } from "@plumbline/server";
+import { authServerMetadata } from "@onplan/server";
 import { baseUrl } from "../../../lib/hub";
 
 export const dynamic = "force-dynamic";

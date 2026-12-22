@@ -1,7 +1,7 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { renderAgentFiles, agentFilesText, TEMPLATES, type AgentFinding, type AgentLintInput } from "@plumbline/core";
+import { renderAgentFiles, agentFilesText, TEMPLATES, type AgentFinding, type AgentLintInput } from "@onplan/core";
 import { openPglite, migrate, Hub, handleGithubWebhook, isAgentFile, newBlockFindings, buildDigest, proposeAgentFix, type GithubApi, type Llm, type PrFile } from "../src/index.js";
 
 const PLAN_MD = `# Demo
@@ -27,7 +27,7 @@ Ship a tiny todo app.
 ## Agent log
 `;
 
-const CLEAN_AGENTS = "# Agents\n\nRead SPEC.md, BUILD_STEPS.md and PROGRESS.md.\n\n## Commands\n- `npm test`\n- One test: `node --test src/a.test.ts`\n- Build: `npm run build`\n- Lint: `npm run lint`\n\n## Done means\n- tests pass\n\n## Never\n- no secrets\n\n## Plumbline (shared build plan)\nCall get_plan.\n";
+const CLEAN_AGENTS = "# Agents\n\nRead SPEC.md, BUILD_STEPS.md and PROGRESS.md.\n\n## Commands\n- `npm test`\n- One test: `node --test src/a.test.ts`\n- Build: `npm run build`\n- Lint: `npm run lint`\n\n## Done means\n- tests pass\n\n## Never\n- no secrets\n\n## onplan (shared build plan)\nCall get_plan.\n";
 
 function cleanFiles(): Record<string, string> {
   const files: Record<string, string> = {

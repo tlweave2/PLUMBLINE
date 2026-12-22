@@ -17,10 +17,10 @@ The templates end in `.tmpl` on purpose: a file named `AGENTS.md` or `CLAUDE.md`
   - `env.example.tmpl` → `.env.example`: every env var, no real values.
   - `claude-settings.json.tmpl` → `.claude/settings.json` (optional): a Stop hook that runs your tests before Claude can finish.
 - `build-types.md`: extra sections for web, API, full-stack, mobile, CLI, library, game, data/ML, AI apps, hardware, monorepos and deploy.
-- `CHECKLIST.md`: checks Plumbline can run, marked official or ours, block/warn/info, deterministic or model, including git-control checks.
-- `PLUMBLINE-INTEGRATION.md`: where each check plugs into Plumbline's code, the proposed git-only rule for changing agent files, and the sync issue to decide on first.
+- `CHECKLIST.md`: checks onplan can run, marked official or ours, block/warn/info, deterministic or model, including git-control checks.
+- `ONPLAN-INTEGRATION.md`: where each check plugs into onplan's code, the proposed git-only rule for changing agent files, and the sync issue to decide on first.
 
 ## Proposed, not applied
 
-- Make AGENTS.md the source when CLAUDE.md only imports it (changes D19). See PLUMBLINE-INTEGRATION.md.
+- Make AGENTS.md the source when CLAUDE.md only imports it (changes D19). See ONPLAN-INTEGRATION.md.
 - Make the repo copy the source of truth over the hosted plan (changes D14/D18).
