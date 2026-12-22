@@ -26,11 +26,11 @@ export const DEFAULT_CONFIG: PlanConfig = {
   sorter: "claude",
   reviser: "claude",
   generalizer: "claude",
-  // Outline rounds repeat, so they use a cheaper Claude at lower effort beside DeepSeek.
+  // Q6: Sonnet writes plans, Haiku runs the outline checks. Q7: DeepSeek is the second outline model.
   outliners: ["claude-outline", "deepseek"],
   models: [
-    { id: "claude", api: "anthropic", model: "claude-opus-5-5", keyEnv: "ANTHROPIC_API_KEY", maxTokens: 48000, effort: "high", pricePerMTok: { input: 4, output: 20 } },
-    { id: "claude-outline", api: "anthropic", model: "claude-sonnet-5-5", keyEnv: "ANTHROPIC_API_KEY", maxTokens: 24000, effort: "medium", pricePerMTok: { input: 2, output: 10 } },
+    { id: "claude", api: "anthropic", model: "claude-sonnet-5-5", keyEnv: "ANTHROPIC_API_KEY", maxTokens: 32000, effort: "medium", pricePerMTok: { input: 2, output: 10 } },
+    { id: "claude-outline", api: "anthropic", model: "claude-haiku-5-5", keyEnv: "ANTHROPIC_API_KEY", maxTokens: 16000, effort: "low", pricePerMTok: { input: 1, output: 5 } },
     { id: "deepseek", api: "anthropic", model: "deepseek-chat", baseUrl: "https://api.deepseek.com/anthropic", keyEnv: "DEEPSEEK_API_KEY", maxTokens: 8000 },
   ],
   maxRounds: 4,

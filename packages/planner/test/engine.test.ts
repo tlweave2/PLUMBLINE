@@ -205,6 +205,48 @@ test("the budget stops the run before the next API call", async () => {
   assert.equal(calls.length, 0);
 });
 
+test("revise applies section patches instead of whole files, and retries a patch that doesn't fit", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool that counts words in a file.");
+  const calls: CallRequest[] = [];
+  let reviseCalls = 0;
+  const patchBrain = (id: string) => (req: CallRequest) => {
+    const tag = /^\[onplan:(\w+)\]/.exec(req.system)?.[1];
+    if (tag === "revise") {
+      calls.push(req);
+      reviseCalls++;
+      if (reviseCalls === 1) {
+        return fence({ patches: [{ file: "SPEC.md", find: "text that is not in the spec", replace: "x" }], changes: [] });
+      }
+      return fence({
+        patches: [
+          { file: "SPEC.md", section: "Exact strings", replace: '- Output: "words: N" followed by a newline.\n- Pinned: "typescript 5.7.2" (DEC-01).' },
+          { file: "BUILD_STEPS.md", find: "- **Decisions:** none", replace: "- **Decisions:** DEC-01" },
+        ],
+        changes: [{ where: "SPEC.md: Exact strings", decision: "DEC-01", what: "Pinned the version." }],
+      });
+    }
+    return brain(id, calls)(req);
+  };
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(idea), { config, clients: { a: fakeClient(config.models[0], patchBrain("a")), b: fakeClient(config.models[1], patchBrain("b")) }, today: () => "2026-12-19" });
+  await passIntent(run, dir);
+  answer(path.join(dir, "run", "rounds", "00", "answers.md"), "1");
+  const r = await run.apply();
+  assert.equal(r.phase, "answer", r.message);
+  assert.equal(reviseCalls, 2, "the bad patch was retried once");
+  assert.ok(calls.some((c) => /Your previous answer had these problems/.test(c.user) && /does not occur in SPEC\.md/.test(c.user)));
+  const spec = fs.readFileSync(path.join(dir, "run", "plan", "SPEC.md"), "utf8");
+  assert.match(spec, /Pinned: "typescript 5\.7\.2" \(DEC-01\)/);
+  assert.match(spec, /## Data shapes/, "other sections are untouched");
+  assert.match(fs.readFileSync(path.join(dir, "run", "plan", "BUILD_STEPS.md"), "utf8"), /- \*\*Decisions:\*\* DEC-01/);
+  const rec = JSON.parse(fs.readFileSync(path.join(dir, "run", "rounds", "00", "revise-patches.json"), "utf8"));
+  assert.equal(rec.kind, "patches");
+  assert.equal(rec.applied, 2);
+  assert.equal(rec.patches.length, 2);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, "run", "rounds", "00", "revise-changes.json"), "utf8")).length, 1);
+});
+
 test("a pasted revise answer finishes the apply on the next run without writing decisions twice", async () => {
   const dir = tmp();
   const idea = path.join(dir, "demo.md");

@@ -35,7 +35,7 @@ npm run plan -- --apply --dir plans/myproject           # after you fill in that
 npm run plan -- --check path/to/repo                    # later: does the code still match the plan?
 ```
 
-Models and keys: Claude and DeepSeek by default, with keys from `ANTHROPIC_API_KEY` and `DEEPSEEK_API_KEY`. With no key set, the tool writes each prompt to a file for you to paste into any chat and reads the answer back from a file beside it. `npm run plan -- --help` lists every command.
+Models and keys: Claude Sonnet 5.5 writes plans, Claude Haiku 5.5 and DeepSeek outline, with keys from `ANTHROPIC_API_KEY` and `DEEPSEEK_API_KEY`. With no key set, the tool writes each prompt to a file for you to paste into any chat and reads the answer back from a file beside it. `npm run plan -- --help` lists every command.
 
 ## Sharing it with your team
 

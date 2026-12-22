@@ -52,7 +52,7 @@ export function anthropicClient(spec: ModelSpec, apiKey: string): ModelClient {
     spec,
     async call(req) {
       const params: any = {
-        model: spec.model ?? "claude-opus-5-5",
+        model: spec.model ?? "claude-sonnet-5-5",
         max_tokens: spec.maxTokens ?? 64000,
         system: req.system,
         messages: [{ role: "user", content: req.user }],

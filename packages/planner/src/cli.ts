@@ -31,7 +31,7 @@ const USAGE = `onplan planning tool
   npm run plan -- --replan [repo folder] [--dir plans/NAME] [--recheck]
       Take new choices from a locked plan (blocked notes, drift, newer catalog questions) through the same loop.
 
-Models are set in the config (default: Claude and DeepSeek, keys from ANTHROPIC_API_KEY and DEEPSEEK_API_KEY).
+Models are set in the config (default: Claude Sonnet 5.5 writes plans, Claude Haiku 5.5 and DeepSeek outline; keys from ANTHROPIC_API_KEY and DEEPSEEK_API_KEY).
 A model whose key isn't set writes its prompts to files in the run's manual/ folder for you to paste.`;
 
 interface Args {

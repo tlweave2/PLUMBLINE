@@ -12,6 +12,7 @@ import { Choice, appendDecisions, coverLeftovers, parseAnswers, renderAnswers, r
 import { PLAN_FILE_NAMES, PlanFiles, backticked, looksLikePath, parseSteps } from "./planfiles.js";
 import { templatesDir } from "./paths.js";
 import { IntentDraft, Preview, exampleIds, ideaSentences, lintTrace, numbered, parseIntentAnswers, parsePreviewAnswers, renderIntentAnswers, renderPreviewAnswers, validateIntent, writeIntentFiles } from "./intent.js";
+import { ReviseAnswer, applyReviseAnswer } from "./revise.js";
 import type { Source } from "./source.js";
 
 export const PROMPT_NAMES = ["intent", "draft", "import", "outline", "sort", "revise", "preview", "generalize"] as const;
@@ -501,13 +502,13 @@ export class PlanRun {
     if (res.decisions.length || res.clarifications.length) {
       const user = `${this.fullPlanText({ ...files, "DECISIONS.md": decisionsMd })}${this.repoContext(files)}\n\n## New decisions\n${res.decisions.map((d) => `- ${d.id} (steps ${d.steps.join(", ") || "any"}): ${d.text}`).join("\n") || "None."}\n\n## Clarifications\n${res.clarifications.map((c) => `- (steps ${c.steps.join(", ") || "any"}): ${c.text}`).join("\n") || "None."}`;
       try {
-        type Rev = { spec_md: string; build_steps_md: string; agents_md: string; changes?: unknown[] };
-        const rev = await this.callJson<Rev>("revise", this.deps.config.reviser, user, (x) => {
-          const r = x as Rev;
-          return (["spec_md", "build_steps_md", "agents_md"] as const).filter((k) => typeof r?.[k] !== "string" || !r[k].trim()).map((k) => `${k} is missing.`);
-        });
-        this.savePlan({ "SPEC.md": rev.spec_md, "BUILD_STEPS.md": rev.build_steps_md, "AGENTS.md": rev.agents_md });
+        const rev = await this.callJson<ReviseAnswer>("revise", this.deps.config.reviser, user, (x) => applyReviseAnswer(files, x).errors);
+        const applied = applyReviseAnswer(files, rev);
+        if (applied.errors.length) throw new Error(`revise answer is invalid:\n${applied.errors.join("\n")}`);
+        // Revise never writes DECISIONS.md; keep the decisions code just appended.
+        this.savePlan({ "SPEC.md": applied.files["SPEC.md"], "BUILD_STEPS.md": applied.files["BUILD_STEPS.md"], "AGENTS.md": applied.files["AGENTS.md"] });
         this.write(`${this.roundDir()}/revise-changes.json`, j(rev.changes ?? []));
+        this.write(`${this.roundDir()}/revise-patches.json`, j({ kind: applied.kind, applied: applied.applied, patches: rev.patches ?? [] }));
       } catch (e) {
         if (e instanceof NeedsManualAnswer) {
           this.save();

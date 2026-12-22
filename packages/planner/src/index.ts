@@ -7,6 +7,7 @@ export * from "./planfiles.js";
 export * from "./lint.js";
 export * from "./collect.js";
 export * from "./choices.js";
+export * from "./revise.js";
 export * from "./source.js";
 export * from "./engine.js";
 export * from "./maintain.js";
