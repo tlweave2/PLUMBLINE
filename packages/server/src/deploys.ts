@@ -20,10 +20,35 @@ export interface DeploymentInfo {
 const iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
+/** True for hosts that must never receive the stored Coolify bearer token. */
+export function isPrivateHost(hostname: string): boolean {
+  const h = hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  if (!h) return true;
+  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal") || h.endsWith(".home.arpa")) return true;
+  if (h === "::" || h === "::1" || /^f[cd][0-9a-f]{0,2}:/i.test(h) || /^fe[89ab][0-9a-f]?:/i.test(h) || /^::ffff:/i.test(h)) return true;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) {
+    const [a, b] = h.split(".").map(Number);
+    return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+  }
+  return false;
+}
+
+/** Validate a Coolify base URL before the stored token is sent: https, public host, no credentials. */
+export function validateCoolifyUrl(raw: string): string {
+  let u: URL;
+  try { u = new URL(String(raw).trim()); } catch { throw new Error("Coolify URL must be a valid https URL"); }
+  if (u.protocol !== "https:") throw new Error("Coolify URL must use https");
+  if (u.username || u.password) throw new Error("Coolify URL must not include a username or password");
+  if (isPrivateHost(u.hostname)) throw new Error("Coolify URL must be a public host, not localhost, a private address or an internal host");
+  return u.toString().replace(/\/$/, "");
+}
+
 /** Read the latest deployment of a Coolify application (DEC-42). */
-export async function readCoolifyDeployment(app: CoolifyConfig, deps: { fetchImpl?: typeof fetch } = {}): Promise<DeploymentInfo> {
+export async function readCoolifyDeployment(app: CoolifyConfig, deps: { fetchImpl?: typeof fetch; expectedHost?: string } = {}): Promise<DeploymentInfo> {
+  const url = validateCoolifyUrl(app.url);
+  if (deps.expectedHost && new URL(url).host !== new URL(deps.expectedHost).host) throw new Error("Coolify URL does not match the saved host");
   const f = deps.fetchImpl ?? fetch;
-  const base = `${app.url.replace(/\/$/, "")}/api/v1`;
+  const base = `${url}/api/v1`;
   const headers = { authorization: `Bearer ${app.token}`, accept: "application/json" };
   const appRes = await f(`${base}/applications/${encodeURIComponent(app.appUuid)}`, { headers });
   if (!appRes.ok) throw new Error(`Coolify application ${appRes.status}`);
@@ -32,9 +57,10 @@ export async function readCoolifyDeployment(app: CoolifyConfig, deps: { fetchImp
   if (!depRes.ok) throw new Error(`Coolify deployments ${depRes.status}`);
   const body: any = await depRes.json();
   const arr: any[] = Array.isArray(body) ? body : Array.isArray(body?.deployments) ? body.deployments : [];
-  const latest: any = arr.sort((a: any, b: any) => String(b.created_at ?? b.updated_at ?? "").localeCompare(String(a.created_at ?? a.updated_at ?? "")))[0] ?? {};
+  const when = (d: any) => String(d?.finished_at ?? d?.updated_at ?? d?.created_at ?? "");
+  const latest: any = [...arr].sort((a: any, b: any) => when(b).localeCompare(when(a)))[0] ?? {};
   const commit = String(latest.commit ?? latest.git_commit_sha ?? application.git_commit_sha ?? "");
-  const deployedAt = String(latest.finished_at ?? latest.updated_at ?? latest.created_at ?? iso(new Date()));
+  const deployedAt = when(latest);
   const status = String(latest.status ?? "unknown");
   const environment = String(application.name ?? "production");
   return { environment, commit, deployedAt, status, behindBy: 0 };
@@ -66,17 +92,25 @@ export async function saveDeploySetting(
   secret: string,
 ): Promise<{ hookToken?: string }> {
   if (input.kind === "coolify") {
+    if (!input.url) throw new Error("Coolify URL is required");
+    const url = validateCoolifyUrl(input.url);
+    const existing = await hub.teamById(teamId);
+    const sameHost = !!existing?.coolifyUrl && (() => { try { return new URL(existing.coolifyUrl).host === new URL(url).host; } catch { return false; } })();
+    if (!input.token && !(existing?.coolifyTokenEnc && sameHost)) {
+      throw new Error(sameHost ? "Coolify token is required" : "Re-enter the Coolify token when changing the Coolify host");
+    }
     const hookToken = randomBytes(32).toString("hex");
     await hub.setDeployConfig(teamId, {
       deployKind: "coolify",
-      coolifyUrl: input.url ? input.url.replace(/\/$/, "") : null,
-      coolifyTokenEnc: input.token ? sealToken(input.token, secret) : null,
-      coolifyAppUuid: input.appUuid ?? null,
+      coolifyUrl: url,
+      coolifyTokenEnc: input.token ? sealToken(input.token, secret) : existing!.coolifyTokenEnc!,
+      coolifyAppUuid: input.appUuid ?? existing?.coolifyAppUuid ?? null,
       coolifyHookHash: sha(hookToken),
     });
     return { hookToken };
   }
-  await hub.setDeployConfig(teamId, { deployKind: input.kind });
+  // Switching away from Coolify clears the stored URL, sealed token, app id and hook token.
+  await hub.setDeployConfig(teamId, { deployKind: input.kind, coolifyUrl: null, coolifyTokenEnc: null, coolifyAppUuid: null, coolifyHookHash: null });
   return {};
 }
 
@@ -88,8 +122,9 @@ export async function handleCoolifyNotification(hub: Hub, token: string, deps: {
   const team = await hub.teamById(row.id);
   if (team?.coolifyUrl && team.coolifyTokenEnc && team.coolifyAppUuid && deps.sessionSecret) {
     try {
+      const url = validateCoolifyUrl(team.coolifyUrl);
       const tok = openToken(team.coolifyTokenEnc, deps.sessionSecret);
-      if (tok) await readCoolifyDeployment({ url: team.coolifyUrl, token: tok, appUuid: team.coolifyAppUuid }, { fetchImpl: deps.fetchImpl });
+      if (tok) await readCoolifyDeployment({ url, token: tok, appUuid: team.coolifyAppUuid }, { fetchImpl: deps.fetchImpl, expectedHost: url });
     } catch {}
   }
   return true;
@@ -97,7 +132,9 @@ export async function handleCoolifyNotification(hub: Hub, token: string, deps: {
 
 export function teamCoolifyConfig(team: Team, secret: string): CoolifyConfig | undefined {
   if (team.deployKind !== "coolify" || !team.coolifyUrl || !team.coolifyTokenEnc || !team.coolifyAppUuid) return undefined;
+  let url: string;
+  try { url = validateCoolifyUrl(team.coolifyUrl); } catch { return undefined; }
   const token = openToken(team.coolifyTokenEnc, secret);
   if (!token) return undefined;
-  return { url: team.coolifyUrl, token, appUuid: team.coolifyAppUuid };
+  return { url, token, appUuid: team.coolifyAppUuid };
 }
