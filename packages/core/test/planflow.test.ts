@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { draftPlan, importPlan, progressFromSteps, type Llm } from "../src/index.js";
+import { draftPlan, importPlan, progressFromSteps, strangerRead, type Llm } from "../src/index.js";
 
 const SPEC = `# Demo spec
 
@@ -110,4 +110,17 @@ test("progressFromSteps writes one row per step", () => {
   const md = progressFromSteps(STEPS, "2026-12-21");
   assert.match(md, /\| 1 Build the app \| not started \|/);
   assert.match(md, /Last updated: 2026-12-21/);
+});
+
+test("strangerRead sends the [onplan:stranger] prompt, caps input at 60k and maps gaps", async () => {
+  let system = "", user = "";
+  const llm: Llm = async (s, u) => ((system = s), (user = u), JSON.stringify({ could_build: false, gaps: [{ where: "SPEC.md: step 1", missing: "What exit code on failure?" }] }));
+  const big = "x".repeat(50_000);
+  const r = await strangerRead({ planFiles: { "SPEC.md": big }, repoFiles: { "src/a.ts": big } }, llm);
+  assert.match(system, /^\[onplan:stranger\]/);
+  assert.ok(user.length <= 60_100);
+  assert.ok(user.indexOf("## SPEC.md") < user.indexOf("## src/a.ts"));
+  assert.deepEqual(r, { couldBuild: false, gaps: [{ where: "SPEC.md: step 1", question: "What exit code on failure?" }] });
+  const ok = await strangerRead({ planFiles: { "SPEC.md": "x" }, repoFiles: {} }, async () => JSON.stringify({ could_build: true, gaps: [] }));
+  assert.deepEqual(ok, { couldBuild: true, gaps: [] });
 });

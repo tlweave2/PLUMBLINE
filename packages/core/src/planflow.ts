@@ -440,3 +440,55 @@ export async function revisePlan(
   }
   throw new Error("The AI's answer didn't fit; try again");
 }
+
+/* ------------------------------ stranger read (step 17) ------------------------------ */
+
+export interface Gap {
+  where: string;
+  question: string;
+}
+export interface StrangerInput {
+  planFiles: Record<string, string>;
+  repoFiles: Record<string, string>;
+}
+export interface StrangerResult {
+  couldBuild: boolean;
+  gaps: Gap[];
+}
+
+export const STRANGER_SYSTEM = `[onplan:stranger] You have never seen this project and have nothing but these files. Could you build every step without asking anyone? List each thing you would have to ask or guess: missing facts, undefined terms, interfaces used but not specified, file formats, error messages, test setup, anything two files say differently, and steps whose Check can't be run offline as written. Don't suggest answers. Return JSON only.`;
+
+export function buildStrangerUser(input: StrangerInput): string {
+  let total = 0;
+  const parts: string[] = [];
+  for (const [name, text] of [...Object.entries(input.planFiles), ...Object.entries(input.repoFiles)]) {
+    const piece = `## ${name}\n\n${text}`;
+    if (total + piece.length > 60_000) {
+      const room = 60_000 - total;
+      if (room > 200) parts.push(piece.slice(0, room));
+      break;
+    }
+    parts.push(piece);
+    total += piece.length;
+  }
+  return parts.join("\n\n");
+}
+
+export async function strangerRead(input: StrangerInput, llm: Llm): Promise<StrangerResult> {
+  const user = buildStrangerUser(input);
+  let feedback: string | undefined;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const raw = await llm(STRANGER_SYSTEM, feedback ? `${user}\n\n## validation errors\n\n${feedback}` : user);
+    let parsed: any;
+    try { parsed = extractJson(raw); } catch (e: any) { feedback = `Not valid JSON: ${e?.message ?? e}`; continue; }
+    if (typeof parsed?.could_build !== "boolean" || !Array.isArray(parsed?.gaps)) {
+      feedback = "Return { could_build: boolean, gaps: [{ where, missing }] }";
+      continue;
+    }
+    return {
+      couldBuild: parsed.could_build,
+      gaps: parsed.gaps.map((g: any) => ({ where: String(g.where ?? ""), question: String(g.missing ?? g.question ?? "") })),
+    };
+  }
+  throw new Error("The AI's answer didn't fit; try again");
+}

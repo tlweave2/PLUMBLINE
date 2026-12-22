@@ -1,4 +1,4 @@
-import { intakeQuestions, draftPlan, importPlan, progressFromSteps, formatSnapshot, TEMPLATES, findChoices, renderDecisions, rewriteDecisionsLines, revisePlan, validateChoiceAnswers, acceptAllNonPerson, type IntakeQuestion, type Llm, type ChoiceCandidate, type ChoiceAnswer } from "@plumbline/core";
+import { intakeQuestions, draftPlan, importPlan, progressFromSteps, formatSnapshot, TEMPLATES, findChoices, renderDecisions, rewriteDecisionsLines, revisePlan, validateChoiceAnswers, acceptAllNonPerson, strangerRead, agentLint, type IntakeQuestion, type Llm, type ChoiceCandidate, type ChoiceAnswer } from "@plumbline/core";
 import type { Hub, Team } from "./hub.js";
 import type { GithubApi } from "./github.js";
 
@@ -203,6 +203,40 @@ export async function runPlanStep(
     const next = await savePlanSession(hub, projectId, { state: "deciding", docs, choices });
     await hub.event(projectId, "plan_decide", { decisions: decisionsMd.split("\n").filter((l) => l.startsWith("- **DEC-")).length });
     return { state: next.state, docs: next.docs, choices: next.choices, message: "Decisions saved." };
+  }
+
+  if (step === "check") {
+    if (!deps.llm) throw new Error("Needs ANTHROPIC_API_KEY");
+    const docs = session.docs;
+    if (!docs["SPEC.md"] || !docs["BUILD_STEPS.md"]) throw new Error("Draft the plan first.");
+    let repoTree: string[] = [];
+    let repoFiles: Record<string, string> = {};
+    if (team.repo && deps.github) {
+      try {
+        const snap = await deps.github.getRepoSnapshot(team.repo);
+        repoTree = snap.tree;
+        repoFiles = snap.files;
+      } catch {}
+    }
+    const files: Record<string, string> = { ...docs };
+    const tree = [...new Set([...Object.keys(docs), ...repoTree])];
+    const blockFindings = agentLint({ files, tree }).filter((f) => f.level === "block");
+    if (blockFindings.length) {
+      const gaps = blockFindings.map((f) => ({ where: f.path ? `${f.path} (${f.code})` : f.code, question: f.message }));
+      const next = await savePlanSession(hub, projectId, { state: "deciding", gaps });
+      return { state: next.state, docs: next.docs, choices: next.choices, message: `Check found ${gaps.length} blocking problem${gaps.length === 1 ? "" : "s"}; back to the choices step.` };
+    }
+    const planFiles: Record<string, string> = {};
+    for (const name of ["AGENTS.md", "CLAUDE.md", "SPEC.md", "BUILD_STEPS.md", "DECISIONS.md", "PROGRESS.md", "ACCEPTANCE.md"]) if (docs[name] !== undefined) planFiles[name] = docs[name];
+    const stranger = await strangerRead({ planFiles, repoFiles }, deps.llm);
+    if (!stranger.couldBuild || stranger.gaps.length) {
+      const next = await savePlanSession(hub, projectId, { state: "deciding", gaps: stranger.gaps });
+      await hub.event(projectId, "plan_check", { ok: false, gaps: stranger.gaps.length });
+      return { state: next.state, docs: next.docs, choices: next.choices, message: `The stranger read found ${stranger.gaps.length} gap${stranger.gaps.length === 1 ? "" : "s"}; back to the choices step.` };
+    }
+    const next = await savePlanSession(hub, projectId, { state: "checked", gaps: [] });
+    await hub.event(projectId, "plan_check", { ok: true });
+    return { state: next.state, docs: next.docs, choices: next.choices, message: "Check passed: no blocking findings and the plan can be built." };
   }
 
   throw new Error(`Unknown plan step: ${step}`);

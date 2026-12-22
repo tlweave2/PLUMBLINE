@@ -156,6 +156,10 @@ const cases: [string, string, (i: AgentLintInput) => void, Parameters<typeof age
   }],
   ["C3", "warn", (i) => { i.files["packages/x/AGENTS.md"] = "# X\n"; i.tree.push("packages/x/AGENTS.md"); }],
   ["C4", "warn", (i) => { i.files[".github/copilot-instructions.md"] = "stale\n"; }],
+  ["F12", "warn", (i) => { i.files["SPEC.md"] = SPEC.replace("## Decisions\n\n- **D1** (2026-12-21) Use plain text — because it is simple.\n", ""); }],
+  ["B6", "block", (i) => { i.files["BUILD_STEPS.md"] = STEPS.replace("- **Goal:** build it.", "- **Goal:** choose a framework for it."); }],
+  ["B7", "warn", (i) => { i.files["BUILD_STEPS.md"] = STEPS.replace("- **Decisions:** none", "- **Decisions:** DEC-99"); }],
+  ["B8", "block", (i) => { i.files["DECISIONS.md"] = "# Decisions\n\n## Open questions\n\n- **Q1** [open] Which database?\n"; i.tree.push("DECISIONS.md"); }],
 ];
 
 for (const [code, level, mutate, opts] of cases) {
@@ -190,4 +194,17 @@ test("this repo's own agent files have zero block findings", () => {
   const findings = agentLint({ files, tree });
   const blocks = findings.filter((f) => f.level === "block");
   assert.deepEqual(blocks, []);
+});
+
+test("New repos rule: A9 and A10 count files and scripts a step's Files and Do lines create", () => {
+  const files: Record<string, string> = {
+    "AGENTS.md": "# Agents\n\nRead SPEC.md, BUILD_STEPS.md and PROGRESS.md.\n\n## Commands\n- Test: `npm test`\n- Build: `npm run build`\n- One test: `node --test src/cli.test.ts`\n\n## Done means\n- tests pass\n\n## Never\n- no secrets\n",
+    "CLAUDE.md": "@AGENTS.md\n",
+    "SPEC.md": SPEC,
+    "BUILD_STEPS.md": "# Steps\n\n## Step 1: CLI\n- **Goal:** a cli.\n- **Covers:** R1\n- **Decisions:** none\n- **Files:** `src/cli.ts`, `package.json`, `src/cli.test.ts`\n- **Interfaces:** `main(): void`\n- **Do:** create package.json with `npm test` and `npm run build` scripts, then write src/cli.ts.\n- **Check:** `npm test`\n- **Tests:** `src/cli.test.ts`\n- **Safe to repeat:** yes\n- **Needs a person:** none\n",
+    "PROGRESS.md": PROGRESS,
+    ".env.example": "KEY=\n",
+  };
+  const findings = agentLint({ files, tree: Object.keys(files) }, { now: new Date("2026-12-21T00:00:00Z") });
+  assert.deepEqual(findings.filter((f) => f.code === "A9" || f.code === "A10"), []);
 });

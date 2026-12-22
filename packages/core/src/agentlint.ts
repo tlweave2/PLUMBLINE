@@ -138,6 +138,20 @@ export function agentLint(input: AgentLintInput, options: AgentLintOptions = {})
   const claudePath = files["CLAUDE.md"] !== undefined ? "CLAUDE.md" : files[".claude/CLAUDE.md"] !== undefined ? ".claude/CLAUDE.md" : undefined;
   const claude = claudePath ? files[claudePath] : undefined;
   const packages = parseJsonFiles(files, tree);
+  const stepsEarly = (files["BUILD_STEPS.md"] ?? "").split(/\r?\n/);
+  const created = new Set<string>();
+  const stepTexts: string[] = [];
+  let curStep = false;
+  for (const l of stepsEarly) {
+    if (/^##\s+Step\s+\d+/.test(l)) curStep = true;
+    else if (/^##\s/.test(l)) curStep = false;
+    if (!curStep) continue;
+    stepTexts.push(l);
+    const fl = /^\s*[-*]\s*\*\*Files:\*\*\s*(.*)$/i.exec(l);
+    if (fl) for (const m of fl[1].matchAll(/`([^`]+)`/g)) created.add(m[1]);
+  }
+  const createsPkg = created.has("package.json");
+  const stepMentions = (re: RegExp) => stepTexts.some((l) => /^\s*[-*]\s*\*\*(Do|Interfaces):\*\*/i.test(l) && re.test(l));
 
   /* ---------- F: files present ---------- */
   if (!agents || !agents.trim()) add("block", "F1", "Add a non-empty AGENTS.md at the repo root.", "AGENTS.md");
@@ -149,8 +163,9 @@ export function agentLint(input: AgentLintInput, options: AgentLintOptions = {})
   if (!has("PROGRESS.md") && !/^##\s+Agent log\b/im.test(buildMd)) add("block", "F6", "Add PROGRESS.md (or BUILD.md with an Agent log section).", "PROGRESS.md");
   const readsEnv = Object.entries(files).some(([p, t]) => /\.(ts|tsx|js|mjs)$/.test(p) && !/\.test\./.test(p) && /process\.env\b/.test(t));
   if (readsEnv && !has(".env.example")) add("warn", "F7", "Add .env.example listing every environment variable the code reads.", ".env.example");
-  const hasTestFile = [...tree, ...Object.keys(files)].some((p) => /(^|\/)(tests?|__tests__)\//.test(p) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(p));
-  const hasTestCmd = packages.some((p) => !!p.json?.scripts?.test) || (agents ? /\bnpm test\b|\bnode --test\b|\bvitest\b|\bjest\b|\bpytest\b/.test(agents) : false);
+  const hasTestFile = [...tree, ...Object.keys(files), ...created].some((p) => /(^|\/)(tests?|__tests__)\//.test(p) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(p));
+  const planTestCmd = createsPkg && stepMentions(/\bnpm test\b|"test"\s*:|test script/i);
+  const hasTestCmd = packages.some((p) => !!p.json?.scripts?.test) || (agents ? /\bnpm test\b|\bnode --test\b|\bvitest\b|\bjest\b|\bpytest\b/.test(agents) : false) || planTestCmd;
   if (!hasTestFile && !hasTestCmd) add("block", "F8", "Add a test file or a test command so an agent has something to run.", "AGENTS.md");
   if (has("CLAUDE.local.md")) {
     const gi = files[".gitignore"] ?? "";
@@ -158,6 +173,7 @@ export function agentLint(input: AgentLintInput, options: AgentLintOptions = {})
     if (agents && isClaudeImport(claude)) add("warn", "F10", "Remove the committed CLAUDE.local.md; it stops Claude reading AGENTS.md.", "CLAUDE.local.md");
   }
   if (has("AGENTS.override.md")) add("warn", "F11", "Move AGENTS.override.md rules into AGENTS.md; Claude ignores the override file.", "AGENTS.override.md");
+  if (has("BUILD_STEPS.md") && !has("DECISIONS.md") && !/^##\s+Decisions\b/im.test(files["SPEC.md"] ?? "")) add("warn", "F12", "Add DECISIONS.md (or a Decisions section in SPEC.md) next to BUILD_STEPS.md.", "DECISIONS.md");
 
   /* ---------- A: AGENTS.md content ---------- */
   if (agents && agents.trim()) {
@@ -196,7 +212,8 @@ export function agentLint(input: AgentLintInput, options: AgentLintOptions = {})
       for (const tok of span.split(/\s+/)) {
         if (!isPathToken(tok)) continue;
         const clean = tok.replace(/[),.;:]+$/, "");
-        if (!pathExists(clean, tree, files)) add("warn", "A9", `AGENTS.md names \`${clean}\`, which does not exist in the repo.`, "AGENTS.md");
+        const made = [...created].some((c) => c === clean || c.startsWith(clean.replace(/\/$/, "") + "/"));
+        if (!pathExists(clean, tree, files) && !made) add("warn", "A9", `AGENTS.md names \`${clean}\`, which does not exist in the repo.`, "AGENTS.md");
       }
     }
     for (const cmd of commandsFrom(agents)) {
@@ -204,7 +221,12 @@ export function agentLint(input: AgentLintInput, options: AgentLintOptions = {})
         const target = cmd.slice(5);
         const mk = files["Makefile"] ?? "";
         if (!new RegExp(`^${target.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:`, "m").test(mk)) add("warn", "A10", `AGENTS.md names \`${cmd}\`, but the Makefile has no such target.`, "AGENTS.md");
-      } else if (!npmCommandExists(cmd, packages)) add("warn", "A10", `AGENTS.md names \`${cmd}\`, but no package.json script provides it.`, "AGENTS.md");
+      } else {
+        const parts = cmd.split(/\s+/);
+        const scriptName = parts[1] === "test" ? "test" : parts[2];
+        const planned = createsPkg && stepMentions(new RegExp(`npm (?:run )?${scriptName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b|"${scriptName}"\\s*:`));
+        if (!npmCommandExists(cmd, packages) && !planned) add("warn", "A10", `AGENTS.md names \`${cmd}\`, but no package.json script provides it.`, "AGENTS.md");
+      }
     }
     const emph = agents.split(/\r?\n/).filter((l) => /\b(IMPORTANT|MUST|NEVER)\b/.test(l)).length;
     if (emph > 3) add("info", "A12", `AGENTS.md uses IMPORTANT/MUST/NEVER on ${emph} lines; prefer a hook or shorter file.`, "AGENTS.md");
@@ -228,8 +250,29 @@ export function agentLint(input: AgentLintInput, options: AgentLintOptions = {})
       if (!cov || !cov.trim()) add("warn", "B4", `Say which requirements ${label} covers on its Covers line.`, "BUILD_STEPS.md");
       if (s.field("Needs a person") === undefined) add("info", "B5", `Mark whether ${label} needs a person.`, "BUILD_STEPS.md");
     }
-    const specMd = files["SPEC.md"] ?? "";
-    const reqs = [...specMd.matchAll(/^[-*]\s*\*\*(R\d+)\*\*/gm)].map((m) => m[1]);
+    const decisionsMd = files["DECISIONS.md"] ?? "";
+    const specForB = files["SPEC.md"] ?? "";
+    const specDecisions = section(specForB, /^##\s+Decisions\b/i) ?? "";
+    const knownIds = new Set([...decisionsMd.matchAll(/\b(DEC-\d+|Q\d+)\b/g)].map((m) => m[1]));
+    for (const m of specDecisions.matchAll(/\b(D-O\d+)\b/g)) knownIds.add(m[1]);
+    for (const s of steps) {
+      const label = typeof s.n === "number" ? `step ${s.n}` : "the Final check";
+      const dl = s.field("Decisions");
+      if (dl === undefined) add("warn", "B7", `Give ${label} a Decisions line.`, "BUILD_STEPS.md");
+      else {
+        for (const m of dl.matchAll(/\b(DEC-\d+|D-O\d+|Q\d+)\b/g)) if (!knownIds.has(m[1])) add("warn", "B7", `${label} names ${m[1]}, which is not in DECISIONS.md or SPEC.md Decisions.`, "BUILD_STEPS.md");
+      }
+      for (const field of ["Goal", "Files", "Interfaces", "Do"]) {
+        const val = (s.field(field) ?? "").replace(/`[^`]*`/g, "");
+        for (const p of ["choose", "decide", "pick", "e.g.", "for example", "such as", "as needed", "if needed", "appropriate", "TBD", "TODO", "if it fits", "or similar", "something like", "optional", "not decided yet"]) {
+          const esc = p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          if (new RegExp(`(^|[^A-Za-z0-9])${esc}([^A-Za-z0-9]|$)`, "i").test(val)) add("block", "B6", `${label} ${field} leaves a decision open ("${p}"); pin it in DECISIONS.md.`, "BUILD_STEPS.md");
+        }
+        if (/\([^)]+\bor\b[^)]+\)/i.test(val)) add("block", "B6", `${label} ${field} offers alternatives in parentheses; pick one and pin it in DECISIONS.md.`, "BUILD_STEPS.md");
+      }
+    }
+    if (/^\s*[-*]\s*\*\*Q\d+\*\*\s*\[open\]/im.test(decisionsMd)) add("block", "B8", "Answer every open question in DECISIONS.md before an unattended run.", "DECISIONS.md");
+    const reqs = [...specForB.matchAll(/^[-*]\s*\*\*(R\d+)\*\*/gm)].map((m) => m[1]);
     const covered = new Set<number>();
     for (const s of steps) {
       const cov = s.field("Covers") ?? "";

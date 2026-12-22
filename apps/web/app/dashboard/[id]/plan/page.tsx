@@ -20,6 +20,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const state = session?.state ?? "intake";
   const saved = session?.answers ?? {};
   const choices = (session?.choices ?? []) as any[];
+  const gaps = (session?.gaps ?? []) as any[];
   const groups = [...new Set(questions.map((x) => x.group))];
 
   return (
@@ -100,7 +101,19 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       </div>
 
       <h2>Check</h2>
-      <div className="card"><p className="mute">The lint check and stranger read appear here after the choices are settled.</p></div>
+      <div className="card">
+        <form method="post" action={`/api/projects/${id}/plan-step`}>
+          <input type="hidden" name="step" value="check" />
+          <button disabled={!ai || !session?.docs["SPEC.md"]}>Check the plan</button> {!ai && <span className="mute">Needs ANTHROPIC_API_KEY</span>}
+        </form>
+        {gaps.length > 0 && (
+          <div className="card flag">
+            <b>Gaps to settle ({gaps.length})</b>
+            <ul>{gaps.map((g: any, i: number) => <li key={i}><b>{g.where}</b>: {g.question}</li>)}</ul>
+          </div>
+        )}
+        {state === "checked" && <p className="done">Check passed: no blocking findings and the plan can be built.</p>}
+      </div>
 
       <h2>Lock</h2>
       <div className="card"><p className="mute">Locking sends the plan files to the repo as one pull request.</p></div>
