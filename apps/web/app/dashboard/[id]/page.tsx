@@ -32,6 +32,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
   const ai = !!getLlm();
   const warns = view.health.filter((f) => f.level === "warn");
   const agent = await hub.agentFilesSummary(team.id);
+  const planCheck = await hub.latestPlanCheck(team.id);
   const blockFindings = agent.findings.filter((f) => f.level === "block");
   const warnFindings = agent.findings.filter((f) => f.level === "warn");
   const moreFindings = Math.max(0, blockFindings.length - 10) + Math.max(0, warnFindings.length - 10);
@@ -88,6 +89,13 @@ export default async function Manage({ params, searchParams }: { params: Promise
         {blockFindings.slice(0, 10).map((f, i) => <div key={`b${i}`}>- <code>{f.code}</code> {f.message}</div>)}
         {warnFindings.slice(0, 10).map((f, i) => <div key={`w${i}`} className="mute">- <code>{f.code}</code> {f.message}</div>)}
         {moreFindings > 0 && <p className="mute">and {moreFindings} more</p>}
+        {planCheck && (
+          <div style={{ marginTop: 10 }}>
+            <b>Plan check ({planCheck.repo}@{planCheck.commit.slice(0, 7)})</b>
+            <p className="mute">{planCheck.summary}</p>
+            {planCheck.findings.length > 0 && <ul>{planCheck.findings.slice(0, 10).map((f: any, i: number) => <li key={i}><code>{f.check}</code> {f.where}: {f.text}</li>)}</ul>}
+          </div>
+        )}
         {fixable && (team.installationId && appConfigured()
           ? <form method="post" action={`/api/projects/${id}/propose-fix`}><p><button>Propose fix</button> <span className="mute">Opens one pull request with the automatic fixes.</span></p></form>
           : <p className="mute">Needs Contents: write on the GitHub App</p>)}

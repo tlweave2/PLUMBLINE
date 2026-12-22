@@ -1,0 +1,42 @@
+# Copy to .github/workflows/plan-check.yml in a repo that has a locked onplan plan.
+# On every pull request it runs onplan's maintain mode: does the code still match the plan?
+# It fails when they disagree and says which side to change. It reads only; it never edits the plan.
+name: plan-check
+on: pull_request
+jobs:
+  plan-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # PROGRESS.md commit hashes are checked against history
+      - uses: actions/checkout@v4
+        with:
+          repository: tlweave2/PLUMBLINE
+          ref: claude/overnight-build # change to main once the planning tool is merged there
+          path: .onplan-tool
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: .onplan-tool
+      - name: Run the plan check and report drift to onplan
+        working-directory: .onplan-tool
+        env:
+          PLUMBLINE_TOKEN: ${{ secrets.PLUMBLINE_TOKEN }}
+          ONPLAN_API_URL: ${{ vars.ONPLAN_API_URL || 'https://onplan.dev' }}
+        run: |
+          set +e
+          npm run plan --silent -- --check "$GITHUB_WORKSPACE" --json > "$RUNNER_TEMP/plan-check.json"
+          code=$?
+          node -e '
+            const fs = require("fs");
+            const [file, api, token, repo, commit] = process.argv.slice(1);
+            const r = JSON.parse(fs.readFileSync(file, "utf8"));
+            fetch(api + "/api/plan-check", {
+              method: "POST",
+              headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+              body: JSON.stringify({ repo, commit, summary: r.summary, findings: r.findings })
+            }).catch(() => {});
+          ' "$RUNNER_TEMP/plan-check.json" "$ONPLAN_API_URL" "$PLUMBLINE_TOKEN" "$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          exit $code

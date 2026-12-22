@@ -212,6 +212,15 @@ const SCHEMA = [
      data text,
      fetched_at text
    )`,
+  `create table if not exists plan_checks (
+     id serial primary key,
+     team_id text not null references teams(id),
+     created_at text not null,
+     repo text not null,
+     commit_sha text not null,
+     summary text not null,
+     findings text not null default '[]'
+   )`,
   `create table if not exists races (
      id serial primary key,
      team_id text not null references teams(id),

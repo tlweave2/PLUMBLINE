@@ -27,6 +27,7 @@ The contract for every HTTP route in `apps/web/app`. Update this file in the sam
 | POST | `/api/teams` | open only when `PLUMBLINE_OPEN_TEAMS=1` | Anonymous team creation for scripts and local tests. |
 | GET, PUT | `/api/plan` | agent token | Read or replace the hosted BUILD.md (CLI `push` and `pull`). |
 | POST | `/api/races` | agent token | Upload race results `{ results: RaceResult[] }` for the project's Scoreboard. |
+| POST | `/api/plan-check` | agent token | Upload a `--check` report `{ repo, commit, summary, findings }`; returns `{ "stored": true }`, 401 for a bad token, 400 for a bad body. |
 | GET | `/api/feedback` | none | Thumbs up or down on a drift comment (links in the PR comment). |
 
 ## GitHub

@@ -9,6 +9,7 @@ import type { AgentCheckResult } from "./agentcheck.js";
 import type { AgentFinding } from "@plumbline/core";
 import type { RaceResult } from "@plumbline/mcp";
 
+
 export interface Team {
   id: string;
   name: string;
@@ -220,6 +221,19 @@ export class Hub {
       exitCode: Number(r.exit_code),
       timedOut: Number(r.timed_out) === 1,
     }));
+  }
+
+  async storePlanCheck(teamId: string, report: { repo: string; commit: string; summary: string; findings: any[] }) {
+    await this.db.query(
+      `insert into plan_checks (team_id, created_at, repo, commit_sha, summary, findings) values ($1,$2,$3,$4,$5,$6)`,
+      [teamId, iso(this.now()), report.repo, report.commit, report.summary, JSON.stringify(report.findings)],
+    );
+  }
+
+  async latestPlanCheck(teamId: string): Promise<{ repo: string; commit: string; summary: string; findings: any[]; createdAt: string } | undefined> {
+    const r = (await this.db.query(`select * from plan_checks where team_id = $1 order by id desc limit 1`, [teamId]))[0];
+    if (!r) return undefined;
+    return { repo: r.repo, commit: r.commit_sha, summary: r.summary, findings: JSON.parse(r.findings ?? "[]"), createdAt: r.created_at };
   }
 
   async setDeployConfig(teamId: string, cfg: { deployKind: "none" | "coolify" | "github"; coolifyUrl?: string | null; coolifyTokenEnc?: string | null; coolifyAppUuid?: string | null; coolifyHookHash?: string | null }) {
@@ -483,4 +497,25 @@ export async function handleRaceUpload(hub: Hub, req: Request): Promise<Response
   await hub.storeRaceResults(team.id, results as RaceResult[]);
   await hub.event(team.id, "race_upload", { results: results.length });
   return Response.json({ stored: results.length });
+}
+
+/** POST /api/plan-check: agent token auth, validate PlanCheckReport, store it (DEC-82). */
+export async function handlePlanCheck(hub: Hub, req: Request): Promise<Response> {
+  const auth = req.headers.get("authorization") ?? "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  const team = token ? await hub.teamByToken(token) : undefined;
+  if (!team) return Response.json({ error: "unauthorized" }, { status: 401 });
+  let body: any;
+  try { body = await req.json(); } catch { return Response.json({ error: "bad json" }, { status: 400 }); }
+  if (!body || typeof body.repo !== "string" || typeof body.commit !== "string" || typeof body.summary !== "string" || !Array.isArray(body.findings)) {
+    return Response.json({ error: "body must be { repo, commit, summary, findings }" }, { status: 400 });
+  }
+  for (const f of body.findings) {
+    if (!f || typeof f.check !== "string" || typeof f.update !== "string" || typeof f.where !== "string" || typeof f.text !== "string") {
+      return Response.json({ error: "each finding needs check, update, where and text" }, { status: 400 });
+    }
+  }
+  await hub.storePlanCheck(team.id, { repo: body.repo, commit: body.commit, summary: body.summary, findings: body.findings });
+  await hub.event(team.id, "plan_check_report", { findings: body.findings.length });
+  return Response.json({ stored: true });
 }
