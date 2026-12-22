@@ -30,7 +30,9 @@ export interface RoundRecord {
 export interface State {
   version: 1;
   source: { kind: Source["kind"] | "locked"; path: string; buildTypes: string[]; tree: string[] };
-  phase: "intent" | "intent_answer" | "draft" | "sort" | "answer" | "outline" | "preview_answer" | "done" | "stopped";
+  phase: "intent" | "intent_answer" | "draft" | "sort" | "answer" | "outline" | "preview" | "preview_answer" | "finalize" | "done" | "stopped";
+  /** Which end state a "finalize" phase is finishing as. */
+  finalPhase?: "done" | "stopped";
   round: number;
   /** Steps the next outline round reads; empty means all. */
   onlySteps: number[];
@@ -288,7 +290,9 @@ export class PlanRun {
       try {
         if (this.state.phase === "intent") stop = await this.doIntent();
         else if (this.state.phase === "intent_answer") stop = this.intentStop();
+        else if (this.state.phase === "preview") stop = await this.doPreview();
         else if (this.state.phase === "preview_answer") stop = this.previewStop();
+        else if (this.state.phase === "finalize") stop = await this.finish(this.state.finalPhase ?? "done");
         else if (this.state.phase === "draft") stop = await this.doDraft();
         else if (this.state.phase === "sort") stop = await this.doSort();
         else if (this.state.phase === "outline") stop = await this.doOutline();
@@ -348,6 +352,26 @@ export class PlanRun {
     this.state.phase = "draft";
     this.save();
     return this.run();
+  }
+
+  /** Render each confirmed example with the plan's pinned output shapes, then wait for the person's ok. */
+  private async doPreview(): Promise<RunResult> {
+    const files = this.planFiles();
+    try {
+      const pv = await this.callJson<Preview>("preview", this.deps.config.drafter, this.fullPlanText(files), (x) =>
+        Array.isArray((x as Preview)?.previews) ? [] : ['"previews" must be a list.'],
+      );
+      this.write("preview/answers.md", renderPreviewAnswers(pv, this.read("plan/EXAMPLES.md"), this.relDir()));
+    } catch (e) {
+      if (e instanceof NeedsManualAnswer) {
+        this.save();
+        return this.manualStop([e]);
+      }
+      throw e;
+    }
+    this.state.phase = "preview_answer";
+    this.save();
+    return this.previewStop();
   }
 
   private previewStop(): RunResult {
@@ -579,22 +603,11 @@ export class PlanRun {
 
   private async finish(phase: "done" | "stopped", opts?: { reason?: string; items?: Item[] }): Promise<RunResult> {
     const files = this.planFiles();
-    if (phase === "done" && this.exists("plan/EXAMPLES.md") && !this.state.previewApproved) {
-      try {
-        const pv = await this.callJson<Preview>("preview", this.deps.config.drafter, this.fullPlanText(files), (x) =>
-          Array.isArray((x as Preview)?.previews) ? [] : ['"previews" must be a list.'],
-        );
-        this.write("preview/answers.md", renderPreviewAnswers(pv, this.read("plan/EXAMPLES.md"), this.relDir()));
-      } catch (e) {
-        if (e instanceof NeedsManualAnswer) {
-          this.save();
-          return this.manualStop([e]);
-        }
-        throw e;
-      }
-      this.state.phase = "preview_answer";
+    if (phase === "done" && this.state.phase !== "finalize" && this.exists("plan/EXAMPLES.md") && !this.state.previewApproved) {
+      // Use its own phase so a manual preview answer resumes here instead of re-running the outline round.
+      this.state.phase = "preview";
       this.save();
-      return this.previewStop();
+      return this.doPreview();
     }
     const roundItems = (): Item[] => {
       const f = `${this.roundDir(this.state.round)}/items.json`;
@@ -613,7 +626,10 @@ export class PlanRun {
       `# Progress\n\n| Step | Title | Status | Commit | Check run |\n|---|---|---|---|---|\n${steps.map((s) => `| ${s.n} | ${s.title} | not started | | |`).join("\n")}\n\n## Blocked\n\nNone.\n`,
     );
     this.write("final/onplan-record.json", j({ ...this.state.record, buildTypes: this.state.source.buildTypes, finishedAt: new Date().toISOString(), rounds: this.state.rounds, result: phase }));
-    this.state.phase = phase;
+    // Hold the end state until generalize finishes, so a manual generalize answer resumes it.
+    this.state.finalPhase = phase;
+    this.state.phase = "finalize";
+    this.save();
     // Learning loop: generalise what the outliners still had to guess into catalog questions for a reviewed PR.
     const leftovers = this.state.rounds
       .filter((r) => r.round > 0)
@@ -636,6 +652,7 @@ export class PlanRun {
         throw e;
       }
     }
+    this.state.phase = phase;
     this.save();
     return this.finishedResult();
   }

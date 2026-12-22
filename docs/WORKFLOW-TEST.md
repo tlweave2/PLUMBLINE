@@ -135,8 +135,12 @@ Findings:
 5. The exit rule: Tim set it on 2026-12-21. The loop stops when an outline round finds no guesses a user or a test would notice, or when the round limit is hit; either way it lists what's left for the user in `final/LEFTOVERS.md` (docs/ONPLAN.md step 8).
 6. The intent stage (confirmed examples, playback, traceability, preview) was added after these runs began; it is tested with fake models only.
 
+## Test F: sample run for the 2026-12-21 finish (manual mode)
+
+A small new CLI idea (Slug) was run through `npm run plan` with a $10 budget cap on 2026-12-21. The environment had no `ANTHROPIC_API_KEY` and the `DEEPSEEK_API_KEY` was rejected with 401, so every call ran in manual mode with manual stand-ins (details in `docs/workflow-test/tool-runs/real-sample/README.md`). Result: intent (3 flows, 9 confirmed examples, trace check clean), draft (all 38 catalog questions answered), round 0 (2 lint items, dismissed), outline round 1 (2 guesses about unknown `--flags` -> 1 person choice DEC-11), revise with 4 section/find patches (`revise.v3.md`), outline round 2 (0 items; exit rule stopped with nothing left open), preview (all 9 examples ok), generalize (1 proposed catalog question). $0.00 spent. The run also surfaced two manual-resume bugs (preview and generalize), fixed with tests.
+
 ## Still to test
 
-- `npm run plan` with Claude and DeepSeek through their APIs (real cross-company outlines), including the intent stage.
+- `npm run plan` with Claude (Sonnet 5.5 writes, Haiku 5.5 outlines) and DeepSeek through their APIs (real cross-company outlines), including the intent stage.
 - More outline rounds on linkwatch and teamnotes, to see where the guesses level off.
 - The drone import once revise returns edits instead of whole files.

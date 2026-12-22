@@ -1,0 +1,22 @@
+{
+  "callId": "r0-intent-claude",
+  "prompt": "intent.v1.md",
+  "promptSha256": "cb3f3547004f958fa1515a579a65ac467792ce3ebbfb0a417f1b47fedd6cf19e",
+  "model": {
+    "id": "claude",
+    "api": "anthropic",
+    "model": "claude-sonnet-5-5",
+    "keyEnv": "ANTHROPIC_API_KEY",
+    "maxTokens": 32000,
+    "effort": "medium",
+    "pricePerMTok": {
+      "input": 2,
+      "output": 10
+    }
+  },
+  "userSha256": "c0f2ffc30883b4d07583791db65a54cd7e16a9fa0f6381d59c8970d12e485837",
+  "user": "## The idea, sentence by sentence\nS1: # Slug A command-line tool that turns a title into a URL slug.\nS2: Running `slug \"Hello, World!\"` prints `hello-world` to stdout and exits 0.\nS3: With no argument or an empty string it prints `usage: slug TEXT` to stderr and exits 2.\nS4: With `--json` it prints {\"slug\":\"hello-world\"} to stdout.\nS5: It must run on Node 22 with no runtime dependencies.",
+  "response": "```json\n{\n  \"playback\": {\n    \"for_whom\": \"Developers and writers who need a URL slug from a title at the command line or in a script.\",\n    \"problem\": \"Turning arbitrary title text into a clean lowercase hyphenated URL slug without hand editing or a dependency.\",\n    \"flows\": [\n      \"Turn a title into a slug\",\n      \"Print the slug as JSON\",\n      \"Reject missing or empty input\"\n    ],\n    \"out_of_scope\": [\n      \"Reading from stdin\",\n      \"Choosing which words to drop (stop words)\",\n      \"Transliterating non-Latin scripts\",\n      \"A web page or server\"\n    ],\n    \"assumptions\": [\n      \"A slug lowercases the text, replaces each run of non-alphanumeric characters with one hyphen, and trims leading and trailing hyphens.\",\n      \"The argument order accepts the flags before or after the text, and --json goes to stdout with no other output.\",\n      \"Non-ASCII letters are treated as separators rather than transliterated, since the idea asks for no runtime dependencies.\"\n    ]\n  },\n  \"examples\": [\n    { \"id\": \"E1\", \"flow\": \"Turn a title into a slug\", \"kind\": \"normal\", \"given\": \"slug \\\"Hello, World!\\\"\", \"then\": \"stdout: hello-world\\\\n, stderr: empty, exit code 0\" },\n    { \"id\": \"E2\", \"flow\": \"Turn a title into a slug\", \"kind\": \"edge\", \"given\": \"slug \\\"  Many   spaces -- and_symbols__here  \\\"\", \"then\": \"stdout: many-spaces-and-symbols-here\\\\n, stderr: empty, exit code 0\" },\n    { \"id\": \"E3\", \"flow\": \"Turn a title into a slug\", \"kind\": \"edge\", \"given\": \"slug \\\"!!\\\"\", \"then\": \"stdout: \\\\n (empty line), stderr: empty, exit code 0\" },\n    { \"id\": \"E4\", \"flow\": \"Print the slug as JSON\", \"kind\": \"normal\", \"given\": \"slug --json \\\"Hello, World!\\\"\", \"then\": \"stdout: {\\\"slug\\\":\\\"hello-world\\\"}\\\\n, stderr: empty, exit code 0\" },\n    { \"id\": \"E5\", \"flow\": \"Print the slug as JSON\", \"kind\": \"normal\", \"given\": \"slug \\\"Hello, World!\\\" --json\", \"then\": \"stdout: {\\\"slug\\\":\\\"hello-world\\\"}\\\\n, stderr: empty, exit code 0\" },\n    { \"id\": \"E6\", \"flow\": \"Print the slug as JSON\", \"kind\": \"edge\", \"given\": \"slug --json \\\"!!\\\"\", \"then\": \"stdout: {\\\"slug\\\":\\\"\\\"}\\\\n, stderr: empty, exit code 0\" },\n    { \"id\": \"E7\", \"flow\": \"Reject missing or empty input\", \"kind\": \"error\", \"given\": \"slug\", \"then\": \"stdout: empty, stderr: usage: slug TEXT\\\\n, exit code 2\" },\n    { \"id\": \"E8\", \"flow\": \"Reject missing or empty input\", \"kind\": \"error\", \"given\": \"slug \\\"\\\"\", \"then\": \"stdout: empty, stderr: usage: slug TEXT\\\\n, exit code 2\" },\n    { \"id\": \"E9\", \"flow\": \"Reject missing or empty input\", \"kind\": \"error\", \"given\": \"slug --json\", \"then\": \"stdout: empty, stderr: usage: slug TEXT\\\\n, exit code 2\" }\n  ]\n}\n```\n",
+  "usage": null,
+  "at": "2026-12-22T05:54:41.076Z"
+}

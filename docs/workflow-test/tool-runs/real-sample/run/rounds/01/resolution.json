@@ -1,0 +1,15 @@
+{
+  "decisions": [
+    {
+      "id": "DEC-11",
+      "text": "Any argument that starts with -- other than --json is bad usage: print usage: slug TEXT to stderr, print nothing to stdout, and exit 2.",
+      "why": "The person picked \"Reject as bad usage\" (the recommended option). Unknown flags never silently become slugs; scripts get a clear error.",
+      "steps": [
+        2
+      ],
+      "choiceId": "C1"
+    }
+  ],
+  "clarifications": [],
+  "dismissedItemIds": []
+}

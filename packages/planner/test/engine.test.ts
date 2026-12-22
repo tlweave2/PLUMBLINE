@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { PlanRun } from "../src/engine.js";
 import { DEFAULT_CONFIG, PlanConfig } from "../src/config.js";
-import { CallRequest, fakeClient, ModelClient } from "../src/models.js";
+import { CallRequest, NeedsManualAnswer, fakeClient, ModelClient } from "../src/models.js";
 import { readSource } from "../src/source.js";
 import { AGENTS, DECISIONS, SPEC, STEPS, fence, outline } from "./fixtures.js";
 
@@ -288,6 +288,71 @@ test("revise applies section patches instead of whole files, and retries a patch
   assert.equal(rec.applied, 2);
   assert.equal(rec.patches.length, 2);
   assert.equal(JSON.parse(fs.readFileSync(path.join(dir, "run", "rounds", "00", "revise-changes.json"), "utf8")).length, 1);
+});
+
+test("a manual preview answer resumes at the preview without re-running the outline round", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool that counts words in a file.");
+  const calls: CallRequest[] = [];
+  let previewReady = false;
+  const flaky = (id: string) => (req: CallRequest) => {
+    const tag = /^\[onplan:(\w+)\]/.exec(req.system)?.[1];
+    if (tag === "preview" && !previewReady) throw new NeedsManualAnswer(path.join(dir, "p.prompt.md"), path.join(dir, "p.answer.md"));
+    return brain(id, calls)(req);
+  };
+  const mkClients = () => ({ a: fakeClient(config.models[0], flaky("a")), b: fakeClient(config.models[1], flaky("b")) });
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(idea), { config, clients: mkClients(), today: () => "2026-12-19" });
+  await passIntent(run, dir);
+  answer(path.join(dir, "run", "rounds", "00", "answers.md"), "1");
+  let r = await run.apply();
+  assert.equal(r.phase, "answer");
+  answer(path.join(dir, "run", "rounds", "01", "answers.md"), "1");
+  r = await run.apply();
+  assert.equal(r.phase, "preview", "stops for the manual preview answer");
+  assert.match(r.files[0], /p\.prompt\.md$/);
+  const roundsBefore = run.state.rounds.length;
+  previewReady = true;
+  const again = PlanRun.open(path.join(dir, "run"), { config, clients: mkClients() });
+  r = await again.run();
+  assert.equal(r.phase, "preview_answer", r.message);
+  assert.equal(again.state.rounds.length, roundsBefore, "the outline round was not repeated");
+  answer(path.join(dir, "run", "preview", "answers.md"), "ok");
+  r = await again.apply();
+  assert.equal(r.phase, "done", r.message);
+});
+
+test("a manual generalize answer resumes the finalize step instead of being skipped", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool that counts words in a file.");
+  const calls: CallRequest[] = [];
+  let genReady = false;
+  const flaky = (id: string) => (req: CallRequest) => {
+    const tag = /^\[onplan:(\w+)\]/.exec(req.system)?.[1];
+    if (tag === "generalize" && !genReady) throw new NeedsManualAnswer(path.join(dir, "g.prompt.md"), path.join(dir, "g.answer.md"));
+    return brain(id, calls)(req);
+  };
+  const mkClients = () => ({ a: fakeClient(config.models[0], flaky("a")), b: fakeClient(config.models[1], flaky("b")) });
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(idea), { config, clients: mkClients(), today: () => "2026-12-19" });
+  await passIntent(run, dir);
+  answer(path.join(dir, "run", "rounds", "00", "answers.md"), "1");
+  let r = await run.apply();
+  assert.equal(r.phase, "answer");
+  answer(path.join(dir, "run", "rounds", "01", "answers.md"), "1");
+  r = await run.apply();
+  assert.equal(r.phase, "preview_answer");
+  answer(path.join(dir, "run", "preview", "answers.md"), "ok");
+  r = await run.apply();
+  assert.equal(r.phase, "finalize", "stops for the manual generalize answer");
+  assert.equal(run.state.phase, "finalize");
+  assert.ok(!fs.existsSync(path.join(dir, "run", "catalog-additions.json")));
+  genReady = true;
+  const again = PlanRun.open(path.join(dir, "run"), { config, clients: mkClients() });
+  r = await again.run();
+  assert.equal(r.phase, "done", r.message);
+  assert.ok(fs.existsSync(path.join(dir, "run", "catalog-additions.json")), "generalize ran after the manual answer");
+  assert.match(r.message, /catalog-additions\.json/);
 });
 
 test("a pasted revise answer finishes the apply on the next run without writing decisions twice", async () => {

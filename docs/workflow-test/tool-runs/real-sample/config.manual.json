@@ -1,0 +1,15 @@
+{
+  "drafter": "claude",
+  "sorter": "claude",
+  "reviser": "claude",
+  "generalizer": "claude",
+  "outliners": ["claude-outline", "deepseek"],
+  "models": [
+    { "id": "claude", "api": "manual" },
+    { "id": "claude-outline", "api": "manual" },
+    { "id": "deepseek", "api": "manual" }
+  ],
+  "maxRounds": 4,
+  "whenKeyMissing": "manual",
+  "budgetUsd": 10
+}

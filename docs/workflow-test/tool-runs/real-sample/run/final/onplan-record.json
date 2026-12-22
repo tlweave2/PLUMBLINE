@@ -1,0 +1,78 @@
+{
+  "prompts": {
+    "intent": {
+      "file": "intent.v1.md",
+      "sha256": "cb3f3547004f958fa1515a579a65ac467792ce3ebbfb0a417f1b47fedd6cf19e"
+    },
+    "draft": {
+      "file": "draft.v2.md",
+      "sha256": "2c6b98321f056a98c1fea9f270c11c67beb04948e6b42f8fe2e6ebd74571e56d"
+    },
+    "sort": {
+      "file": "sort.v1.md",
+      "sha256": "532a7c81aaf39ce9044b646a5cfd721f6eb8028b3b9967104e24747630523776"
+    },
+    "outline": {
+      "file": "outline.v3.md",
+      "sha256": "9e421fcb8e8c352d05de444574626a394bf142730fd9456392877e08e2713816"
+    },
+    "revise": {
+      "file": "revise.v3.md",
+      "sha256": "2304d591aa330392aa03249edf823b323d6a77feb76f2b8aea5a664410e243c5"
+    },
+    "preview": {
+      "file": "preview.v1.md",
+      "sha256": "77747b9b472b8bedc62decfdd3a6a07c8845c614d6da9e4fcee21cf1fb3e28cd"
+    }
+  },
+  "catalogVersion": 1,
+  "catalogSha256": "75daaff440a2d032e415f3cac152bf4ea3ac5f88189f4f72d637df332a1c7e90",
+  "models": {
+    "claude": "anthropic:claude-sonnet-5-5",
+    "claude-outline": "anthropic:claude-haiku-5-5",
+    "deepseek": "anthropic:deepseek-chat"
+  },
+  "buildTypes": [
+    "cli"
+  ],
+  "finishedAt": "2026-12-22T05:57:45.502Z",
+  "rounds": [
+    {
+      "round": 0,
+      "items": 2,
+      "bySource": {
+        "lint": 2
+      },
+      "dismissedHits": 0,
+      "choices": 1,
+      "byKind": {
+        "not_a_choice": 1
+      }
+    },
+    {
+      "round": 1,
+      "items": 2,
+      "bySource": {
+        "guess": 2
+      },
+      "dismissedHits": 2,
+      "choices": 1,
+      "byKind": {
+        "person": 1
+      }
+    },
+    {
+      "round": 2,
+      "items": 0,
+      "bySource": {},
+      "dismissedHits": 2
+    },
+    {
+      "round": 2,
+      "items": 0,
+      "bySource": {},
+      "dismissedHits": 2
+    }
+  ],
+  "result": "done"
+}

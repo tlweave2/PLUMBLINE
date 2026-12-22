@@ -12,6 +12,8 @@ In progress. Working on `claude/overnight-build` only.
 
 - **Step 1 (revise returns patches):** `packages/planner/src/revise.ts` applies section and find/replace patches; prompt `revise.v3.md`; engine applies patches and retries a bad patch once; tests in `packages/planner/test/revise.test.ts` and `engine.test.ts`. Q6/Q7 model defaults applied in `packages/planner/src/config.ts` (Sonnet 5.5 writes plans, Haiku 5.5 + DeepSeek outline). Full `npm test` passed (115 tests).
 - **Step 2 (exit rule):** engine stops when an outline round has no `guess` items or at maxRounds; `final/LEFTOVERS.md`, run-log Exit section and the final message list what's left; tests in `engine.test.ts`; docs/ONPLAN.md step 8, built/still-to-build, open decisions and docs/WORKFLOW-TEST.md updated. Full `npm test` passed (116 tests).
+- **Steps 3-4 (sample run + intent stage):** `npm run plan` on `docs/workflow-test/tool-runs/real-sample/idea.md` (Slug CLI) with a $10 budget cap. The Anthropic key was missing and the DeepSeek key returned 401, so all calls ran in manual mode with manual stand-ins and $0.00 was spent. Clean replay in `run-clean/`: intent (3 flows, 9 examples, trace check clean), draft (38 catalog questions), round 0 (2 lint items dismissed), outline round 1 (2 guesses -> 1 person choice DEC-11), revise returned 4 section/find patches, outline round 2 had 0 items (exit rule stopped, nothing left open), preview (9 examples ok), generalize (1 proposed catalog question). Two resume bugs found and fixed: a manual preview answer re-ran the outline round, and a manual generalize answer was skipped; both have tests. Full `npm test` passed (118 tests). Details in `docs/workflow-test/tool-runs/real-sample/README.md`.
+- **What failed:** DeepSeek API call with the key in the environment: `401 Authentication Fails ... api key ... is invalid`. No Anthropic key present. Real API model ids (`claude-sonnet-5-5`, `claude-haiku-5-5`) and the beta/effort parameters are therefore untested against the real APIs.
 
 ## Blocked
 
@@ -22,6 +24,9 @@ In progress. Working on `claude/overnight-build` only.
 
 - Should `.claude/settings.json` allow edits to DECISIONS.md, BUILD_STEPS.md and SPEC.md (and pushes to `claude/overnight-build`) for this task? The deny list is from the earlier overnight run and pins those files.
 - The task names `docs/PROGRESS.md`, but the repo keeps its status file at the root as `PROGRESS.md` (AGENTS.md: "Status: PROGRESS.md"). This run updates the root file; should a copy live in `docs/`?
+- The DeepSeek key in the environment was rejected with 401; which key should the real cross-company run use? And does the Anthropic key need to be exported for the real run?
+- Should `cli_unknown_flags` from the sample run be merged into `templates/agent-files/gap-catalog.json`? It is proposed in `docs/workflow-test/tool-runs/real-sample/run-clean/catalog-additions.json`, not merged.
+- Q6/Q7 say Sonnet writes and Haiku outlines; the repo's model ids were `claude-sonnet-5-5` and `claude-haiku-5-5` (config now uses those). If the real API expects different ids (for example `claude-sonnet-5-6`), which ids should the defaults use?
 
 ## Decision log
 
