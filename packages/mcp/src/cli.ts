@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { parsePlan, progress, SKELETON, generatePlan, anthropicLlm, lintPlan, healthText, chooseSource, renderAgentFiles, inSync, mcpConfigs, codexToml, SOURCES } from "@plumbline/core";
+import { parsePlan, progress, SKELETON, generatePlan, anthropicLlm, lintPlan, healthText, chooseSource, renderAgentFiles, inSync, mcpConfigs, codexToml, SOURCES, isClaudeImport } from "@plumbline/core";
 import { PlanStore, findBuildFile, snapshotDir } from "@plumbline/core/store";
 import { createServer, AGENT_SNIPPET } from "./server.js";
 
@@ -71,7 +71,9 @@ async function syncAgents(dir: string, prefer?: (typeof SOURCES)[number]): Promi
   if (choice.conflict) notes.push(`CLAUDE.md and AGENTS.md both exist and differ. Using ${source} as the source; the other is replaced (a copy is kept as <name>.bak).`);
   if (await addSnippet(dir, source)) notes.push(`Added Plumbline snippet to ${source}`);
   const content = (await read(path.join(dir, source))) ?? "";
+  const claudeImport = source === "AGENTS.md" && isClaudeImport(files["CLAUDE.md"]);
   for (const [rel, text] of Object.entries(renderAgentFiles(source, content))) {
+    if (claudeImport && rel === "CLAUDE.md") continue;
     const f = path.join(dir, rel);
     const cur = await read(f);
     if (cur === text) continue;
@@ -100,6 +102,16 @@ async function main() {
     } catch {
       await fs.writeFile(file, SKELETON(args[1] ?? path.basename(dir)));
       console.log("Created BUILD.md");
+    }
+    // DEC-21: a new repo starts in the recommended layout (AGENTS.md is the file, CLAUDE.md only imports it).
+    // An existing full CLAUDE.md keeps today's behavior and gets the snippet instead.
+    const curClaude = await read(path.join(dir, "CLAUDE.md"));
+    const fullClaude = curClaude !== undefined && !isClaudeImport(curClaude);
+    if (!fullClaude) {
+      const agentsPath = path.join(dir, "AGENTS.md");
+      if (!(await read(agentsPath))) { await fs.writeFile(agentsPath, AGENT_SNIPPET); console.log("Created AGENTS.md"); }
+      const claudePath = path.join(dir, "CLAUDE.md");
+      if (curClaude === undefined) { await fs.writeFile(claudePath, "@AGENTS.md\n"); console.log("Created CLAUDE.md (imports AGENTS.md)"); }
     }
     for (const n of await syncAgents(dir)) console.log(n);
     console.log(`\nNext: register the server with your agent:\n  claude mcp add plumbline -- node ${process.argv[1]}\nor run: plumbline-mcp connect   (writes config for Cursor and Copilot too). Then: plumbline-mcp doctor`);
