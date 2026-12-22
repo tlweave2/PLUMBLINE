@@ -10,5 +10,5 @@ test("templates.ts matches templates/agent-files/files/*.tmpl (DEC-38)", () => {
   const dir = path.join(root, "templates", "agent-files", "files");
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".tmpl")).sort();
   assert.deepEqual(Object.keys(TEMPLATES).sort(), files);
-  for (const f of files) assert.equal(TEMPLATES[f], fs.readFileSync(path.join(dir, f), "utf8"), f);
+  for (const f of files) assert.equal(TEMPLATES[f], fs.readFileSync(path.join(dir, f), "utf8").replace(/\r\n/g, "\n"), f);
 });
