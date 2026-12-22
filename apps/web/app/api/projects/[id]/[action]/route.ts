@@ -1,4 +1,4 @@
-import { sendDigest, validWebhook, createInvite, deleteProject, generateProjectPlan, removeMember, reviewProject, rotateToken, writebackPlan, readAgentInput, proposeAgentFix } from "@plumbline/server";
+import { sendDigest, validWebhook, createInvite, deleteProject, generateProjectPlan, removeMember, reviewProject, rotateToken, writebackPlan, readAgentInput, proposeAgentFix, savePlan } from "@plumbline/server";
 import { baseUrl, getHub } from "../../../../../lib/hub";
 import { rateLimit } from "../../../../../lib/ratelimit";
 import { memberOf, redirect } from "../../../../../lib/auth";
@@ -19,8 +19,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     switch (action) {
       case "plan": {
-        const r = await hub.pushPlan(team, f.get("plan") ?? "");
-        return back(`Plan saved (${r.imported.log} log entries and ${r.imported.questions} questions imported from it).`);
+        const r = await savePlan(hub, team, f.get("plan") ?? "", githubFor(team));
+        return back(r.message);
+      }
+      case "source-setting": {
+        const source = f.get("source") === "repo" ? "repo" : "hosted";
+        await hub.setSourceOfTruth(id, source);
+        return back(`Source of truth: ${source === "repo" ? "the repo" : "the hosted copy"}.`);
       }
       case "generate": {
         const llm = getLlm();

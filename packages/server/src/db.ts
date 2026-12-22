@@ -102,6 +102,7 @@ const SCHEMA = [
   `alter table teams add column if not exists digest_slack text`,
   `alter table teams add column if not exists digest_email int not null default 0`,
   `alter table teams add column if not exists last_digest_at text`,
+  `alter table teams add column if not exists source_of_truth text not null default 'hosted'`,
   `create table if not exists users (
      id text primary key,
      email text unique not null,

@@ -21,6 +21,7 @@ export interface Team {
   digestSlack: string | null;
   digestEmail: boolean;
   lastDigestAt: string | null;
+  sourceOfTruth: "hosted" | "repo";
 }
 
 export const CLAIM_TTL_MS = 4 * 3600_000;
@@ -37,7 +38,7 @@ const iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
 export const MAX_PLAN_BYTES = 200_000;
 
 function rowToTeam(r: any): Team {
-  return { id: r.id, name: r.name, slug: r.slug, repo: r.repo, planMd: r.plan_md, planUpdatedAt: r.plan_updated_at, createdAt: r.created_at, writeback: Number(r.writeback) === 1, installationId: r.installation_id == null ? null : Number(r.installation_id), digestSlack: r.digest_slack ?? null, digestEmail: Number(r.digest_email) === 1, lastDigestAt: r.last_digest_at ?? null };
+  return { id: r.id, name: r.name, slug: r.slug, repo: r.repo, planMd: r.plan_md, planUpdatedAt: r.plan_updated_at, createdAt: r.created_at, writeback: Number(r.writeback) === 1, installationId: r.installation_id == null ? null : Number(r.installation_id), digestSlack: r.digest_slack ?? null, digestEmail: Number(r.digest_email) === 1, lastDigestAt: r.last_digest_at ?? null, sourceOfTruth: r.source_of_truth === "repo" ? "repo" : "hosted" };
 }
 
 export class Hub {
@@ -54,8 +55,8 @@ export class Hub {
     const id = `t_${rand(9)}`;
     const slug = opts.slug ?? rand(12);
     await this.db.query(
-      `insert into teams (id, name, slug, token_hash, repo, created_at) values ($1,$2,$3,$4,$5,$6)`,
-      [id, clean, slug, sha(token), repo?.trim() || null, iso(this.now())],
+      `insert into teams (id, name, slug, token_hash, repo, created_at, source_of_truth) values ($1,$2,$3,$4,$5,$6,$7)`,
+      [id, clean, slug, sha(token), repo?.trim() || null, iso(this.now()), "repo"],
     );
     await this.event(id, "team_created");
     return { team: (await this.teamBySlug(slug))!, token };
@@ -184,6 +185,10 @@ export class Hub {
     const findings = check?.findings ?? [];
     const r = readiness(findings);
     return { summary: { ready: r.ready, block: r.block, warn: r.warn }, findings };
+  }
+
+  async setSourceOfTruth(teamId: string, value: "hosted" | "repo") {
+    await this.db.query(`update teams set source_of_truth = $2 where id = $1`, [teamId, value]);
   }
 
   async setWriteback(teamId: string, on: boolean) {

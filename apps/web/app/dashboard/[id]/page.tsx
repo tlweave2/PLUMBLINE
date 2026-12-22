@@ -155,6 +155,14 @@ export default async function Manage({ params, searchParams }: { params: Promise
           PR check: {appConfigured() ? "the GitHub App is configured on this server." : "the GitHub App is not configured on this server yet (docs/DEPLOY.md)."}{" "}
           {team.installationId ? "App installed on this repo." : <>Install the App on the repo so PRs reach Plumbline{slug ? <> — <a href={`https://github.com/apps/${slug}/installations/new`}>install it</a></> : ""}.</>} {view.checked} PRs checked so far.
         </p>
+        <form method="post" action={`/api/projects/${id}/source-setting`}>
+          <p><b>Source of truth:</b>{" "}
+            <label><input type="radio" name="source" value="hosted" defaultChecked={team.sourceOfTruth === "hosted"} /> the hosted copy</label>{" "}
+            <label><input type="radio" name="source" value="repo" defaultChecked={team.sourceOfTruth === "repo"} /> the repo</label>{" "}
+            <button className="ghost">Save</button>
+          </p>
+          <p className="mute">New projects default to the repo: PR checks read BUILD.md from the repo and saving the plan opens a pull request when the App has Contents: write.</p>
+        </form>
         <form method="post" action={`/api/projects/${id}/writeback-setting`}>
           <input type="hidden" name="on" value={team.writeback ? "0" : "1"} />
           <p>Write the plan back to the repo as a pull request: <b>{team.writeback ? "on" : "off"}</b> <button className="ghost">{team.writeback ? "Turn off" : "Turn on"}</button></p>

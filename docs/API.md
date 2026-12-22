@@ -21,7 +21,7 @@ The contract for every HTTP route in `apps/web/app`. Update this file in the sam
 | Method | Path | Auth | What it does |
 |---|---|---|---|
 | POST | `/api/projects` | session | Creates a project. |
-| POST | `/api/projects/[id]/[action]` | session, member | `plan` save, `generate` AI plan, `rotate` agent token, `repo` link, `apply` or `dismiss` a proposal, `review` AI plan review, `invite`, `remove-member`, `delete`, `digest-setting`, `digest-test`, `writeback-setting`, `writeback`, `propose-fix`. |
+| POST | `/api/projects/[id]/[action]` | session, member | `plan` save, `generate` AI plan, `rotate` agent token, `repo` link, `apply` or `dismiss` a proposal, `review` AI plan review, `invite`, `remove-member`, `delete`, `digest-setting`, `digest-test`, `writeback-setting`, `writeback`, `propose-fix`, `source-setting`. |
 | POST | `/api/quickstart` | session | Creates a project from a repo, writes the plan with AI, checks recent PRs. |
 | POST | `/api/teams` | open only when `PLUMBLINE_OPEN_TEAMS=1` | Anonymous team creation for scripts and local tests. |
 | GET, PUT | `/api/plan` | agent token | Read or replace the hosted BUILD.md (CLI `push` and `pull`). |

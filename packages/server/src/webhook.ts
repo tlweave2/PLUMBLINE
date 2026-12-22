@@ -90,7 +90,8 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
   // The hosted plan is the source of truth for a project. Only if none exists yet do we read BUILD.md
   // from the base branch (never the PR's own copy, so a PR cannot quietly rewrite the plan to pass).
   const baseRef: string = p.pull_request?.base?.ref ?? "main";
-  const md = team.planMd.trim() ? team.planMd : ((await gh.getFile(repo, "BUILD.md", baseRef)) ?? "");
+  const repoMd = await gh.getFile(repo, "BUILD.md", baseRef);
+  const md = team.sourceOfTruth === "repo" ? (repoMd ?? team.planMd) : team.planMd.trim() ? team.planMd : (repoMd ?? "");
   if (!md.trim()) return json(200, { ignored: "no BUILD.md" });
   const plan = parsePlan(md);
 
