@@ -37,6 +37,14 @@ npm run plan -- --check path/to/repo                    # later: does the code s
 
 Models and keys: Claude Sonnet 5.6 writes plans, Claude Haiku 5.5 and DeepSeek outline, with keys from `ANTHROPIC_API_KEY` and `DEEPSEEK_API_KEY`. With no key set, the tool writes each prompt to a file for you to paste into any chat and reads the answer back from a file beside it. `npm run plan -- --help` lists every command.
 
+## Planning workflow (web)
+
+Open a project on the dashboard and click **Plan with onplan** (`/dashboard/[id]/plan`): intake questions by build type, an AI draft of SPEC.md/BUILD_STEPS.md/AGENTS.md, open choices on a Decide screen that writes DECISIONS.md, a check (lint plus a stranger read), acceptance criteria and test stubs, and Lock, which sends all plan files as one pull request. Two-model outlines compare the plan model with a second model (`PLUMBLINE_SECOND_*`). Lessons from a locked plan's build questions come back in the same owner's next intake.
+
+## Mission control and scoreboard
+
+`/mission` lists every project you are a member of: default branch head, open PRs with stale/unmergeable/CI/drift counts, live deployments from Coolify or GitHub Deployments, agent-file status and cache age, with one Refresh button. `plumbline-mcp race --step N` runs a build step with several agents in worktrees and prints a scoreboard; `--upload` sends it to the project page's Scoreboard block (`POST /api/races`). The `--check` GitHub Action (`templates/agent-files/files/plan-check.yml.tmpl`) runs maintain mode on every pull request and reports drift to `POST /api/plan-check`.
+
 ## Sharing it with your team
 
 Run the web app (see [docs/DEPLOY.md](docs/DEPLOY.md)), create a project, then each teammate adds the Claude connector or runs the one `claude mcp add --transport http ...` line the project page shows. `plumbline-mcp push` uploads `BUILD.md`; everyone's log entries and questions land on one page.
