@@ -202,6 +202,11 @@ const SCHEMA = [
      version int not null,
      pr_url text not null
    )`,
+  `create table if not exists repo_state (
+     team_id text primary key,
+     data text,
+     fetched_at text
+   )`,
   `create table if not exists lessons (
      id serial primary key,
      team_id text not null references teams(id),

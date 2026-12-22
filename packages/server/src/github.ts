@@ -24,6 +24,16 @@ export interface GithubApi {
   getCommitPulls?(repo: string, sha: string): Promise<number[]>;
   /** Check runs for a commit. */
   getCheckRuns?(repo: string, sha: string): Promise<{ status: string; conclusion: string | null }[]>;
+  /** Repo metadata (default branch). */
+  getRepo?(repo: string): Promise<{ defaultBranch: string }>;
+  /** Head commit of a branch. */
+  getBranchHead?(repo: string, branch: string): Promise<{ sha: string; date?: string }>;
+  /** Branch names (first page). */
+  listBranches?(repo: string): Promise<string[]>;
+  /** Open pull requests with head commit and updated time. */
+  listOpenPulls?(repo: string): Promise<{ number: number; headSha: string; updatedAt: string }[]>;
+  /** Mergeable state of one pull request. */
+  getPullMeta?(repo: string, number: number): Promise<{ mergeableState: string }>;
 }
 
 export function verifySignature(secret: string, rawBody: string, header: string | null): boolean {
@@ -132,6 +142,26 @@ function makeClient(o: ClientOpts): GithubApi {
       if (!res.ok) return [];
       const list: any[] = await res.json();
       return list.map((x) => Number(x.number));
+    },
+    async getRepo(repo) {
+      const meta: any = await (await need(await gh(`/repos/${repo}`), "repo")).json();
+      return { defaultBranch: String(meta.default_branch ?? "main") };
+    },
+    async getBranchHead(repo, branch) {
+      const c: any = await (await need(await gh(`/repos/${repo}/commits/${encodeURIComponent(branch)}`), "branch")).json();
+      return { sha: String(c.sha ?? ""), date: c.commit?.author?.date ?? c.commit?.committer?.date };
+    },
+    async listBranches(repo) {
+      const list: any[] = await (await need(await gh(`/repos/${repo}/branches?per_page=100`), "branches")).json();
+      return list.map((b) => String(b.name));
+    },
+    async listOpenPulls(repo) {
+      const list: any[] = await (await need(await gh(`/repos/${repo}/pulls?state=open&per_page=50`), "pulls")).json();
+      return list.map((x) => ({ number: Number(x.number), headSha: String(x.head?.sha ?? ""), updatedAt: String(x.updated_at ?? "") }));
+    },
+    async getPullMeta(repo, number) {
+      const pr: any = await (await need(await gh(`/repos/${repo}/pulls/${number}`), "pull")).json();
+      return { mergeableState: String(pr.mergeable_state ?? "") };
     },
     async getCheckRuns(repo, sha) {
       const res = await gh(`/repos/${repo}/commits/${encodeURIComponent(sha)}/check-runs`);
