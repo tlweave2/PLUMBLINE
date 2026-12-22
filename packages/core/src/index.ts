@@ -7,3 +7,4 @@ export * from "./agentlint.js";
 export * from "./buildtypes.js";
 export * from "./agentfix.js";
 export * from "./templates.js";
+export * from "./intake.js";

@@ -182,6 +182,17 @@ const SCHEMA = [
      commit_sha text,
      findings text
    )`,
+  `create table if not exists plan_sessions (
+     id serial primary key,
+     team_id text not null unique references teams(id),
+     created_at text not null,
+     state text not null default 'intake',
+     answers text not null default '{}',
+     docs text not null default '{}',
+     choices text not null default '[]',
+     gaps text not null default '[]',
+     updated_at text not null
+   )`,
 ];
 
 export async function migrate(db: Db): Promise<void> {

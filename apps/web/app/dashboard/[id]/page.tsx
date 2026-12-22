@@ -43,6 +43,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
       {q.msg && <p className="done">{q.msg}</p>}
       {q.err && <p style={{ color: "var(--warn)" }}>{q.err}</p>}
       {p && <p className="mute">{p.done} of {p.total} milestones done · <a href={`/t/${team.slug}`}>public read-only page</a></p>}
+      <p><a href={`/dashboard/${id}/plan`}><b>Plan with onplan</b></a> <span className="mute">— intake, AI draft, open choices, check and lock</span></p>
 
       <h2>1 · Connect Claude</h2>
       <div className="card">
