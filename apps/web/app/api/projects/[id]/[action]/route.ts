@@ -105,7 +105,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           token: f.get("coolify_token") ?? undefined,
           appUuid: f.get("coolify_app_uuid") ?? undefined,
         }, sessionSecret());
-        const headers = r.hookToken ? { "set-cookie": `plm_coolify_hook=${encodeURIComponent(r.hookToken)}; Path=/dashboard; HttpOnly; SameSite=Lax; Max-Age=120` } : {};
+        const headers: Record<string, string> = r.hookToken ? { "set-cookie": `plm_coolify_hook=${encodeURIComponent(r.hookToken)}; Path=/dashboard; HttpOnly; SameSite=Lax; Max-Age=120` } : {};
         return back(kind === "coolify" ? "Coolify deploy settings saved. Copy the notification URL now; it is shown once." : `Deploy source: ${kind}.`, false, headers);
       }
       case "writeback-setting":

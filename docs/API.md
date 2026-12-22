@@ -34,6 +34,7 @@ The contract for every HTTP route in `apps/web/app`. Update this file in the sam
 | POST | `/api/github` | `x-hub-signature-256` with `GITHUB_WEBHOOK_SECRET` | GitHub App webhook: installations, pull requests (drift check), merges (auto-log and proposals). |
 
 | POST | `/api/coolify/[token]` | per-project URL token | Coolify deploy notification: marks repo state stale and refreshes from Coolify's API. Wrong token returns 404. |
+| POST | `/api/mission/refresh` | session | Forces a fresh read of every project's repo state and deployments for the signed-in user, then redirects to `/mission`. |
 
 ## MCP and OAuth (Claude custom connector)
 | Method | Path | Auth | What it does |

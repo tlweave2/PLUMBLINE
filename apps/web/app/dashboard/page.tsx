@@ -24,7 +24,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   return (
     <>
       <div className="row" style={{ justifyContent: "space-between" }}>
-        <h1>Your projects</h1>
+        <div><h1>Your projects</h1><p><a href="/mission"><b>Mission control</b></a> <span className="mute">— every repo, open PRs and what is live</span></p></div>
         <form method="post" action="/api/auth/logout"><span className="mute">{user.email} </span><button className="ghost">Log out</button></form>
       </div>
       {q.err && <p style={{ color: "var(--warn)" }}>{q.err}</p>}

@@ -1,4 +1,5 @@
-import type { Hub } from "./hub.js";
+import type { Hub, Team } from "./hub.js";
+import { readCoolifyDeployment, readGithubDeployments, teamCoolifyConfig, type DeploymentInfo } from "./deploys.js";
 import type { GithubApi } from "./github.js";
 
 export interface RepoRef {
@@ -79,4 +80,72 @@ export async function readCachedRepoState(hub: Hub, teamId: string): Promise<Rep
   const r = (await hub.db.query(`select data from repo_state where team_id = $1`, [teamId]))[0];
   if (!r) return undefined;
   try { return JSON.parse(r.data); } catch { return undefined; }
+}
+
+export interface MissionRow {
+  project: string;
+  defaultBranch: string;
+  openPrs: number;
+  live: DeploymentInfo[];
+  agentFiles: string;
+  updated: string;
+  stale?: number;
+  unmergeable?: number;
+  failingCi?: number;
+  drift?: number;
+}
+
+function ageText(ms: number): string {
+  const m = Math.max(0, Math.floor(ms / 60_000));
+  if (m < 1) return "just now";
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h / 24)}d ago`;
+}
+
+/** Build one row per project the user is a member of (DEC-44). */
+export async function buildMissionRows(
+  userId: string,
+  deps: { hub: Hub; githubFor: (team: Team) => GithubApi; fetchImpl?: typeof fetch; now?: Date; secret?: string; force?: boolean },
+): Promise<MissionRow[]> {
+  const now = deps.now ?? deps.hub.now();
+  const teams = (await deps.hub.db.query(`select t.* from memberships m join teams t on t.id = m.team_id where m.user_id = $1 order by t.created_at`, [userId])).map((r) => r as any);
+  const rows: MissionRow[] = [];
+  for (const t of teams) {
+    const team = (await deps.hub.teamById(t.id))!;
+    let state: RepoState | undefined;
+    if (team.repo) {
+      const [owner, repo] = team.repo.split("/");
+      try {
+        state = await getRepoState(team.id, { owner, repo, installationId: team.installationId ?? undefined }, { hub: deps.hub, github: deps.githubFor(team), now, force: deps.force });
+      } catch {
+        state = await readCachedRepoState(deps.hub, team.id);
+      }
+    }
+    let live: DeploymentInfo[] = [];
+    if (team.repo && team.deployKind === "coolify" && deps.secret) {
+      const cfg = teamCoolifyConfig(team, deps.secret);
+      if (cfg) {
+        try { live = [await readCoolifyDeployment(cfg, { fetchImpl: deps.fetchImpl })]; } catch {}
+      }
+    } else if (team.repo && team.deployKind === "github") {
+      const [owner, repo] = team.repo.split("/");
+      try { live = await readGithubDeployments({ owner, repo, installationId: team.installationId ?? undefined }, { github: deps.githubFor(team) }); } catch {}
+    }
+    const agent = await deps.hub.agentFilesSummary(team.id);
+    rows.push({
+      project: team.name,
+      defaultBranch: state ? `${state.defaultBranch} ${state.headSha.slice(0, 7)}` : "—",
+      openPrs: state?.openPrs ?? 0,
+      stale: state?.stale ?? 0,
+      unmergeable: state?.unmergeable ?? 0,
+      failingCi: state?.failingCi ?? 0,
+      drift: state?.drift ?? 0,
+      live,
+      agentFiles: agent.summary.ready ? "ready" : `${agent.summary.block} blocking`,
+      updated: state ? ageText(now.getTime() - Date.parse(state.fetchedAt)) : "never",
+    });
+  }
+  return rows;
 }
