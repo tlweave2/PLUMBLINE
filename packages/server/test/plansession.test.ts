@@ -57,7 +57,7 @@ test("check returns to deciding with gaps saved, and passes when the stranger re
   assert.equal((await loadPlanSession(hub, team.id))!.gaps.length, 0);
 });
 
-test("lock is refused before checked, opens one PR with seven files, and numbers later locks", async () => {
+test("lock is refused before checked, opens one PR with the plan files and the workflow, and numbers later locks", async () => {
   const db = await openPglite(); dbs.push(db); await migrate(db);
   const hub = new Hub(db);
   const { team } = await hub.createTeam("Lock", "acme/lock");
@@ -72,7 +72,8 @@ test("lock is refused before checked, opens one PR with seven files, and numbers
   assert.equal(r.state, "checked");
   assert.match(r.message, /stays unlocked until the pull request is merged/);
   assert.equal(calls[0].title, "Plan: lock");
-  assert.deepEqual(Object.keys(calls[0].files).sort(), ["ACCEPTANCE.md", "AGENTS.md", "BUILD_STEPS.md", "CLAUDE.md", "DECISIONS.md", "PROGRESS.md", "SPEC.md"]);
+  assert.deepEqual(Object.keys(calls[0].files).sort(), [".github/workflows/onplan.yml", "ACCEPTANCE.md", "AGENTS.md", "BUILD_STEPS.md", "CLAUDE.md", "DECISIONS.md", "PROGRESS.md", "SPEC.md"]);
+  assert.match(String(calls[0].files[".github/workflows/onplan.yml"]), /ONPLAN_TOKEN/);
   const rows = await hub.db.query(`select version, pr_url from plan_locks where team_id = $1 order by id`, [team.id]);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].version, 1);

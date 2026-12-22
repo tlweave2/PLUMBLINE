@@ -21,3 +21,4 @@ export * from "./mission.js";
 export * from "./deploys.js";
 export * from "./usage.js";
 export * from "./jobs.js";
+export * from "./health.js";

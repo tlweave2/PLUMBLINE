@@ -34,7 +34,9 @@ export async function openPostgres(connectionString: string): Promise<Db> {
 /** DATABASE_URL set -> Postgres; otherwise an on-disk PGlite so local dev needs no install. */
 export async function openFromEnv(e: Record<string, string | undefined> = process.env): Promise<Db> {
   if (e.DATABASE_URL) return openPostgres(e.DATABASE_URL);
-  return openPglite(readEnv("DATA_DIR", e) ?? ".onplan/data");
+  const dataDir = readEnv("DATA_DIR", e);
+  if (e.NODE_ENV === "production" && !dataDir) throw new Error("DATABASE_URL must be set in production");
+  return openPglite(dataDir ?? ".onplan/data");
 }
 
 const SCHEMA = [

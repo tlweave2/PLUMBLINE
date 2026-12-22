@@ -13,12 +13,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tlweave2/PLUMBLINE
-          ref: main
+          ref: ${{ vars.ONPLAN_TOOL_REF || 'v0.1.0' }}
           path: .onplan-tool
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci
+          cache: npm
+          cache-dependency-path: .onplan-tool/package-lock.json
+      - run: npm ci --workspace packages/core --workspace packages/planner
         working-directory: .onplan-tool
       - name: Run the plan check and report drift to onplan
         working-directory: .onplan-tool
