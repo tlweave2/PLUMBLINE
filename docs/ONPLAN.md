@@ -132,7 +132,7 @@ Still to build or decide:
 
 - **A real cross-company run:** the proof used fresh Claude sessions for every model; the next run uses Claude (Sonnet 5.5 writes plans, Haiku 5.5 outlines) and DeepSeek through their APIs, as the default config does.
 - **The intent stage with real models.**
-- **onplan's own plan:** `--check` on this repo finds that none of its steps has an Interfaces line and its SPEC lacks Exact strings and Data shapes, because the plan was written before these rules. It should go through the loop before the overnight build.
+- **onplan's own plan:** updated files are prepared in `docs/plan-updates/` (Q6 to Q10 recorded, DEC-75 to DEC-80, Q10 step restructure, Interfaces on every active step, Exact strings and Data shapes, Dependencies). A scratch copy of the repo with those files passes `--check` ("The plan and the code agree."). They still need to be copied over `SPEC.md`, `BUILD_STEPS.md` and `DECISIONS.md` (those files were permission-denied for this run).
 
 ## Open decisions for Tim
 
