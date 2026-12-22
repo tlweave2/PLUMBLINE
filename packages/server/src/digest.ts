@@ -31,6 +31,12 @@ export async function buildDigest(hub: Hub, team: Team, since: Date, baseUrl: st
   const waiting = plan.questions.filter((q) => q.status === "open");
   const claims = await hub.activeClaims(team.id);
   const gaps = lintPlan(plan, hub.now()).filter((f) => f.level === "warn");
+  const agentCheck = await hub.latestAgentCheck(team.id);
+  const agentBlocks = (agentCheck?.findings ?? []).filter((f) => f.level === "block").length;
+  const prevDigest = (await hub.db.query(`select meta from events where team_id = $1 and type = 'digest' order by id desc limit 1`, [team.id]))[0];
+  let prevBlocks = 0;
+  try { prevBlocks = Number(JSON.parse(prevDigest?.meta ?? "{}").agentBlocks ?? 0); } catch {}
+  const newAgentBlocks = Math.max(0, agentBlocks - prevBlocks);
 
   const lines: string[] = [`${team.name}: ${done}/${plan.milestones.length} milestones done`];
   if (moved.length) {
@@ -43,8 +49,9 @@ export async function buildDigest(hub: Hub, team: Team, since: Date, baseUrl: st
   if (flags.length) lines.push("", `Possible drift (${flags.length}):`, ...flags.map((f: any) => `- ${f.repo}#${f.pr_number} ${f.title ?? ""}: ${f.decision ?? "check"} — ${String(f.reason).slice(0, 140)}`));
   if (waiting.length) lines.push("", "Waiting on an answer:", ...waiting.slice(0, 5).map((q) => `- ${q.id} (${q.raisedBy ?? "someone"}): ${q.text.slice(0, 140)}`));
   if (gaps.length) lines.push("", `Plan gaps: ${gaps.length} (open the project page to see them)`);
+  if (newAgentBlocks > 0) lines.push("", `Agent files: ${newAgentBlocks} new blocking problems`);
   lines.push("", `${baseUrl.replace(/\/$/, "")}/t/${team.slug}`);
-  const quiet = !moved.length && !flags.length && !waiting.length && !gaps.length;
+  const quiet = !moved.length && !flags.length && !waiting.length && !gaps.length && newAgentBlocks === 0;
   const subject = `${team.name}: ${moved.length ? `${moved.length} change${moved.length === 1 ? "" : "s"}` : "quiet day"}${flags.length ? `, ${flags.length} to review` : ""}`;
   return { subject, text: lines.join("\n"), quiet };
 }
@@ -89,7 +96,8 @@ export async function sendDigest(hub: Hub, team: Team, deps: DigestDeps, force =
     } else out.errors.push("email: no member has an address we can mail");
   }
   if (out.sent.length) await hub.markDigestSent(team.id, now.toISOString().replace(/\.\d+Z$/, "Z"));
-  await hub.event(team.id, "digest", { sent: out.sent, errors: out.errors.length });
+  const blocks = ((await hub.latestAgentCheck(team.id))?.findings ?? []).filter((f) => f.level === "block").length;
+  await hub.event(team.id, "digest", { sent: out.sent, errors: out.errors.length, agentBlocks: blocks });
   return out;
 }
 

@@ -4,9 +4,11 @@ import { execFileSync } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { parsePlan, progress, SKELETON, generatePlan, anthropicLlm, lintPlan, healthText, chooseSource, renderAgentFiles, inSync, mcpConfigs, codexToml, SOURCES } from "@plumbline/core";
+import { parsePlan, progress, SKELETON, generatePlan, anthropicLlm, lintPlan, healthText, chooseSource, renderAgentFiles, inSync, mcpConfigs, codexToml, SOURCES, isClaudeImport, agentLint, readiness, applyFixes, type AgentFinding, type AgentLintInput } from "@plumbline/core";
+import { runGitChecks } from "./gitchecks.js";
 import { PlanStore, findBuildFile, snapshotDir } from "@plumbline/core/store";
 import { createServer, AGENT_SNIPPET } from "./server.js";
+import { runRace } from "./race.js";
 
 const HELP = `plumbline-mcp — local MCP server for BUILD.md
 
@@ -18,7 +20,10 @@ Usage:
   plumbline-mcp status              print milestone progress and open questions
   plumbline-mcp push                upload BUILD.md to your hosted team (shares log + questions)
   plumbline-mcp pull                download the team's merged BUILD.md over the local one
-  plumbline-mcp doctor              check your setup and say what to fix
+  plumbline-mcp doctor [--json]     check your setup and say what to fix
+  plumbline-mcp fix                 apply the automatic agent-file fixes on a new local branch
+  plumbline-mcp race --step N [--agents claude,codex] [--timeout 30] [--check "CMD"] [--upload]
+                                    run one build step with several agents in separate git worktrees
   plumbline-mcp sync-agents [--from CLAUDE.md|AGENTS.md]  write each agent's instructions file from one source
   plumbline-mcp connect [--url URL]  write MCP config for Claude Code, Cursor and Copilot (prints the Codex line)
   plumbline-mcp snippet             print the snippet agents need in CLAUDE.md / AGENTS.md
@@ -71,7 +76,9 @@ async function syncAgents(dir: string, prefer?: (typeof SOURCES)[number]): Promi
   if (choice.conflict) notes.push(`CLAUDE.md and AGENTS.md both exist and differ. Using ${source} as the source; the other is replaced (a copy is kept as <name>.bak).`);
   if (await addSnippet(dir, source)) notes.push(`Added Plumbline snippet to ${source}`);
   const content = (await read(path.join(dir, source))) ?? "";
+  const claudeImport = source === "AGENTS.md" && isClaudeImport(files["CLAUDE.md"]);
   for (const [rel, text] of Object.entries(renderAgentFiles(source, content))) {
+    if (claudeImport && rel === "CLAUDE.md") continue;
     const f = path.join(dir, rel);
     const cur = await read(f);
     if (cur === text) continue;
@@ -82,6 +89,35 @@ async function syncAgents(dir: string, prefer?: (typeof SOURCES)[number]): Promi
   }
   if (!notes.length) notes.push(`Agent files already match ${source}`);
   return notes;
+}
+
+async function localAgentInput(dir: string): Promise<AgentLintInput> {
+  let tree: string[] = [];
+  try {
+    tree = execFileSync("git", ["ls-files"], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 20_000_000 }).split(/\r?\n/).filter(Boolean);
+  } catch {}
+  const files: Record<string, string> = {};
+  const want = (p: string) =>
+    /(^|\/)(AGENTS|CLAUDE|SPEC|BUILD_STEPS|PROGRESS|DECISIONS|BUILD)\.md$/.test(p) ||
+    p === ".env.example" || p === ".claude/settings.json" || p === ".github/copilot-instructions.md" ||
+    /^\.cursor\/rules\/.*\.mdc$/.test(p) || /(^|\/)package\.json$/.test(p) || p === ".gitignore" ||
+    /^(packages|apps|scripts)\/.*\.(ts|tsx|mjs|js)$/.test(p);
+  for (const p of tree) {
+    if (!want(p)) continue;
+    try { files[p] = await fs.readFile(path.join(dir, p), "utf8"); } catch {}
+  }
+  for (const p of ["AGENTS.md", "CLAUDE.md", "SPEC.md", "BUILD_STEPS.md", "PROGRESS.md", "DECISIONS.md", "BUILD.md", ".env.example", ".claude/settings.json", ".github/copilot-instructions.md", ".cursor/rules/plumbline.mdc"]) {
+    if (files[p] === undefined) { const t = await read(path.join(dir, p)); if (t !== undefined) files[p] = t; }
+  }
+  return { files, tree };
+}
+
+async function localAgentFindings(dir: string): Promise<AgentFinding[]> {
+  return agentLint(await localAgentInput(dir));
+}
+
+function git(dir: string, args: string[]): string {
+  return execFileSync("git", args, { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 }
 
 async function main() {
@@ -100,6 +136,16 @@ async function main() {
     } catch {
       await fs.writeFile(file, SKELETON(args[1] ?? path.basename(dir)));
       console.log("Created BUILD.md");
+    }
+    // DEC-21: a new repo starts in the recommended layout (AGENTS.md is the file, CLAUDE.md only imports it).
+    // An existing full CLAUDE.md keeps today's behavior and gets the snippet instead.
+    const curClaude = await read(path.join(dir, "CLAUDE.md"));
+    const fullClaude = curClaude !== undefined && !isClaudeImport(curClaude);
+    if (!fullClaude) {
+      const agentsPath = path.join(dir, "AGENTS.md");
+      if (!(await read(agentsPath))) { await fs.writeFile(agentsPath, AGENT_SNIPPET); console.log("Created AGENTS.md"); }
+      const claudePath = path.join(dir, "CLAUDE.md");
+      if (curClaude === undefined) { await fs.writeFile(claudePath, "@AGENTS.md\n"); console.log("Created CLAUDE.md (imports AGENTS.md)"); }
     }
     for (const n of await syncAgents(dir)) console.log(n);
     console.log(`\nNext: register the server with your agent:\n  claude mcp add plumbline -- node ${process.argv[1]}\nor run: plumbline-mcp connect   (writes config for Cursor and Copilot too). Then: plumbline-mcp doctor`);
@@ -130,9 +176,13 @@ async function main() {
   }
 
   if (cmd === "doctor") {
+    const json = args.includes("--json");
     let bad = 0;
-    const ok = (m: string) => console.log(`  ok    ${m}`);
-    const no = (m: string, fix: string) => (bad++, console.log(`  FIX   ${m}\n        -> ${fix}`));
+    const lines: string[] = [];
+    const planFindings: { ok: boolean; message: string; fix?: string }[] = [];
+    const ok = (m: string) => { lines.push(`  ok    ${m}`); planFindings.push({ ok: true, message: m }); };
+    const info = (m: string) => { lines.push(`  info  ${m}`); };
+    const no = (m: string, fix: string) => { bad++; lines.push(`  FIX   ${m}\n        -> ${fix}`); planFindings.push({ ok: false, message: m, fix }); };
     const f = await resolveFile(args);
     if (!f) no("No BUILD.md found here or above", "run: plumbline-mcp init");
     else {
@@ -153,7 +203,7 @@ async function main() {
       }
     }
     const base = process.env.PLUMBLINE_URL?.replace(/\/$/, "");
-    if (!base || !process.env.PLUMBLINE_TOKEN) console.log("  info  PLUMBLINE_URL / PLUMBLINE_TOKEN not set: fine for local-only use; needed to share with teammates");
+    if (!base || !process.env.PLUMBLINE_TOKEN) info("PLUMBLINE_URL / PLUMBLINE_TOKEN not set: fine for local-only use; needed to share with teammates");
     else {
       try {
         const r = await fetch(`${base}/api/plan`, { headers: { authorization: `Bearer ${process.env.PLUMBLINE_TOKEN}` } });
@@ -164,8 +214,93 @@ async function main() {
         no(`cannot reach ${base}`, "check PLUMBLINE_URL and your network");
       }
     }
-    console.log(bad ? `\n${bad} thing(s) to fix.` : "\nAll good.");
-    process.exit(bad ? 1 : 0);
+
+    // Agent files: deterministic checks + git checks (DEC-30).
+    const dir = f ? path.dirname(f) : process.cwd();
+    let tree: string[] = [];
+    try {
+      tree = execFileSync("git", ["ls-files"], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 20_000_000 }).split(/\r?\n/).filter(Boolean);
+    } catch {}
+    const agentInput: Record<string, string> = {};
+    const want = (p: string) =>
+      /(^|\/)(AGENTS|CLAUDE|SPEC|BUILD_STEPS|PROGRESS|DECISIONS|BUILD)\.md$/.test(p) ||
+      p === ".env.example" || p === ".claude/settings.json" || p === ".github/copilot-instructions.md" ||
+      /^\.cursor\/rules\/.*\.mdc$/.test(p) || /(^|\/)package\.json$/.test(p) || p === ".gitignore" ||
+      /^(packages|apps|scripts)\/.*\.(ts|tsx|mjs|js)$/.test(p);
+    const paths = new Set([...tree, "AGENTS.md", "CLAUDE.md", "SPEC.md", "BUILD_STEPS.md", "PROGRESS.md", "DECISIONS.md", "BUILD.md", ".env.example", ".claude/settings.json", ".github/copilot-instructions.md", ".cursor/rules/plumbline.mdc"]);
+    for (const p of paths) {
+      if (!want(p) || p.endsWith("package-lock.json")) continue;
+      try { agentInput[p] = await fs.readFile(path.join(dir, p), "utf8"); } catch {}
+    }
+    const gitFindings = await runGitChecks(undefined, dir);
+    const lintFindings = agentLint({ files: agentInput, tree });
+    const agentFiles: AgentFinding[] = [...gitFindings, ...lintFindings];
+    const ready = readiness(agentFiles);
+
+    if (json) {
+      process.stdout.write(JSON.stringify({ plan: planFindings, agentFiles, ready: ready.ready }, null, 2) + "\n");
+      process.exit(bad > 0 || !ready.ready ? 1 : 0);
+    }
+    for (const l of lines) console.log(l);
+    console.log("\nAgent files");
+    if (!agentFiles.length) console.log("  ok    agent files ready");
+    else for (const a of agentFiles) console.log(a.level === "info" ? `  info  ${a.code} ${a.message}` : `  FIX   ${a.code} ${a.message}`);
+    console.log(bad || !ready.ready ? `\n${bad} thing(s) to fix.` : "\nAll good.");
+    process.exit(bad > 0 || !ready.ready ? 1 : 0);
+  }
+
+  if (cmd === "fix") {
+    const dir = process.cwd();
+    let status = "";
+    try { status = git(dir, ["status", "--porcelain"]); } catch (e: any) { console.error(`Not a git repo: ${dir}`); process.exit(1); }
+    if (status) { console.error("Working tree has uncommitted changes. Commit or stash them first; fix creates a new branch from HEAD."); process.exit(1); }
+    const input = await localAgentInput(dir);
+    const findings = agentLint(input);
+    const fixes = applyFixes(input, findings);
+    if (!Object.keys(fixes).length) { console.log("Nothing to fix automatically."); return; }
+    const original = git(dir, ["rev-parse", "--abbrev-ref", "HEAD"]);
+    const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z").replace("T", "-").slice(0, 15);
+    const branch = `plumbline/fix-agent-files-${stamp}`;
+    git(dir, ["switch", "-c", branch]);
+    for (const [p, text] of Object.entries(fixes)) {
+      const f = path.join(dir, p);
+      await fs.mkdir(path.dirname(f), { recursive: true });
+      await fs.writeFile(f, text);
+    }
+    git(dir, ["add", "--", ...Object.keys(fixes)]);
+    git(dir, ["commit", "-m", "Fix agent files (plumbline-mcp fix)"]);
+    console.log(`Committed fixes on ${branch}: ${Object.keys(fixes).join(", ")}`);
+    console.log(`git push -u origin ${branch}`);
+    console.log(`git switch ${original}`);
+    return;
+  }
+
+  if (cmd === "race") {
+    const flag = (name: string) => {
+      const i = args.indexOf(name);
+      return i >= 0 ? args[i + 1] : undefined;
+    };
+    const stepRaw = flag("--step");
+    if (!stepRaw) { console.error('Usage: plumbline-mcp race --step N [--agents claude,codex] [--timeout 30] [--check "CMD"] [--upload]'); process.exit(1); }
+    const stepVal: number | string = /^\d+$/.test(stepRaw) ? Number(stepRaw) : stepRaw;
+    const agents = (flag("--agents") ?? "claude,codex").split(",").map((x) => x.trim()).filter(Boolean);
+    const timeoutMinutes = Number(flag("--timeout") ?? 30) || 30;
+    try {
+      const results = await runRace({ step: stepVal, agents, timeoutMinutes, check: flag("--check"), upload: args.includes("--upload"), repoDir: process.cwd() });
+      if (args.includes("--upload")) {
+        const base = process.env.PLUMBLINE_URL?.replace(/\/$/, "");
+        const token = process.env.PLUMBLINE_TOKEN;
+        if (!base || !token) console.error("Set PLUMBLINE_URL and PLUMBLINE_TOKEN to upload race results.");
+        else {
+          const r = await fetch(`${base}/api/races`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ results }) });
+          if (!r.ok) console.error(`Race upload failed (${r.status})`);
+        }
+      }
+      process.exit(results.every((r) => r.passed) ? 0 : 1);
+    } catch (e: any) {
+      console.error(e?.message ?? String(e));
+      process.exit(1);
+    }
   }
 
   if (cmd === "generate") {
@@ -244,7 +379,7 @@ async function main() {
   }
 
   // serve: stdout is the protocol channel, so log to stderr only
-  const server = createServer(new PlanStore(file), { defaultAuthor: author() });
+  const server = createServer(new PlanStore(file), { defaultAuthor: author(), agentFiles: await localAgentFindings(process.cwd()) });
   await server.connect(new StdioServerTransport());
   console.error(`plumbline-mcp serving ${file}`);
 }

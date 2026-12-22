@@ -37,6 +37,14 @@ npm run plan -- --check path/to/repo                    # later: does the code s
 
 Models and keys: Claude Sonnet 5.6 writes plans, Claude Haiku 5.5 and DeepSeek outline, with keys from `ANTHROPIC_API_KEY` and `DEEPSEEK_API_KEY`. With no key set, the tool writes each prompt to a file for you to paste into any chat and reads the answer back from a file beside it. `npm run plan -- --help` lists every command.
 
+## Planning workflow (web)
+
+Open a project on the dashboard and click **Plan with onplan** (`/dashboard/[id]/plan`): intake questions by build type, an AI draft of SPEC.md/BUILD_STEPS.md/AGENTS.md, open choices on a Decide screen that writes DECISIONS.md, a check (lint plus a stranger read), acceptance criteria and test stubs, and Lock, which sends all plan files as one pull request. Two-model outlines compare the plan model with a second model (`PLUMBLINE_SECOND_*`). Lessons from a locked plan's build questions come back in the same owner's next intake.
+
+## Mission control and scoreboard
+
+`/mission` lists every project you are a member of: default branch head, open PRs with stale/unmergeable/CI/drift counts, live deployments from Coolify or GitHub Deployments, agent-file status and cache age, with one Refresh button. `plumbline-mcp race --step N` runs a build step with several agents in worktrees and prints a scoreboard; `--upload` sends it to the project page's Scoreboard block (`POST /api/races`). The `--check` GitHub Action (`templates/agent-files/files/plan-check.yml.tmpl`) runs maintain mode on every pull request and reports drift to `POST /api/plan-check`.
+
 ## Sharing it with your team
 
 Run the web app (see [docs/DEPLOY.md](docs/DEPLOY.md)), create a project, then each teammate adds the Claude connector or runs the one `claude mcp add --transport http ...` line the project page shows. `plumbline-mcp push` uploads `BUILD.md`; everyone's log entries and questions land on one page.
@@ -101,3 +109,7 @@ Teammate invites, member removal, project deletion, an Atom activity feed per pr
 Plumbline is plain MCP, so Claude, Cursor, Copilot and Codex can all use it. `plumbline-mcp init` writes the instructions once and generates each agent's own file from it (`CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`, `.cursor/rules/plumbline.mdc`). Whichever of `CLAUDE.md` or `AGENTS.md` you already have is the source, so repos set up for OpenAI work the other way round. `plumbline-mcp connect` writes the MCP config for Claude Code, Cursor and Copilot, and prints the Codex line. The config shapes follow each tool's documented format but have not been run inside those tools.
 
 Try the hosted product without signing up: `/demo`.
+
+## Races
+
+`plumbline-mcp race --step 3` hands one step of `BUILD_STEPS.md` to two or more agents (Claude Code and Codex by default) in separate git worktrees from the same commit, commits what each changed, runs the step's Check command in each worktree, and prints a scoreboard with pass/fail, time, cost or tokens, files and lines. `--agents`, `--timeout` (minutes), `--check "CMD"` and `--upload` (sends results to `POST /api/races` with `PLUMBLINE_URL` and `PLUMBLINE_TOKEN`) are optional. Agent commands come from `plumbline.race.json` at the repo root when present. Worktrees are kept and the command to remove each one is printed. With a `BUILD.md` plan, pass `--step M3` and `--check`.

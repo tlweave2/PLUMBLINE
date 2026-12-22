@@ -35,15 +35,15 @@ exampleLines.forEach((line, i) => {
   const m = /^([A-Z][A-Z0-9_]*)=/.exec(line);
   if (m) exampleVars.set(m[1], i);
 });
-const deployDoc = fs.readFileSync(path.join(root, "docs/DEPLOY.md"), "utf8");
+const coolifyDoc = fs.readFileSync(path.join(root, "docs/COOLIFY.md"), "utf8");
 
-test("every process.env variable the app reads is in .env.example and docs/DEPLOY.md", () => {
+test("every process.env variable the app reads is in .env.example and docs/COOLIFY.md", () => {
   const used = new Set<string>();
   for (const rel of dirs) for (const f of walk(rel)) for (const n of namesIn(fs.readFileSync(path.join(root, f), "utf8"))) if (!allow.has(n)) used.add(n);
   const missingExample = [...used].filter((n) => !exampleVars.has(n)).sort();
-  const missingDoc = [...used].filter((n) => !deployDoc.includes(n)).sort();
+  const missingDoc = [...used].filter((n) => !coolifyDoc.includes(n)).sort();
   assert.deepEqual(missingExample, [], `missing from .env.example: ${missingExample.join(", ")}`);
-  assert.deepEqual(missingDoc, [], `missing from docs/DEPLOY.md: ${missingDoc.join(", ")}`);
+  assert.deepEqual(missingDoc, [], `missing from docs/COOLIFY.md: ${missingDoc.join(", ")}`);
   assert.ok(used.size > 15, "the scan found the expected variables");
 });
 

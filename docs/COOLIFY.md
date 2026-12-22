@@ -1,0 +1,90 @@
+# Coolify setup for onplan (https://onplan.dev)
+
+Everything Tim must do in Coolify, in the order he does it. No real values belong in this file.
+
+## What's already set up
+
+- Coolify on Tim's Contabo VPS, one Coolify project holding the Next.js app and a Postgres 18 resource.
+- Domains: https://onplan.dev and https://www.onplan.dev.
+- Railpack build with `npm ci`, `npm run build:web` and `npm run start -w apps/web`, port 3000, branch `claude/lucid-mayer-p3san4`.
+- `DATABASE_URL` set to the Postgres resource's internal URL, `PLUMBLINE_PUBLIC_URL=https://onplan.dev`, and `PLUMBLINE_MODEL` are already set.
+
+## Fill in the empty variables
+
+| Variable | Required or optional | Where the value comes from |
+| --- | --- | --- |
+| `DATABASE_URL` | required | The Postgres resource's internal database URL in Coolify |
+| `PLUMBLINE_DATA_DIR` | optional | Leave unset in production; local PGlite folder when `DATABASE_URL` is unset |
+| `NODE_ENV` | optional | `production`; Coolify usually sets it |
+| `PORT` | optional | `3000`; Coolify sets it for the app |
+| `HOSTNAME` | optional | Leave unset unless the host needs a bind address |
+| `SOURCE_COMMIT` | optional | Set by Coolify at build time; leave empty locally |
+| `PLUMBLINE_PUBLIC_URL` | required | `https://onplan.dev` (no trailing slash) |
+| `PLUMBLINE_SESSION_SECRET` | required | Generate once with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `PLUMBLINE_OPEN_TEAMS` | optional | Leave unset in production; `1` allows anonymous `POST /api/teams` for scripts and local tests |
+| `ANTHROPIC_API_KEY` | required for AI features | Anthropic Console → API keys |
+| `DEEPSEEK_API_KEY` | optional | DeepSeek console → API keys; second outline model |
+| `PLUMBLINE_MODEL` | optional | Small Claude model for the first pass and PR checks, e.g. `claude-haiku-5-5` |
+| `PLUMBLINE_PLAN_MODEL` | optional | Model that writes and checks plans (Q6), e.g. `claude-sonnet-5-6` |
+| `PLUMBLINE_DRIFT_MODEL` | optional | PR drift model; defaults to `PLUMBLINE_MODEL` |
+| `PLUMBLINE_SECOND_BASE_URL` | optional | Second outline model endpoint, e.g. `https://api.deepseek.com/anthropic` (Q7) |
+| `PLUMBLINE_SECOND_API_KEY` | optional | API key for the second outline endpoint (the DeepSeek key) |
+| `PLUMBLINE_SECOND_MODEL` | optional | Model name for the second outline endpoint, e.g. `deepseek-chat` |
+| `GITHUB_APP_ID` | required for GitHub features | GitHub App settings → About → App ID |
+| `GITHUB_WEBHOOK_SECRET` | required for GitHub features | A random hex string you make up and paste in the App's webhook settings |
+| `GITHUB_APP_PRIVATE_KEY` | required for GitHub features | GitHub App → Private keys → Generate; paste the PEM with literal `\n` if needed |
+| `GITHUB_APP_SLUG` | optional | The App's URL slug used for install links |
+| `GITHUB_APP_CLIENT_ID` | required for GitHub sign-in | GitHub App → OAuth credentials → Client ID |
+| `GITHUB_APP_CLIENT_SECRET` | required for GitHub sign-in | GitHub App → OAuth credentials → Client secret |
+| `GITHUB_API_URL` | optional | Override GitHub's API base URL (GitHub Enterprise or local mocks) |
+| `GITHUB_WEB_URL` | optional | Override GitHub's web base URL (testing only) |
+| `ANTHROPIC_BASE_URL` | optional | Override Anthropic's API base URL (proxies or local mocks) |
+| `RESEND_API_KEY` | optional | Resend API key for email digests |
+| `DIGEST_FROM` | optional | Verified sender for digest email, e.g. `onplan <digest@onplan.dev>` |
+| `RESEND_API_URL` | optional | Override Resend's API base URL (testing only) |
+| `PLUMBLINE_DIGEST_ALLOW` | optional | Extra webhook URL prefixes to allow for digest posts, comma separated |
+| `PLUMBLINE_ADMIN_TOKEN` | required for admin routes | Random hex string; enables `GET /api/metrics` and `POST /api/digest` |
+| `PLUMBLINE_URL` | CLI only | Hosted app URL for push and pull, e.g. `https://onplan.dev` |
+| `PLUMBLINE_TOKEN` | CLI only | Project agent token for push, pull, race upload and the `--check` Action secret |
+| `PLUMBLINE_AUTHOR` | CLI only | Name to log entries under (default: git user.name) |
+| `PLUMBLINE_FILE` | CLI only | Path to BUILD.md when it is not found automatically |
+
+Generate random values with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` once for each secret.
+
+## GitHub App
+
+- **Webhook URL:** `https://onplan.dev/api/github`
+- **Callback URL:** `https://onplan.dev/api/auth/github/callback`
+- **Repository permissions:** Contents read and write, Pull requests read and write, Checks read, Metadata read.
+- **Events:** Pull request, Push, Installation.
+- Install the App on `tlweave2/PLUMBLINE` and any repo you want onplan to read.
+
+## Source commit
+
+`SOURCE_COMMIT` is set by Coolify at build time when the build source supports it; leave it empty locally. `GET /api/health` shows the first 40 characters, or `"unknown"` when it is unset.
+
+## Daily digest
+
+Create a Coolify scheduled task running once a day at 14:00 UTC:
+
+```bash
+curl -X POST -H "Authorization: Bearer $PLUMBLINE_ADMIN_TOKEN" https://onplan.dev/api/digest
+```
+
+## Coolify API token and notifications
+
+For mission control (DEC-42 and DEC-43), create a Coolify API token with read access to applications and deployments. On the project page, save the Coolify URL, token and application UUID; the token is stored sealed with the session secret. Copy the notification URL shown there into the Coolify application's webhook/notification settings. The URL token authenticates the notification; the body is never trusted for data.
+
+## Backups
+
+Turn on Coolify's scheduled Postgres backups (for example daily, keep 7) before real users arrive.
+
+## Checks after deploying
+
+```bash
+node scripts/check-live.mjs https://onplan.dev
+node scripts/live-smoke.mjs https://onplan.dev
+ANTHROPIC_API_KEY=... node scripts/drift-eval.mjs
+```
+
+`live-smoke.mjs` and `drift-eval.mjs` need the deployment live and a real key in your shell; no real key belongs in the repo.

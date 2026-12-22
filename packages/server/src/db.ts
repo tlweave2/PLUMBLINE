@@ -102,6 +102,12 @@ const SCHEMA = [
   `alter table teams add column if not exists digest_slack text`,
   `alter table teams add column if not exists digest_email int not null default 0`,
   `alter table teams add column if not exists last_digest_at text`,
+  `alter table teams add column if not exists source_of_truth text not null default 'hosted'`,
+  `alter table teams add column if not exists deploy_kind text not null default 'none'`,
+  `alter table teams add column if not exists coolify_url text`,
+  `alter table teams add column if not exists coolify_token_enc text`,
+  `alter table teams add column if not exists coolify_app_uuid text`,
+  `alter table teams add column if not exists coolify_hook_hash text`,
   `create table if not exists users (
      id text primary key,
      email text unique not null,
@@ -171,6 +177,77 @@ const SCHEMA = [
      source text not null,
      status text not null default 'open',
      created_at text not null
+   )`,
+  `create table if not exists agent_checks (
+     id serial primary key,
+     team_id text not null references teams(id),
+     created_at text not null,
+     repo text,
+     ref text,
+     commit_sha text,
+     findings text
+   )`,
+  `create table if not exists plan_sessions (
+     id serial primary key,
+     team_id text not null unique references teams(id),
+     created_at text not null,
+     state text not null default 'intake',
+     answers text not null default '{}',
+     docs text not null default '{}',
+     choices text not null default '[]',
+     gaps text not null default '[]',
+     updated_at text not null,
+     build_types text not null default '[]'
+   )`,
+  `alter table plan_sessions add column if not exists build_types text not null default '[]'`,
+  `alter table plan_sessions add column if not exists description text not null default ''`,
+  `create table if not exists plan_locks (
+     id serial primary key,
+     team_id text not null references teams(id),
+     created_at text not null,
+     version int not null,
+     pr_url text not null
+   )`,
+  `create table if not exists repo_state (
+     team_id text primary key,
+     data text,
+     fetched_at text
+   )`,
+  `create table if not exists plan_checks (
+     id serial primary key,
+     team_id text not null references teams(id),
+     created_at text not null,
+     repo text not null,
+     commit_sha text not null,
+     summary text not null,
+     findings text not null default '[]'
+   )`,
+  `create table if not exists races (
+     id serial primary key,
+     team_id text not null references teams(id),
+     created_at text not null,
+     step text not null,
+     agent text not null,
+     passed int not null,
+     seconds int not null,
+     cost_usd double precision,
+     input_tokens int,
+     output_tokens int,
+     files text not null default '[]',
+     added int not null default 0,
+     removed int not null default 0,
+     branch text not null,
+     exit_code int not null default 0,
+     timed_out int not null default 0
+   )`,
+  `create table if not exists lessons (
+     id serial primary key,
+     team_id text not null references teams(id),
+     created_at text not null,
+     user_id text not null,
+     build_types text not null,
+     question text not null,
+     step_title text
    )`,
 ];
 

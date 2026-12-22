@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { summarize, type LogEntry, type Plan, type Question } from "@plumbline/core";
+import { summarize, agentFilesText, type AgentFinding, type LogEntry, type Plan, type Question } from "@plumbline/core";
 
 /** Anything that can hold a plan: a local file today, a hosted database later. */
 export interface ClaimResult {
@@ -22,6 +22,10 @@ export interface ServerOptions {
   defaultAuthor: string;
   now?: () => Date;
   version?: string;
+  /** Local agent-file findings, shown in get_plan (DEC-34). */
+  agentFiles?: AgentFinding[];
+  /** True when a plan session exists and is not locked (DEC-66). */
+  planNotLocked?: boolean;
 }
 
 export const AGENT_SNIPPET = `## Plumbline (shared build plan)
@@ -48,8 +52,10 @@ export function createServer(backend: PlanBackend, opts: ServerOptions): McpServ
     },
     async () => {
       const { md, plan, extras } = await backend.read();
+      const notLocked = opts.planNotLocked || extras?.startsWith("Plan not locked");
+      const body = `${summarize(plan)}${extras ? `\n\n${extras}` : ""}${opts.agentFiles ? `\n\n${agentFilesText(opts.agentFiles)}` : ""}\n\n---\n\n${md}`;
       return {
-        content: [{ type: "text" as const, text: `${summarize(plan)}${extras ? `\n\n${extras}` : ""}\n\n---\n\n${md}` }],
+        content: [{ type: "text" as const, text: notLocked ? `Plan not locked: don't start building yet.\n\n${body}` : body }],
         structuredContent: { summary: summarize(plan), plan: plan as unknown as Record<string, unknown> },
       };
     },
@@ -97,7 +103,8 @@ export function createServer(backend: PlanBackend, opts: ServerOptions): McpServ
     },
     async ({ question, author }) => {
       const q = await backend.raiseQuestion(question, author ?? opts.defaultAuthor, now().toISOString().slice(0, 10));
-      return text(`Raised ${q.id}: ${q.text}. Carry on with anything the plan does cover; a teammate will answer in BUILD.md.`);
+      const stop = (q as any).stopWork ? " Recorded. Stop work on this step until the plan is updated." : "";
+      return text(`Raised ${q.id}: ${q.text}. Carry on with anything the plan does cover; a teammate will answer in BUILD.md.${stop}`);
     },
   );
 

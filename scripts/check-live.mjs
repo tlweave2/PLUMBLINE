@@ -13,7 +13,7 @@ const j = async (r) => r.json().catch(() => ({}));
 
 try {
   const h = await j(await fetch(`${base}/api/health`));
-  add(h.ok ? "PASS" : "FAIL", "server is up", `database: ${h.database}`);
+  add(h.ok ? "PASS" : "FAIL", "server is up", `database: ${h.database}, commit: ${h.commit ?? "unknown"}`);
   add(h.database === "postgres" ? "PASS" : "TODO", "Postgres connected", h.database === "postgres" ? "" : "set DATABASE_URL (local PGlite is for development only; data is lost on serverless hosts)");
   add(h.sessionSecret ? "PASS" : "TODO", "PLUMBLINE_SESSION_SECRET set", h.sessionSecret ? "" : "needed for sign-in in production");
   add(h.publicUrl ? "PASS" : "TODO", "PLUMBLINE_PUBLIC_URL set", h.publicUrl ? "" : "links and OAuth metadata use it behind a proxy");

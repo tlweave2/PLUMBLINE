@@ -1,8 +1,8 @@
-import { sendDigest, validWebhook, createInvite, deleteProject, generateProjectPlan, removeMember, reviewProject, rotateToken, writebackPlan } from "@plumbline/server";
+import { sendDigest, validWebhook, createInvite, deleteProject, generateProjectPlan, removeMember, reviewProject, rotateToken, writebackPlan, readAgentInput, proposeAgentFix, savePlan, saveDeploySetting, repoDefaultBranch } from "@plumbline/server";
 import { baseUrl, getHub } from "../../../../../lib/hub";
 import { rateLimit } from "../../../../../lib/ratelimit";
-import { memberOf, redirect } from "../../../../../lib/auth";
-import { digestDeps, getLlm, githubFor } from "../../../../../lib/services";
+import { memberOf, redirect, sessionSecret } from "../../../../../lib/auth";
+import { appConfigured, digestDeps, getLlm, githubFor } from "../../../../../lib/services";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -19,8 +19,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     switch (action) {
       case "plan": {
-        const r = await hub.pushPlan(team, f.get("plan") ?? "");
-        return back(`Plan saved (${r.imported.log} log entries and ${r.imported.questions} questions imported from it).`);
+        const r = await savePlan(hub, team, f.get("plan") ?? "", githubFor(team));
+        return back(r.message);
+      }
+      case "source-setting": {
+        const source = f.get("source") === "repo" ? "repo" : "hosted";
+        await hub.setSourceOfTruth(id, source);
+        return back(`Source of truth: ${source === "repo" ? "the repo" : "the hosted copy"}.`);
       }
       case "generate": {
         const llm = getLlm();
@@ -81,6 +86,28 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         if (!rateLimit(`digest:${id}`, 5, 3_600_000)) return back("Too many test sends. Try again later.", true);
         const r = await sendDigest(hub, team, digestDeps(baseUrl(req)), true);
         return r.sent.length ? back(`Sent to ${r.sent.join(" and ")}.${r.errors.length ? " Problems: " + r.errors.join("; ") : ""}`) : back(r.errors.join("; ") || r.skipped || "Nothing was sent.", true);
+      }
+      case "propose-fix": {
+        const check = await hub.latestAgentCheck(id);
+        if (!check) return back("Run an agent-file check first.", true);
+        if (!team.repo) return back("Link a GitHub repo first.", true);
+        if (!team.installationId || !appConfigured()) return back("Needs Contents: write on the GitHub App", true);
+        const gh = githubFor(team);
+        const input = await readAgentInput(gh, check.repo, check.commitSha);
+        const base = await repoDefaultBranch(gh, check.repo);
+        const url = await proposeAgentFix(gh, check.repo, base, input, check.findings);
+        return back(`Opened a pull request: ${url}`);
+      }
+      case "deploy-setting": {
+        const kind = f.get("kind") === "coolify" ? "coolify" : f.get("kind") === "github" ? "github" : "none";
+        const r = await saveDeploySetting(hub, id, {
+          kind,
+          url: f.get("coolify_url") ?? undefined,
+          token: f.get("coolify_token") ?? undefined,
+          appUuid: f.get("coolify_app_uuid") ?? undefined,
+        }, sessionSecret());
+        const headers: Record<string, string> = r.hookToken ? { "set-cookie": `plm_coolify_hook=${encodeURIComponent(r.hookToken)}; Path=/dashboard; HttpOnly; SameSite=Lax; Max-Age=120` } : {};
+        return back(kind === "coolify" ? "Coolify deploy settings saved. Copy the notification URL now; it is shown once." : `Deploy source: ${kind}.`, false, headers);
       }
       case "writeback-setting":
         await hub.setWriteback(id, f.get("on") === "1");

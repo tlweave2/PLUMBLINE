@@ -441,6 +441,7 @@ test("AI plan review proposes only genuinely missing items, and a human applies 
 test("hosted plan, not the repo's stale BUILD.md, is what merges and PRs are judged against", async () => {
   const h = await hub();
   const { team } = await h.createTeam("Src", "acme/todo");
+  await h.setSourceOfTruth(team.id, "hosted");
   await h.pushPlan(team, PLAN);
   let seen = "";
   const gh = {

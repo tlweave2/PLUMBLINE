@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chooseSource, renderAgentFiles, inSync, isGenerated, mcpConfigs, codexToml } from "../src/index.js";
+import { chooseSource, renderAgentFiles, inSync, isGenerated, isClaudeImport, mcpConfigs, codexToml } from "../src/index.js";
 
 const claude = "# Rules\n\nBe kind.\n\n## Plumbline (shared build plan)\nCall get_plan.\n";
 
@@ -51,4 +51,19 @@ test("MCP configs use each client's own shape", () => {
   assert.equal(JSON.parse(remote.find((x) => x.path === ".vscode/mcp.json")!.content).servers.plumbline.type, "http");
   assert.equal(JSON.parse(remote.find((x) => x.path === ".mcp.json")!.content).mcpServers.plumbline.type, "http");
   assert.ok(codexToml({ command: "npx", args: ["a"] }).includes("[mcp_servers.plumbline]"));
+});
+
+test("CLAUDE.md that imports AGENTS.md makes AGENTS.md the source and never rewrites CLAUDE.md (DEC-19/20)", () => {
+  for (const claudeMd of ["@AGENTS.md\n", "@./AGENTS.md\n", "<!-- note -->\n\n@AGENTS.md\n\nClaude-only note.\n"]) {
+    assert.equal(isClaudeImport(claudeMd), true);
+    const c = chooseSource({ "CLAUDE.md": claudeMd, "AGENTS.md": "# Agents\n" });
+    assert.equal(c.source, "AGENTS.md");
+    assert.equal(c.conflict, false);
+    const existing = { ...renderAgentFiles("AGENTS.md", "# Old\n"), "CLAUDE.md": claudeMd };
+    assert.deepEqual(inSync("AGENTS.md", "# Agents\n", existing).sort(), [".cursor/rules/plumbline.mdc", ".github/copilot-instructions.md"]);
+  }
+  assert.equal(isClaudeImport("# Rules\n"), false);
+  assert.equal(isClaudeImport(undefined), false);
+  // A full CLAUDE.md keeps today's behavior.
+  assert.equal(chooseSource({ "CLAUDE.md": claude, "AGENTS.md": "# Agents\n" }).source, "CLAUDE.md");
 });

@@ -1,5 +1,7 @@
 # Deploying onplan on Coolify (https://onplan.dev)
 
+The short checklist for Coolify settings is [COOLIFY.md](COOLIFY.md).
+
 This is the click-by-click guide for production: Coolify on Tim's Contabo VPS, the app at https://onplan.dev, and a Postgres 18 resource in the same Coolify project. The plan (SPEC.md D-O4, DEC-13, DEC-81) uses Coolify's Railpack build with `npm ci`, `npm run build:web` and `npm run start -w apps/web`; there is no Dockerfile.
 
 Nothing in this file contains real secrets. Put every value in Coolify's Environment Variables screen, never in the repo.
@@ -92,6 +94,7 @@ Set these when you need the feature:
 | `NODE_ENV` | `production` (Coolify usually sets this itself) |
 | `PORT` | `3000` (Coolify sets it; the app reads it) |
 | `HOSTNAME` | Leave unset unless the host needs a bind address |
+| `SOURCE_COMMIT` | Set by Coolify at build time; leave empty locally. Shown by `/api/health` |
 | `PLUMBLINE_DATA_DIR` | Only for local PGlite without `DATABASE_URL`; leave unset in production |
 | `PLUMBLINE_OPEN_TEAMS` | Leave unset in production; `1` allows anonymous `POST /api/teams` for scripts and local testing |
 | `PLUMBLINE_DRIFT_MODEL` | Optional; defaults to `PLUMBLINE_MODEL` |

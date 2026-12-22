@@ -1,4 +1,4 @@
-import { createHmac, createSign, timingSafeEqual } from "node:crypto";
+import { createHmac, createSign, randomBytes, timingSafeEqual } from "node:crypto";
 import type { PrFile } from "./drift.js";
 import { formatSnapshot, type RepoSnapshot } from "@plumbline/core";
 
@@ -14,6 +14,32 @@ export interface GithubApi {
   listRecentPulls?(repo: string, limit: number): Promise<{ number: number; title: string; merged: boolean }[]>;
   /** Opt-in write-back: branch + commit BUILD.md + open a PR. Needs contents: write. Returns the PR url. */
   proposePlanPr(repo: string, baseBranch: string, md: string, title: string, body: string): Promise<string>;
+  /** One branch + one commit for many files (null deletes), opened as a PR (DEC-35). */
+  proposeFilesPr?(repo: string, base: string, files: Record<string, string | null>, title: string, body: string): Promise<string>;
+  /** File paths in the tree at a commit or branch. */
+  getTree?(repo: string, ref: string): Promise<string[]>;
+  /** Commit id, date and first line of the message. */
+  getCommit?(repo: string, ref: string): Promise<{ sha: string; date?: string; message?: string }>;
+  /** Pull requests that contain this commit. */
+  getCommitPulls?(repo: string, sha: string): Promise<number[]>;
+  /** Check runs for a commit. */
+  getCheckRuns?(repo: string, sha: string): Promise<{ status: string; conclusion: string | null }[]>;
+  /** Repo metadata (default branch). */
+  getRepo?(repo: string): Promise<{ defaultBranch: string }>;
+  /** Head commit of a branch. */
+  getBranchHead?(repo: string, branch: string): Promise<{ sha: string; date?: string }>;
+  /** Branch names (first page). */
+  listBranches?(repo: string): Promise<string[]>;
+  /** Open pull requests with head commit and updated time. */
+  listOpenPulls?(repo: string): Promise<{ number: number; headSha: string; updatedAt: string }[]>;
+  /** Mergeable state of one pull request. */
+  getPullMeta?(repo: string, number: number): Promise<{ mergeableState: string }>;
+  /** Recent deployments for a repo. */
+  listDeployments?(repo: string): Promise<{ id: string; environment: string; sha: string; createdAt: string }[]>;
+  /** Latest status for a deployment. */
+  getDeploymentStatus?(repo: string, id: string): Promise<{ state: string; createdAt?: string }>;
+  /** ahead_by from comparing base...head. */
+  compareAhead?(repo: string, base: string, head: string): Promise<number>;
 }
 
 export function verifySignature(secret: string, rawBody: string, header: string | null): boolean {
@@ -24,7 +50,25 @@ export function verifySignature(secret: string, rawBody: string, header: string 
   return timingSafeEqual(Buffer.from(got), Buffer.from(expected));
 }
 
+const encodeURIComponent = globalThis.encodeURIComponent;
 const b64 = (b: Buffer | string) => Buffer.from(b).toString("base64url");
+
+/** DEC-35: a proposal branch must live under refs/heads/plumbline/ and must not be the base branch. */
+export function assertProposalRef(ref: string, base: string): void {
+  if (!ref.startsWith("refs/heads/plumbline/")) throw new Error(`Refusing to write to ${ref}: proposal branches must start with refs/heads/plumbline/`);
+  if (ref === `refs/heads/${base}`) throw new Error(`Refusing to write to the base branch ${base}`);
+}
+
+/** The repository's default branch, falling back to main when the client cannot read it. */
+export async function repoDefaultBranch(gh: GithubApi | undefined, repo: string): Promise<string> {
+  try {
+    if (gh?.getRepo) {
+      const r = await gh.getRepo(repo);
+      if (r?.defaultBranch) return r.defaultBranch;
+    }
+  } catch {}
+  return "main";
+}
 
 export function appJwt(appId: string, privateKeyPem: string, nowSec = Math.floor(Date.now() / 1000)): string {
   const head = b64(JSON.stringify({ alg: "RS256", typ: "JWT" }));
@@ -103,15 +147,90 @@ function makeClient(o: ClientOpts): GithubApi {
       const list: any[] = await (await need(await gh(`/repos/${repo}/pulls?state=all&sort=updated&direction=desc&per_page=${Math.min(limit, 30)}`), "pulls")).json();
       return list.map((x) => ({ number: x.number as number, title: String(x.title ?? ""), merged: !!x.merged_at }));
     },
-    async proposePlanPr(repo, base, md, title, body) {
+    async getTree(repo, ref) {
+      const t: any = await (await need(await gh(`/repos/${repo}/git/trees/${encodeURIComponent(ref)}?recursive=1`), "tree")).json();
+      return (t.tree ?? []).filter((x: any) => x.type === "blob").map((x: any) => x.path as string);
+    },
+    async getCommit(repo, ref) {
+      const c: any = await (await need(await gh(`/repos/${repo}/commits/${encodeURIComponent(ref)}`), "commit")).json();
+      return { sha: String(c.sha ?? ref), date: c.commit?.author?.date ?? c.commit?.committer?.date, message: String(c.commit?.message ?? "").split("\n")[0] };
+    },
+    async getCommitPulls(repo, sha) {
+      const res = await gh(`/repos/${repo}/commits/${encodeURIComponent(sha)}/pulls`);
+      if (!res.ok) return [];
+      const list: any[] = await res.json();
+      return list.map((x) => Number(x.number));
+    },
+    async getRepo(repo) {
+      const meta: any = await (await need(await gh(`/repos/${repo}`), "repo")).json();
+      return { defaultBranch: String(meta.default_branch ?? "main") };
+    },
+    async getBranchHead(repo, branch) {
+      const c: any = await (await need(await gh(`/repos/${repo}/commits/${encodeURIComponent(branch)}`), "branch")).json();
+      return { sha: String(c.sha ?? ""), date: c.commit?.author?.date ?? c.commit?.committer?.date };
+    },
+    async listBranches(repo) {
+      const list: any[] = await (await need(await gh(`/repos/${repo}/branches?per_page=100`), "branches")).json();
+      return list.map((b) => String(b.name));
+    },
+    async listOpenPulls(repo) {
+      const list: any[] = await (await need(await gh(`/repos/${repo}/pulls?state=open&per_page=50`), "pulls")).json();
+      return list.map((x) => ({ number: Number(x.number), headSha: String(x.head?.sha ?? ""), updatedAt: String(x.updated_at ?? "") }));
+    },
+    async listDeployments(repo) {
+      const list: any[] = await (await need(await gh(`/repos/${repo}/deployments?per_page=10`), "deployments")).json();
+      return list.map((d) => ({ id: String(d.id), environment: String(d.environment ?? "production"), sha: String(d.sha ?? ""), createdAt: String(d.created_at ?? "") }));
+    },
+    async getDeploymentStatus(repo, id) {
+      const res = await gh(`/repos/${repo}/deployments/${encodeURIComponent(id)}/statuses?per_page=1`);
+      if (!res.ok) return { state: "unknown" };
+      const list: any[] = await res.json();
+      const s = list[0];
+      return { state: String(s?.state ?? "unknown"), createdAt: s?.created_at ? String(s.created_at) : undefined };
+    },
+    async compareAhead(repo, base, head) {
+      const res = await gh(`/repos/${repo}/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}`);
+      if (!res.ok) return 0;
+      const j: any = await res.json();
+      return Number(j.ahead_by ?? 0);
+    },
+    async getPullMeta(repo, number) {
+      const pr: any = await (await need(await gh(`/repos/${repo}/pulls/${number}`), "pull")).json();
+      return { mergeableState: String(pr.mergeable_state ?? "") };
+    },
+    async getCheckRuns(repo, sha) {
+      const res = await gh(`/repos/${repo}/commits/${encodeURIComponent(sha)}/check-runs`);
+      if (!res.ok) return [];
+      const j: any = await res.json();
+      return (j.check_runs ?? []).map((x: any) => ({ status: String(x.status ?? ""), conclusion: x.conclusion ?? null }));
+    },
+    async proposeFilesPr(repo, base, files, title, body) {
       const baseRef: any = await (await need(await gh(`/repos/${repo}/git/ref/heads/${encodeURIComponent(base)}`), "ref")).json();
-      const branch = `plumbline/plan-update-${Date.now()}`;
-      await need(await gh(`/repos/${repo}/git/refs`, { method: "POST", body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: baseRef.object.sha }) }), "create branch");
-      const existing = await gh(`/repos/${repo}/contents/BUILD.md?ref=${encodeURIComponent(base)}`);
-      const sha = existing.ok ? ((await existing.json()) as any).sha : undefined;
-      await need(await gh(`/repos/${repo}/contents/BUILD.md`, { method: "PUT", body: JSON.stringify({ message: title, content: Buffer.from(md).toString("base64"), branch, ...(sha ? { sha } : {}) }) }), "commit");
+      const baseSha = baseRef.object.sha as string;
+      const baseCommit: any = await (await need(await gh(`/repos/${repo}/git/commits/${baseSha}`), "commit")).json();
+      const baseTree = baseCommit.tree.sha as string;
+      const tree: any[] = [];
+      for (const [path, content] of Object.entries(files)) {
+        if (content === null) {
+          tree.push({ path, mode: "100644", type: "blob", sha: null });
+        } else {
+          const blob: any = await (await need(await gh(`/repos/${repo}/git/blobs`, { method: "POST", body: JSON.stringify({ content: Buffer.from(content, "utf8").toString("base64"), encoding: "base64" }) }), "blob")).json();
+          tree.push({ path, mode: "100644", type: "blob", sha: blob.sha });
+        }
+      }
+      const newTree: any = await (await need(await gh(`/repos/${repo}/git/trees`, { method: "POST", body: JSON.stringify({ base_tree: baseTree, tree }) }), "tree write")).json();
+      const commit: any = await (await need(await gh(`/repos/${repo}/git/commits`, { method: "POST", body: JSON.stringify({ message: title, tree: newTree.sha, parents: [baseSha] }) }), "commit write")).json();
+      const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z").replace("T", "-").slice(0, 15);
+      const kind = /agent files/i.test(title) ? "fix-agent-files" : "plan-update";
+      const branch = `plumbline/${kind}-${stamp}-${randomBytes(3).toString("hex")}`;
+      const ref = `refs/heads/${branch}`;
+      assertProposalRef(ref, base);
+      await need(await gh(`/repos/${repo}/git/refs`, { method: "POST", body: JSON.stringify({ ref, sha: commit.sha }) }), "create branch");
       const pr: any = await (await need(await gh(`/repos/${repo}/pulls`, { method: "POST", body: JSON.stringify({ title, head: branch, base, body }) }), "open pr")).json();
       return pr.html_url as string;
+    },
+    async proposePlanPr(repo, base, md, title, body) {
+      return (await this.proposeFilesPr!(repo, base, { "BUILD.md": md }, title, body)) as string;
     },
   };
 }

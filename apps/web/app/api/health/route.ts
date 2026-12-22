@@ -12,5 +12,6 @@ export async function GET() {
     anthropicKey: !!process.env.ANTHROPIC_API_KEY,
     githubApp: appConfigured(),
     adminToken: !!process.env.PLUMBLINE_ADMIN_TOKEN,
+    commit: process.env.SOURCE_COMMIT ? process.env.SOURCE_COMMIT.slice(0, 40) : "unknown",
   });
 }

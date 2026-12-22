@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { isMember, isOwner, listMembers } from "@plumbline/server";
-import { codexToml, mcpConfigs, progress } from "@plumbline/core";
+import { codexToml, isFixable, mcpConfigs, progress } from "@plumbline/core";
 import { getHub, baseUrl } from "../../../lib/hub";
 import { currentUser } from "../../../lib/auth";
 import { appConfigured, getLlm } from "../../../lib/services";
@@ -23,6 +23,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
   const flash = (await cookies()).get("plm_flash")?.value;
   const token = flash ? decodeURIComponent(flash) : undefined;
   const inviteTok = (await cookies()).get("plm_invite")?.value;
+  const coolifyHook = (await cookies()).get("plm_coolify_hook")?.value;
   const owner = await isOwner(hub, user.id, id);
   const members = await listMembers(hub, id);
   const slug = process.env.GITHUB_APP_SLUG;
@@ -30,6 +31,15 @@ export default async function Manage({ params, searchParams }: { params: Promise
   const p = plan ? progress(plan) : undefined;
   const ai = !!getLlm();
   const warns = view.health.filter((f) => f.level === "warn");
+  const agent = await hub.agentFilesSummary(team.id);
+  const planCheck = await hub.latestPlanCheck(team.id);
+  const blockFindings = agent.findings.filter((f) => f.level === "block");
+  const warnFindings = agent.findings.filter((f) => f.level === "warn");
+  const moreFindings = Math.max(0, blockFindings.length - 10) + Math.max(0, warnFindings.length - 10);
+  const fixable = agent.findings.some(isFixable);
+  const races = await hub.recentRaceResults(team.id);
+  const raceByStep = new Map<string, typeof races>();
+  for (const r of races) raceByStep.set(String(r.step), [...(raceByStep.get(String(r.step)) ?? []), r]);
 
   return (
     <>
@@ -38,6 +48,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
       {q.msg && <p className="done">{q.msg}</p>}
       {q.err && <p style={{ color: "var(--warn)" }}>{q.err}</p>}
       {p && <p className="mute">{p.done} of {p.total} milestones done · <a href={`/t/${team.slug}`}>public read-only page</a></p>}
+      <p><a href={`/dashboard/${id}/plan`}><b>Plan with onplan</b></a> <span className="mute">— intake, AI draft, open choices, check and lock</span></p>
 
       <h2>1 · Connect Claude</h2>
       <div className="card">
@@ -72,6 +83,23 @@ export default async function Manage({ params, searchParams }: { params: Promise
         <div className="card flag"><b>Plan health: {warns.length} gap{warns.length === 1 ? "" : "s"}</b><ul>{warns.map((f) => <li key={f.code}>{f.message}</li>)}</ul></div>
       )}
       {plan && warns.length === 0 && <p className="done">Plan health: no gaps found.</p>}
+      <div className="card">
+        <h3>Agent files</h3>
+        {blockFindings.length ? <p><b>Not ready: {blockFindings.length} blocking problem{blockFindings.length === 1 ? "" : "s"}</b></p> : <p className="done">Ready for agents</p>}
+        {blockFindings.slice(0, 10).map((f, i) => <div key={`b${i}`}>- <code>{f.code}</code> {f.message}</div>)}
+        {warnFindings.slice(0, 10).map((f, i) => <div key={`w${i}`} className="mute">- <code>{f.code}</code> {f.message}</div>)}
+        {moreFindings > 0 && <p className="mute">and {moreFindings} more</p>}
+        {planCheck && (
+          <div style={{ marginTop: 10 }}>
+            <b>Plan check ({planCheck.repo}@{planCheck.commit.slice(0, 7)})</b>
+            <p className="mute">{planCheck.summary}</p>
+            {planCheck.findings.length > 0 && <ul>{planCheck.findings.slice(0, 10).map((f: any, i: number) => <li key={i}><code>{f.check}</code> {f.where}: {f.text}</li>)}</ul>}
+          </div>
+        )}
+        {fixable && (team.installationId && appConfigured()
+          ? <form method="post" action={`/api/projects/${id}/propose-fix`}><p><button>Propose fix</button> <span className="mute">Opens one pull request with the automatic fixes.</span></p></form>
+          : <p className="mute">Needs Contents: write on the GitHub App</p>)}
+      </div>
       <form method="post" action={`/api/projects/${id}/generate`} className="card">
         <p><b>{team.planMd.trim() ? "Redraft with AI" : "Draft the plan with AI"}</b> {!ai && <span className="mute">(needs ANTHROPIC_API_KEY on this server)</span>}</p>
         <p><textarea name="description" rows={3} placeholder="What are you building, and for whom?" style={{ width: "100%" }} /></p>
@@ -86,6 +114,32 @@ export default async function Manage({ params, searchParams }: { params: Promise
         <textarea name="plan" rows={22} style={{ width: "100%", fontFamily: "ui-monospace,Menlo,monospace", fontSize: 13 }} defaultValue={team.planMd} />
         <p><button>Save plan</button></p>
       </form>
+
+      {races.length > 0 && (
+        <div className="card">
+          <h3>Scoreboard</h3>
+          {[...raceByStep.entries()].map(([step, list]) => (
+            <div key={step}>
+              <p className="mute">Step {step}</p>
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead><tr><th align="left">Agent</th><th align="left">Check</th><th align="left">Time</th><th align="left">Cost</th><th align="left">Files</th><th align="left">Lines</th></tr></thead>
+                <tbody>
+                  {list.map((r, i) => (
+                    <tr key={i}>
+                      <td>{r.agent} <span className="mute">{r.branch}</span></td>
+                      <td>{r.timedOut ? "timeout" : r.passed ? "pass" : "fail"}</td>
+                      <td>{r.seconds}s</td>
+                      <td>{r.costUsd !== null ? `$${r.costUsd.toFixed(4)}` : r.inputTokens !== null || r.outputTokens !== null ? `${r.inputTokens ?? 0}/${r.outputTokens ?? 0} tok` : "—"}</td>
+                      <td>{r.files.length}</td>
+                      <td>+{r.added}/-{r.removed}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </div>
+      )}
 
       <h2>3 · Keeping up</h2>
       <form method="post" action={`/api/projects/${id}/review`}>
@@ -140,12 +194,34 @@ export default async function Manage({ params, searchParams }: { params: Promise
           PR check: {appConfigured() ? "the GitHub App is configured on this server." : "the GitHub App is not configured on this server yet (docs/DEPLOY.md)."}{" "}
           {team.installationId ? "App installed on this repo." : <>Install the App on the repo so PRs reach Plumbline{slug ? <> — <a href={`https://github.com/apps/${slug}/installations/new`}>install it</a></> : ""}.</>} {view.checked} PRs checked so far.
         </p>
+        <form method="post" action={`/api/projects/${id}/source-setting`}>
+          <p><b>Source of truth:</b>{" "}
+            <label><input type="radio" name="source" value="hosted" defaultChecked={team.sourceOfTruth === "hosted"} /> the hosted copy</label>{" "}
+            <label><input type="radio" name="source" value="repo" defaultChecked={team.sourceOfTruth === "repo"} /> the repo</label>{" "}
+            <button className="ghost">Save</button>
+          </p>
+          <p className="mute">New projects default to the repo: PR checks read BUILD.md from the repo and saving the plan opens a pull request when the App has Contents: write.</p>
+        </form>
         <form method="post" action={`/api/projects/${id}/writeback-setting`}>
           <input type="hidden" name="on" value={team.writeback ? "0" : "1"} />
           <p>Write the plan back to the repo as a pull request: <b>{team.writeback ? "on" : "off"}</b> <button className="ghost">{team.writeback ? "Turn off" : "Turn on"}</button></p>
           <p className="mute">Off by default. Needs the App to have Contents: write; Plumbline never pushes to your main branch, it opens a PR.</p>
         </form>
         {team.writeback && <form method="post" action={`/api/projects/${id}/writeback`}><button>Open a plan-update PR now</button></form>}
+        <form method="post" action={`/api/projects/${id}/deploy-setting`}>
+          <p><b>Deploy source:</b>{" "}
+            <select name="kind" defaultValue={team.deployKind}>
+              <option value="none">none</option>
+              <option value="coolify">Coolify</option>
+              <option value="github">GitHub Deployments</option>
+            </select>
+          </p>
+          <p><label>Coolify URL <input name="coolify_url" defaultValue={team.coolifyUrl ?? ""} placeholder="https://coolify.example.com" /></label></p>
+          <p><label>Coolify API token <input name="coolify_token" type="password" placeholder={team.coolifyTokenEnc ? "token set (leave empty to keep)" : "read token"} /></label></p>
+          <p><label>Coolify application UUID <input name="coolify_app_uuid" defaultValue={team.coolifyAppUuid ?? ""} /></label></p>
+          <p><button className="ghost">Save deploy settings</button></p>
+        </form>
+        {coolifyHook && <p className="done">Coolify notification URL (shown once): <code>{`${base}/api/coolify/${decodeURIComponent(coolifyHook)}`}</code></p>}
       </div>
 
       {owner && (

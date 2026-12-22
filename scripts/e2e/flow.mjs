@@ -90,6 +90,7 @@ must(dash.includes("octo-e2e") && dash.includes("acme/app2") && dash.includes("Q
 r = await req("/api/quickstart", form({ repo_pick: "acme/app2" })); const qs2 = decodeURIComponent(r.headers.get("location"));
 must(qs2.includes("Plan written by AI from acme/app2") && qs2.includes("First drift report: 1 recent pull request checked"), "quick start: plan + first drift report in one step: " + qs2.split("msg=")[1]);
 const qid = qs2.match(/dashboard\/(t_[^?]+)/)[1];
+const qtoken = decodeURIComponent((cookie.match(/plm_flash=([^;]+)/) ?? [])[1] ?? "");
 const qpage = await (await req(`/dashboard/${qid}`)).text();
 must(qpage.includes("Persistence") && qpage.includes(".cursor/mcp.json") && qpage.includes(".vscode/mcp.json") && qpage.includes("sync-agents"), "project page has the plan and per-agent setup (Cursor, Copilot, Codex)");
 
@@ -104,4 +105,60 @@ r = await req(`/api/projects/${qid}/digest-test`, form({})); must(decodeURICompo
 const posted = await (await fetch("http://localhost:3222/__slack")).json(); must(posted.length === 1 && posted[0].text.includes("app2") && posted[0].text.includes("/t/"), "Slack received the digest with a link to the project page");
 must((await fetch(B + "/api/digest", { method: "POST" })).status === 401, "digest endpoint needs the admin token");
 const cron = await (await fetch(B + "/api/digest", { method: "POST", headers: { authorization: "Bearer admin-e2e" } })).json(); must(cron.projects === 1 && cron.sent === 0 && /20 hours/.test(cron.results[0].skipped), "daily run does not repeat a digest sent today");
+// --- hosted agent-file check: push to a linked repo with a block finding
+r = await req(`/api/projects/${qid}/repo`, form({ repo: "acme/agents" }));
+const agentPush = JSON.stringify({ ref: "refs/heads/main", after: "agents1", installation: { id: 9 }, repository: { full_name: "acme/agents", default_branch: "main" }, commits: [{ added: ["AGENTS.md"], modified: [], removed: [] }] });
+const agentWh = await fetch(B + "/api/github", { method: "POST", headers: { "x-github-event": "push", "x-hub-signature-256": "sha256=" + createHmac("sha256", "whsec").update(agentPush).digest("hex") }, body: agentPush });
+must(agentWh.status === 200 && (await agentWh.json()).agentCheck, "push webhook ran the hosted agent-file check");
+const agentPage = await (await req(`/dashboard/${qid}`)).text();
+must(agentPage.includes("Agent files") && agentPage.includes("Not ready"), "dashboard shows the Agent files block and Not ready");
+must(agentPage.includes("Propose fix"), "dashboard shows the Propose fix button");
+r = await req(`/api/projects/${qid}/propose-fix`, form({}));
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("Opened a pull request"), "Propose fix opens a pull request");
+const parseW = (w) => ({ ...w, body: typeof w.body === "string" && w.body ? (() => { try { return JSON.parse(w.body); } catch { return w.body; } })() : w.body });
+const writes = (await (await fetch("http://localhost:3222/__writes")).json()).map(parseW);
+const agentWrites = writes.filter((w) => w.url.includes("/repos/acme/agents/"));
+must(agentWrites.filter((w) => w.method === "POST" && w.url.endsWith("/pulls")).length === 1, "mock GitHub received one PR from Propose fix");
+must(!agentWrites.some((w) => w.body?.ref === "refs/heads/main" || w.body?.branch === "main" || w.url.includes("refs/heads/main")), "no write to the base branch");
+
+// --- planning workflow: intake, draft, choices, answers, check, lock
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "intake", description: "a todo web app" }));
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("Intake saved"), "plan intake saved");
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "draft" }));
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("Draft written"), "plan draft written");
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "choices" }));
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("open choice"), "plan choices found");
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "decide", answer_C1: "1", accept_all: "1" }));
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("Decisions saved"), "person's answers saved as DECISIONS.md");
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "check" }));
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("Check passed"), "plan check passed");
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "lock" }));
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("stays unlocked until the pull request is merged"), "plan PR opened and stays unlocked until merged");
+const allWrites = (await (await fetch("http://localhost:3222/__writes")).json()).map(parseW);
+const lockPrs = allWrites.filter((w) => w.url.endsWith("/repos/acme/agents/pulls") && w.body?.title === "Plan: lock");
+must(lockPrs.length === 1, "mock GitHub received one Plan: lock pull request");
+const lockTree = allWrites.find((w) => w.url.endsWith("/repos/acme/agents/git/trees") && w.body?.tree?.some((e) => e.path === "ACCEPTANCE.md"));
+const lockPaths = (lockTree?.body?.tree ?? []).map((e) => e.path).sort();
+const seven = ["ACCEPTANCE.md", "AGENTS.md", "BUILD_STEPS.md", "CLAUDE.md", "DECISIONS.md", "PROGRESS.md", "SPEC.md"];
+must(JSON.stringify(lockPaths) === JSON.stringify(seven), "lock PR has the seven plan files: " + lockPaths.join(", "));
+must(!allWrites.some((w) => w.body?.ref === "refs/heads/main" || w.body?.branch === "main" || w.url.includes("refs/heads/main")), "no plan write to the base branch");
+
+// --- mission control: project and open PR on one page; a localhost Coolify URL is refused
+r = await req(`/api/projects/${qid}/deploy-setting`, form({ kind: "coolify", coolify_url: "http://localhost:3222", coolify_token: "tok", coolify_app_uuid: "app1" }));
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("https"), "localhost Coolify URL is refused");
+const missionPage = await (await req("/mission")).text();
+must(missionPage.includes("Mission control") && missionPage.includes("app2"), "mission control lists the project");
+must(missionPage.includes("1 open"), "mission control shows the open PR count");
+r = await req("/api/mission/refresh", form({}));
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("Refreshed"), "mission control refresh works");
+
+// --- scoreboard: upload a race result with the agent token
+const raceRes = { step: 1, agent: "claude", passed: true, seconds: 12, costUsd: 0.0123, inputTokens: 100, outputTokens: 20, files: ["src/a.ts"], added: 10, removed: 2, branch: "race/step-1-claude-20261221-120000", exitCode: 0, timedOut: false };
+const noAuth = await fetch(B + "/api/races", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ results: [raceRes] }) });
+must(noAuth.status === 401, "race upload without a token gets 401");
+const up = await fetch(B + "/api/races", { method: "POST", headers: { authorization: `Bearer ${qtoken}`, "content-type": "application/json" }, body: JSON.stringify({ results: [raceRes] }) });
+must(up.status === 200 && (await up.json()).stored === 1, "race result uploaded with the agent token");
+const racePage = await (await req(`/dashboard/${qid}`)).text();
+must(racePage.includes("Scoreboard") && racePage.includes("race/step-1-claude"), "project page shows the Scoreboard block");
+
 log("\nALL PASSED"); await claude.close(); await code.close();
