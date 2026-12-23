@@ -1,0 +1,4753 @@
+# onplan catalog REBUILD test, run 1 (2026-12-23). No web; built only from the one-line idea + catalog terms.
+# Method: a planner seed plan per app (product triggers, roles, features with kinds, the planner's own screens/entities/
+# integrations/notifications/jobs) is fed to /home/user/rebuild/engine.py, which applies default_accept defaults and
+# runs every companion rule in out/merged.json to a fixpoint (cond.py semantics), auto-adding required feature kinds,
+# areas, and the generic node a rule asks for. Feature 'from' = one_liner | obvious | planner | <rule id that added it>.
+# Common planner assumptions: regions_served=global (laws derived per area_privacy_legal.laws_that_apply guidance),
+# min_user_age left at catalog default 18, analytics tool none. Milestones/checks omitted (trace rules counted only).
+# 'rules_fired_only_because_a_slot_was_unset' = rules whose condition is true only because a slot the planner cannot
+# fill (not applicable) is empty; these are catalog condition bugs, not plan needs.
+---
+app: discourse
+product_triggers:
+  platforms:
+  - web
+  audience:
+  - consumer
+  regions_served:
+  - global
+  has_accounts: true
+  account_required_for_core: optional_sign_in
+  tenancy_model: single_user_accounts
+  hosts_user_content: true
+  user_content_visibility: public_internet
+  sends_email: true
+  public_web_pages: true
+  paid: false
+  min_user_age: 18
+  child_directed: 'no'
+  realtime: false
+  has_ai_features: false
+  has_public_api: false
+  deployment_model: hosted_saas
+features:
+- name: Sign up
+  kind: sign_up
+  from: one_liner
+- name: Sign in
+  kind: sign_in_password
+  from: planner
+- name: Topics and posts
+  kind: user_generated_content
+  from: one_liner
+- name: Replies
+  kind: comments
+  from: obvious
+- name: Communities / categories
+  kind: custom
+  from: one_liner
+- name: Trust levels
+  kind: custom
+  from: one_liner
+- name: Moderation
+  kind: content_moderation
+  from: one_liner
+- name: Search
+  kind: search
+  from: obvious
+- name: Notifications
+  kind: notifications_center
+  from: obvious
+- name: Email digests
+  kind: custom
+  from: one_liner
+- name: Profiles
+  kind: profile
+  from: obvious
+- name: Admin console
+  kind: admin_console
+  from: obvious
+- name: Password reset
+  kind: password_reset
+  from: CR-G1-AUTH-001
+- name: Password change
+  kind: password_change
+  from: CR-G1-AUTH-006
+- name: Email verification
+  kind: email_verification
+  from: CR-G1-AUTH-010
+- name: Sign out
+  kind: sign_out
+  from: CR-G1-AUTH-020
+- name: Session management
+  kind: session_management
+  from: CR-G1-AUTH-021
+- name: MFA
+  kind: mfa
+  from: CR-G1-AUTH-030
+- name: Account deletion
+  kind: account_deletion
+  from: CR-G1-ACCT-002
+- name: Data export
+  kind: data_export
+  from: CR-G1-ACCT-010
+- name: Account settings
+  kind: account_settings
+  from: CR-G1-ACCT-011
+- name: Impersonation
+  kind: impersonation
+  from: CR-G1-AUTH-037
+- name: Inbound webhooks
+  kind: inbound_webhooks
+  from: CR-INT-011
+- name: Reporting abuse
+  kind: reporting_abuse
+  from: CR-UGC-001
+- name: Blocking users
+  kind: blocking_users
+  from: CR-UGC-002
+- name: Age gate
+  kind: age_gate
+  from: CR-LEG-AGE-001
+- name: Cookie consent
+  kind: cookie_consent
+  from: CR-CONS-001
+- name: Privacy requests
+  kind: privacy_requests
+  from: CR-PRIV-001
+- name: Terms acceptance
+  kind: terms_acceptance
+  from: CR-TERMS-001
+- name: MFA recovery
+  kind: mfa_recovery
+  from: CR-G1-AUTH-028
+- name: Audit log
+  kind: audit_log
+  from: CR-G1-TEAM-010
+roles:
+- name: Visitor
+  kind: anonymous_visitor
+  from: one_liner
+- name: Member
+  kind: end_user
+  from: one_liner
+- name: Moderator
+  kind: moderator
+  from: one_liner
+- name: Site admin
+  kind: platform_operator_admin
+  from: one_liner
+screens:
+- Home / latest topics
+- Category page
+- Topic page
+- New topic composer
+- Search results
+- User profile
+- Notifications
+- Moderation / review queue
+- Admin settings
+- Sign in
+- Sign up
+- Account preferences (incl. digest frequency)
+- Audit log viewer [CR-DATA-091]
+entities:
+- User
+- Topic
+- Post
+- Category
+- Trust level / user stats
+- Flag (report)
+- Notification
+- Inbound webhook event [CR-DATA-084]
+- Audit log entry [CR-DATA-090]
+integrations:
+- Email sending provider (email)
+notifications:
+- Email digest (email/digest)
+- Reply / mention notification (in_app/transactional)
+- Reply / mention email (email/transactional)
+- Password reset email (email/security) [CR-G1-AUTH-002]
+- Password changed notice (email/security) [CR-G1-AUTH-005]
+- Email verification email (email/security) [CR-G1-AUTH-011]
+- Account deletion confirmation (email/security) [CR-G1-ACCT-006]
+- Data export ready email (email/transactional) [CR-G1-ACCT-013]
+jobs:
+- Digest builder (scheduled) (notification_send)
+- Trust level promotion job (other)
+- Search indexing (search_indexing)
+- Account erasure job (retention_delete) [CR-G1-ACCT-003]
+- Personal data export job (import_export) [CR-G1-ACCT-012]
+- Retention purge job (retention_delete) [CR-DATA-004]
+ai_features: []
+key_actions:
+- Email provider webhook (bounces) (None)
+- Request data export (None)
+areas:
+- area_hosting
+- area_observability
+- area_reliability
+- area_performance
+- area_security
+- area_privacy_legal
+- area_accessibility
+- area_i18n
+- area_admin
+- area_email_delivery
+- area_web_presence
+- area_support
+- area_quality
+- area_analytics
+area_slots_demanded_by_rules:
+  area_admin:
+  - impersonation_controls
+  - impersonation_policy
+  - operator_access_path
+  - operator_access_review
+  - operator_action_audit
+  - operator_mfa
+  - operators
+  - separation_of_duties
+  area_email_delivery:
+  - dkim
+  - dmarc
+  - provider
+  - sending_domain
+  - suppression_list
+  area_hosting:
+  - job_runner
+  area_observability:
+  - audit_log_store
+  - cert_expiry_monitoring
+  - dependency_monitoring
+  - job_monitoring
+  - log_exclusions
+  - log_retention
+  - on_call
+  - runbooks
+  - slo_alerts
+  area_privacy_legal:
+  - acceptable_use_policy
+  - breach_notification_plan
+  - cookie_consent_mechanism
+  - do_not_track_response
+  - dsa_notice_and_action
+  - dsa_point_of_contact
+  - dsa_statement_of_reasons
+  - erasure_of_public_content
+  - eu_representative
+  - international_transfers
+  - lawful_basis_by_purpose
+  - privacy_notice_url
+  - processor_dpas
+  - repeat_infringer_policy
+  - request_identity_verification
+  - rights_response_deadline
+  - rights_supported
+  - uk_osa_assessments
+  area_quality:
+  - contract_tests
+  - test_data_policy
+  area_reliability:
+  - backup_encryption
+  - backup_immutable
+  - dead_letter_handling
+  - dependency_failure_behavior
+  - error_budget_policy
+  - provider_quotas
+  - restore_test_cadence
+  - rpo
+  area_security:
+  - csp
+  - encryption_at_rest
+  - hsts
+  - outbound_allowlist
+  - security_txt
+  - vuln_disclosure_policy
+  area_support:
+  - account_recovery_support
+  - status_page
+  - support_data_access_rules
+  area_web_presence:
+  - contact_page
+  - legal_pages
+rules_fired:
+- CR-CONS-001
+- CR-DATA-001
+- CR-DATA-002
+- CR-DATA-003
+- CR-DATA-004
+- CR-DATA-005
+- CR-DATA-006
+- CR-DATA-007
+- CR-DATA-010
+- CR-DATA-011
+- CR-DATA-012
+- CR-DATA-013
+- CR-DATA-021
+- CR-DATA-027
+- CR-DATA-028
+- CR-DATA-031
+- CR-DATA-032
+- CR-DATA-037
+- CR-DATA-043
+- CR-DATA-048
+- CR-DATA-084
+- CR-DATA-090
+- CR-DATA-091
+- CR-DATA-094
+- CR-DATA-099
+- CR-EMAIL-001
+- CR-EMAIL-002
+- CR-EMAIL-003
+- CR-FK-001
+- CR-G1-ACCT-002
+- CR-G1-ACCT-003
+- CR-G1-ACCT-005
+- CR-G1-ACCT-006
+- CR-G1-ACCT-007
+- CR-G1-ACCT-009
+- CR-G1-ACCT-010
+- CR-G1-ACCT-011
+- CR-G1-ACCT-012
+- CR-G1-ACCT-013
+- CR-G1-ACCT-014
+- CR-G1-ACCT-015
+- CR-G1-AUTH-001
+- CR-G1-AUTH-002
+- CR-G1-AUTH-003
+- CR-G1-AUTH-004
+- CR-G1-AUTH-005
+- CR-G1-AUTH-006
+- CR-G1-AUTH-007
+- CR-G1-AUTH-008
+- CR-G1-AUTH-009
+- CR-G1-AUTH-010
+- CR-G1-AUTH-011
+- CR-G1-AUTH-012
+- CR-G1-AUTH-013
+- CR-G1-AUTH-016
+- CR-G1-AUTH-017
+- CR-G1-AUTH-018
+- CR-G1-AUTH-019
+- CR-G1-AUTH-020
+- CR-G1-AUTH-021
+- CR-G1-AUTH-022
+- CR-G1-AUTH-023
+- CR-G1-AUTH-028
+- CR-G1-AUTH-030
+- CR-G1-AUTH-031
+- CR-G1-AUTH-035
+- CR-G1-AUTH-037
+- CR-G1-AUTH-038
+- CR-G1-AUTH-040
+- CR-G1-SRCH-001
+- CR-G1-SRCH-002
+- CR-G1-SRCH-003
+- CR-G1-SRCH-004
+- CR-G1-TEAM-010
+- CR-INT-001
+- CR-INT-002
+- CR-INT-003
+- CR-INT-004
+- CR-INT-010
+- CR-INT-011
+- CR-INT-012
+- CR-INT-013
+- CR-INT-014
+- CR-INT-016
+- CR-INT-017
+- CR-LEG-AGE-001
+- CR-LEG-BREACH-001
+- CR-LEG-CALOPPA-001
+- CR-LEG-CCPA-001
+- CR-LEG-CCPA-002
+- CR-LEG-CCPA-004
+- CR-LEG-DSA-001
+- CR-LEG-GDPR-001
+- CR-LEG-GDPR-002
+- CR-LEG-GDPR-003
+- CR-LEG-GDPR-004
+- CR-LEG-GDPR-005
+- CR-LEG-GDPR-006
+- CR-LEG-GDPR-007
+- CR-LEG-GDPR-008
+- CR-LEG-GDPR-009
+- CR-NOT-001
+- CR-NOT-002
+- CR-NOT-003
+- CR-NOT-004
+- CR-NOT-021
+- CR-NOT-022
+- CR-NOT-023
+- CR-OPS-001
+- CR-OPS-002
+- CR-OPS-003
+- CR-OPS-004
+- CR-OPS-005
+- CR-OPS-006
+- CR-OPS-007
+- CR-OPS-008
+- CR-OPS-010
+- CR-OPS-011
+- CR-OPS-012
+- CR-OPS-013
+- CR-OPS-020
+- CR-OPS-021
+- CR-OPS-022
+- CR-OPS-030
+- CR-OPS-031
+- CR-OPS-032
+- CR-OPS-033
+- CR-OPS-034
+- CR-OPS-040
+- CR-OPS-041
+- CR-OPS-042
+- CR-OPS-043
+- CR-OPS-044
+- CR-OPS-045
+- CR-OPS-070
+- CR-OPS-071
+- CR-OPS-072
+- CR-OPS-073
+- CR-OPS-074
+- CR-OPS-075
+- CR-OPS-076
+- CR-OPS-077
+- CR-OPS-106
+- CR-OPS-107
+- CR-OPS-109
+- CR-PRIV-001
+- CR-TERMS-001
+- CR-UGC-001
+- CR-UGC-002
+- CR-UGC-003
+- CR-UGC-004
+- CR-UGC-005
+- CR-UGC-006
+- CR-UGC-007
+- CR-UGC-008
+- CR-UGC-009
+- CR-UGC-010
+- CR-UGC-011
+- CR-UGC-014
+- CR-UGC-016
+- CR-UGC-017
+- CR-UGC-018
+- CR-WEB-001
+trace_rules_fired: 11
+rules_fired_only_because_a_slot_was_unset:
+- CR-G1-AUTH-037
+unmet_generic_requirements: []
+gaps:
+- 'Trust levels: no feature kind or role mechanism for permissions earned automatically by activity (reputation tiers); custom loses companions
+  (abuse limits per tier, promotion/demotion job, audit).'
+- 'Email digest: no feature kind; purpose_class=digest exists on notification but no rule requires a scheduled batching job, a per-user frequency
+  setting, or ''skip if user active recently''.'
+- Communities/categories (content taxonomy, per-category permissions) has no kind; custom.
+- Moderator role is not in CR-G1-AUTH-030 privileged list, so moderators get no MFA requirement despite delete/suspend powers.
+- No rule links content_moderation to a moderator user_role or a moderation queue screen (area_admin.moderation_queue is only a slot).
+counts:
+  features: 31
+  rules_fired: 163
+---
+app: ghost
+product_triggers:
+  platforms:
+  - web
+  audience:
+  - consumer
+  regions_served:
+  - global
+  has_accounts: true
+  account_required_for_core: optional_sign_in
+  tenancy_model: single_user_accounts
+  hosts_user_content: true
+  user_content_visibility: public_internet
+  sends_email: true
+  sends_marketing_messages: true
+  public_web_pages: true
+  paid: true
+  monetization:
+  - subscription
+  has_free_trial_or_auto_renewal: true
+  min_user_age: 18
+  child_directed: 'no'
+  has_ai_features: false
+  deployment_model: hosted_saas
+features:
+- name: Member sign up
+  kind: sign_up
+  from: one_liner
+- name: Member sign in (magic link)
+  kind: sign_in_magic_link
+  from: planner
+- name: Staff sign in
+  kind: sign_in_password
+  from: planner
+- name: Write and publish posts
+  kind: user_generated_content
+  from: one_liner
+- name: Newsletter sending
+  kind: email_campaigns
+  from: one_liner
+- name: Paid memberships
+  kind: subscriptions
+  from: one_liner
+- name: Free vs paid content access (paywall)
+  kind: custom
+  from: one_liner
+- name: Staff roles
+  kind: roles_permissions
+  from: planner
+- name: Invite writers
+  kind: invitations
+  from: planner
+- name: Author pages
+  kind: profile
+  from: obvious
+- name: Password reset
+  kind: password_reset
+  from: CR-G1-AUTH-001
+- name: Password change
+  kind: password_change
+  from: CR-G1-AUTH-006
+- name: Email verification
+  kind: email_verification
+  from: CR-G1-AUTH-010
+- name: Sign out
+  kind: sign_out
+  from: CR-G1-AUTH-020
+- name: Session management
+  kind: session_management
+  from: CR-G1-AUTH-021
+- name: MFA
+  kind: mfa
+  from: CR-G1-AUTH-030
+- name: Account deletion
+  kind: account_deletion
+  from: CR-G1-ACCT-002
+- name: Data export
+  kind: data_export
+  from: CR-G1-ACCT-010
+- name: Account settings
+  kind: account_settings
+  from: CR-G1-ACCT-011
+- name: Audit log
+  kind: audit_log
+  from: CR-G1-TEAM-012
+- name: Impersonation
+  kind: impersonation
+  from: CR-G1-AUTH-037
+- name: Inbound webhooks
+  kind: inbound_webhooks
+  from: CR-INT-011
+- name: Reporting abuse
+  kind: reporting_abuse
+  from: CR-UGC-001
+- name: Blocking users
+  kind: blocking_users
+  from: CR-UGC-002
+- name: Content moderation
+  kind: content_moderation
+  from: CR-UGC-003
+- name: Payments one time
+  kind: payments_one_time
+  from: CR-SUB-014
+- name: Age gate
+  kind: age_gate
+  from: CR-LEG-AGE-001
+- name: Cookie consent
+  kind: cookie_consent
+  from: CR-CONS-001
+- name: Privacy requests
+  kind: privacy_requests
+  from: CR-PRIV-001
+- name: Terms acceptance
+  kind: terms_acceptance
+  from: CR-TERMS-001
+- name: MFA recovery
+  kind: mfa_recovery
+  from: CR-G1-AUTH-028
+- name: Refunds
+  kind: refunds
+  from: CR-PAY-008
+roles:
+- name: Reader (visitor)
+  kind: anonymous_visitor
+  from: one_liner
+- name: Free member
+  kind: end_user
+  from: one_liner
+- name: Paid member
+  kind: end_user
+  from: one_liner
+- name: Writer
+  kind: tenant_member
+  from: one_liner
+- name: Editor
+  kind: tenant_admin
+  from: planner
+- name: Publication owner
+  kind: tenant_owner
+  from: planner
+screens:
+- Public home / post index
+- Post page (with paywall)
+- Pricing / tiers (portal)
+- Member sign up / sign in
+- Member account (billing, newsletters)
+- Editor (post composer)
+- Posts list (staff)
+- Members list (staff)
+- Newsletter settings
+- Tiers & pricing settings
+- Staff management
+- Author page
+- Audit log viewer [CR-DATA-091]
+entities:
+- User
+- Member
+- Post
+- Membership tier / price
+- Subscription
+- Newsletter / email send
+- Newsletter subscription (consent)
+- Consent record [CR-DATA-008]
+- Audit log entry [CR-DATA-090]
+- Inbound webhook event [CR-DATA-084]
+integrations:
+- Email sending provider (email)
+- Payment provider (payments)
+notifications:
+- Newsletter issue email (email/relationship_update)
+- Welcome / signup confirmation (email/transactional)
+- Subscription receipt / confirmation (email/transactional)
+- Failed payment notice (email/transactional)
+- Renewal reminder (email/transactional)
+- Password reset email (email/security) [CR-G1-AUTH-002]
+- Password changed notice (email/security) [CR-G1-AUTH-005]
+- Email verification email (email/security) [CR-G1-AUTH-011]
+- Magic sign-in link email (email/security) [CR-G1-AUTH-015]
+- Account deletion confirmation (email/security) [CR-G1-ACCT-006]
+- Data export ready email (email/transactional) [CR-G1-ACCT-013]
+- Invitation email (email/transactional) [CR-G1-TEAM-002]
+jobs:
+- Newsletter bulk send (notification_send)
+- Billing reconciliation (billing_reconciliation)
+- Account erasure job (retention_delete) [CR-G1-ACCT-003]
+- Personal data export job (import_export) [CR-G1-ACCT-012]
+- Retention purge job (retention_delete) [CR-DATA-004]
+ai_features: []
+key_actions:
+- Email provider webhook (bounces) (None)
+- Payment provider webhook (None)
+- Request data export (None)
+areas:
+- area_hosting
+- area_observability
+- area_reliability
+- area_performance
+- area_security
+- area_privacy_legal
+- area_accessibility
+- area_i18n
+- area_admin
+- area_billing
+- area_email_delivery
+- area_web_presence
+- area_support
+- area_quality
+- area_analytics
+area_slots_demanded_by_rules:
+  area_admin:
+  - impersonation_controls
+  area_billing:
+  - access_by_status
+  - cancellation_method
+  - card_data_off_servers
+  - customer_portal
+  - disputes
+  - dunning
+  - entitlements
+  - eu_vat_oss
+  - failed_payment_notice
+  - idempotency_keys
+  - keys_test_live
+  - payment_provider
+  - price_change_notice
+  - receipt_business_details
+  - refund_policy
+  - refund_process
+  - renewal_consent
+  - renewal_disclosure
+  - renewal_reminders
+  - subscription_acknowledgment
+  - subscription_states
+  - tax_approach
+  - webhook_idempotency
+  - webhook_verification
+  area_email_delivery:
+  - dkim
+  - dmarc
+  - marketing_consent
+  - one_click_unsubscribe
+  - physical_address_footer
+  - provider
+  - sending_domain
+  - suppression_list
+  - unsubscribe_timing
+  area_hosting:
+  - job_runner
+  area_observability:
+  - cert_expiry_monitoring
+  - cost_monitoring
+  - dependency_monitoring
+  - financial_event_alerts
+  - job_monitoring
+  - log_exclusions
+  - log_retention
+  - on_call
+  - runbooks
+  - slo_alerts
+  area_privacy_legal:
+  - acceptable_use_policy
+  - breach_notification_plan
+  - cookie_consent_mechanism
+  - do_not_track_response
+  - dsa_notice_and_action
+  - dsa_point_of_contact
+  - dsa_statement_of_reasons
+  - erasure_of_public_content
+  - eu_representative
+  - international_transfers
+  - lawful_basis_by_purpose
+  - privacy_notice_url
+  - processor_dpas
+  - repeat_infringer_policy
+  - request_identity_verification
+  - rights_response_deadline
+  - rights_supported
+  - uk_osa_assessments
+  area_quality:
+  - contract_tests
+  - test_data_policy
+  area_reliability:
+  - backup_encryption
+  - backup_immutable
+  - dead_letter_handling
+  - dependency_failure_behavior
+  - error_budget_policy
+  - provider_quotas
+  - restore_test_cadence
+  - rpo
+  area_security:
+  - csp
+  - encryption_at_rest
+  - hsts
+  - outbound_allowlist
+  - security_txt
+  - vuln_disclosure_policy
+  area_support:
+  - account_recovery_support
+  - status_page
+  - support_data_access_rules
+  area_web_presence:
+  - contact_page
+  - legal_pages
+rules_fired:
+- CR-CONS-001
+- CR-DATA-001
+- CR-DATA-002
+- CR-DATA-003
+- CR-DATA-004
+- CR-DATA-005
+- CR-DATA-006
+- CR-DATA-007
+- CR-DATA-008
+- CR-DATA-010
+- CR-DATA-011
+- CR-DATA-012
+- CR-DATA-013
+- CR-DATA-021
+- CR-DATA-027
+- CR-DATA-028
+- CR-DATA-031
+- CR-DATA-032
+- CR-DATA-035
+- CR-DATA-037
+- CR-DATA-040
+- CR-DATA-041
+- CR-DATA-043
+- CR-DATA-048
+- CR-DATA-084
+- CR-DATA-090
+- CR-DATA-091
+- CR-DATA-094
+- CR-EMAIL-001
+- CR-EMAIL-002
+- CR-EMAIL-003
+- CR-FK-003
+- CR-FK-004
+- CR-G1-ACCT-002
+- CR-G1-ACCT-003
+- CR-G1-ACCT-005
+- CR-G1-ACCT-006
+- CR-G1-ACCT-007
+- CR-G1-ACCT-009
+- CR-G1-ACCT-010
+- CR-G1-ACCT-011
+- CR-G1-ACCT-012
+- CR-G1-ACCT-013
+- CR-G1-ACCT-014
+- CR-G1-ACCT-015
+- CR-G1-AUTH-001
+- CR-G1-AUTH-002
+- CR-G1-AUTH-003
+- CR-G1-AUTH-004
+- CR-G1-AUTH-005
+- CR-G1-AUTH-006
+- CR-G1-AUTH-007
+- CR-G1-AUTH-008
+- CR-G1-AUTH-009
+- CR-G1-AUTH-010
+- CR-G1-AUTH-011
+- CR-G1-AUTH-012
+- CR-G1-AUTH-013
+- CR-G1-AUTH-014
+- CR-G1-AUTH-015
+- CR-G1-AUTH-016
+- CR-G1-AUTH-017
+- CR-G1-AUTH-018
+- CR-G1-AUTH-019
+- CR-G1-AUTH-020
+- CR-G1-AUTH-021
+- CR-G1-AUTH-022
+- CR-G1-AUTH-023
+- CR-G1-AUTH-028
+- CR-G1-AUTH-030
+- CR-G1-AUTH-031
+- CR-G1-AUTH-035
+- CR-G1-AUTH-037
+- CR-G1-AUTH-038
+- CR-G1-AUTH-040
+- CR-G1-TEAM-002
+- CR-G1-TEAM-003
+- CR-G1-TEAM-008
+- CR-G1-TEAM-009
+- CR-G1-TEAM-010
+- CR-G1-TEAM-012
+- CR-INT-001
+- CR-INT-002
+- CR-INT-003
+- CR-INT-004
+- CR-INT-010
+- CR-INT-011
+- CR-INT-012
+- CR-INT-013
+- CR-INT-014
+- CR-INT-016
+- CR-INT-017
+- CR-LEG-AGE-001
+- CR-LEG-BREACH-001
+- CR-LEG-CALOPPA-001
+- CR-LEG-CCPA-001
+- CR-LEG-CCPA-002
+- CR-LEG-CCPA-004
+- CR-LEG-DSA-001
+- CR-LEG-GDPR-001
+- CR-LEG-GDPR-002
+- CR-LEG-GDPR-003
+- CR-LEG-GDPR-004
+- CR-LEG-GDPR-005
+- CR-LEG-GDPR-006
+- CR-LEG-GDPR-007
+- CR-LEG-GDPR-008
+- CR-LEG-GDPR-009
+- CR-LEG-SPAM-001
+- CR-LEG-SPAM-002
+- CR-LEG-SPAM-003
+- CR-LEG-SPAM-004
+- CR-LEG-SPAM-005
+- CR-LEG-VAT-001
+- CR-NOT-001
+- CR-NOT-002
+- CR-NOT-003
+- CR-NOT-004
+- CR-NOT-021
+- CR-NOT-022
+- CR-NOT-023
+- CR-OPS-001
+- CR-OPS-002
+- CR-OPS-003
+- CR-OPS-004
+- CR-OPS-005
+- CR-OPS-006
+- CR-OPS-007
+- CR-OPS-008
+- CR-OPS-010
+- CR-OPS-011
+- CR-OPS-012
+- CR-OPS-013
+- CR-OPS-020
+- CR-OPS-021
+- CR-OPS-022
+- CR-OPS-030
+- CR-OPS-031
+- CR-OPS-032
+- CR-OPS-033
+- CR-OPS-034
+- CR-OPS-040
+- CR-OPS-041
+- CR-OPS-042
+- CR-OPS-043
+- CR-OPS-044
+- CR-OPS-045
+- CR-OPS-053
+- CR-OPS-054
+- CR-OPS-055
+- CR-OPS-057
+- CR-OPS-106
+- CR-OPS-107
+- CR-OPS-109
+- CR-PAY-001
+- CR-PAY-002
+- CR-PAY-004
+- CR-PAY-005
+- CR-PAY-006
+- CR-PAY-007
+- CR-PAY-008
+- CR-PAY-009
+- CR-PAY-010
+- CR-PAY-012
+- CR-PAY-013
+- CR-PRIV-001
+- CR-REF-001
+- CR-REF-002
+- CR-REF-003
+- CR-SUB-001
+- CR-SUB-002
+- CR-SUB-003
+- CR-SUB-004
+- CR-SUB-005
+- CR-SUB-006
+- CR-SUB-007
+- CR-SUB-008
+- CR-SUB-009
+- CR-SUB-010
+- CR-SUB-011
+- CR-SUB-012
+- CR-SUB-014
+- CR-SUB-015
+- CR-TERMS-001
+- CR-UGC-001
+- CR-UGC-002
+- CR-UGC-003
+- CR-UGC-004
+- CR-UGC-005
+- CR-UGC-009
+- CR-UGC-010
+- CR-UGC-011
+- CR-UGC-014
+- CR-UGC-016
+- CR-UGC-017
+- CR-UGC-018
+- CR-WEB-001
+trace_rules_fired: 12
+rules_fired_only_because_a_slot_was_unset:
+- CR-G1-AUTH-037
+unmet_generic_requirements: []
+gaps:
+- Newsletter (content email to opted-in subscribers) has no kind; email_campaigns is framed as marketing, so the newsletter gets marketing-only
+  rules (postal address, CAN-SPAM) and no rule for per-post send scheduling, segment by tier, or email-vs-web versions.
+- Paywall / content gating by tier has no kind; only area_billing.entitlements and feature.plan_gating (feature-level, not content-level).
+- Publishing workflow (draft/scheduled/published, scheduled publish job, preview) has no kind; user_generated_content assumes end-user posts and
+  pulls abuse/report/block companions that make little sense for staff writers.
+- Paid member vs free member is a plan/entitlement, not a role kind; user_role.kind has no subscriber/member tier.
+- SEO/RSS/sitemap for a publication only via area_web_presence slots; no rule ties public posts to sitemap/feeds.
+counts:
+  features: 32
+  rules_fired: 197
+---
+app: calcom
+product_triggers:
+  platforms:
+  - web
+  audience:
+  - b2b_smb
+  - consumer
+  regions_served:
+  - global
+  has_accounts: true
+  account_required_for_core: required_for_core_features
+  tenancy_model: shared_teams_or_orgs
+  hosts_user_content: false
+  sends_email: true
+  public_web_pages: true
+  paid: true
+  monetization:
+  - one_time_purchase
+  min_user_age: 18
+  child_directed: 'no'
+  has_ai_features: false
+  deployment_model: hosted_saas
+features:
+- name: Sign up
+  kind: sign_up
+  from: one_liner
+- name: Sign in
+  kind: sign_in_password
+  from: planner
+- name: Sign in with Google
+  kind: sign_in_oauth
+  from: planner
+- name: Booking links and booking
+  kind: scheduling_booking
+  from: one_liner
+- name: Calendar connection
+  kind: calendar_sync
+  from: one_liner
+- name: Paid bookings
+  kind: payments_one_time
+  from: one_liner
+- name: Host connects own payment account
+  kind: connected_accounts
+  from: planner
+- name: Teams
+  kind: teams_orgs
+  from: one_liner
+- name: Availability / working hours
+  kind: custom
+  from: obvious
+- name: Team booking (round robin / collective)
+  kind: custom
+  from: obvious
+- name: Password reset
+  kind: password_reset
+  from: CR-G1-AUTH-001
+- name: Password change
+  kind: password_change
+  from: CR-G1-AUTH-006
+- name: Email verification
+  kind: email_verification
+  from: CR-G1-AUTH-010
+- name: Sign out
+  kind: sign_out
+  from: CR-G1-AUTH-020
+- name: Session management
+  kind: session_management
+  from: CR-G1-AUTH-021
+- name: MFA
+  kind: mfa
+  from: CR-G1-AUTH-030
+- name: Account deletion
+  kind: account_deletion
+  from: CR-G1-ACCT-002
+- name: Data export
+  kind: data_export
+  from: CR-G1-ACCT-010
+- name: Account settings
+  kind: account_settings
+  from: CR-G1-ACCT-011
+- name: Invitations
+  kind: invitations
+  from: CR-G1-TEAM-001
+- name: Roles permissions
+  kind: roles_permissions
+  from: CR-G1-TEAM-004
+- name: Audit log
+  kind: audit_log
+  from: CR-G1-TEAM-012
+- name: Impersonation
+  kind: impersonation
+  from: CR-G1-AUTH-037
+- name: Inbound webhooks
+  kind: inbound_webhooks
+  from: CR-INT-011
+- name: Refunds
+  kind: refunds
+  from: CR-PAY-008
+- name: Age gate
+  kind: age_gate
+  from: CR-LEG-AGE-001
+- name: Cookie consent
+  kind: cookie_consent
+  from: CR-CONS-001
+- name: Privacy requests
+  kind: privacy_requests
+  from: CR-PRIV-001
+- name: Terms acceptance
+  kind: terms_acceptance
+  from: CR-TERMS-001
+- name: MFA recovery
+  kind: mfa_recovery
+  from: CR-G1-AUTH-028
+roles:
+- name: Booker (visitor)
+  kind: anonymous_visitor
+  from: one_liner
+- name: Host
+  kind: end_user
+  from: one_liner
+- name: Team owner
+  kind: tenant_owner
+  from: one_liner
+- name: Team admin
+  kind: tenant_admin
+  from: one_liner
+- name: Team member
+  kind: tenant_member
+  from: one_liner
+screens:
+- Public booking page
+- Slot picker
+- Booking confirmed
+- Manage booking (reschedule/cancel)
+- Event types list
+- Event type editor
+- Availability editor
+- Bookings list
+- Connected calendars / apps
+- Team settings & members
+- Payment settings
+- Sign in / Sign up
+- Audit log viewer [CR-DATA-091]
+entities:
+- User
+- Event type (booking link)
+- Availability schedule
+- Booking
+- Calendar credential
+- Payment
+- Team / membership
+- Audit log entry [CR-DATA-090]
+- Inbound webhook event [CR-DATA-084]
+integrations:
+- Email sending provider (email)
+- Google Calendar (calendar)
+- Microsoft 365 calendar (calendar)
+- Payment provider (host-connected accounts) (payments)
+- Google sign-in (auth_identity)
+notifications:
+- Booking confirmation (attendee + host) (email/transactional)
+- Booking reminder (email/transactional)
+- Booking cancelled / rescheduled (email/transactional)
+- Payment receipt (email/transactional)
+- Password reset email (email/security) [CR-G1-AUTH-002]
+- Password changed notice (email/security) [CR-G1-AUTH-005]
+- Email verification email (email/security) [CR-G1-AUTH-011]
+- Account deletion confirmation (email/security) [CR-G1-ACCT-006]
+- Data export ready email (email/transactional) [CR-G1-ACCT-013]
+- Invitation email (email/transactional) [CR-G1-TEAM-002]
+jobs:
+- Account erasure job (retention_delete) [CR-G1-ACCT-003]
+- Personal data export job (import_export) [CR-G1-ACCT-012]
+- Retention purge job (retention_delete) [CR-DATA-004]
+- Booking reminder job (time-zone aware) (notification_send) [CR-FK-010]
+- Calendar sync job (integration_sync) [CR-FK-012]
+ai_features: []
+key_actions:
+- Email provider webhook (bounces) (None)
+- Calendar push webhook (None)
+- Payment webhook (None)
+- Create booking (None)
+- Request data export (None)
+areas:
+- area_hosting
+- area_observability
+- area_reliability
+- area_performance
+- area_security
+- area_privacy_legal
+- area_accessibility
+- area_i18n
+- area_admin
+- area_billing
+- area_email_delivery
+- area_web_presence
+- area_support
+- area_quality
+- area_analytics
+area_slots_demanded_by_rules:
+  area_admin:
+  - impersonation_controls
+  area_billing:
+  - card_data_off_servers
+  - disputes
+  - idempotency_keys
+  - keys_test_live
+  - payment_provider
+  - receipt_business_details
+  - refund_policy
+  - refund_process
+  - tax_approach
+  - webhook_idempotency
+  - webhook_verification
+  area_email_delivery:
+  - dkim
+  - dmarc
+  - provider
+  - sending_domain
+  - suppression_list
+  area_hosting:
+  - job_runner
+  area_observability:
+  - cert_expiry_monitoring
+  - cost_monitoring
+  - dependency_monitoring
+  - financial_event_alerts
+  - job_monitoring
+  - log_exclusions
+  - log_retention
+  - on_call
+  - runbooks
+  - slo_alerts
+  area_privacy_legal:
+  - breach_notification_plan
+  - cookie_consent_mechanism
+  - do_not_track_response
+  - eu_representative
+  - international_transfers
+  - lawful_basis_by_purpose
+  - privacy_notice_url
+  - processor_dpas
+  - request_identity_verification
+  - rights_response_deadline
+  - rights_supported
+  area_quality:
+  - contract_tests
+  - test_data_policy
+  area_reliability:
+  - backup_encryption
+  - backup_immutable
+  - dead_letter_handling
+  - dependency_failure_behavior
+  - error_budget_policy
+  - provider_quotas
+  - restore_test_cadence
+  - rpo
+  area_security:
+  - csp
+  - encryption_at_rest
+  - hsts
+  - outbound_allowlist
+  - security_txt
+  - vuln_disclosure_policy
+  area_support:
+  - account_recovery_support
+  - status_page
+  - support_data_access_rules
+  area_web_presence:
+  - legal_pages
+rules_fired:
+- CR-CONS-001
+- CR-DATA-001
+- CR-DATA-002
+- CR-DATA-003
+- CR-DATA-004
+- CR-DATA-005
+- CR-DATA-006
+- CR-DATA-007
+- CR-DATA-010
+- CR-DATA-011
+- CR-DATA-012
+- CR-DATA-013
+- CR-DATA-021
+- CR-DATA-022
+- CR-DATA-023
+- CR-DATA-024
+- CR-DATA-025
+- CR-DATA-027
+- CR-DATA-028
+- CR-DATA-031
+- CR-DATA-032
+- CR-DATA-034
+- CR-DATA-035
+- CR-DATA-037
+- CR-DATA-040
+- CR-DATA-041
+- CR-DATA-048
+- CR-DATA-049
+- CR-DATA-065
+- CR-DATA-084
+- CR-DATA-090
+- CR-DATA-091
+- CR-DATA-094
+- CR-DATA-096
+- CR-EMAIL-001
+- CR-EMAIL-002
+- CR-EMAIL-003
+- CR-FK-009
+- CR-FK-010
+- CR-FK-011
+- CR-FK-012
+- CR-FK-022
+- CR-G1-ACCT-002
+- CR-G1-ACCT-003
+- CR-G1-ACCT-005
+- CR-G1-ACCT-006
+- CR-G1-ACCT-007
+- CR-G1-ACCT-008
+- CR-G1-ACCT-009
+- CR-G1-ACCT-010
+- CR-G1-ACCT-011
+- CR-G1-ACCT-012
+- CR-G1-ACCT-013
+- CR-G1-ACCT-015
+- CR-G1-AUTH-001
+- CR-G1-AUTH-002
+- CR-G1-AUTH-003
+- CR-G1-AUTH-004
+- CR-G1-AUTH-005
+- CR-G1-AUTH-006
+- CR-G1-AUTH-007
+- CR-G1-AUTH-008
+- CR-G1-AUTH-009
+- CR-G1-AUTH-010
+- CR-G1-AUTH-011
+- CR-G1-AUTH-012
+- CR-G1-AUTH-013
+- CR-G1-AUTH-016
+- CR-G1-AUTH-017
+- CR-G1-AUTH-018
+- CR-G1-AUTH-020
+- CR-G1-AUTH-021
+- CR-G1-AUTH-022
+- CR-G1-AUTH-023
+- CR-G1-AUTH-025
+- CR-G1-AUTH-026
+- CR-G1-AUTH-028
+- CR-G1-AUTH-030
+- CR-G1-AUTH-031
+- CR-G1-AUTH-035
+- CR-G1-AUTH-037
+- CR-G1-AUTH-038
+- CR-G1-AUTH-040
+- CR-G1-TEAM-001
+- CR-G1-TEAM-002
+- CR-G1-TEAM-003
+- CR-G1-TEAM-004
+- CR-G1-TEAM-005
+- CR-G1-TEAM-006
+- CR-G1-TEAM-007
+- CR-G1-TEAM-008
+- CR-G1-TEAM-009
+- CR-G1-TEAM-010
+- CR-G1-TEAM-012
+- CR-INT-001
+- CR-INT-002
+- CR-INT-003
+- CR-INT-004
+- CR-INT-006
+- CR-INT-007
+- CR-INT-008
+- CR-INT-009
+- CR-INT-010
+- CR-INT-011
+- CR-INT-012
+- CR-INT-013
+- CR-INT-014
+- CR-INT-016
+- CR-INT-017
+- CR-LEG-AGE-001
+- CR-LEG-BREACH-001
+- CR-LEG-CALOPPA-001
+- CR-LEG-CCPA-001
+- CR-LEG-CCPA-002
+- CR-LEG-CCPA-004
+- CR-LEG-GDPR-001
+- CR-LEG-GDPR-002
+- CR-LEG-GDPR-003
+- CR-LEG-GDPR-004
+- CR-LEG-GDPR-005
+- CR-LEG-GDPR-006
+- CR-LEG-GDPR-007
+- CR-LEG-GDPR-008
+- CR-LEG-GDPR-009
+- CR-NOT-001
+- CR-NOT-002
+- CR-NOT-003
+- CR-NOT-021
+- CR-NOT-022
+- CR-NOT-023
+- CR-OPS-001
+- CR-OPS-002
+- CR-OPS-003
+- CR-OPS-004
+- CR-OPS-005
+- CR-OPS-006
+- CR-OPS-007
+- CR-OPS-008
+- CR-OPS-010
+- CR-OPS-011
+- CR-OPS-012
+- CR-OPS-013
+- CR-OPS-020
+- CR-OPS-021
+- CR-OPS-022
+- CR-OPS-030
+- CR-OPS-031
+- CR-OPS-032
+- CR-OPS-033
+- CR-OPS-034
+- CR-OPS-040
+- CR-OPS-041
+- CR-OPS-042
+- CR-OPS-043
+- CR-OPS-044
+- CR-OPS-045
+- CR-OPS-054
+- CR-OPS-057
+- CR-OPS-106
+- CR-OPS-107
+- CR-OPS-109
+- CR-PAY-001
+- CR-PAY-002
+- CR-PAY-004
+- CR-PAY-005
+- CR-PAY-006
+- CR-PAY-007
+- CR-PAY-008
+- CR-PAY-009
+- CR-PAY-010
+- CR-PAY-012
+- CR-PAY-013
+- CR-PRIV-001
+- CR-REF-001
+- CR-REF-002
+- CR-REF-003
+- CR-TERMS-001
+- CR-WEB-001
+trace_rules_fired: 12
+rules_fired_only_because_a_slot_was_unset:
+- CR-G1-AUTH-037
+unmet_generic_requirements: []
+gaps:
+- 'Paid bookings where money goes to the host (not the platform) has no clean expression: marketplace_payouts implies platform-held funds; connected_accounts
+  is generic OAuth. No slot for ''who is merchant of record''.'
+- Availability rules (working hours, buffers, minimum notice, date overrides) and team assignment (round robin/collective) have no kind; scheduling_booking
+  has no slot list of its own beyond rules (concurrency, notifications, reminder job).
+- 'No rule: anonymous booker writes a record (public create) -> booking spam/abuse limits and attendee email verification; only generic action.public_reason
+  and rate_limit.'
+- Video-meeting links and calendar invite (ICS) attachment not expressible as a part; ICS email is a notification detail.
+counts:
+  features: 30
+  rules_fired: 178
+---
+app: mastodon
+product_triggers:
+  platforms:
+  - web
+  audience:
+  - consumer
+  regions_served:
+  - global
+  has_accounts: true
+  account_required_for_core: optional_sign_in
+  tenancy_model: single_user_accounts
+  hosts_user_content: true
+  user_content_visibility: public_internet
+  sends_email: true
+  public_web_pages: true
+  paid: false
+  min_user_age: 18
+  child_directed: 'no'
+  has_ai_features: false
+  deployment_model: self_hosted_by_customer
+  context_external_systems:
+  - other federated servers
+features:
+- name: Sign up
+  kind: sign_up
+  from: one_liner
+- name: Sign in
+  kind: sign_in_password
+  from: planner
+- name: Short posts
+  kind: user_generated_content
+  from: one_liner
+- name: Replies
+  kind: comments
+  from: obvious
+- name: Federation with other servers
+  kind: federation
+  from: one_liner
+- name: Follow accounts and home timeline
+  kind: custom
+  from: obvious
+- name: Profiles
+  kind: profile
+  from: obvious
+- name: Notifications (mentions, follows)
+  kind: notifications_center
+  from: obvious
+- name: Moderation
+  kind: content_moderation
+  from: obvious
+- name: Admin console
+  kind: admin_console
+  from: obvious
+- name: Password reset
+  kind: password_reset
+  from: CR-G1-AUTH-001
+- name: Password change
+  kind: password_change
+  from: CR-G1-AUTH-006
+- name: Email verification
+  kind: email_verification
+  from: CR-G1-AUTH-010
+- name: Sign out
+  kind: sign_out
+  from: CR-G1-AUTH-020
+- name: Session management
+  kind: session_management
+  from: CR-G1-AUTH-021
+- name: MFA
+  kind: mfa
+  from: CR-G1-AUTH-030
+- name: Account deletion
+  kind: account_deletion
+  from: CR-G1-ACCT-002
+- name: Data export
+  kind: data_export
+  from: CR-G1-ACCT-010
+- name: Account settings
+  kind: account_settings
+  from: CR-G1-ACCT-011
+- name: Impersonation
+  kind: impersonation
+  from: CR-G1-AUTH-037
+- name: Inbound webhooks
+  kind: inbound_webhooks
+  from: CR-INT-011
+- name: Reporting abuse
+  kind: reporting_abuse
+  from: CR-UGC-001
+- name: Blocking users
+  kind: blocking_users
+  from: CR-UGC-002
+- name: Age gate
+  kind: age_gate
+  from: CR-LEG-AGE-001
+- name: Cookie consent
+  kind: cookie_consent
+  from: CR-CONS-001
+- name: Privacy requests
+  kind: privacy_requests
+  from: CR-PRIV-001
+- name: Terms acceptance
+  kind: terms_acceptance
+  from: CR-TERMS-001
+- name: MFA recovery
+  kind: mfa_recovery
+  from: CR-G1-AUTH-028
+- name: Audit log
+  kind: audit_log
+  from: CR-G1-TEAM-010
+roles:
+- name: Visitor
+  kind: anonymous_visitor
+  from: one_liner
+- name: User
+  kind: end_user
+  from: one_liner
+- name: Moderator
+  kind: moderator
+  from: one_liner
+- name: Server admin
+  kind: platform_operator_admin
+  from: one_liner
+- name: Remote server
+  kind: service_account
+  from: one_liner
+screens:
+- Home timeline
+- Local / federated timeline
+- Compose post
+- Post detail (thread)
+- Profile
+- Notifications
+- Sign in / Sign up
+- Settings
+- Moderation reports
+- 'Admin: domain blocks'
+- About / server rules
+- Audit log viewer [CR-DATA-091]
+entities:
+- User
+- Account (local + remote actors)
+- Status (post)
+- Follow
+- Report
+- Domain block
+- Inbound webhook event [CR-DATA-084]
+- Audit log entry [CR-DATA-090]
+integrations:
+- Email sending provider (email)
+- Remote federated servers (ActivityPub peers) (other)
+notifications:
+- Mention / follow notification (in_app/transactional)
+- Mention / follow email (email/transactional)
+- Password reset email (email/security) [CR-G1-AUTH-002]
+- Password changed notice (email/security) [CR-G1-AUTH-005]
+- Email verification email (email/security) [CR-G1-AUTH-011]
+- Account deletion confirmation (email/security) [CR-G1-ACCT-006]
+- Data export ready email (email/transactional) [CR-G1-ACCT-013]
+jobs:
+- Federation outbound delivery (integration_sync)
+- Inbox processing (integration_sync)
+- Remote media/actor refresh (integration_sync)
+- Account erasure job (retention_delete) [CR-G1-ACCT-003]
+- Personal data export job (import_export) [CR-G1-ACCT-012]
+- Retention purge job (retention_delete) [CR-DATA-004]
+ai_features: []
+key_actions:
+- Email provider webhook (bounces) (None)
+- Federation inbox (None)
+- Request data export (None)
+areas:
+- area_hosting
+- area_observability
+- area_reliability
+- area_performance
+- area_security
+- area_privacy_legal
+- area_accessibility
+- area_i18n
+- area_admin
+- area_email_delivery
+- area_web_presence
+- area_support
+- area_quality
+- area_analytics
+area_slots_demanded_by_rules:
+  area_admin:
+  - impersonation_controls
+  - impersonation_policy
+  - operator_access_path
+  - operator_access_review
+  - operator_action_audit
+  - operator_mfa
+  - operators
+  - separation_of_duties
+  area_email_delivery:
+  - dkim
+  - dmarc
+  - provider
+  - sending_domain
+  - suppression_list
+  area_hosting:
+  - job_runner
+  area_observability:
+  - audit_log_store
+  - cert_expiry_monitoring
+  - dependency_monitoring
+  - job_monitoring
+  - log_exclusions
+  - log_retention
+  - on_call
+  - runbooks
+  - slo_alerts
+  area_privacy_legal:
+  - acceptable_use_policy
+  - breach_notification_plan
+  - cookie_consent_mechanism
+  - do_not_track_response
+  - dsa_notice_and_action
+  - dsa_point_of_contact
+  - dsa_statement_of_reasons
+  - erasure_of_public_content
+  - eu_representative
+  - international_transfers
+  - lawful_basis_by_purpose
+  - privacy_notice_url
+  - processor_dpas
+  - repeat_infringer_policy
+  - request_identity_verification
+  - rights_response_deadline
+  - rights_supported
+  - uk_osa_assessments
+  area_quality:
+  - contract_tests
+  - test_data_policy
+  area_reliability:
+  - backup_encryption
+  - backup_immutable
+  - dead_letter_handling
+  - dependency_failure_behavior
+  - error_budget_policy
+  - provider_quotas
+  - restore_test_cadence
+  - rpo
+  area_security:
+  - csp
+  - encryption_at_rest
+  - hsts
+  - outbound_allowlist
+  - security_txt
+  - vuln_disclosure_policy
+  area_support:
+  - account_recovery_support
+  - status_page
+  - support_data_access_rules
+  area_web_presence:
+  - contact_page
+  - legal_pages
+rules_fired:
+- CR-CONS-001
+- CR-DATA-001
+- CR-DATA-002
+- CR-DATA-003
+- CR-DATA-004
+- CR-DATA-005
+- CR-DATA-006
+- CR-DATA-007
+- CR-DATA-010
+- CR-DATA-011
+- CR-DATA-012
+- CR-DATA-013
+- CR-DATA-021
+- CR-DATA-027
+- CR-DATA-028
+- CR-DATA-031
+- CR-DATA-032
+- CR-DATA-037
+- CR-DATA-043
+- CR-DATA-047
+- CR-DATA-048
+- CR-DATA-084
+- CR-DATA-090
+- CR-DATA-091
+- CR-DATA-094
+- CR-EMAIL-001
+- CR-EMAIL-002
+- CR-EMAIL-003
+- CR-FK-001
+- CR-FK-014
+- CR-FK-015
+- CR-G1-ACCT-002
+- CR-G1-ACCT-003
+- CR-G1-ACCT-005
+- CR-G1-ACCT-006
+- CR-G1-ACCT-007
+- CR-G1-ACCT-009
+- CR-G1-ACCT-010
+- CR-G1-ACCT-011
+- CR-G1-ACCT-012
+- CR-G1-ACCT-013
+- CR-G1-ACCT-014
+- CR-G1-ACCT-015
+- CR-G1-AUTH-001
+- CR-G1-AUTH-002
+- CR-G1-AUTH-003
+- CR-G1-AUTH-004
+- CR-G1-AUTH-005
+- CR-G1-AUTH-006
+- CR-G1-AUTH-007
+- CR-G1-AUTH-008
+- CR-G1-AUTH-009
+- CR-G1-AUTH-010
+- CR-G1-AUTH-011
+- CR-G1-AUTH-012
+- CR-G1-AUTH-013
+- CR-G1-AUTH-016
+- CR-G1-AUTH-017
+- CR-G1-AUTH-018
+- CR-G1-AUTH-019
+- CR-G1-AUTH-020
+- CR-G1-AUTH-021
+- CR-G1-AUTH-022
+- CR-G1-AUTH-023
+- CR-G1-AUTH-028
+- CR-G1-AUTH-030
+- CR-G1-AUTH-031
+- CR-G1-AUTH-035
+- CR-G1-AUTH-037
+- CR-G1-AUTH-038
+- CR-G1-AUTH-040
+- CR-G1-TEAM-010
+- CR-INT-001
+- CR-INT-002
+- CR-INT-003
+- CR-INT-004
+- CR-INT-010
+- CR-INT-011
+- CR-INT-012
+- CR-INT-013
+- CR-INT-014
+- CR-INT-015
+- CR-INT-016
+- CR-INT-017
+- CR-LEG-AGE-001
+- CR-LEG-BREACH-001
+- CR-LEG-CALOPPA-001
+- CR-LEG-CCPA-001
+- CR-LEG-CCPA-002
+- CR-LEG-CCPA-004
+- CR-LEG-DSA-001
+- CR-LEG-GDPR-001
+- CR-LEG-GDPR-002
+- CR-LEG-GDPR-003
+- CR-LEG-GDPR-004
+- CR-LEG-GDPR-005
+- CR-LEG-GDPR-006
+- CR-LEG-GDPR-007
+- CR-LEG-GDPR-008
+- CR-LEG-GDPR-009
+- CR-NOT-001
+- CR-NOT-002
+- CR-NOT-003
+- CR-NOT-021
+- CR-NOT-022
+- CR-NOT-023
+- CR-OPS-001
+- CR-OPS-002
+- CR-OPS-003
+- CR-OPS-004
+- CR-OPS-005
+- CR-OPS-006
+- CR-OPS-007
+- CR-OPS-008
+- CR-OPS-010
+- CR-OPS-011
+- CR-OPS-012
+- CR-OPS-013
+- CR-OPS-020
+- CR-OPS-021
+- CR-OPS-022
+- CR-OPS-030
+- CR-OPS-031
+- CR-OPS-032
+- CR-OPS-033
+- CR-OPS-034
+- CR-OPS-040
+- CR-OPS-041
+- CR-OPS-042
+- CR-OPS-043
+- CR-OPS-044
+- CR-OPS-045
+- CR-OPS-070
+- CR-OPS-071
+- CR-OPS-072
+- CR-OPS-073
+- CR-OPS-074
+- CR-OPS-075
+- CR-OPS-076
+- CR-OPS-077
+- CR-OPS-106
+- CR-OPS-107
+- CR-OPS-109
+- CR-PRIV-001
+- CR-TERMS-001
+- CR-UGC-001
+- CR-UGC-002
+- CR-UGC-003
+- CR-UGC-004
+- CR-UGC-005
+- CR-UGC-006
+- CR-UGC-007
+- CR-UGC-008
+- CR-UGC-009
+- CR-UGC-010
+- CR-UGC-011
+- CR-UGC-014
+- CR-UGC-016
+- CR-UGC-017
+- CR-UGC-018
+- CR-WEB-001
+trace_rules_fired: 11
+rules_fired_only_because_a_slot_was_unset:
+- CR-G1-AUTH-037
+unmet_generic_requirements: []
+gaps:
+- 'Self-hosted software: deployment_model=self_hosted_by_customer drives no rules. The legal/ops rules fire as if the author operated the service;
+  no way to say ''ship operator tools for compliance'' (configurable rules page, operator contact, takedown tools) vs ''we comply''.'
+- 'Federation: only 2 companions (delivery queue, inbound verification integration). No rules for: remote content moderation (domain blocks/defederation),
+  deletion propagation to remote servers (Delete activities), remote media caching/retention, actor key rotation, discovery (WebFinger) endpoints.'
+- Social graph/follows and timelines/feeds have no kind (fan-out job, privacy of follower lists, post visibility levels).
+- 'Remote server as a role: user_role.kind has service_account/api_client but nothing for a federated peer; inbound_webhook is the nearest action
+  kind for an inbox.'
+- Post visibility levels (public/unlisted/followers-only/direct) only via product.user_content_visibility (one value for whole product).
+counts:
+  features: 29
+  rules_fired: 161
+---
+app: immich
+product_triggers:
+  platforms:
+  - web
+  - ios
+  - android
+  audience:
+  - consumer
+  regions_served:
+  - global
+  has_accounts: true
+  account_required_for_core: required_for_everything
+  tenancy_model: single_user_accounts
+  hosts_user_content: false
+  sends_email: false
+  public_web_pages: false
+  paid: false
+  min_user_age: 18
+  child_directed: 'no'
+  has_ai_features: false
+  deployment_model: self_hosted_by_customer
+  offline_support: read_only_cache
+  sends_push: false
+features:
+- name: Sign in
+  kind: sign_in_password
+  from: planner
+- name: Photo/video upload
+  kind: file_upload
+  from: one_liner
+- name: Automatic phone backup
+  kind: custom
+  from: one_liner
+- name: Thumbnails, metadata, video transcoding
+  kind: media_processing
+  from: obvious
+- name: Timeline and albums
+  kind: custom
+  from: obvious
+- name: Share albums / links
+  kind: custom
+  from: obvious
+- name: 'Admin: manage users'
+  kind: admin_console
+  from: obvious
+- name: Password reset
+  kind: password_reset
+  from: CR-G1-AUTH-001
+- name: Password change
+  kind: password_change
+  from: CR-G1-AUTH-006
+- name: Sign out
+  kind: sign_out
+  from: CR-G1-AUTH-020
+- name: Session management
+  kind: session_management
+  from: CR-G1-AUTH-021
+- name: MFA
+  kind: mfa
+  from: CR-G1-AUTH-030
+- name: Impersonation
+  kind: impersonation
+  from: CR-G1-AUTH-037
+- name: Data export
+  kind: data_export
+  from: CR-DATA-001
+- name: Account deletion
+  kind: account_deletion
+  from: CR-DATA-002
+- name: Inbound webhooks
+  kind: inbound_webhooks
+  from: CR-INT-011
+- name: Age gate
+  kind: age_gate
+  from: CR-LEG-AGE-001
+- name: Cookie consent
+  kind: cookie_consent
+  from: CR-CONS-001
+- name: Privacy requests
+  kind: privacy_requests
+  from: CR-PRIV-001
+- name: MFA recovery
+  kind: mfa_recovery
+  from: CR-G1-AUTH-028
+- name: Audit log
+  kind: audit_log
+  from: CR-G1-TEAM-010
+roles:
+- name: User
+  kind: end_user
+  from: one_liner
+- name: Server admin
+  kind: platform_operator_admin
+  from: one_liner
+screens:
+- Timeline
+- Asset viewer
+- Albums
+- Album detail
+- Upload
+- Mobile backup settings
+- Shared links
+- Trash
+- Sign in
+- 'Admin: users'
+- 'Admin: server settings / jobs'
+- First-run admin setup
+- Audit log viewer [CR-DATA-091]
+entities:
+- User
+- Asset (photo/video)
+- Album
+- Shared link
+- Device (backup state)
+- Inbound webhook event [CR-DATA-084]
+- Audit log entry [CR-DATA-090]
+integrations:
+- Email sending provider (email) [CR-G1-AUTH-003]
+notifications:
+- Password reset email (email/security) [CR-G1-AUTH-002]
+- Password changed notice (email/security) [CR-G1-AUTH-005]
+- Account deletion confirmation (email/security) [CR-G1-ACCT-006]
+- Data export ready email (email/transactional) [CR-G1-ACCT-013]
+jobs:
+- Thumbnail / transcode (media_processing)
+- Metadata extraction (EXIF) (media_processing)
+- Mobile background backup (on device) (other)
+- Trash purge (retention_delete)
+- Retention purge job (retention_delete) [CR-DATA-004]
+- Account erasure job (retention_delete) [CR-G1-ACCT-003]
+- Personal data export job (import_export) [CR-G1-ACCT-012]
+ai_features: []
+key_actions:
+- Upload file (None)
+- Request data export (None)
+areas:
+- area_hosting
+- area_observability
+- area_reliability
+- area_performance
+- area_security
+- area_privacy_legal
+- area_accessibility
+- area_i18n
+- area_admin
+- area_email_delivery
+- area_mobile_release
+- area_support
+- area_quality
+- area_analytics
+area_slots_demanded_by_rules:
+  area_admin:
+  - impersonation_controls
+  - impersonation_policy
+  - operator_access_path
+  - operator_access_review
+  - operator_action_audit
+  - operator_mfa
+  - operators
+  - separation_of_duties
+  area_email_delivery:
+  - dkim
+  - dmarc
+  - provider
+  - sending_domain
+  - suppression_list
+  area_hosting:
+  - job_runner
+  - object_storage
+  area_mobile_release:
+  - sdk_inventory
+  - target_api_level
+  area_observability:
+  - audit_log_store
+  - cert_expiry_monitoring
+  - dependency_monitoring
+  - job_monitoring
+  - log_exclusions
+  - log_retention
+  - mobile_crash_reporting
+  - on_call
+  - runbooks
+  - slo_alerts
+  area_privacy_legal:
+  - breach_notification_plan
+  - cookie_consent_mechanism
+  - do_not_track_response
+  - eu_representative
+  - international_transfers
+  - lawful_basis_by_purpose
+  - privacy_notice_url
+  - processor_dpas
+  - request_identity_verification
+  - rights_response_deadline
+  - rights_supported
+  area_quality:
+  - contract_tests
+  - test_data_policy
+  area_reliability:
+  - backup_encryption
+  - backup_immutable
+  - dead_letter_handling
+  - dependency_failure_behavior
+  - error_budget_policy
+  - provider_quotas
+  - restore_test_cadence
+  - rpo
+  area_security:
+  - csp
+  - encryption_at_rest
+  - hsts
+  - outbound_allowlist
+  - security_txt
+  - vuln_disclosure_policy
+  area_support:
+  - status_page
+  - support_data_access_rules
+  area_web_presence:
+  - legal_pages
+rules_fired:
+- CR-CONS-001
+- CR-DATA-001
+- CR-DATA-002
+- CR-DATA-003
+- CR-DATA-004
+- CR-DATA-005
+- CR-DATA-006
+- CR-DATA-007
+- CR-DATA-010
+- CR-DATA-011
+- CR-DATA-012
+- CR-DATA-013
+- CR-DATA-021
+- CR-DATA-027
+- CR-DATA-028
+- CR-DATA-032
+- CR-DATA-037
+- CR-DATA-044
+- CR-DATA-045
+- CR-DATA-046
+- CR-DATA-048
+- CR-DATA-051
+- CR-DATA-063
+- CR-DATA-070
+- CR-DATA-071
+- CR-DATA-072
+- CR-DATA-084
+- CR-DATA-090
+- CR-DATA-091
+- CR-DATA-094
+- CR-EMAIL-001
+- CR-EMAIL-002
+- CR-EMAIL-003
+- CR-G1-ACCT-003
+- CR-G1-ACCT-004
+- CR-G1-ACCT-005
+- CR-G1-ACCT-006
+- CR-G1-ACCT-007
+- CR-G1-ACCT-009
+- CR-G1-ACCT-012
+- CR-G1-ACCT-013
+- CR-G1-AUTH-001
+- CR-G1-AUTH-002
+- CR-G1-AUTH-003
+- CR-G1-AUTH-004
+- CR-G1-AUTH-005
+- CR-G1-AUTH-006
+- CR-G1-AUTH-007
+- CR-G1-AUTH-008
+- CR-G1-AUTH-009
+- CR-G1-AUTH-020
+- CR-G1-AUTH-021
+- CR-G1-AUTH-022
+- CR-G1-AUTH-023
+- CR-G1-AUTH-028
+- CR-G1-AUTH-030
+- CR-G1-AUTH-031
+- CR-G1-AUTH-037
+- CR-G1-AUTH-040
+- CR-G1-TEAM-010
+- CR-INT-001
+- CR-INT-002
+- CR-INT-003
+- CR-INT-004
+- CR-INT-010
+- CR-INT-011
+- CR-INT-012
+- CR-INT-013
+- CR-INT-014
+- CR-INT-016
+- CR-INT-017
+- CR-LEG-AGE-001
+- CR-LEG-BREACH-001
+- CR-LEG-CALOPPA-001
+- CR-LEG-CCPA-001
+- CR-LEG-CCPA-002
+- CR-LEG-CCPA-004
+- CR-LEG-GDPR-001
+- CR-LEG-GDPR-002
+- CR-LEG-GDPR-003
+- CR-LEG-GDPR-004
+- CR-LEG-GDPR-005
+- CR-LEG-GDPR-006
+- CR-LEG-GDPR-007
+- CR-LEG-GDPR-008
+- CR-LEG-GDPR-009
+- CR-LEG-MOB-004
+- CR-LEG-MOB-005
+- CR-NOT-001
+- CR-NOT-002
+- CR-NOT-003
+- CR-NOT-021
+- CR-NOT-022
+- CR-NOT-023
+- CR-OPS-001
+- CR-OPS-002
+- CR-OPS-003
+- CR-OPS-004
+- CR-OPS-005
+- CR-OPS-006
+- CR-OPS-007
+- CR-OPS-008
+- CR-OPS-010
+- CR-OPS-011
+- CR-OPS-012
+- CR-OPS-013
+- CR-OPS-020
+- CR-OPS-021
+- CR-OPS-022
+- CR-OPS-030
+- CR-OPS-031
+- CR-OPS-032
+- CR-OPS-033
+- CR-OPS-034
+- CR-OPS-040
+- CR-OPS-041
+- CR-OPS-042
+- CR-OPS-043
+- CR-OPS-044
+- CR-OPS-045
+- CR-OPS-070
+- CR-OPS-071
+- CR-OPS-072
+- CR-OPS-073
+- CR-OPS-074
+- CR-OPS-075
+- CR-OPS-076
+- CR-OPS-077
+- CR-OPS-100
+- CR-OPS-105
+- CR-OPS-106
+- CR-OPS-109
+- CR-PRIV-001
+- CR-WEB-001
+trace_rules_fired: 12
+rules_fired_only_because_a_slot_was_unset:
+- CR-G1-AUTH-037
+unmet_generic_requirements: []
+gaps:
+- 'Automatic device backup (background upload of the camera roll, resumable, dedupe by hash) has no kind; offline_sync is about offline editing.
+  Rules would miss: OS background-task limits, battery/Wi-Fi-only settings, duplicate detection, resumable uploads, storage quota.'
+- Sharing (share a record with another user or by public link with expiry/password) has no feature kind; it is a common capability with clear
+  companions (link expiry, revoke, access checks, link enumeration).
+- 'Self-hosted: no rules for first-run setup/admin bootstrap, upgrade/migration path between versions, backup of the media library (area_reliability
+  has backup slots but not ''operator-run backups of user files''), or storage capacity.'
+- Admin-provisioned accounts (no sign_up) skip sign-up-keyed rules (terms, account_settings, mobile in-app deletion CR-G1-ACCT-001); deletion
+  only comes back via CR-DATA-002.
+- Photo location/EXIF stripping on share is a data_field.location_precision slot, but no rule ties sharing to metadata stripping.
+counts:
+  features: 21
+  rules_fired: 134
+---
+app: medusa
+product_triggers:
+  platforms:
+  - api_only
+  - web
+  audience:
+  - b2b_smb
+  regions_served:
+  - global
+  has_accounts: true
+  account_required_for_core: optional_sign_in
+  tenancy_model: single_user_accounts
+  hosts_user_content: false
+  sends_email: true
+  public_web_pages: false
+  paid: true
+  monetization:
+  - physical_goods
+  min_user_age: 18
+  child_directed: 'no'
+  has_public_api: true
+  has_ai_features: false
+  deployment_model: self_hosted_by_customer
+  eu_consumer_service_sector:
+  - ecommerce
+features:
+- name: Storefront API
+  kind: public_api
+  from: one_liner
+- name: Admin API
+  kind: public_api
+  from: planner
+- name: Cart and checkout
+  kind: checkout_cart
+  from: obvious
+- name: Payments
+  kind: payments_one_time
+  from: obvious
+- name: Inventory
+  kind: inventory
+  from: obvious
+- name: Shipping / fulfillment
+  kind: shipping
+  from: obvious
+- name: Product catalog
+  kind: custom
+  from: obvious
+- name: Order management
+  kind: custom
+  from: obvious
+- name: Discounts / promotions
+  kind: custom
+  from: obvious
+- name: Customer accounts
+  kind: sign_up
+  from: planner
+- name: Customer sign in
+  kind: sign_in_password
+  from: planner
+- name: Admin dashboard
+  kind: admin_console
+  from: obvious
+- name: Product search
+  kind: search
+  from: obvious
+- name: Event webhooks / subscribers
+  kind: outbound_webhooks
+  from: planner
+- name: Password reset
+  kind: password_reset
+  from: CR-G1-AUTH-001
+- name: Password change
+  kind: password_change
+  from: CR-G1-AUTH-006
+- name: Email verification
+  kind: email_verification
+  from: CR-G1-AUTH-010
+- name: Sign out
+  kind: sign_out
+  from: CR-G1-AUTH-020
+- name: Session management
+  kind: session_management
+  from: CR-G1-AUTH-021
+- name: MFA
+  kind: mfa
+  from: CR-G1-AUTH-030
+- name: Account deletion
+  kind: account_deletion
+  from: CR-G1-ACCT-002
+- name: Data export
+  kind: data_export
+  from: CR-G1-ACCT-010
+- name: Account settings
+  kind: account_settings
+  from: CR-G1-ACCT-011
+- name: Impersonation
+  kind: impersonation
+  from: CR-G1-AUTH-037
+- name: API keys
+  kind: api_keys
+  from: CR-G1-AUTH-039
+- name: Inbound webhooks
+  kind: inbound_webhooks
+  from: CR-INT-011
+- name: Refunds
+  kind: refunds
+  from: CR-PAY-008
+- name: Audit log
+  kind: audit_log
+  from: CR-REF-003
+- name: Age gate
+  kind: age_gate
+  from: CR-LEG-AGE-001
+- name: Cookie consent
+  kind: cookie_consent
+  from: CR-CONS-001
+- name: Privacy requests
+  kind: privacy_requests
+  from: CR-PRIV-001
+- name: Terms acceptance
+  kind: terms_acceptance
+  from: CR-TERMS-001
+- name: MFA recovery
+  kind: mfa_recovery
+  from: CR-G1-AUTH-028
+roles:
+- name: Storefront app
+  kind: api_client
+  from: one_liner
+- name: Shopper (guest)
+  kind: anonymous_visitor
+  from: planner
+- name: Customer
+  kind: end_user
+  from: planner
+- name: Store admin
+  kind: platform_operator_admin
+  from: planner
+screens:
+- 'Admin: orders'
+- 'Admin: order detail'
+- 'Admin: products'
+- 'Admin: product editor'
+- 'Admin: inventory'
+- 'Admin: customers'
+- 'Admin: discounts'
+- 'Admin: regions/tax/shipping settings'
+- 'Admin: API keys'
+- 'Admin: webhooks'
+- Admin sign in
+- API reference
+- Audit log viewer [CR-DATA-091]
+entities:
+- User
+- Product / variant
+- Price
+- Cart
+- Order
+- Customer
+- Address
+- Inventory level / location
+- Fulfillment / shipment
+- Return / refund
+- Discount
+- Region / tax rate
+- Payment
+- API key [CR-DATA-078]
+- Webhook endpoint + delivery attempt [CR-DATA-085]
+- Inbound webhook event [CR-DATA-084]
+- Audit log entry [CR-DATA-090]
+integrations:
+- Email sending provider (email)
+- Payment provider (payments)
+- Shipping carrier / fulfillment provider (shipping)
+- Tax calculation provider (accounting_tax)
+- Search engine (search)
+- File storage (product images) (file_storage)
+notifications:
+- Order confirmation (email/transactional)
+- Shipping confirmation (email/transactional)
+- Refund / return confirmation (email/transactional)
+- Password reset email (email/security) [CR-G1-AUTH-002]
+- Password changed notice (email/security) [CR-G1-AUTH-005]
+- Email verification email (email/security) [CR-G1-AUTH-011]
+- Account deletion confirmation (email/security) [CR-G1-ACCT-006]
+- Data export ready email (email/transactional) [CR-G1-ACCT-013]
+- Webhook endpoint disabled notice (email/transactional) [CR-DATA-088]
+jobs:
+- Search index sync (search_indexing)
+- Abandoned cart cleanup (cleanup_maintenance)
+- Account erasure job (retention_delete) [CR-G1-ACCT-003]
+- Personal data export job (import_export) [CR-G1-ACCT-012]
+- Retention purge job (retention_delete) [CR-DATA-004]
+- Outbound webhook delivery/retry job (notification_send) [CR-DATA-087]
+ai_features: []
+key_actions:
+- Email provider webhook (bounces) (None)
+- Payment webhook (None)
+- 'Storefront: list products (None)'
+- 'Storefront: complete cart (None)'
+- Revoke / rotate API key (None)
+- Request data export (None)
+areas:
+- area_hosting
+- area_observability
+- area_reliability
+- area_performance
+- area_security
+- area_privacy_legal
+- area_accessibility
+- area_i18n
+- area_admin
+- area_billing
+- area_email_delivery
+- area_support
+- area_quality
+- area_analytics
+area_slots_demanded_by_rules:
+  area_accessibility:
+  - eaa_service_information
+  area_admin:
+  - impersonation_controls
+  - impersonation_policy
+  - operator_access_path
+  - operator_access_review
+  - operator_action_audit
+  - operator_mfa
+  - operators
+  - separation_of_duties
+  area_billing:
+  - card_data_off_servers
+  - disputes
+  - idempotency_keys
+  - keys_test_live
+  - oversell_policy
+  - payment_page_script_protection
+  - payment_provider
+  - price_display
+  - receipt_business_details
+  - refund_policy
+  - refund_process
+  - shipping_charges
+  - tax_approach
+  - webhook_idempotency
+  - webhook_verification
+  area_email_delivery:
+  - dkim
+  - dmarc
+  - provider
+  - sending_domain
+  - suppression_list
+  area_hosting:
+  - job_runner
+  area_i18n:
+  - address_format
+  - money_storage
+  area_observability:
+  - audit_log_store
+  - cert_expiry_monitoring
+  - cost_monitoring
+  - dependency_monitoring
+  - financial_event_alerts
+  - job_monitoring
+  - log_exclusions
+  - log_retention
+  - on_call
+  - runbooks
+  - slo_alerts
+  area_privacy_legal:
+  - breach_notification_plan
+  - cookie_consent_mechanism
+  - dark_pattern_review
+  - do_not_track_response
+  - eu_representative
+  - international_transfers
+  - lawful_basis_by_purpose
+  - privacy_notice_url
+  - processor_dpas
+  - request_identity_verification
+  - rights_response_deadline
+  - rights_supported
+  area_quality:
+  - api_schema_check
+  - contract_tests
+  - test_data_policy
+  area_reliability:
+  - backup_encryption
+  - backup_immutable
+  - dead_letter_handling
+  - dependency_failure_behavior
+  - error_budget_policy
+  - provider_quotas
+  - restore_test_cadence
+  - rpo
+  area_security:
+  - csp
+  - encryption_at_rest
+  - hsts
+  - outbound_allowlist
+  - security_txt
+  - vuln_disclosure_policy
+  area_support:
+  - account_recovery_support
+  - developer_docs
+  - status_page
+  - support_data_access_rules
+  area_web_presence:
+  - legal_pages
+rules_fired:
+- CR-CART-001
+- CR-CART-002
+- CR-CART-003
+- CR-CART-004
+- CR-CONS-001
+- CR-DATA-001
+- CR-DATA-002
+- CR-DATA-003
+- CR-DATA-004
+- CR-DATA-005
+- CR-DATA-006
+- CR-DATA-007
+- CR-DATA-010
+- CR-DATA-011
+- CR-DATA-012
+- CR-DATA-013
+- CR-DATA-021
+- CR-DATA-027
+- CR-DATA-028
+- CR-DATA-030
+- CR-DATA-031
+- CR-DATA-032
+- CR-DATA-034
+- CR-DATA-035
+- CR-DATA-037
+- CR-DATA-040
+- CR-DATA-041
+- CR-DATA-048
+- CR-DATA-052
+- CR-DATA-075
+- CR-DATA-076
+- CR-DATA-077
+- CR-DATA-078
+- CR-DATA-079
+- CR-DATA-084
+- CR-DATA-085
+- CR-DATA-086
+- CR-DATA-087
+- CR-DATA-088
+- CR-DATA-089
+- CR-DATA-090
+- CR-DATA-091
+- CR-DATA-094
+- CR-DATA-099
+- CR-EMAIL-001
+- CR-EMAIL-002
+- CR-EMAIL-003
+- CR-G1-ACCT-002
+- CR-G1-ACCT-003
+- CR-G1-ACCT-005
+- CR-G1-ACCT-006
+- CR-G1-ACCT-007
+- CR-G1-ACCT-009
+- CR-G1-ACCT-010
+- CR-G1-ACCT-011
+- CR-G1-ACCT-012
+- CR-G1-ACCT-013
+- CR-G1-ACCT-015
+- CR-G1-AUTH-001
+- CR-G1-AUTH-002
+- CR-G1-AUTH-003
+- CR-G1-AUTH-004
+- CR-G1-AUTH-005
+- CR-G1-AUTH-006
+- CR-G1-AUTH-007
+- CR-G1-AUTH-008
+- CR-G1-AUTH-009
+- CR-G1-AUTH-010
+- CR-G1-AUTH-011
+- CR-G1-AUTH-012
+- CR-G1-AUTH-013
+- CR-G1-AUTH-016
+- CR-G1-AUTH-017
+- CR-G1-AUTH-018
+- CR-G1-AUTH-020
+- CR-G1-AUTH-021
+- CR-G1-AUTH-022
+- CR-G1-AUTH-023
+- CR-G1-AUTH-028
+- CR-G1-AUTH-030
+- CR-G1-AUTH-031
+- CR-G1-AUTH-035
+- CR-G1-AUTH-037
+- CR-G1-AUTH-038
+- CR-G1-AUTH-039
+- CR-G1-AUTH-040
+- CR-G1-SRCH-001
+- CR-G1-SRCH-002
+- CR-G1-SRCH-003
+- CR-G1-SRCH-004
+- CR-G1-TEAM-010
+- CR-INT-001
+- CR-INT-002
+- CR-INT-003
+- CR-INT-004
+- CR-INT-010
+- CR-INT-011
+- CR-INT-012
+- CR-INT-013
+- CR-INT-014
+- CR-INT-016
+- CR-INT-017
+- CR-INVT-001
+- CR-LEG-AGE-001
+- CR-LEG-BREACH-001
+- CR-LEG-CALOPPA-001
+- CR-LEG-CCPA-001
+- CR-LEG-CCPA-002
+- CR-LEG-CCPA-004
+- CR-LEG-EAA-001
+- CR-LEG-GDPR-001
+- CR-LEG-GDPR-002
+- CR-LEG-GDPR-003
+- CR-LEG-GDPR-004
+- CR-LEG-GDPR-005
+- CR-LEG-GDPR-006
+- CR-LEG-GDPR-007
+- CR-LEG-GDPR-008
+- CR-LEG-GDPR-009
+- CR-NOT-001
+- CR-NOT-002
+- CR-NOT-003
+- CR-NOT-021
+- CR-NOT-022
+- CR-NOT-023
+- CR-OPS-001
+- CR-OPS-002
+- CR-OPS-003
+- CR-OPS-004
+- CR-OPS-005
+- CR-OPS-006
+- CR-OPS-007
+- CR-OPS-008
+- CR-OPS-010
+- CR-OPS-011
+- CR-OPS-012
+- CR-OPS-013
+- CR-OPS-020
+- CR-OPS-021
+- CR-OPS-022
+- CR-OPS-030
+- CR-OPS-031
+- CR-OPS-032
+- CR-OPS-033
+- CR-OPS-034
+- CR-OPS-040
+- CR-OPS-041
+- CR-OPS-042
+- CR-OPS-043
+- CR-OPS-044
+- CR-OPS-045
+- CR-OPS-054
+- CR-OPS-057
+- CR-OPS-070
+- CR-OPS-071
+- CR-OPS-072
+- CR-OPS-073
+- CR-OPS-074
+- CR-OPS-075
+- CR-OPS-076
+- CR-OPS-077
+- CR-OPS-103
+- CR-OPS-104
+- CR-OPS-106
+- CR-OPS-107
+- CR-OPS-109
+- CR-PAY-001
+- CR-PAY-002
+- CR-PAY-003
+- CR-PAY-004
+- CR-PAY-005
+- CR-PAY-006
+- CR-PAY-007
+- CR-PAY-008
+- CR-PAY-009
+- CR-PAY-010
+- CR-PAY-012
+- CR-PAY-013
+- CR-PRIV-001
+- CR-REF-001
+- CR-REF-002
+- CR-REF-003
+- CR-SHIP-001
+- CR-SHIP-002
+- CR-SHIP-004
+- CR-TERMS-001
+- CR-WEB-001
+trace_rules_fired: 14
+rules_fired_only_because_a_slot_was_unset:
+- CR-G1-AUTH-037
+unmet_generic_requirements: []
+gaps:
+- Product catalog (products/variants/options/collections), order management (order lifecycle, edits, returns, exchanges) and discounts/promotions
+  have no kinds - the core of an e-commerce backend is 'custom'.
+- 'Headless: storefront screens are built by the customer, not this product; no product slot or rule for ''this product has no end-user UI; consumers
+  are other apps'' beyond platforms=api_only. Screen rules (a11y etc.) then apply only to admin.'
+- 'Multi-currency/region pricing and tax-inclusive pricing: only area_i18n.currencies and area_billing.tax_approach slots; no rule for price lists
+  per region.'
+- Extensibility (plugins/modules, event subscribers) has no kind.
+- 'Customer accounts with guest checkout: no slot for guest vs account order claiming.'
+counts:
+  features: 33
+  rules_fired: 187
+---
+app: zulip
+product_triggers:
+  platforms:
+  - web
+  - ios
+  - android
+  audience:
+  - b2b_smb
+  - b2b_enterprise
+  regions_served:
+  - global
+  has_accounts: true
+  account_required_for_core: required_for_everything
+  tenancy_model: shared_teams_or_orgs
+  hosts_user_content: true
+  user_content_visibility: shared_with_invited_people
+  sends_email: true
+  sends_push: true
+  public_web_pages: true
+  realtime: true
+  paid: false
+  min_user_age: 18
+  child_directed: 'no'
+  has_ai_features: false
+  deployment_model: hosted_saas
+features:
+- name: Sign up
+  kind: sign_up
+  from: one_liner
+- name: Sign in
+  kind: sign_in_password
+  from: planner
+- name: Sign in with Google
+  kind: sign_in_oauth
+  from: planner
+- name: Organizations
+  kind: teams_orgs
+  from: one_liner
+- name: Channel messages with topics
+  kind: messaging_chat
+  from: one_liner
+- name: Channels (create, subscribe, permissions)
+  kind: custom
+  from: one_liner
+- name: Topics within channels
+  kind: custom
+  from: one_liner
+- name: Direct messages
+  kind: messaging_chat
+  from: obvious
+- name: Live updates
+  kind: realtime_updates
+  from: obvious
+- name: Mobile push notifications
+  kind: push_notifications
+  from: one_liner
+- name: Message search
+  kind: search
+  from: obvious
+- name: File attachments
+  kind: file_upload
+  from: obvious
+- name: Unread / notifications
+  kind: notifications_center
+  from: obvious
+- name: Message editing and deletion
+  kind: user_generated_content
+  from: planner
+- name: Password reset
+  kind: password_reset
+  from: CR-G1-AUTH-001
+- name: Password change
+  kind: password_change
+  from: CR-G1-AUTH-006
+- name: Email verification
+  kind: email_verification
+  from: CR-G1-AUTH-010
+- name: Sign out
+  kind: sign_out
+  from: CR-G1-AUTH-020
+- name: Session management
+  kind: session_management
+  from: CR-G1-AUTH-021
+- name: MFA
+  kind: mfa
+  from: CR-G1-AUTH-030
+- name: Account deletion
+  kind: account_deletion
+  from: CR-G1-ACCT-001
+- name: Data export
+  kind: data_export
+  from: CR-G1-ACCT-010
+- name: Account settings
+  kind: account_settings
+  from: CR-G1-ACCT-011
+- name: Invitations
+  kind: invitations
+  from: CR-G1-TEAM-001
+- name: Roles permissions
+  kind: roles_permissions
+  from: CR-G1-TEAM-004
+- name: Audit log
+  kind: audit_log
+  from: CR-G1-TEAM-012
+- name: Inbound webhooks
+  kind: inbound_webhooks
+  from: CR-INT-011
+- name: Reporting abuse
+  kind: reporting_abuse
+  from: CR-UGC-001
+- name: Blocking users
+  kind: blocking_users
+  from: CR-UGC-002
+- name: Content moderation
+  kind: content_moderation
+  from: CR-UGC-003
+- name: Age gate
+  kind: age_gate
+  from: CR-LEG-AGE-001
+- name: Cookie consent
+  kind: cookie_consent
+  from: CR-CONS-001
+- name: Privacy requests
+  kind: privacy_requests
+  from: CR-PRIV-001
+- name: Terms acceptance
+  kind: terms_acceptance
+  from: CR-TERMS-001
+- name: MFA recovery
+  kind: mfa_recovery
+  from: CR-G1-AUTH-028
+roles:
+- name: Organization owner
+  kind: tenant_owner
+  from: one_liner
+- name: Organization admin
+  kind: tenant_admin
+  from: one_liner
+- name: Moderator
+  kind: moderator
+  from: planner
+- name: Member
+  kind: tenant_member
+  from: one_liner
+- name: Guest
+  kind: guest_collaborator
+  from: planner
+screens:
+- Message feed (channel/topic view)
+- Compose box
+- Channel browser
+- Channel settings
+- Direct messages
+- Search results
+- Personal settings (notifications)
+- Organization settings
+- Users / invitations
+- Sign in / Sign up
+- Create organization
+- 'Mobile: conversation list'
+- Audit log viewer [CR-DATA-091]
+entities:
+- User
+- Organization (realm)
+- Channel
+- Subscription (user-channel)
+- Message
+- User message flags (read/starred)
+- Attachment
+- Push device token
+- Audit log entry [CR-DATA-090]
+- Inbound webhook event [CR-DATA-084]
+integrations:
+- Email sending provider (email)
+- Push provider (APNs/FCM) (push)
+- Google sign-in (auth_identity)
+- Object storage (attachments) (file_storage)
+notifications:
+- 'Mobile push: new message / mention (push_mobile/transactional)'
+- Missed-message email (email/transactional)
+- Unread badge / in-app alert (in_app/transactional)
+- Password reset email (email/security) [CR-G1-AUTH-002]
+- Password changed notice (email/security) [CR-G1-AUTH-005]
+- Email verification email (email/security) [CR-G1-AUTH-011]
+- Account deletion confirmation (email/security) [CR-G1-ACCT-006]
+- Data export ready email (email/transactional) [CR-G1-ACCT-013]
+- Invitation email (email/transactional) [CR-G1-TEAM-002]
+jobs:
+- Push / missed-message email sender (notification_send)
+- Message retention purge (retention_delete)
+- Search indexing (search_indexing)
+- Account erasure job (retention_delete) [CR-G1-ACCT-003]
+- Personal data export job (import_export) [CR-G1-ACCT-012]
+- Retention purge job (retention_delete) [CR-DATA-004]
+- Stale push token cleanup job (cleanup_maintenance) [CR-FK-008]
+ai_features: []
+key_actions:
+- Email provider webhook (bounces) (None)
+- Event stream (live updates) (None)
+- Upload file (None)
+- Request data export (None)
+areas:
+- area_hosting
+- area_observability
+- area_reliability
+- area_performance
+- area_security
+- area_privacy_legal
+- area_accessibility
+- area_i18n
+- area_admin
+- area_email_delivery
+- area_mobile_release
+- area_web_presence
+- area_support
+- area_quality
+- area_analytics
+area_slots_demanded_by_rules:
+  area_email_delivery:
+  - dkim
+  - dmarc
+  - provider
+  - sending_domain
+  - suppression_list
+  area_hosting:
+  - job_runner
+  - object_storage
+  area_mobile_release:
+  - account_deletion_web_url
+  - login_services_4_8
+  - sdk_inventory
+  - target_api_level
+  - ugc_safety_features
+  area_observability:
+  - cert_expiry_monitoring
+  - dependency_monitoring
+  - job_monitoring
+  - log_exclusions
+  - log_retention
+  - mobile_crash_reporting
+  - on_call
+  - runbooks
+  - slo_alerts
+  area_privacy_legal:
+  - acceptable_use_policy
+  - breach_notification_plan
+  - cookie_consent_mechanism
+  - do_not_track_response
+  - dsa_notice_and_action
+  - dsa_point_of_contact
+  - dsa_statement_of_reasons
+  - erasure_of_public_content
+  - eu_representative
+  - international_transfers
+  - lawful_basis_by_purpose
+  - privacy_notice_url
+  - processor_dpas
+  - repeat_infringer_policy
+  - request_identity_verification
+  - rights_response_deadline
+  - rights_supported
+  - uk_osa_assessments
+  area_quality:
+  - contract_tests
+  - test_data_policy
+  area_reliability:
+  - backup_encryption
+  - backup_immutable
+  - dead_letter_handling
+  - dependency_failure_behavior
+  - error_budget_policy
+  - provider_quotas
+  - restore_test_cadence
+  - rpo
+  area_security:
+  - csp
+  - encryption_at_rest
+  - hsts
+  - outbound_allowlist
+  - security_txt
+  - vuln_disclosure_policy
+  - websocket_security
+  area_support:
+  - account_recovery_support
+  - status_page
+  - support_data_access_rules
+  area_web_presence:
+  - contact_page
+  - legal_pages
+rules_fired:
+- CR-CONS-001
+- CR-DATA-001
+- CR-DATA-002
+- CR-DATA-003
+- CR-DATA-004
+- CR-DATA-005
+- CR-DATA-006
+- CR-DATA-007
+- CR-DATA-010
+- CR-DATA-011
+- CR-DATA-012
+- CR-DATA-013
+- CR-DATA-021
+- CR-DATA-022
+- CR-DATA-023
+- CR-DATA-027
+- CR-DATA-028
+- CR-DATA-031
+- CR-DATA-032
+- CR-DATA-035
+- CR-DATA-037
+- CR-DATA-043
+- CR-DATA-044
+- CR-DATA-045
+- CR-DATA-046
+- CR-DATA-048
+- CR-DATA-070
+- CR-DATA-071
+- CR-DATA-084
+- CR-DATA-090
+- CR-DATA-091
+- CR-DATA-092
+- CR-DATA-093
+- CR-DATA-094
+- CR-DATA-096
+- CR-DATA-099
+- CR-EMAIL-001
+- CR-EMAIL-002
+- CR-EMAIL-003
+- CR-FK-001
+- CR-FK-002
+- CR-FK-007
+- CR-FK-008
+- CR-G1-ACCT-001
+- CR-G1-ACCT-002
+- CR-G1-ACCT-003
+- CR-G1-ACCT-004
+- CR-G1-ACCT-005
+- CR-G1-ACCT-006
+- CR-G1-ACCT-007
+- CR-G1-ACCT-008
+- CR-G1-ACCT-009
+- CR-G1-ACCT-010
+- CR-G1-ACCT-011
+- CR-G1-ACCT-012
+- CR-G1-ACCT-013
+- CR-G1-ACCT-015
+- CR-G1-AUTH-001
+- CR-G1-AUTH-002
+- CR-G1-AUTH-003
+- CR-G1-AUTH-004
+- CR-G1-AUTH-005
+- CR-G1-AUTH-006
+- CR-G1-AUTH-007
+- CR-G1-AUTH-008
+- CR-G1-AUTH-009
+- CR-G1-AUTH-010
+- CR-G1-AUTH-011
+- CR-G1-AUTH-012
+- CR-G1-AUTH-013
+- CR-G1-AUTH-016
+- CR-G1-AUTH-017
+- CR-G1-AUTH-018
+- CR-G1-AUTH-019
+- CR-G1-AUTH-020
+- CR-G1-AUTH-021
+- CR-G1-AUTH-022
+- CR-G1-AUTH-023
+- CR-G1-AUTH-024
+- CR-G1-AUTH-025
+- CR-G1-AUTH-026
+- CR-G1-AUTH-028
+- CR-G1-AUTH-030
+- CR-G1-AUTH-031
+- CR-G1-AUTH-035
+- CR-G1-AUTH-040
+- CR-G1-SRCH-001
+- CR-G1-SRCH-002
+- CR-G1-SRCH-003
+- CR-G1-SRCH-004
+- CR-G1-TEAM-001
+- CR-G1-TEAM-002
+- CR-G1-TEAM-003
+- CR-G1-TEAM-004
+- CR-G1-TEAM-005
+- CR-G1-TEAM-006
+- CR-G1-TEAM-007
+- CR-G1-TEAM-008
+- CR-G1-TEAM-009
+- CR-G1-TEAM-012
+- CR-INT-001
+- CR-INT-002
+- CR-INT-003
+- CR-INT-004
+- CR-INT-006
+- CR-INT-007
+- CR-INT-008
+- CR-INT-010
+- CR-INT-011
+- CR-INT-012
+- CR-INT-013
+- CR-INT-014
+- CR-INT-016
+- CR-INT-017
+- CR-LEG-AGE-001
+- CR-LEG-BREACH-001
+- CR-LEG-CALOPPA-001
+- CR-LEG-CCPA-001
+- CR-LEG-CCPA-002
+- CR-LEG-CCPA-004
+- CR-LEG-DSA-001
+- CR-LEG-GDPR-001
+- CR-LEG-GDPR-002
+- CR-LEG-GDPR-003
+- CR-LEG-GDPR-004
+- CR-LEG-GDPR-005
+- CR-LEG-GDPR-006
+- CR-LEG-GDPR-007
+- CR-LEG-GDPR-008
+- CR-LEG-GDPR-009
+- CR-LEG-MOB-002
+- CR-LEG-MOB-003
+- CR-LEG-MOB-004
+- CR-LEG-MOB-005
+- CR-NOT-001
+- CR-NOT-002
+- CR-NOT-003
+- CR-NOT-017
+- CR-NOT-018
+- CR-NOT-019
+- CR-NOT-021
+- CR-NOT-022
+- CR-NOT-023
+- CR-OPS-001
+- CR-OPS-002
+- CR-OPS-003
+- CR-OPS-004
+- CR-OPS-005
+- CR-OPS-006
+- CR-OPS-007
+- CR-OPS-008
+- CR-OPS-010
+- CR-OPS-011
+- CR-OPS-012
+- CR-OPS-013
+- CR-OPS-020
+- CR-OPS-021
+- CR-OPS-022
+- CR-OPS-030
+- CR-OPS-031
+- CR-OPS-032
+- CR-OPS-033
+- CR-OPS-034
+- CR-OPS-040
+- CR-OPS-041
+- CR-OPS-042
+- CR-OPS-043
+- CR-OPS-044
+- CR-OPS-045
+- CR-OPS-100
+- CR-OPS-102
+- CR-OPS-105
+- CR-OPS-107
+- CR-OPS-109
+- CR-PRIV-001
+- CR-TERMS-001
+- CR-UGC-001
+- CR-UGC-002
+- CR-UGC-003
+- CR-UGC-004
+- CR-UGC-005
+- CR-UGC-009
+- CR-UGC-010
+- CR-UGC-011
+- CR-UGC-014
+- CR-UGC-015
+- CR-UGC-016
+- CR-UGC-017
+- CR-UGC-018
+- CR-WEB-001
+trace_rules_fired: 12
+rules_fired_only_because_a_slot_was_unset: []
+unmet_generic_requirements: []
+gaps:
+- Channels and topics (conversation containers with membership, privacy, per-channel permissions; topic threading, topic rename/move) have no
+  kind; messaging_chat is one kind for all of chat.
+- 'Org-level message retention policy and legal hold: data_entity.retention_period is a slot per entity, but no rule for tenant-configurable retention
+  or export of the whole org (compliance export).'
+- Mentions (@user, @channel) and their notification fan-out rules have no slot (who gets pushed, mute/follow topic).
+- Bots/integrations posting into chat (incoming webhooks per channel) not expressible except generic inbound_webhooks.
+- 'Mobile app talking to the server: push notification content privacy (message text in push payload) has no slot.'
+counts:
+  features: 35
+  rules_fired: 190
+---
+app: gh-cli
+product_triggers:
+  platforms:
+  - cli
+  audience:
+  - consumer
+  - b2b_smb
+  regions_served:
+  - global
+  has_accounts: false
+  hosts_user_content: false
+  sends_email: false
+  public_web_pages: false
+  paid: false
+  min_user_age: 18
+  child_directed: 'no'
+  has_ai_features: false
+  deployment_model: on_device_only
+  context_external_systems:
+  - GitHub API
+features:
+- name: Command-line tool
+  kind: cli_tool
+  from: one_liner
+- name: Sign in to GitHub from terminal
+  kind: connected_accounts
+  from: planner
+- name: Repos, pull requests, issues commands
+  kind: custom
+  from: one_liner
+- name: Raw API passthrough
+  kind: custom
+  from: obvious
+- name: Extensions / aliases
+  kind: custom
+  from: obvious
+- name: Data export
+  kind: data_export
+  from: CR-DATA-001
+- name: Account deletion
+  kind: account_deletion
+  from: CR-DATA-002
+- name: Age gate
+  kind: age_gate
+  from: CR-LEG-AGE-001
+- name: Cookie consent
+  kind: cookie_consent
+  from: CR-CONS-001
+- name: Privacy requests
+  kind: privacy_requests
+  from: CR-PRIV-001
+- name: Inbound webhooks
+  kind: inbound_webhooks
+  from: CR-INT-011
+roles:
+- name: Developer
+  kind: end_user
+  from: one_liner
+screens:
+- gh auth login output
+- gh pr list output
+- gh pr view output
+- gh issue list output
+- gh help / --help
+- gh api output (JSON)
+entities:
+- Local config + stored token
+- Inbound webhook event [CR-DATA-084]
+integrations:
+- GitHub API (source_control)
+- Email sending provider (email) [CR-NOT-023]
+notifications:
+- Account deletion confirmation (email/security) [CR-G1-ACCT-006]
+- Data export ready email (email/transactional) [CR-G1-ACCT-013]
+jobs:
+- Retention purge job (retention_delete) [CR-DATA-004]
+- Account erasure job (retention_delete) [CR-G1-ACCT-003]
+- Personal data export job (import_export) [CR-G1-ACCT-012]
+ai_features: []
+key_actions:
+- gh auth login (None)
+- gh repo clone/create (None)
+- gh pr create/list/checkout/merge (None)
+- gh issue create/list (None)
+- gh api (None)
+- Request data export (None)
+areas:
+- area_hosting
+- 'area_observability (planner: not needed)'
+- 'area_reliability (planner: not needed)'
+- 'area_performance (planner: not needed)'
+- area_security
+- area_privacy_legal
+- area_accessibility
+- area_i18n
+- 'area_admin (planner: not needed)'
+- area_email_delivery
+- area_support
+- area_quality
+- 'area_analytics (planner: not needed)'
+area_slots_demanded_by_rules:
+  area_email_delivery:
+  - dkim
+  - dmarc
+  - provider
+  - suppression_list
+  area_hosting:
+  - job_runner
+  area_observability:
+  - dependency_monitoring
+  - job_monitoring
+  - log_exclusions
+  - log_retention
+  - on_call
+  - runbooks
+  - slo_alerts
+  area_privacy_legal:
+  - breach_notification_plan
+  - cookie_consent_mechanism
+  - do_not_track_response
+  - eu_representative
+  - international_transfers
+  - lawful_basis_by_purpose
+  - privacy_notice_url
+  - processor_dpas
+  - request_identity_verification
+  - rights_response_deadline
+  - rights_supported
+  area_quality:
+  - contract_tests
+  - test_data_policy
+  area_reliability:
+  - backup_encryption
+  - backup_immutable
+  - dead_letter_handling
+  - dependency_failure_behavior
+  - error_budget_policy
+  - provider_quotas
+  - restore_test_cadence
+  - rpo
+  area_security:
+  - encryption_at_rest
+  - outbound_allowlist
+  - release_signing
+  area_support:
+  - support_data_access_rules
+rules_fired:
+- CR-CONS-001
+- CR-DATA-001
+- CR-DATA-002
+- CR-DATA-003
+- CR-DATA-004
+- CR-DATA-005
+- CR-DATA-006
+- CR-DATA-007
+- CR-DATA-010
+- CR-DATA-011
+- CR-DATA-012
+- CR-DATA-013
+- CR-DATA-021
+- CR-DATA-027
+- CR-DATA-028
+- CR-DATA-031
+- CR-DATA-032
+- CR-DATA-037
+- CR-DATA-049
+- CR-DATA-084
+- CR-DATA-094
+- CR-EMAIL-001
+- CR-EMAIL-002
+- CR-EMAIL-003
+- CR-FK-022
+- CR-G1-ACCT-003
+- CR-G1-ACCT-005
+- CR-G1-ACCT-006
+- CR-G1-ACCT-007
+- CR-G1-ACCT-009
+- CR-G1-ACCT-012
+- CR-G1-ACCT-013
+- CR-INT-001
+- CR-INT-002
+- CR-INT-003
+- CR-INT-004
+- CR-INT-006
+- CR-INT-007
+- CR-INT-008
+- CR-INT-009
+- CR-INT-010
+- CR-INT-011
+- CR-INT-012
+- CR-INT-013
+- CR-INT-014
+- CR-INT-016
+- CR-INT-017
+- CR-LEG-AGE-001
+- CR-LEG-BREACH-001
+- CR-LEG-CALOPPA-001
+- CR-LEG-CCPA-001
+- CR-LEG-CCPA-002
+- CR-LEG-CCPA-004
+- CR-LEG-GDPR-001
+- CR-LEG-GDPR-002
+- CR-LEG-GDPR-003
+- CR-LEG-GDPR-004
+- CR-LEG-GDPR-005
+- CR-LEG-GDPR-006
+- CR-LEG-GDPR-007
+- CR-LEG-GDPR-008
+- CR-LEG-GDPR-009
+- CR-NOT-001
+- CR-NOT-002
+- CR-NOT-003
+- CR-NOT-021
+- CR-NOT-022
+- CR-NOT-023
+- CR-OPS-001
+- CR-OPS-002
+- CR-OPS-003
+- CR-OPS-004
+- CR-OPS-005
+- CR-OPS-006
+- CR-OPS-007
+- CR-OPS-008
+- CR-OPS-010
+- CR-OPS-011
+- CR-OPS-012
+- CR-OPS-013
+- CR-OPS-020
+- CR-OPS-021
+- CR-OPS-022
+- CR-OPS-030
+- CR-OPS-031
+- CR-OPS-032
+- CR-OPS-033
+- CR-OPS-034
+- CR-OPS-101
+- CR-OPS-109
+- CR-PRIV-001
+trace_rules_fired: 12
+rules_fired_only_because_a_slot_was_unset: []
+unmet_generic_requirements: []
+gaps:
+- 'A client of someone else''s API (no backend, no accounts of its own) is hard to express: CLI commands are ''action'' (server operation) nodes,
+  so every-action rules fire (CR-DATA-032 rate_limit, CR-TRACE-014 authz matrix) though nothing runs server-side.'
+- OAuth device authorization flow is not in integration.auth_method enum; no slot for local token storage (OS keychain vs plaintext config) beyond
+  data_field.secret_handling.
+- Plugin/extension system (installing third-party code) has no kind and no supply-chain rule (verify, pin, sandbox).
+- Shell completion, pager, update notifier, telemetry opt-out have no slots (cli slots cover syntax/help/exit codes/streams/color/interactivity).
+- Default min_user_age=18 > 0 fires CR-LEG-AGE-001 (age gate) for a developer CLI with no accounts; and regions=global triggers GDPR/CCPA account
+  rules-family even with has_accounts=false (only product-level ones; sign_up-keyed ones correctly skip).
+counts:
+  features: 11
+  rules_fired: 91
+---
+app: svix
+product_triggers:
+  platforms:
+  - api_only
+  - web
+  audience:
+  - b2b_smb
+  - b2b_enterprise
+  regions_served:
+  - global
+  has_accounts: true
+  account_required_for_core: required_for_everything
+  tenancy_model: shared_teams_or_orgs
+  hosts_user_content: false
+  sends_email: true
+  public_web_pages: true
+  paid: false
+  min_user_age: 18
+  child_directed: 'no'
+  has_public_api: true
+  has_ai_features: false
+  deployment_model: hosted_saas
+features:
+- name: Message send API
+  kind: public_api
+  from: one_liner
+- name: API keys
+  kind: api_keys
+  from: planner
+- name: Reliable webhook delivery (signing, retries, logs)
+  kind: outbound_webhooks
+  from: one_liner
+- name: Customer dashboard sign up
+  kind: sign_up
+  from: planner
+- name: Sign in
+  kind: sign_in_password
+  from: planner
+- name: Sign in with GitHub
+  kind: sign_in_oauth
+  from: planner
+- name: Organizations / teams
+  kind: teams_orgs
+  from: planner
+- name: Embeddable endpoint portal for end customers
+  kind: custom
+  from: planner
+- name: Delivery logs and replay
+  kind: custom
+  from: obvious
+- name: Event types catalog
+  kind: custom
+  from: planner
+- name: Password reset
+  kind: password_reset
+  from: CR-G1-AUTH-001
+- name: Password change
+  kind: password_change
+  from: CR-G1-AUTH-006
+- name: Email verification
+  kind: email_verification
+  from: CR-G1-AUTH-010
+- name: Sign out
+  kind: sign_out
+  from: CR-G1-AUTH-020
+- name: Session management
+  kind: session_management
+  from: CR-G1-AUTH-021
+- name: MFA
+  kind: mfa
+  from: CR-G1-AUTH-030
+- name: Account deletion
+  kind: account_deletion
+  from: CR-G1-ACCT-002
+- name: Data export
+  kind: data_export
+  from: CR-G1-ACCT-010
+- name: Account settings
+  kind: account_settings
+  from: CR-G1-ACCT-011
+- name: Invitations
+  kind: invitations
+  from: CR-G1-TEAM-001
+- name: Roles permissions
+  kind: roles_permissions
+  from: CR-G1-TEAM-004
+- name: Audit log
+  kind: audit_log
+  from: CR-G1-TEAM-012
+- name: Inbound webhooks
+  kind: inbound_webhooks
+  from: CR-INT-011
+- name: Age gate
+  kind: age_gate
+  from: CR-LEG-AGE-001
+- name: Cookie consent
+  kind: cookie_consent
+  from: CR-CONS-001
+- name: Privacy requests
+  kind: privacy_requests
+  from: CR-PRIV-001
+- name: Terms acceptance
+  kind: terms_acceptance
+  from: CR-TERMS-001
+- name: MFA recovery
+  kind: mfa_recovery
+  from: CR-G1-AUTH-028
+roles:
+- name: Customer's backend (API client)
+  kind: api_client
+  from: one_liner
+- name: Organization owner
+  kind: tenant_owner
+  from: planner
+- name: Organization admin
+  kind: tenant_admin
+  from: planner
+- name: Organization member
+  kind: tenant_member
+  from: planner
+- name: Customer's end customer (endpoint owner)
+  kind: guest_collaborator
+  from: planner
+screens:
+- Dashboard home (delivery stats)
+- Applications
+- Endpoints
+- Endpoint detail + attempts
+- Message log
+- Event types
+- API keys
+- Organization / members
+- Embedded portal (end customer)
+- Sign in / Sign up
+- API docs
+- Landing / pricing
+- Audit log viewer [CR-DATA-091]
+entities:
+- User
+- Organization / environment
+- Application (tenant's customer)
+- Endpoint
+- Event type
+- Message (payload)
+- Message attempt
+- API key [CR-DATA-078]
+- Audit log entry [CR-DATA-090]
+- Inbound webhook event [CR-DATA-084]
+integrations:
+- Email sending provider (email)
+- Tenant-registered endpoint URLs (outbound) (other)
+- GitHub sign-in (auth_identity)
+notifications:
+- Endpoint failing / disabled (email/transactional)
+- Password reset email (email/security) [CR-G1-AUTH-002]
+- Password changed notice (email/security) [CR-G1-AUTH-005]
+- Email verification email (email/security) [CR-G1-AUTH-011]
+- Account deletion confirmation (email/security) [CR-G1-ACCT-006]
+- Data export ready email (email/transactional) [CR-G1-ACCT-013]
+- Invitation email (email/transactional) [CR-G1-TEAM-002]
+jobs:
+- Delivery + exponential retry (notification_send)
+- Payload retention purge (retention_delete)
+- Account erasure job (retention_delete) [CR-G1-ACCT-003]
+- Personal data export job (import_export) [CR-G1-ACCT-012]
+ai_features: []
+key_actions:
+- Email provider webhook (bounces) (None)
+- POST message (None)
+- Create/update endpoint (None)
+- Generate portal access token (None)
+- Revoke / rotate API key (None)
+- Request data export (None)
+areas:
+- area_hosting
+- area_observability
+- area_reliability
+- area_performance
+- area_security
+- area_privacy_legal
+- area_accessibility
+- area_i18n
+- area_admin
+- area_email_delivery
+- area_web_presence
+- area_support
+- area_quality
+- area_analytics
+area_slots_demanded_by_rules:
+  area_email_delivery:
+  - dkim
+  - dmarc
+  - provider
+  - sending_domain
+  - suppression_list
+  area_hosting:
+  - job_runner
+  area_observability:
+  - cert_expiry_monitoring
+  - dependency_monitoring
+  - job_monitoring
+  - log_exclusions
+  - log_retention
+  - on_call
+  - runbooks
+  - slo_alerts
+  area_privacy_legal:
+  - breach_notification_plan
+  - cookie_consent_mechanism
+  - do_not_track_response
+  - eu_representative
+  - international_transfers
+  - lawful_basis_by_purpose
+  - privacy_notice_url
+  - processor_dpas
+  - request_identity_verification
+  - rights_response_deadline
+  - rights_supported
+  area_quality:
+  - api_schema_check
+  - contract_tests
+  - test_data_policy
+  area_reliability:
+  - backup_encryption
+  - backup_immutable
+  - dead_letter_handling
+  - dependency_failure_behavior
+  - error_budget_policy
+  - provider_quotas
+  - restore_test_cadence
+  - rpo
+  area_security:
+  - csp
+  - encryption_at_rest
+  - hsts
+  - outbound_allowlist
+  - security_txt
+  - vuln_disclosure_policy
+  area_support:
+  - account_recovery_support
+  - developer_docs
+  - status_page
+  - support_data_access_rules
+  area_web_presence:
+  - legal_pages
+rules_fired:
+- CR-CONS-001
+- CR-DATA-001
+- CR-DATA-002
+- CR-DATA-003
+- CR-DATA-004
+- CR-DATA-005
+- CR-DATA-006
+- CR-DATA-007
+- CR-DATA-010
+- CR-DATA-011
+- CR-DATA-012
+- CR-DATA-013
+- CR-DATA-021
+- CR-DATA-022
+- CR-DATA-023
+- CR-DATA-024
+- CR-DATA-027
+- CR-DATA-028
+- CR-DATA-031
+- CR-DATA-032
+- CR-DATA-035
+- CR-DATA-037
+- CR-DATA-047
+- CR-DATA-048
+- CR-DATA-049
+- CR-DATA-075
+- CR-DATA-076
+- CR-DATA-077
+- CR-DATA-078
+- CR-DATA-079
+- CR-DATA-084
+- CR-DATA-085
+- CR-DATA-086
+- CR-DATA-087
+- CR-DATA-088
+- CR-DATA-089
+- CR-DATA-090
+- CR-DATA-091
+- CR-DATA-094
+- CR-DATA-096
+- CR-EMAIL-001
+- CR-EMAIL-002
+- CR-EMAIL-003
+- CR-G1-ACCT-002
+- CR-G1-ACCT-003
+- CR-G1-ACCT-005
+- CR-G1-ACCT-006
+- CR-G1-ACCT-007
+- CR-G1-ACCT-008
+- CR-G1-ACCT-009
+- CR-G1-ACCT-010
+- CR-G1-ACCT-011
+- CR-G1-ACCT-012
+- CR-G1-ACCT-013
+- CR-G1-ACCT-015
+- CR-G1-AUTH-001
+- CR-G1-AUTH-002
+- CR-G1-AUTH-003
+- CR-G1-AUTH-004
+- CR-G1-AUTH-005
+- CR-G1-AUTH-006
+- CR-G1-AUTH-007
+- CR-G1-AUTH-008
+- CR-G1-AUTH-009
+- CR-G1-AUTH-010
+- CR-G1-AUTH-011
+- CR-G1-AUTH-012
+- CR-G1-AUTH-013
+- CR-G1-AUTH-016
+- CR-G1-AUTH-017
+- CR-G1-AUTH-018
+- CR-G1-AUTH-020
+- CR-G1-AUTH-021
+- CR-G1-AUTH-022
+- CR-G1-AUTH-023
+- CR-G1-AUTH-025
+- CR-G1-AUTH-026
+- CR-G1-AUTH-028
+- CR-G1-AUTH-030
+- CR-G1-AUTH-031
+- CR-G1-AUTH-035
+- CR-G1-AUTH-039
+- CR-G1-AUTH-040
+- CR-G1-TEAM-001
+- CR-G1-TEAM-002
+- CR-G1-TEAM-003
+- CR-G1-TEAM-004
+- CR-G1-TEAM-005
+- CR-G1-TEAM-006
+- CR-G1-TEAM-007
+- CR-G1-TEAM-008
+- CR-G1-TEAM-009
+- CR-G1-TEAM-012
+- CR-INT-001
+- CR-INT-002
+- CR-INT-003
+- CR-INT-004
+- CR-INT-006
+- CR-INT-007
+- CR-INT-008
+- CR-INT-010
+- CR-INT-011
+- CR-INT-012
+- CR-INT-013
+- CR-INT-014
+- CR-INT-015
+- CR-INT-016
+- CR-INT-017
+- CR-LEG-AGE-001
+- CR-LEG-BREACH-001
+- CR-LEG-CALOPPA-001
+- CR-LEG-CCPA-001
+- CR-LEG-CCPA-002
+- CR-LEG-CCPA-004
+- CR-LEG-GDPR-001
+- CR-LEG-GDPR-002
+- CR-LEG-GDPR-003
+- CR-LEG-GDPR-004
+- CR-LEG-GDPR-005
+- CR-LEG-GDPR-006
+- CR-LEG-GDPR-007
+- CR-LEG-GDPR-008
+- CR-LEG-GDPR-009
+- CR-NOT-001
+- CR-NOT-002
+- CR-NOT-003
+- CR-NOT-021
+- CR-NOT-022
+- CR-NOT-023
+- CR-OPS-001
+- CR-OPS-002
+- CR-OPS-003
+- CR-OPS-004
+- CR-OPS-005
+- CR-OPS-006
+- CR-OPS-007
+- CR-OPS-008
+- CR-OPS-010
+- CR-OPS-011
+- CR-OPS-012
+- CR-OPS-013
+- CR-OPS-020
+- CR-OPS-021
+- CR-OPS-022
+- CR-OPS-030
+- CR-OPS-031
+- CR-OPS-032
+- CR-OPS-033
+- CR-OPS-034
+- CR-OPS-040
+- CR-OPS-041
+- CR-OPS-042
+- CR-OPS-043
+- CR-OPS-044
+- CR-OPS-045
+- CR-OPS-103
+- CR-OPS-104
+- CR-OPS-107
+- CR-OPS-109
+- CR-PRIV-001
+- CR-TERMS-001
+- CR-WEB-001
+trace_rules_fired: 12
+rules_fired_only_because_a_slot_was_unset: []
+unmet_generic_requirements: []
+gaps:
+- 'Webhook delivery as the product: outbound_webhooks companions assume webhooks are a side feature of the tenant''s own app (one endpoint entity,
+  one retry job); no slots for delivery guarantees (at-least-once, ordering), retry schedule, per-endpoint rate limits, payload signing scheme,
+  static source IPs, replay, throughput SLO.'
+- 'Embedded/white-label portal used by a tenant''s own customers: no role kind for ''customer of a tenant'' and no rule for embed tokens (scoped,
+  short-lived) or framing/CSP for embedding.'
+- 'Multi-environment (test/live) per tenant and API key per environment: no slot outside area_billing.keys_test_live (payments-only).'
+- 'Inbound side (verifying webhooks the product''s SDK gives to receivers): client SDKs/libraries as deliverables have no node type.'
+- Paid usage-based plan obvious for an API service but not stated; left free.
+counts:
+  features: 28
+  rules_fired: 162
+---
+app: metabase
+product_triggers:
+  platforms:
+  - web
+  audience:
+  - internal_tool
+  regions_served:
+  - global
+  has_accounts: true
+  account_required_for_core: required_for_everything
+  tenancy_model: single_user_accounts
+  hosts_user_content: false
+  sends_email: true
+  public_web_pages: false
+  paid: false
+  min_user_age: 18
+  child_directed: 'no'
+  has_ai_features: false
+  deployment_model: self_hosted_by_customer
+features:
+- name: Sign in
+  kind: sign_in_password
+  from: planner
+- name: Company SSO
+  kind: sign_in_enterprise_sso
+  from: planner
+- name: Invite users
+  kind: invitations
+  from: planner
+- name: Groups and data permissions
+  kind: roles_permissions
+  from: obvious
+- name: Connect databases
+  kind: custom
+  from: one_liner
+- name: Query builder and SQL editor
+  kind: custom
+  from: one_liner
+- name: Dashboards
+  kind: dashboard_analytics
+  from: one_liner
+- name: Share dashboards (link / embed)
+  kind: custom
+  from: one_liner
+- name: Export results
+  kind: export_reports
+  from: obvious
+- name: Dashboard email subscriptions
+  kind: custom
+  from: obvious
+- name: Admin settings
+  kind: admin_console
+  from: obvious
+- name: Password reset
+  kind: password_reset
+  from: CR-G1-AUTH-001
+- name: Password change
+  kind: password_change
+  from: CR-G1-AUTH-006
+- name: Sign out
+  kind: sign_out
+  from: CR-G1-AUTH-020
+- name: Session management
+  kind: session_management
+  from: CR-G1-AUTH-021
+- name: MFA
+  kind: mfa
+  from: CR-G1-AUTH-030
+- name: Audit log
+  kind: audit_log
+  from: CR-G1-TEAM-012
+- name: Impersonation
+  kind: impersonation
+  from: CR-G1-AUTH-037
+- name: Data export
+  kind: data_export
+  from: CR-DATA-001
+- name: Account deletion
+  kind: account_deletion
+  from: CR-DATA-002
+- name: Inbound webhooks
+  kind: inbound_webhooks
+  from: CR-INT-011
+- name: Age gate
+  kind: age_gate
+  from: CR-LEG-AGE-001
+- name: Cookie consent
+  kind: cookie_consent
+  from: CR-CONS-001
+- name: Privacy requests
+  kind: privacy_requests
+  from: CR-PRIV-001
+- name: MFA recovery
+  kind: mfa_recovery
+  from: CR-G1-AUTH-028
+roles:
+- name: Admin
+  kind: platform_operator_admin
+  from: one_liner
+- name: Analyst
+  kind: end_user
+  from: one_liner
+- name: Viewer
+  kind: end_user
+  from: planner
+- name: Public link viewer
+  kind: anonymous_visitor
+  from: planner
+screens:
+- Home
+- Query builder
+- SQL editor
+- Question result
+- Dashboard
+- Collections browser
+- 'Admin: databases'
+- 'Admin: people & groups'
+- 'Admin: permissions grid'
+- Public dashboard
+- Sign in
+- Subscription settings
+- Audit log viewer [CR-DATA-091]
+entities:
+- User
+- Database connection
+- Question (saved query)
+- Dashboard
+- Collection (folder)
+- Permission group
+- Public link / embed token
+- Subscription (pulse)
+- Query result cache
+- Audit log entry [CR-DATA-090]
+- Inbound webhook event [CR-DATA-084]
+integrations:
+- Email sending provider (email)
+- Customer databases (Postgres, MySQL, warehouses...) (other)
+- Company identity provider (auth_identity)
+- Slack (subscriptions) (chat_app)
+notifications:
+- Dashboard subscription email (email/digest)
+- Dashboard subscription Slack message (chat_app/digest)
+- Password reset email (email/security) [CR-G1-AUTH-002]
+- Password changed notice (email/security) [CR-G1-AUTH-005]
+- Invitation email (email/transactional) [CR-G1-TEAM-002]
+- Account deletion confirmation (email/security) [CR-G1-ACCT-006]
+- Data export ready email (email/transactional) [CR-G1-ACCT-013]
+jobs:
+- Subscription sender (scheduled) (report_generation)
+- Database schema sync / field scan (integration_sync)
+- Result cache refresh (report_generation)
+- Retention purge job (retention_delete) [CR-DATA-004]
+- Async import/export job (import_export) [CR-DATA-037]
+- Account erasure job (retention_delete) [CR-G1-ACCT-003]
+- Personal data export job (import_export) [CR-G1-ACCT-012]
+ai_features: []
+key_actions:
+- Email provider webhook (bounces) (None)
+- Run query (None)
+- Export results (None)
+- Public dashboard (by token) (None)
+- Request data export (None)
+areas:
+- area_hosting
+- area_observability
+- area_reliability
+- area_performance
+- area_security
+- area_privacy_legal
+- area_accessibility
+- area_i18n
+- area_admin
+- area_email_delivery
+- area_support
+- area_quality
+- area_analytics
+area_slots_demanded_by_rules:
+  area_admin:
+  - impersonation_controls
+  - impersonation_policy
+  - operator_access_path
+  - operator_access_review
+  - operator_action_audit
+  - operator_mfa
+  - operators
+  - separation_of_duties
+  area_email_delivery:
+  - dkim
+  - dmarc
+  - provider
+  - sending_domain
+  - suppression_list
+  area_hosting:
+  - job_runner
+  area_observability:
+  - audit_log_store
+  - cert_expiry_monitoring
+  - dependency_monitoring
+  - job_monitoring
+  - log_exclusions
+  - log_retention
+  - on_call
+  - runbooks
+  - slo_alerts
+  area_performance:
+  - analytics_freshness
+  - report_query_budget
+  area_privacy_legal:
+  - breach_notification_plan
+  - cookie_consent_mechanism
+  - do_not_track_response
+  - eu_representative
+  - international_transfers
+  - lawful_basis_by_purpose
+  - privacy_notice_url
+  - processor_dpas
+  - request_identity_verification
+  - rights_response_deadline
+  - rights_supported
+  area_quality:
+  - contract_tests
+  - test_data_policy
+  area_reliability:
+  - backup_encryption
+  - backup_immutable
+  - dead_letter_handling
+  - dependency_failure_behavior
+  - error_budget_policy
+  - provider_quotas
+  - restore_test_cadence
+  - rpo
+  area_security:
+  - csp
+  - encryption_at_rest
+  - hsts
+  - outbound_allowlist
+  - security_txt
+  - vuln_disclosure_policy
+  area_support:
+  - status_page
+  - support_data_access_rules
+  area_web_presence:
+  - legal_pages
+rules_fired:
+- CR-CONS-001
+- CR-DATA-001
+- CR-DATA-002
+- CR-DATA-003
+- CR-DATA-004
+- CR-DATA-005
+- CR-DATA-006
+- CR-DATA-007
+- CR-DATA-010
+- CR-DATA-011
+- CR-DATA-012
+- CR-DATA-013
+- CR-DATA-021
+- CR-DATA-025
+- CR-DATA-027
+- CR-DATA-028
+- CR-DATA-031
+- CR-DATA-032
+- CR-DATA-035
+- CR-DATA-037
+- CR-DATA-047
+- CR-DATA-048
+- CR-DATA-049
+- CR-DATA-065
+- CR-DATA-074
+- CR-DATA-084
+- CR-DATA-090
+- CR-DATA-091
+- CR-DATA-094
+- CR-EMAIL-001
+- CR-EMAIL-002
+- CR-EMAIL-003
+- CR-G1-ACCT-003
+- CR-G1-ACCT-005
+- CR-G1-ACCT-006
+- CR-G1-ACCT-007
+- CR-G1-ACCT-009
+- CR-G1-ACCT-012
+- CR-G1-ACCT-013
+- CR-G1-AUTH-001
+- CR-G1-AUTH-002
+- CR-G1-AUTH-003
+- CR-G1-AUTH-004
+- CR-G1-AUTH-005
+- CR-G1-AUTH-006
+- CR-G1-AUTH-007
+- CR-G1-AUTH-008
+- CR-G1-AUTH-009
+- CR-G1-AUTH-020
+- CR-G1-AUTH-021
+- CR-G1-AUTH-022
+- CR-G1-AUTH-023
+- CR-G1-AUTH-027
+- CR-G1-AUTH-028
+- CR-G1-AUTH-030
+- CR-G1-AUTH-031
+- CR-G1-AUTH-037
+- CR-G1-AUTH-038
+- CR-G1-AUTH-040
+- CR-G1-TEAM-002
+- CR-G1-TEAM-003
+- CR-G1-TEAM-008
+- CR-G1-TEAM-009
+- CR-G1-TEAM-010
+- CR-G1-TEAM-012
+- CR-INT-001
+- CR-INT-002
+- CR-INT-003
+- CR-INT-004
+- CR-INT-006
+- CR-INT-007
+- CR-INT-008
+- CR-INT-010
+- CR-INT-011
+- CR-INT-012
+- CR-INT-013
+- CR-INT-014
+- CR-INT-015
+- CR-INT-016
+- CR-INT-017
+- CR-LEG-AGE-001
+- CR-LEG-BREACH-001
+- CR-LEG-CALOPPA-001
+- CR-LEG-CCPA-001
+- CR-LEG-CCPA-002
+- CR-LEG-CCPA-004
+- CR-LEG-GDPR-001
+- CR-LEG-GDPR-002
+- CR-LEG-GDPR-003
+- CR-LEG-GDPR-004
+- CR-LEG-GDPR-005
+- CR-LEG-GDPR-006
+- CR-LEG-GDPR-007
+- CR-LEG-GDPR-008
+- CR-LEG-GDPR-009
+- CR-NOT-001
+- CR-NOT-002
+- CR-NOT-003
+- CR-NOT-004
+- CR-NOT-021
+- CR-NOT-022
+- CR-NOT-023
+- CR-OPS-001
+- CR-OPS-002
+- CR-OPS-003
+- CR-OPS-004
+- CR-OPS-005
+- CR-OPS-006
+- CR-OPS-007
+- CR-OPS-008
+- CR-OPS-010
+- CR-OPS-011
+- CR-OPS-012
+- CR-OPS-013
+- CR-OPS-020
+- CR-OPS-021
+- CR-OPS-022
+- CR-OPS-030
+- CR-OPS-031
+- CR-OPS-032
+- CR-OPS-033
+- CR-OPS-034
+- CR-OPS-040
+- CR-OPS-041
+- CR-OPS-042
+- CR-OPS-043
+- CR-OPS-044
+- CR-OPS-045
+- CR-OPS-070
+- CR-OPS-071
+- CR-OPS-072
+- CR-OPS-073
+- CR-OPS-074
+- CR-OPS-075
+- CR-OPS-076
+- CR-OPS-077
+- CR-OPS-090
+- CR-OPS-091
+- CR-OPS-106
+- CR-OPS-109
+- CR-PRIV-001
+- CR-WEB-001
+trace_rules_fired: 12
+rules_fired_only_because_a_slot_was_unset:
+- CR-G1-AUTH-037
+unmet_generic_requirements: []
+gaps:
+- 'Querying customer-connected databases: integration category has no ''database/data source''; no slots for read-only credentials, query timeouts/row
+  limits, per-source permissions (row/column-level), or that end users intentionally run arbitrary SQL.'
+- Sharing (public links, embedding with signed tokens) has no kind; same gap as immich.
+- Scheduled report delivery (subscriptions/alerts on thresholds) has no kind; only a digest notification + generic job.
+- 'Internal tool defaults: min_user_age=18 fires age gate; regions=global fires consumer-privacy features (cookie consent etc.); audience=internal_tool
+  switches nothing off.'
+- dashboard_analytics is framed as the app's own analytics for its users; here dashboards are user-built over external data. Companions (query
+  budget, freshness) are relevant but no rule for caching or cost of queries against customer warehouses.
+counts:
+  features: 25
+  rules_fired: 142
+---
+app: open-webui
+product_triggers:
+  platforms:
+  - web
+  audience:
+  - consumer
+  - internal_tool
+  regions_served:
+  - global
+  has_accounts: true
+  account_required_for_core: required_for_everything
+  tenancy_model: single_user_accounts
+  hosts_user_content: false
+  sends_email: false
+  public_web_pages: false
+  paid: false
+  min_user_age: 18
+  child_directed: 'no'
+  has_ai_features: true
+  deployment_model: self_hosted_by_customer
+features:
+- name: Sign up (admin approves)
+  kind: sign_up
+  from: planner
+- name: Sign in
+  kind: sign_in_password
+  from: planner
+- name: Chat with AI models
+  kind: ai_chat_assistant
+  from: one_liner
+- name: Document search (RAG)
+  kind: ai_retrieval
+  from: one_liner
+- name: Document upload
+  kind: file_upload
+  from: obvious
+- name: Model connections (local + API)
+  kind: custom
+  from: obvious
+- name: Chat history
+  kind: custom
+  from: obvious
+- name: Approve new users
+  kind: approval_workflow
+  from: planner
+- name: Admin settings
+  kind: admin_console
+  from: obvious
+- name: Password reset
+  kind: password_reset
+  from: CR-G1-AUTH-001
+- name: Password change
+  kind: password_change
+  from: CR-G1-AUTH-006
+- name: Email verification
+  kind: email_verification
+  from: CR-G1-AUTH-010
+- name: Sign out
+  kind: sign_out
+  from: CR-G1-AUTH-020
+- name: Session management
+  kind: session_management
+  from: CR-G1-AUTH-021
+- name: MFA
+  kind: mfa
+  from: CR-G1-AUTH-030
+- name: Account deletion
+  kind: account_deletion
+  from: CR-G1-ACCT-002
+- name: Data export
+  kind: data_export
+  from: CR-G1-ACCT-010
+- name: Account settings
+  kind: account_settings
+  from: CR-G1-ACCT-011
+- name: Audit log
+  kind: audit_log
+  from: CR-G1-TEAM-011
+- name: Impersonation
+  kind: impersonation
+  from: CR-G1-AUTH-037
+- name: Inbound webhooks
+  kind: inbound_webhooks
+  from: CR-INT-011
+- name: Age gate
+  kind: age_gate
+  from: CR-LEG-AGE-001
+- name: Cookie consent
+  kind: cookie_consent
+  from: CR-CONS-001
+- name: Privacy requests
+  kind: privacy_requests
+  from: CR-PRIV-001
+- name: Terms acceptance
+  kind: terms_acceptance
+  from: CR-TERMS-001
+- name: MFA recovery
+  kind: mfa_recovery
+  from: CR-G1-AUTH-028
+roles:
+- name: User
+  kind: end_user
+  from: one_liner
+- name: Admin
+  kind: platform_operator_admin
+  from: one_liner
+screens:
+- Chat
+- Chat history sidebar
+- Model picker
+- Knowledge / documents
+- Document upload
+- Sign in / Sign up
+- Pending approval
+- User settings
+- 'Admin: users (approve)'
+- 'Admin: connections'
+- 'Admin: documents/RAG settings'
+- Audit log viewer [CR-DATA-091]
+entities:
+- User
+- Chat (conversation)
+- Message
+- Document / knowledge base
+- Document chunk embedding
+- Model connection
+- Audit log entry [CR-DATA-090]
+- Pending approval request [CR-DATA-098]
+- Inbound webhook event [CR-DATA-084]
+integrations:
+- AI model providers (OpenAI-compatible APIs, local Ollama) (ai_model)
+- Embedding model (ai_model)
+- Email sending provider (email) [CR-G1-AUTH-003]
+notifications:
+- Password reset email (email/security) [CR-G1-AUTH-002]
+- Password changed notice (email/security) [CR-G1-AUTH-005]
+- Email verification email (email/security) [CR-G1-AUTH-011]
+- Account deletion confirmation (email/security) [CR-G1-ACCT-006]
+- Data export ready email (email/transactional) [CR-G1-ACCT-013]
+jobs:
+- Document chunking + embedding (search_indexing)
+- Embedding deletion on document/account delete (retention_delete)
+- Account erasure job (retention_delete) [CR-G1-ACCT-003]
+- Personal data export job (import_export) [CR-G1-ACCT-012]
+- Retention purge job (retention_delete) [CR-DATA-004]
+ai_features:
+- Chat completion
+- Retrieval-augmented answers
+key_actions:
+- Chat completion stream (None)
+- Upload file (None)
+- Request data export (None)
+areas:
+- area_hosting
+- area_observability
+- area_reliability
+- area_performance
+- area_security
+- area_privacy_legal
+- area_accessibility
+- area_i18n
+- area_admin
+- area_email_delivery
+- area_support
+- area_quality
+- area_analytics
+area_slots_demanded_by_rules:
+  area_admin:
+  - impersonation_controls
+  - impersonation_policy
+  - operator_access_path
+  - operator_access_review
+  - operator_action_audit
+  - operator_mfa
+  - operators
+  - separation_of_duties
+  area_email_delivery:
+  - dkim
+  - dmarc
+  - provider
+  - sending_domain
+  - suppression_list
+  area_hosting:
+  - cost_budget_alert
+  - job_runner
+  - object_storage
+  - spend_hard_caps
+  area_observability:
+  - audit_log_store
+  - cert_expiry_monitoring
+  - cost_monitoring
+  - dependency_monitoring
+  - job_monitoring
+  - log_exclusions
+  - log_retention
+  - on_call
+  - runbooks
+  - slo_alerts
+  area_privacy_legal:
+  - ai_data_sharing_disclosure
+  - breach_notification_plan
+  - cookie_consent_mechanism
+  - do_not_track_response
+  - eu_representative
+  - international_transfers
+  - lawful_basis_by_purpose
+  - privacy_notice_url
+  - processor_dpas
+  - processors
+  - request_identity_verification
+  - rights_response_deadline
+  - rights_supported
+  area_quality:
+  - contract_tests
+  - test_data_policy
+  area_reliability:
+  - backup_encryption
+  - backup_immutable
+  - dead_letter_handling
+  - dependency_failure_behavior
+  - error_budget_policy
+  - provider_quotas
+  - restore_test_cadence
+  - rpo
+  area_security:
+  - csp
+  - encryption_at_rest
+  - hsts
+  - outbound_allowlist
+  - security_txt
+  - vuln_disclosure_policy
+  area_support:
+  - account_recovery_support
+  - status_page
+  - support_data_access_rules
+  area_web_presence:
+  - legal_pages
+rules_fired:
+- CR-AI-001
+- CR-AI-006
+- CR-AI-007
+- CR-AI-012
+- CR-AI-013
+- CR-AI-014
+- CR-AI-015
+- CR-AI-016
+- CR-AI-017
+- CR-CONS-001
+- CR-DATA-001
+- CR-DATA-002
+- CR-DATA-003
+- CR-DATA-004
+- CR-DATA-005
+- CR-DATA-006
+- CR-DATA-007
+- CR-DATA-010
+- CR-DATA-011
+- CR-DATA-012
+- CR-DATA-013
+- CR-DATA-021
+- CR-DATA-027
+- CR-DATA-028
+- CR-DATA-031
+- CR-DATA-032
+- CR-DATA-033
+- CR-DATA-037
+- CR-DATA-044
+- CR-DATA-045
+- CR-DATA-046
+- CR-DATA-047
+- CR-DATA-048
+- CR-DATA-049
+- CR-DATA-070
+- CR-DATA-071
+- CR-DATA-084
+- CR-DATA-090
+- CR-DATA-091
+- CR-DATA-094
+- CR-DATA-098
+- CR-EMAIL-001
+- CR-EMAIL-002
+- CR-EMAIL-003
+- CR-FK-017
+- CR-FK-020
+- CR-G1-ACCT-002
+- CR-G1-ACCT-003
+- CR-G1-ACCT-005
+- CR-G1-ACCT-006
+- CR-G1-ACCT-007
+- CR-G1-ACCT-009
+- CR-G1-ACCT-010
+- CR-G1-ACCT-011
+- CR-G1-ACCT-012
+- CR-G1-ACCT-013
+- CR-G1-ACCT-015
+- CR-G1-AUTH-001
+- CR-G1-AUTH-002
+- CR-G1-AUTH-003
+- CR-G1-AUTH-004
+- CR-G1-AUTH-005
+- CR-G1-AUTH-006
+- CR-G1-AUTH-007
+- CR-G1-AUTH-008
+- CR-G1-AUTH-009
+- CR-G1-AUTH-010
+- CR-G1-AUTH-011
+- CR-G1-AUTH-012
+- CR-G1-AUTH-013
+- CR-G1-AUTH-016
+- CR-G1-AUTH-017
+- CR-G1-AUTH-018
+- CR-G1-AUTH-020
+- CR-G1-AUTH-021
+- CR-G1-AUTH-022
+- CR-G1-AUTH-023
+- CR-G1-AUTH-028
+- CR-G1-AUTH-030
+- CR-G1-AUTH-031
+- CR-G1-AUTH-035
+- CR-G1-AUTH-037
+- CR-G1-AUTH-040
+- CR-G1-TEAM-010
+- CR-G1-TEAM-011
+- CR-INT-001
+- CR-INT-002
+- CR-INT-003
+- CR-INT-004
+- CR-INT-010
+- CR-INT-011
+- CR-INT-012
+- CR-INT-013
+- CR-INT-014
+- CR-INT-015
+- CR-INT-016
+- CR-INT-017
+- CR-LEG-AGE-001
+- CR-LEG-AI-001
+- CR-LEG-AI-002
+- CR-LEG-BREACH-001
+- CR-LEG-CALOPPA-001
+- CR-LEG-CCPA-001
+- CR-LEG-CCPA-002
+- CR-LEG-CCPA-004
+- CR-LEG-GDPR-001
+- CR-LEG-GDPR-002
+- CR-LEG-GDPR-003
+- CR-LEG-GDPR-004
+- CR-LEG-GDPR-005
+- CR-LEG-GDPR-006
+- CR-LEG-GDPR-007
+- CR-LEG-GDPR-008
+- CR-LEG-GDPR-009
+- CR-NOT-001
+- CR-NOT-002
+- CR-NOT-003
+- CR-NOT-021
+- CR-NOT-022
+- CR-NOT-023
+- CR-OPS-001
+- CR-OPS-002
+- CR-OPS-003
+- CR-OPS-004
+- CR-OPS-005
+- CR-OPS-006
+- CR-OPS-007
+- CR-OPS-008
+- CR-OPS-010
+- CR-OPS-011
+- CR-OPS-012
+- CR-OPS-013
+- CR-OPS-020
+- CR-OPS-021
+- CR-OPS-022
+- CR-OPS-030
+- CR-OPS-031
+- CR-OPS-032
+- CR-OPS-033
+- CR-OPS-034
+- CR-OPS-040
+- CR-OPS-041
+- CR-OPS-042
+- CR-OPS-043
+- CR-OPS-044
+- CR-OPS-045
+- CR-OPS-050
+- CR-OPS-051
+- CR-OPS-056
+- CR-OPS-070
+- CR-OPS-071
+- CR-OPS-072
+- CR-OPS-073
+- CR-OPS-074
+- CR-OPS-075
+- CR-OPS-076
+- CR-OPS-077
+- CR-OPS-105
+- CR-OPS-106
+- CR-OPS-107
+- CR-OPS-109
+- CR-PRIV-001
+- CR-TERMS-001
+- CR-WEB-001
+trace_rules_fired: 13
+rules_fired_only_because_a_slot_was_unset:
+- CR-G1-AUTH-037
+unmet_generic_requirements: []
+gaps:
+- 'Bring-your-own model endpoints (admin-configured base URLs, local models): integration.user_supplied_urls covers SSRF but no slot for model
+  choice per user, per-model access control, or model-not-available fallback.'
+- Account approval by admin (pending users) maps awkwardly to approval_workflow (second person approves an action); no signup_activation_rule
+  value 'pending admin approval'.
+- 'Self-hosted AI: spend caps / cost alerts / provider data terms rules fire as if the author pays; for self-hosted the operator does. Same deployment_model
+  gap.'
+- Chat history as data (sharing a chat, exporting a chat, archiving) has no kind.
+- Retrieval document scoping (per-user vs shared knowledge bases) only via ai_feature.retrieval_access_control slot; fine.
+counts:
+  features: 26
+  rules_fired: 164

@@ -1,0 +1,467 @@
+# onplan requirements fragment r2_b (revision round 2, reviser b)
+# Findings: 9 (trigger-fact consistency), 13 (analytics consent), 16 (two-sided marketplace with payouts),
+# 63 (source model for area_distribution licence questions), 74 (IAP across all digital-sale kinds),
+# blind fill (Formbricks/Chatwoot embed device-storage consent), 34 (new sources for citations).
+author: r2_b
+sources:
+- id: STRIPE-CONNECT-PAYOUTS
+  name: 'Stripe Docs: Manage payout schedule (connected accounts)'
+  publisher: Stripe
+  kind: vendor_doc
+  url: https://docs.stripe.com/connect/manage-payout-schedule
+  retrieved: '2026-12-23'
+  note: Read in round 2 (interval manual/daily/weekly/monthly, delay_days up to 31, minimum_balance_by_currency, debit_negative_balances).
+- id: STRIPE-CONNECT-IDV
+  name: 'Stripe Docs: Identity verification for connected accounts'
+  publisher: Stripe
+  kind: vendor_doc
+  url: https://docs.stripe.com/connect/identity-verification
+  retrieved: '2026-12-23'
+  note: Read in round 2 (hosted Connect Onboarding recommended; up-front vs incremental onboarding; charges or payouts paused when requirements are not met; platform must still monitor fraud).
+- id: IRS-1099K
+  name: 'IRS: Understanding your Form 1099-K / Form 1099-K FAQs'
+  publisher: Internal Revenue Service
+  kind: regulation
+  url: https://www.irs.gov/1099kfaq
+  retrieved: '2026-12-23'
+  note: Read in round 2. OBBBA retroactively reinstated the pre-ARPA threshold for third party settlement organizations (gross payments over $20,000 and more than 200 transactions). Some states set lower state thresholds (not checked).
+- id: US-INFORM
+  name: 15 U.S.C. 45f Collection, verification, and disclosure of information by online marketplaces to inform consumers (INFORM Consumers Act)
+  publisher: US Congress (Office of the Law Revision Counsel)
+  kind: law
+  url: https://uscode.house.gov/us/usc/t15/s45f/
+  alt_urls: [https://www.ftc.gov/INFORMAct]
+  retrieved: '2026-12-23'
+  note: Read in round 2. High-volume = 200+ sales of new or unused consumer products and $5,000+ gross revenue in a continuous 12-month period in the last 24 months (f)(3); collect bank account, contact, tax id, email and phone within 10 days (a)(1)(A); verify within 10 days (a)(2); annual certification (a)(1)(B); disclose identity for sellers with $20,000+ (b)(1); reporting mechanism on listings (b)(3); suspension after 10-day notice (a)(1)(C), (b)(4).
+- id: EU-DAC7
+  name: Council Directive (EU) 2021/514 amending Directive 2011/16/EU (DAC7, reporting by platform operators)
+  publisher: Council of the European Union
+  kind: law
+  url: https://eur-lex.europa.eu/eli/dir/2021/514/oj/eng
+  alt_urls: [https://www.belastingdienst.nl/wps/wcm/connect/en/business/content/information-for-platform-operators-dac7]
+  retrieved: '2026-12-23'
+  note: EUR-Lex text not served in round 2 (fetch rate limit). Substance confirmed on the Dutch tax authority page (alt_urls) - seller data to collect and verify (name, address, TIN, VAT id, financial account, business registration), activities covered (property rental, personal services, sale of goods, transport rental), excluded sellers (goods sellers with fewer than 30 sales and under EUR 2,000), report by 31 January for the previous year, copy to sellers. Article numbers in citations are the Annex V section headings of Directive 2011/16/EU as inserted by 2021/514.
+- id: EU-VAT-DIR
+  name: Council Directive 2006/112/EC on the common system of value added tax, Art. 226 (invoice details)
+  publisher: Council of the European Union
+  kind: law
+  url: https://www.legislation.gov.uk/eudr/2006/112/article/226
+  retrieved: '2026-12-23'
+  note: Read on legislation.gov.uk (EU-derived copy) because eur-lex is blocked for this session; EU original at https://eur-lex.europa.eu/eli/dir/2006/112/oj. Points used - (2) sequential number, (3) supplier VAT id, (4) customer VAT id, (11a) 'Reverse charge' mention.
+- id: ROME-I
+  name: Regulation (EC) No 593/2008 on the law applicable to contractual obligations (Rome I), Art. 6 consumer contracts
+  publisher: European Parliament and Council
+  kind: law
+  url: https://www.legislation.gov.uk/eur/2008/593/article/6
+  alt_urls: [https://eur-lex.europa.eu/eli/reg/2008/593/oj/eng]
+  retrieved: '2026-12-23'
+  note: Read on legislation.gov.uk; Art. 6(1) consumer's habitual residence when the trader directs activities there; Art. 6(2) a chosen law cannot deprive the consumer of mandatory protections.
+- id: APPLE-EXPORT
+  name: 'App Store Connect Help: Overview of export compliance'
+  publisher: Apple
+  kind: platform_policy
+  url: https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance
+  retrieved: '2026-12-23'
+  note: Read in round 2. Apps that use encryption, including standard algorithms, must make an export compliance determination; developer reviews the US EAR for whether a CCATS is needed; set the Info.plist value when no documentation is needed so uploads do not ask each time.
+slots:
+# ---------- finding 16: marketplace with payouts (feature.kind = marketplace_payouts) ----------
+- id: feature.mkt_charge_type
+  node_type: feature
+  name: Marketplace funds flow
+  question: When a buyer pays, does the money go straight to the seller's account, to the platform first and then on to one seller, or to the platform first and later split among sellers?
+  guidance: 'direct_charges = seller is the business on the receipt, refunds and disputes hit the seller balance; destination_charges = platform charges then transfers to one seller, platform balance takes refunds and disputes; separate_charges_and_transfers = platform charges and transfers later, possibly to several sellers (one cart, many sellers). Pick the provider pattern; each changes who is liable (Stripe Connect charge types).'
+  value_type: enum
+  enum_values: [direct_charges, destination_charges, separate_charges_and_transfers, other_provider_pattern]
+  applies_when: feature.kind = 'marketplace_payouts'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: The payment code creates the named charge type; a test payment shows funds in the expected balance.
+  basis: source
+  citations:
+  - {source: STRIPE-CONNECT-CHARGES, section: Charge types}
+- id: feature.mkt_merchant_of_record
+  node_type: feature
+  name: Business of record
+  question: Whose business name appears on the buyer's card statement and receipt, the platform's or the seller's?
+  guidance: Draft from mkt_charge_type - direct charges and indirect charges with on_behalf_of make the seller the business of record; plain destination or separate charges make the platform the business of record, which also makes the platform the party buyers dispute with.
+  value_type: enum
+  enum_values: [platform, seller, varies_per_transaction]
+  applies_when: feature.kind = 'marketplace_payouts'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Test receipt and statement descriptor show the stated business.
+  basis: source
+  citations:
+  - {source: STRIPE-CONNECT-CHARGES, section: Indirect charges using the on_behalf_of parameter}
+- id: feature.mkt_seller_onboarding
+  node_type: feature
+  name: Seller onboarding and identity checks
+  question: How does a seller sign up to receive money, and who collects and verifies their identity and bank details?
+  guidance: 'Default to the provider''s hosted onboarding so the provider collects identity, owner and bank details (the app stores only the provider account id); say whether details are collected up front or only as the seller''s volume grows, and what a seller can do before verification completes.'
+  value_type: text
+  applies_when: feature.kind = 'marketplace_payouts'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Provider-hosted onboarding collected up front; the app stores only the provider account id; listings can be drafted but not published until charges are enabled.
+  check_hint: No seller ID numbers or bank numbers in the app database; an unverified test seller cannot publish or receive payouts.
+  basis: source
+  citations:
+  - {source: STRIPE-CONNECT-IDV, section: Onboarding flows}
+  - {source: STRIPE-CONNECT-IDV, section: Verification requirements}
+- id: feature.mkt_verification_status_handling
+  node_type: feature
+  name: When seller verification lapses
+  question: What happens in the app when the payment provider pauses a seller's charges or payouts because information is missing or unverified?
+  guidance: Listen to the provider's account-update events; hide or pause the seller's listings when charges are disabled, show the seller exactly what is missing with a link back to onboarding, and alert operators. The platform still monitors fraud itself.
+  value_type: text
+  applies_when: feature.kind = 'marketplace_payouts'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Account-update webhook pauses listings when charges are disabled and shows the seller a 'finish verification' banner linking to hosted onboarding; operators see the state in admin.
+  check_hint: Simulated 'requirements past due' event pauses the test seller's listings and shows the banner.
+  basis: source
+  citations:
+  - {source: STRIPE-CONNECT-IDV, section: Verification requirements}
+- id: feature.mkt_payout_schedule
+  node_type: feature
+  name: Payout schedule
+  question: How often are sellers paid, how many days are funds held first, and is there a minimum payout?
+  guidance: State interval (daily, weekly, monthly or manual), the holding delay (e.g. until delivery or a dispute window) and any minimum balance; a long hold or manual payouts mean the platform holds seller money, so check money-transmission rules with an adviser. Not legal advice.
+  value_type: text
+  applies_when: feature.kind = 'marketplace_payouts'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Provider payout settings for a test seller match the stated interval, delay and minimum.
+  basis: source
+  citations:
+  - {source: STRIPE-CONNECT-PAYOUTS, section: Interval property}
+  - {source: STRIPE-CONNECT-PAYOUTS, section: delay_days property}
+- id: feature.mkt_platform_fee
+  node_type: feature
+  name: Platform fee
+  question: What fee does the platform keep from each sale, and where is it shown to sellers before they list?
+  guidance: Percent and/or fixed amount, who pays provider fees, and the page where sellers see it; fee changes need advance notice in the seller terms.
+  value_type: text
+  applies_when: feature.kind = 'marketplace_payouts'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: A test sale leaves exactly the stated fee in the platform balance; the fee is shown on the seller sign-up page.
+  basis: source
+  citations:
+  - {source: STRIPE-CONNECT-CHARGES, section: Stripe fees}
+  - {source: STRIPE-CONNECT-CHARGES, section: Destination charges, note: the portion left in the platform balance is the platform fee}
+- id: feature.mkt_refund_dispute_split
+  node_type: feature
+  name: Refunds and chargebacks between platform and seller
+  question: When a buyer is refunded or files a chargeback, whose balance pays, and does the platform claw the money back from the seller?
+  guidance: 'Draft from mkt_charge_type: with destination or separate charges the platform balance is debited and the platform may reverse the transfer to the seller; with direct charges the seller balance is debited. State whether the platform fee is returned on refunds, and who gathers dispute evidence.'
+  value_type: text
+  applies_when: feature.kind = 'marketplace_payouts'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: A test refund and a test dispute debit the stated balance and, where stated, reverse the seller transfer.
+  basis: source
+  citations:
+  - {source: STRIPE-CONNECT-CHARGES, section: Refunds}
+  - {source: STRIPE-CONNECT-CHARGES, section: Disputes and chargebacks}
+- id: feature.mkt_negative_balance
+  node_type: feature
+  name: Negative seller balances
+  question: If a seller's balance goes below zero after refunds or disputes, how is it recovered?
+  guidance: E.g. net against future sales first, then debit the seller's bank account if the provider setting allows, then suspend payouts and contact the seller; the platform carries any loss it cannot recover.
+  value_type: text
+  applies_when: feature.kind = 'marketplace_payouts'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Recovered from the seller's next sales; provider bank debit of negative balances enabled; payouts paused and seller contacted if still negative after 30 days.
+  check_hint: Provider debit_negative_balances setting matches; a test negative balance is netted from the next sale.
+  basis: source
+  citations:
+  - {source: STRIPE-CONNECT-CHARGES, section: Disputes and chargebacks}
+  - {source: STRIPE-CONNECT-PAYOUTS, section: Manage payout schedule, note: debit_negative_balances setting}
+- id: feature.mkt_us_tax_forms
+  node_type: feature
+  name: US seller tax forms (1099-K)
+  question: Who files Form 1099-K for US sellers who pass the reporting threshold, the payment provider or you, and how do sellers get their copy?
+  guidance: Draft provider-filed where the provider acts as the payment settlement entity; the federal threshold is gross payments over $20,000 and more than 200 transactions (IRS, after the 2025 change); some states use lower thresholds. Collect the seller's tax id through the provider, not the app. Not legal or tax advice.
+  value_type: text
+  applies_when: feature.kind = 'marketplace_payouts' and product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global']
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Provider tax-reporting settings are on for US sellers; the seller dashboard links to the form.
+  basis: source
+  citations:
+  - {source: IRS-1099K, section: Form 1099-K FAQs - reporting threshold for third party settlement organizations}
+- id: feature.mkt_eu_dac7
+  node_type: feature
+  name: EU platform seller reporting (DAC7)
+  question: For sellers in the EU, how will the platform collect and verify their tax details, report their earnings each year, and send them a copy?
+  guidance: 'DAC7 covers platforms for sale of goods, personal services, property rental and transport rental. Collect name, address, TIN, VAT id, financial account and business registration (via the provider where it supports this); verify; report the previous year by 31 January and give each seller their data. Goods sellers with fewer than 30 sales and under EUR 2,000 are excluded. Not legal or tax advice.'
+  value_type: text
+  applies_when: feature.kind = 'marketplace_payouts' and product.regions_served in ['eu', 'global']
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Seller record holds the DAC7 fields (or a provider reference); an annual report export exists and sellers can view their reported totals.
+  basis: source
+  citations:
+  - {source: EU-DAC7, section: 'Annex V (inserted into Directive 2011/16/EU) Sections I-III: reportable sellers, due diligence, reporting', note: substance read on the Dutch tax authority page in alt_urls}
+- id: feature.mkt_us_inform_verification
+  node_type: feature
+  name: US high-volume seller verification (INFORM Act)
+  question: If this marketplace sells new consumer products, how does it collect, verify and yearly re-certify the details of high-volume sellers, and show buyers who the seller is?
+  guidance: 'High-volume = 200+ sales and $5,000+ in a 12-month window. Within 10 days collect bank account, contact, tax id, email and phone and verify them; ask for yearly certification; for sellers over $20,000 a year show name, address and contact on the listing or order confirmation; add a report-suspicious-activity link on their listings; suspend after 10 days'' notice if missing. Not needed for marketplaces of services or digital goods only. Not legal advice.'
+  value_type: text
+  applies_when: feature.kind = 'marketplace_payouts' and product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global']
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Seller volume counter triggers the collection flow; listing page of a test seller over $20,000 shows the identity block and a report link.
+  basis: source
+  citations:
+  - {source: US-INFORM, section: '15 U.S.C. 45f(a)(1)-(2) collection and verification'}
+  - {source: US-INFORM, section: '15 U.S.C. 45f(b)(1), (b)(3) disclosure and reporting mechanism'}
+  - {source: US-INFORM, section: '15 U.S.C. 45f(f)(3) high-volume third party seller'}
+- id: feature.mkt_eu_trader_traceability
+  node_type: feature
+  name: EU trader traceability (DSA)
+  question: Before a business seller can sell to EU consumers, which identity and contact details does the platform obtain and check, and where do buyers see the trader's details?
+  guidance: 'Online platforms that let consumers buy from traders must get the trader''s name, address, phone, email, ID document, payment account, trade register number and a self-certification of compliant products, make reasonable efforts to check them, and design listing forms so traders can give the pre-contract and product-safety information the law requires. Micro and small platforms are exempt from these Section 4 duties. Not legal advice.'
+  value_type: text
+  applies_when: feature.kind = 'marketplace_payouts' and product.regions_served in ['eu', 'global']
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: A business seller cannot publish until the trader fields are present and checked; the listing shows trader identity.
+  basis: source
+  citations:
+  - {source: DSA, section: 'Art. 30(1)-(2) Traceability of traders'}
+  - {source: DSA, section: 'Art. 31(1)-(2) Compliance by design'}
+  - {source: DSA, section: 'Art. 19(1)-(2) Exemption for micro and small enterprises'}
+- id: feature.mkt_seller_terms
+  node_type: feature
+  name: Seller terms
+  question: What does the seller agreement cover (fees, payouts, refunds, prohibited items, suspension, the payment provider's own account terms)?
+  guidance: Draft a section list; sellers accept it before onboarding and accept the provider's connected-account agreement in the provider's flow; fee and payout changes get advance notice.
+  value_type: text
+  applies_when: feature.kind = 'marketplace_payouts'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Seller onboarding records acceptance of the current seller-terms version.
+  basis: practice
+  citations: []
+- id: feature.mkt_seller_statements
+  node_type: feature
+  name: Seller earnings statements
+  question: Where can sellers see each sale, fee, refund, adjustment and payout, and download a statement?
+  guidance: Per-payout breakdown and a yearly total; the yearly total doubles as the copy sellers must receive under platform tax-reporting rules.
+  value_type: text
+  applies_when: feature.kind = 'marketplace_payouts'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Seller dashboard lists sales, fees, refunds and payouts with CSV export and a yearly summary.
+  check_hint: A test seller's statement totals equal the provider's payout records.
+  basis: practice
+  citations: []
+# ---------- finding 63: source model decides licence questions ----------
+- id: area_distribution.source_model
+  node_type: area_distribution
+  name: Source code availability
+  question: Is the source code closed, published under an open-source licence, or published under a source-available licence?
+  guidance: Closed-source store apps and desktop apps skip the open-source licence question; open or source-available projects choose a licence.
+  value_type: enum
+  enum_values: [closed_source, open_source, source_available]
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: closed_source
+  check_hint: Repository visibility and LICENSE file match the value.
+  basis: practice
+  citations: []
+# ---------- Formbricks / Chatwoot legal item: embeds that store identifiers on host-site visitors' devices ----------
+- id: feature.embed_device_storage
+  node_type: feature
+  name: What the embed stores on visitors' devices
+  question: What does the embedded script store on the host site's visitors' devices (cookies, local storage, device ids), and can the host site hold it back until its own consent banner allows it?
+  guidance: List each item, its purpose and lifetime; provide a no-storage or consent-pending mode and a call the host page makes after consent, because storing non-essential identifiers on EU/UK visitors' devices needs consent. Not legal advice.
+  value_type: text
+  applies_when: feature.kind = 'embeddable_widget'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Session storage only until the host page calls the consent function; then one first-party visitor id for 12 months; documented in the embed docs.
+  check_hint: Loading the embed before the consent call writes nothing to cookies or local storage.
+  basis: source
+  citations:
+  - {source: EPRIVACY, section: Art. 5(3) (as amended by 2009/136/EC)}
+companion_rules:
+# ---------- finding 16 ----------
+- id: R2-B-001
+  name: Marketplace payouts need a seller role
+  when: {node_type: feature, kind: marketplace_payouts}
+  requires: {node_type: user_role, condition: "user_role.kind = 'marketplace_seller'"}
+  question: Paying sellers means sellers are a kind of user with their own sign-up, dashboard and permissions. Which role is the seller?
+  severity: must
+  basis: source
+  citations:
+  - {source: STRIPE-CONNECT-IDV, section: Onboarding flows, note: each seller is onboarded as its own connected account}
+- id: R2-B-002
+  name: Sellers onboard through the payout provider
+  when: {node_type: user_role, condition: "user_role.kind = 'marketplace_seller'"}
+  requires: {slot: area_billing.marketplace_payouts_provider}
+  question: Sellers who receive money must pass the payment provider's identity checks. Which provider product onboards them?
+  severity: should
+  basis: source
+  citations:
+  - {source: STRIPE-CONNECT-IDV, section: Verification requirements}
+# R2-B-003..007 removed: a rule that only requires a slot on the same node repeats that slot's applies_when
+# (finding 26, reviser a); the jurisdiction lives in the slots' applies_when (feature.mkt_us_tax_forms, mkt_eu_dac7,
+# mkt_us_inform_verification, mkt_eu_trader_traceability) and mkt_refund_dispute_split is not_needed_allowed: false.
+- id: R2-B-008
+  name: Commission revenue needs a payouts feature
+  when: {node_type: product, condition: "product.monetization has 'marketplace_commission'"}
+  requires: {node_type: feature, kind: marketplace_payouts}
+  question: Earning a commission on other sellers' sales means paying those sellers. How are they paid?
+  severity: should
+  basis: practice
+  citations: []
+# ---------- finding 74: IAP across all digital-sale kinds ----------
+- id: R2-B-009
+  name: Digital credits, balances, gifts and paywalls in mobile apps need the store-billing decision
+  when: {node_type: feature, condition: "feature.kind in ['in_app_purchase', 'usage_credits', 'stored_value', 'gift_purchases', 'content_paywall'] and (product.platforms has 'ios' or product.platforms has 'android')"}
+  requires: {slot: area_billing.iap_required}
+  question: Selling digital access, credits, balances or gifts inside iOS or Android apps generally must use the stores' billing. Does that apply here?
+  severity: must
+  basis: source
+  citations:
+  - {source: APPLE-ARG, section: 3.1.1}
+  - {source: GPLAY, section: 'Payments policy, Section 2 (answer 9858738)'}
+# ---------- finding 13: analytics vendor is a processor ----------
+- id: R2-B-010
+  name: A third-party analytics tool is a processor
+  when: {node_type: area_analytics, condition: "area_analytics.tool in ['posthog', 'plausible', 'umami', 'google_analytics_4', 'mixpanel', 'amplitude']"}
+  requires: {slot: area_privacy_legal.processors}
+  question: The analytics service receives data about users. Is it listed with the other outside services that process personal data?
+  severity: legal_conditional
+  basis: source
+  citations:
+  - {source: GDPR, section: 'Art. 28(1)-(3)'}
+  - {source: GDPR, section: 'Art. 13(1)(e) recipients'}
+crosslink_rules:
+# ---------- finding 9: trigger facts agree with the plan ----------
+- id: R2-B-XL-001
+  name: Paid flag agrees with payment features
+  description: Error if product.paid = false while the plan has any payment feature (payments_one_time, subscriptions, checkout_cart, in_app_purchase, invoicing, marketplace_payouts, usage_credits, stored_value, gift_purchases, content_paywall, refunds); error if product.paid = true and product.monetization holds only 'free'.
+  applies_to: product
+  query_hint: "product.paid = false and exists feature.kind in [payment kinds]; or product.paid = true and product.monetization = ['free']"
+  severity: error
+  basis: practice
+  citations: []
+  uses_slots: [product.paid, product.monetization, feature.kind]
+- id: R2-B-XL-002
+  name: User-content flag agrees with content features
+  description: Error if product.hosts_user_content = false while the plan has a user_generated_content, comments, messaging_chat, reactions, polls_voting, anonymous_posting, content_publishing, federation or public file-sharing feature.
+  applies_to: product
+  query_hint: "product.hosts_user_content = false and exists feature.kind in ['user_generated_content','comments','messaging_chat','reactions','polls_voting','anonymous_posting','content_publishing','federation']"
+  severity: error
+  basis: practice
+  citations: []
+  uses_slots: [product.hosts_user_content, feature.kind]
+- id: R2-B-XL-003
+  name: AI flag agrees with AI nodes
+  description: Error if product.has_ai_features = false while the plan has any ai_feature node or a feature of kind ai_chat_assistant, ai_generation, ai_agent_tools, ai_classification, ai_retrieval or mcp_server.
+  applies_to: product
+  query_hint: "product.has_ai_features = false and (exists node_type = 'ai_feature' or exists feature.kind in [ai kinds])"
+  severity: error
+  basis: practice
+  citations: []
+  uses_slots: [product.has_ai_features, feature.kind]
+- id: R2-B-XL-004
+  name: Account flags agree with each other and with sign-in features
+  description: Error if product.has_accounts = true while product.tenancy_model = 'no_accounts' or product.account_required_for_core = 'no_accounts'; error if product.has_accounts = false while the plan has a sign_up or sign_in_* feature.
+  applies_to: product
+  query_hint: "(has_accounts = true and (tenancy_model = 'no_accounts' or account_required_for_core = 'no_accounts')) or (has_accounts = false and exists feature.kind in [sign_up, sign_in_*])"
+  severity: error
+  basis: practice
+  citations: []
+  uses_slots: [product.has_accounts, product.tenancy_model, product.account_required_for_core, feature.kind]
+- id: R2-B-XL-005
+  name: Message-channel flags agree with notifications
+  description: Error if product.sends_email = false while a notification has channel 'email' or an email_campaigns/newsletter feature exists; error if product.sends_sms = false while a notification has channel 'sms' or 'voice_call' or an sms_messaging/automated_voice_calls feature exists; error if product.sends_push = false while a notification has channel push_mobile, push_web or browser_notification; error if product.sends_marketing_messages = false while any notification has purpose_class 'marketing'.
+  applies_to: product
+  query_hint: compare each product.sends_* flag with exists notification.channel / notification.purpose_class / feature.kind
+  severity: error
+  basis: practice
+  citations: []
+  uses_slots: [product.sends_email, product.sends_sms, product.sends_push, product.sends_marketing_messages, notification.channel, notification.purpose_class, feature.kind]
+- id: R2-B-XL-006
+  name: Capability flags agree with features
+  description: Warning if product.realtime = false while realtime_updates or messaging_chat exists; if product.offline_support = 'none' while offline_sync exists; if product.has_public_api = false while public_api or api_keys exists; if product.uses_precise_location = 'no' while maps_location exists.
+  applies_to: product
+  query_hint: compare product.realtime / offline_support / has_public_api / uses_precise_location with exists feature.kind
+  severity: warning
+  basis: practice
+  citations: []
+  uses_slots: [product.realtime, product.offline_support, product.has_public_api, product.uses_precise_location, feature.kind]
+- id: R2-B-XL-007
+  name: Audience and minimum age agree
+  description: Error if product.child_directed in ['mixed_audience', 'primarily_children'] while product.min_user_age >= 13; warning if product.min_user_age < 13 while product.child_directed = 'no' (an app that admits under-13s knowingly has child users).
+  applies_to: product
+  query_hint: "(child_directed in [mixed_audience, primarily_children] and min_user_age >= 13) or (min_user_age < 13 and child_directed = 'no')"
+  severity: error
+  basis: source
+  citations:
+  - {source: COPPA, section: '16 CFR 312.2 Definitions: website or online service directed to children', note: mixed-audience services may age-screen; actual knowledge of under-13 users brings the rule}
+  uses_slots: [product.child_directed, product.min_user_age]
+- id: R2-B-XL-008
+  name: Health flag agrees with health data fields
+  description: Error if product.handles_health_data = false while any data_field has personal_data 'health', or any data_entity is marked as holding special-category health data. (Key on the health value once data_field.personal_data carries one; until then, reviewer reads field names such as diagnosis, medication, symptom, cycle, heart rate.)
+  applies_to: product
+  query_hint: "product.handles_health_data = false and exists data_field whose personal_data class or name indicates health"
+  severity: error
+  basis: source
+  citations:
+  - {source: GDPR, section: Art. 9(1) Special categories}
+  uses_slots: [product.handles_health_data, data_field.personal_data]
+# ---------- finding 13: analytics consent agrees with the consent banner ----------
+- id: R2-B-XL-009
+  name: Opt-in analytics needs a consent mechanism
+  description: Error if area_analytics.consent_gating in ['opt_in_eu_uk', 'opt_in_everywhere'] while area_privacy_legal.cookie_consent_mechanism = 'none_strictly_necessary_only' (nothing collects the opt-in the analytics waits for); error if area_analytics.consent_gating = 'cookieless_no_consent_needed' while area_analytics.tool is google_analytics_4, mixpanel or amplitude configured with cookies or device ids.
+  applies_to: area_analytics
+  query_hint: "area_analytics.consent_gating in ['opt_in_eu_uk','opt_in_everywhere'] and area_privacy_legal.cookie_consent_mechanism = 'none_strictly_necessary_only'"
+  severity: error
+  basis: source
+  citations:
+  - {source: EPRIVACY, section: Art. 5(3) (as amended by 2009/136/EC)}
+  - {source: GDPR, section: 'Art. 7(1)'}
+  uses_slots: [area_analytics.consent_gating, area_analytics.tool, area_privacy_legal.cookie_consent_mechanism]
+- id: R2-B-XL-010
+  name: Analytics vendor appears in the processor list
+  description: Error if area_analytics.tool is a third-party service (not none or self_built) and area_privacy_legal.processors does not name it.
+  applies_to: area_analytics
+  query_hint: area_analytics.tool not in [none, self_built] and tool name not in area_privacy_legal.processors
+  severity: error
+  basis: source
+  citations:
+  - {source: GDPR, section: 'Art. 28(1)-(3)'}
+  uses_slots: [area_analytics.tool, area_privacy_legal.processors]
+# ---------- blind fill: user-scheduled reminders ----------
+- id: R2-B-XL-011
+  name: Reminders the user scheduled can be turned off where they were set
+  description: Warning if a notification has purpose_class 'user_requested_reminder' and user_control is not 'user_can_turn_off', or consent_basis is 'opt_in' for email/SMS marketing (reminders are not marketing).
+  applies_to: notification
+  query_hint: "notification.purpose_class = 'user_requested_reminder' and notification.user_control != 'user_can_turn_off'"
+  severity: warning
+  basis: source
+  citations:
+  - {source: APPLE-ARG, section: 4.5.4}
+  uses_slots: [notification.purpose_class, notification.user_control, notification.consent_basis]
+proposals:
+- what: Let fixes target sources (op set on target source), or apply the `source_fixes:` list in build/fixes_r2_b.yaml in merge.py.
+  why: Findings 31, 35 and 71 need source url, kind, alt_urls, use_terms and verified_depth changes; fixes can only target rule, slot, xl and kind today, and a later fragment cannot override an earlier source definition.
+  citations: []
+- what: Field `duty_holder` (service_operator | software_publisher | both) on legal slots and rules (finding 67), set in fixes_r2_b.yaml; engine should skip service_operator duties for the vendor when product.deployment_model = 'self_hosted_by_customer' and emit them as operator documentation instead.
+  why: Moves "who carries this duty" out of each condition.
+  citations: []
+- what: Field `derive_rules` on derive slots set in fixes_r2_b.yaml (list of {value, when}, plus `derive_fallback` ask|<value>); align with the engine's finding-6 formula format and rename if needed.
+  why: Finding 9 trigger facts now derive from plan contents and fall back to asking with no default.
+  citations: []
+- what: Exclude ios_app and android_app client_app kinds from the area_distribution applies_when in core.yaml (finding 63).
+  why: Store distribution is covered by area_mobile_release; project_license and telemetry_consent are now conditioned in fixes, but the area itself still fires for any client_app.
+  citations: []

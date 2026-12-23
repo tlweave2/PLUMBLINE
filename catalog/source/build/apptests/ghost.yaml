@@ -1,0 +1,641 @@
+app: Ghost
+repo: https://github.com/TryGhost/Ghost
+docs_urls:
+- https://docs.ghost.org/
+- https://docs.ghost.org/llms.txt
+- https://ghost.org/help/
+- https://ghost.org/changelog/6/
+- https://raw.githubusercontent.com/TryGhost/Ghost/main/ghost/core/server/data/exporter/table-lists.js
+- https://raw.githubusercontent.com/TryGhost/Ghost/main/ghost/core/server/web/api/endpoints/admin/routes.js
+- https://raw.githubusercontent.com/TryGhost/Ghost/main/ghost/core/shared/config/defaults.json
+- https://advisories.gitlab.com/pkg/npm/ghost/
+method_note: 'Source read from raw.githubusercontent.com (main, Ghost 6.85.x, monorepo moved core to ghost/core/).
+  github.com HTML and api.github.com were not reachable from this session, so GitHub Security Advisories were read
+  through the GitLab advisory mirror (same GHSA ids). Entities come from the exporter table list (schema.js path
+  no longer exists on main); API groups from the admin routes file; limits from defaults.json.
+
+  '
+items_mapped: 118
+mapping_sample:
+- 'Staff roles Owner/Administrator/Editor/Super Editor/Author/Contributor -> user_role(kind tenant_owner/tenant_admin/tenant_member):
+  permissions_summary, assigned_by, explicitly_denied, last_holder_protection, mfa_required'
+- 'Member (free/paid/comped/gift) -> user_role(kind end_user): provisioning_method[self_sign_up,purchase_upgrade,assigned_by_admin],
+  plan_entitlement_dependence'
+- 'Member sign-in by emailed link or one-time code -> feature/sign_in_magic_link: magic_link_lifetime, magic_link_same_device,
+  signin_error_message, signin_throttling'
+- 'Staff new-device email verification (2FA) -> feature/mfa: mfa_factors, mfa_enforcement, mfa_remember_device,
+  mfa_code_rules'
+- 'Tiers with monthly/yearly prices and benefits -> feature/subscriptions + area_billing: plans, entitlements, access_by_status,
+  plan_changes, free_trial'
+- 'Offers (discounts, trials, retention offers) -> area_billing.coupons (+ gap: redemption validity)'
+- 'Tips and donations -> feature/payments_one_time: payment_provider, receipts, refunds (CR-PAY-*)'
+- 'Newsletter send to members -> feature/email_campaigns + background_job(notification_send) + notification(marketing):
+  one_click_unsubscribe, suppression_list, complaint_handling, open_click_tracking'
+- Native member comments, likes, reports -> feature/comments + reporting_abuse + content_moderation + blocking_users
+  (CR-UGC-006..008)
+- 'Outbound webhooks -> feature/outbound_webhooks: data_field.ssrf_controls, retry job, endpoint disable notice
+  (CR-DATA-085..089)'
+- 'Admin API keys / Content API keys / staff tokens -> feature/api_keys + user_role(api_client): credential_type,
+  credential_scopes, data_field.secret_handling'
+- 'Members CSV import/export -> feature/import_csv + export_reports: action.import_rules, action.export_formula_injection'
+- ActivityPub social web + webmentions -> feature/federation (CR-FK-014 delivery queue, CR-FK-015 inbound verification/SSRF)
+- 'Image/media/file uploads incl. SVG -> feature/file_upload + media_processing: file_content_check, file_serving,
+  image_processing, area_hosting.object_storage'
+- 'Stripe Connect + Stripe webhooks -> integration(category payments) + action(inbound_webhook): webhook_signature,
+  area_billing.webhook_verification, webhook_idempotency'
+misfits:
+- type: missing_kind
+  proposed_id: content_publishing
+  description: 'Staff-authored editorial content with a status lifecycle (draft -> scheduled -> published / sent
+    as email / email-only -> unpublished), slugs and permalinks, scheduled publish time and time zone, preview links
+    for unpublished drafts, publish permission by role (Contributor cannot publish, Author only own), post duplication,
+    revisions. user_generated_content is for end-user posts and brings moderation/reporting companions instead of
+    these. Companions it should prompt: scheduled-publish job, preview-link token, slug uniqueness and redirect
+    on slug change, separation of write vs publish duties, content version history (data_entity.versioning).
+
+    '
+  evidence_url: https://docs.ghost.org/admin-api/posts/scheduling-a-post.md
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: content_paywall
+  description: 'Per-item access level on content (public / members / paid / specific tiers), a public-preview cut
+    point inside the item, and per-block visibility by audience segment (free vs paid). Distinct from area_billing.entitlements,
+    which gates app features by plan. The plan must state the access check at every output surface: rendered page,
+    public content API, RSS, search index, sitemap, oEmbed/social card, email to each segment, shared caches.
+
+    '
+  evidence_url: https://ghost.org/help/public-previews/
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: gift_purchases
+  description: 'Buyer pays once for time-limited paid access for someone else; redemption link/token, scheduled
+    delivery email, expiry (365 days), one active gift per member, not redeemable by active paid members, refunds
+    when unredeemed, buyer can change recipient. Needs companions: redemption token rules, price and item derived
+    server-side, entitlement end job, buyer receipt vs recipient email, abuse limits. CVE-2026-59817 shows the gap.
+
+    '
+  evidence_url: https://ghost.org/help/gift-subscriptions/
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: extension_upload
+  description: 'Admins upload code-bearing packages the server loads (Handlebars themes with partials, translation
+    files, custom settings; plugins in other apps). Companions needed: archive extraction safety (zip slip, symlinks),
+    server-side template sandbox / helper allowlist, never require() or eval uploaded files, static validator (Ghost
+    gscan) before activation, rollback to previous theme, which roles may upload. Four Ghost CVEs (2 RCE, 2 path
+    traversal) come from this surface.
+
+    '
+  evidence_url: https://docs.ghost.org/themes/gscan.md
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: link_embeds
+  description: 'Pasting a URL makes the server fetch it and store third-party metadata (oEmbed HTML, Open Graph
+    title/image) inside content: bookmark cards, embed cards, image-size lookups. The catalog covers the SSRF half
+    (integration.user_supplied_urls) but nothing prompts treating fetched metadata as untrusted input: sanitize
+    oEmbed HTML with a provider allowlist, re-host and type-check fetched images, cap size, never render fetched
+    HTML in the editor origin. Five 2025-2026 Ghost CVEs (XSS, RCE, SSRF) sit here.
+
+    '
+  evidence_url: https://advisories.gitlab.com/npm/ghost/CVE-2026-105650/
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: email_automations
+  description: 'Triggered drip sequences (trigger: free signup / paid start / tier change / label added; steps:
+    wait, send email; once per member; members exit on unsubscribe or status change; edits apply to in-flight members;
+    turning off removes in-flight members). email_campaigns is broadcast-only. Slots needed: trigger, exit conditions,
+    re-entry rule, behaviour of in-flight runs on edit, per-step analytics, opt-out category.
+
+    '
+  evidence_url: https://ghost.org/help/automations-beta/
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: agent_payments
+  description: 'Pay-per-request access for AI agents/machines over HTTP 402 (x402 with on-chain stablecoin settlement
+    through a facilitator, Stripe machine payments/MPP). Ghost ships config and a machine_payment_events table for
+    it. Companions needed: payment verification before serving, replay/nonce protection, facilitator trust, pricing
+    per item, refunds impossible on-chain, sanctions screening, tax, which content is sold to agents vs crawler
+    policy. area_billing.payment_methods has no crypto option and payments_one_time assumes a human checkout.
+
+    '
+  evidence_url: https://raw.githubusercontent.com/TryGhost/Ghost/main/ghost/core/shared/config/defaults.json
+  suggested_source: x402 spec (https://www.x402.org/x402.pdf)
+- type: missing_slot
+  proposed_id: action.response_varies_on
+  description: 'Which request headers, cookies or query params change the response, and is each one part of the
+    shared-cache key (Vary) or stripped at the edge? Unkeyed inputs enable cache poisoning (Ghost x-ghost-preview
+    header -> stored XSS for all visitors). action.caching_headers only says whether to cache.
+
+    '
+  evidence_url: https://advisories.gitlab.com/npm/ghost/CVE-2026-53943/
+  suggested_source: OWASP WSTG / PortSwigger web cache poisoning research (practice)
+- type: missing_slot
+  proposed_id: action.filesystem_path_inputs
+  description: 'Does any request value (locale, theme name, backup file name, image path) become part of a server
+    filesystem path, and how is it confined (allowlist, basename, resolved-path prefix check)? CWE-22 is only derived
+    for uploads in area_security.weakness_checklist; Ghost had locale, ImageSize, DB-backup and theme path traversals.
+
+    '
+  evidence_url: https://advisories.gitlab.com/pkg/npm/ghost/
+  suggested_source: CWE-22; OWASP ASVS 5.0 V5 file handling
+- type: missing_slot
+  proposed_id: feature.code_session_binding
+  description: 'Is an emailed one-time code or link bound to the browser session that requested it, so a phisher
+    cannot submit a code the victim received for the phisher''s session? Exists only for magic links (feature.magic_link_same_device);
+    not for MFA/device-verification codes.
+
+    '
+  evidence_url: https://advisories.gitlab.com/npm/ghost/CVE-2026-29784/
+  suggested_source: NIST SP 800-63B-4 out-of-band authenticator binding
+- type: missing_slot
+  proposed_id: area_billing.coupon_redemption_checks
+  description: 'What is checked server-side at redemption: offer still active (not archived/expired), applies to
+    this tier and cadence, redemption caps, one per customer. area_billing.coupons only asks whether coupons exist.
+
+    '
+  evidence_url: https://advisories.gitlab.com/npm/ghost/CVE-2026-70589/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: area_security.origin_isolation
+  description: 'Do the admin UI, the public site and user-uploaded files live on separate origins, so XSS in public
+    content or uploads cannot ride a staff session? Ghost advisories repeatedly state impact depends on admin sharing
+    the site''s domain. area_security.cross_origin_isolation is about COOP/CORP headers, not origin layout.
+
+    '
+  evidence_url: https://advisories.gitlab.com/npm/ghost/CVE-2026-53943/
+  suggested_source: Google security practice of sandbox domains for user content (practice)
+- type: missing_slot
+  proposed_id: area_security.trusted_html_roles
+  description: 'Which roles may enter raw HTML/JS that is rendered unsanitized (site-wide code injection, HTML cards,
+    custom theme code), and is that accepted as a trust boundary? Ghost deliberately allows this for staff; the
+    catalog''s rich_text_sanitizer assumes everything is sanitized.
+
+    '
+  evidence_url: https://docs.ghost.org/themes/helpers/utility/ghost_head_foot.md
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.campaign_audience_rule
+  description: 'For email_campaigns: exactly which recipients get a send (newsletter subscription x status filter
+    x segment or label filter), and how per-segment content blocks are resolved. No email_campaigns-specific slots
+    exist; only companion rules.
+
+    '
+  evidence_url: https://docs.ghost.org/admin-api/posts/sending-a-post.md
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.campaign_send_finality
+  description: 'Until when can a scheduled bulk send be cancelled, what happens if the send job dies midway (resume
+    failed batches without re-sending delivered ones; Ghost bulkEmail.resumeMaxAgeMs), and is a sent email ever
+    recalled. notification.send_mode covers single messages, not resumable batch sends.
+
+    '
+  evidence_url: https://raw.githubusercontent.com/TryGhost/Ghost/main/ghost/core/shared/config/defaults.json
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: area_web_presence.syndication_feeds
+  description: 'Which RSS/Atom/JSON feeds exist (site, tag, author), full text or excerpt, and how gated content
+    appears in them. No feed slot exists in area_web_presence.
+
+    '
+  evidence_url: https://docs.ghost.org/themes/routing.md
+  suggested_source: RSS 2.0 / RFC 4287 Atom
+- type: missing_slot
+  proposed_id: area_analytics.signup_attribution
+  description: 'Which source is recorded for each signup or purchase (referrer, UTM, the post that converted), where
+    it is stored, retention, and whether it needs consent. Ghost stores member attribution and referrer stats.
+
+    '
+  evidence_url: https://raw.githubusercontent.com/TryGhost/Ghost/main/ghost/core/server/web/api/endpoints/admin/routes.js
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.federation_remote_blocking
+  description: 'For federation: how remote accounts and whole remote servers are blocked or muted, how remote replies
+    are moderated, and how a local deletion is propagated to remote servers. Federation has rules but no kind slots.
+
+    '
+  evidence_url: https://ghost.org/changelog/6/
+  suggested_source: W3C ActivityPub (Delete/Block activities)
+- type: missing_slot
+  proposed_id: area_hosting.operator_upgrade_path
+  description: 'For software customers self-host: how operators install and upgrade (CLI, Docker image), whether
+    DB migrations run automatically with a lock and backup, minimum supported upgrade jump, and rollback. Ghost
+    has Ghost-CLI, migrations_lock table and pre-migration backups.
+
+    '
+  evidence_url: https://docs.ghost.org/update.md
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: area_security.own_advisory_publication
+  description: 'How the project tells its own operators about vulnerabilities in the product (GitHub advisories,
+    CVE IDs, security release notes, mailing list). area_security.advisories covers only hearing about vendors''
+    issues.
+
+    '
+  evidence_url: https://docs.ghost.org/security.md
+  suggested_source: ISO/IEC 29147 vulnerability disclosure
+- type: missing_rule
+  proposed_id: CR-DATA-HIDDEN-NOFILTER
+  description: 'When data_field.read_roles or output_exposure hides a field from a caller, that field must not be
+    filterable or sortable by that caller (filter/sort on a hidden field is a boolean or ordering oracle). Ghost
+    leaked password hashes via Content API filters (CVE-2023-31133, CVE-2026-53949) and hash ordering via Admin
+    API sort (CVE-2026-105652). action.filtering says filters never widen the read rule, but not that hidden fields
+    are un-filterable.
+
+    '
+  evidence_url: https://advisories.gitlab.com/npm/ghost/CVE-2026-53949/
+  suggested_source: CWE-200 / CWE-203
+- type: missing_rule
+  proposed_id: CR-INT-FETCHED-UNTRUSTED
+  description: 'integration.user_supplied_urls = true and the fetched response is stored or rendered -> require
+    a sanitizer for fetched HTML (data_field.rich_text_sanitizer) and data_field.file_content_check for fetched
+    images.
+
+    '
+  evidence_url: https://advisories.gitlab.com/npm/ghost/CVE-2026-105650/
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: CR-SEC-REDOS
+  description: 'Any action or job that runs regular expressions over user-supplied or imported content -> state
+    a linear-time regex engine or input-size cap (CWE-1333). Ghost had ReDoS in the external media inliner and content
+    import.
+
+    '
+  evidence_url: https://advisories.gitlab.com/pkg/npm/ghost/
+  suggested_source: CWE-1333
+- type: missing_rule
+  proposed_id: CR-OPS-SELFHOST
+  description: 'product.deployment_model = self_hosted_by_customer -> area_support.supported_versions, area_hosting.operator_upgrade_path,
+    area_security.own_advisory_publication, and a secure-by-default config review (Ghost ships allowWebhookInternalIPs=false,
+    staffDeviceVerification=true). Today deployment_model triggers nothing.
+
+    '
+  evidence_url: https://raw.githubusercontent.com/TryGhost/Ghost/main/ghost/core/shared/config/defaults.json
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: CR-SUB-PAID-ENTITLEMENT-SOURCE
+  description: 'feature.subscriptions or payments_one_time that grants access -> entitlement is granted only from
+    a verified provider event whose product/price matches the item being granted (not from client-chosen flow or
+    amount). Ghost''s donation checkout could be used to obtain gift memberships for a small payment.
+
+    '
+  evidence_url: https://advisories.gitlab.com/npm/ghost/CVE-2026-59817/
+  suggested_source: practice
+- type: missing_link
+  proposed_id: renders
+  description: 'notification -> data_entity|data_field: a newsletter email renders a post (and member fields). ''shows''
+    is screen-only, so the checker cannot verify that gated content or personal fields reach only allowed recipients
+    in email.
+
+    '
+  evidence_url: https://docs.ghost.org/admin-api/posts/card-visibility.md
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: user_role.kind
+  description: 'For a single-tenant self-hosted site, is the Owner tenant_owner or platform_operator_admin? Staff
+    (Editor/Author/Contributor) vs members (end_user) are two separate identity stores with different sign-in; the
+    enum does not distinguish operator staff of the customer''s own install.
+
+    '
+  evidence_url: https://docs.ghost.org/staff.md
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: area_billing.plans
+  description: 'Ghost is a platform where each publisher defines tiers, prices, currencies and offers at runtime
+    and charges their members through their own Stripe account. area_billing assumes the product''s own fixed plans;
+    unclear whether to answer with the product''s (Ghost(Pro)) pricing or the publisher-configurable tier model.
+
+    '
+  evidence_url: https://docs.ghost.org/admin-api/tiers/overview.md
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: product.platforms
+  description: 'No value for embeddable scripts that run on the customer''s site or third-party sites (Ghost Portal,
+    signup form, comments UI loaded from CDN). ''web'' does not capture third-party embedding, CSP and versioning
+    needs.
+
+    '
+  evidence_url: https://raw.githubusercontent.com/TryGhost/Ghost/main/ghost/core/shared/config/defaults.json
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: data_field.ssrf_controls
+  description: 'Guidance covers private ranges and DNS rebinding but not IPv4-mapped/IPv6 transition addresses (::ffff:,
+    6to4, NAT64) or redirects to them; Ghost had a bypass via IPv6 transition addresses after fixing rebinding.
+
+    '
+  evidence_url: https://advisories.gitlab.com/pkg/npm/ghost/
+  suggested_source: OWASP SSRF Prevention Cheat Sheet
+- type: vague_slot
+  proposed_id: user_role.assigned_by
+  description: 'Guidance forbids granting a role with more permissions than one''s own, but Ghost''s bug was Editors
+    granting their own (equal) role to Authors. The slot should ask whether a role may grant its own level.
+
+    '
+  evidence_url: https://advisories.gitlab.com/npm/ghost/CVE-2026-105678/
+  suggested_source: NIST SP 800-53 AC-6 least privilege
+bug_history:
+- id_or_title: CVE-2025-9862 / CVE-2026-105647 oEmbed/bookmark SSRF; CVE-2026-53945 DNS rebinding; CVE-2026-105648
+    IPv6 transition bypass
+  url: https://advisories.gitlab.com/npm/ghost/CVE-2025-9862/
+  summary: Staff URL fetches reached internal hosts; the private-IP check was later bypassed by DNS rebinding and
+    IPv6 transition address forms.
+  covered_by:
+  - integration.user_supplied_urls
+  - data_field.ssrf_controls
+  - CR-INT-015
+  - area_security.outbound_allowlist
+  proposed: Add IPv4-mapped/6to4/NAT64 forms and post-redirect re-checks to data_field.ssrf_controls guidance.
+- id_or_title: CVE-2026-105650 / 105651 / 105643 stored XSS via oEmbed photo, bookmark images, embed previews
+  url: https://advisories.gitlab.com/npm/ghost/CVE-2026-105650/
+  summary: Metadata fetched from a malicious site was stored in posts and ran in editor, site and newsletters.
+  covered_by: null
+  proposed: New kind link_embeds and rule CR-INT-FETCHED-UNTRUSTED (sanitize fetched HTML, type-check fetched images).
+- id_or_title: CVE-2026-105649 / CVE-2024-23724 stored XSS via SVG uploads (incl. profile pictures)
+  url: https://advisories.gitlab.com/npm/ghost/CVE-2026-105649/
+  summary: Unsanitized SVGs let any staff role, even Contributor, run script in the Owner's session.
+  covered_by:
+  - data_field.file_content_check
+  - data_field.file_serving
+  - area_security.nosniff
+  proposed: null
+- id_or_title: CVE-2026-53948 file upload Content-Type spoofing on S3/GCS
+  url: https://advisories.gitlab.com/npm/ghost/CVE-2026-53948/
+  summary: Client-supplied Content-Type was stored and served, enabling stored XSS from the site's own origin.
+  covered_by:
+  - data_field.file_content_check
+  - data_field.file_serving
+  proposed: null
+- id_or_title: CVE-2026-53943 cache-poisoning XSS via x-ghost-preview header
+  url: https://advisories.gitlab.com/npm/ghost/CVE-2026-53943/
+  summary: An unkeyed request header altered frontend output that shared caches then served to everyone.
+  covered_by: null
+  proposed: New slot action.response_varies_on; new slot area_security.origin_isolation.
+- id_or_title: CVE-2026-29053 / CVE-2026-105677 RCE via malicious themes and theme translation files
+  url: https://advisories.gitlab.com/npm/ghost/CVE-2026-105677/
+  summary: Administrators could run code on the server by uploading a crafted theme.
+  covered_by: null
+  proposed: New kind extension_upload with sandbox, no-require-of-uploads and validator companions.
+- id_or_title: CVE-2026-70592 / 105676 / 105683 / 70593 path traversal (DB backup, locale setting, ImageSize, theme
+    upload)
+  url: https://advisories.gitlab.com/pkg/npm/ghost/
+  summary: User-influenced values reached filesystem paths in four separate features.
+  covered_by:
+  - data_field.archive_handling
+  proposed: archive_handling covers only theme zip extraction; add action.filesystem_path_inputs and derive CWE-22
+    for it.
+- id_or_title: CVE-2023-31133 / CVE-2026-53949 Content API filter reveals private fields; CVE-2026-105652 password
+    hash ordering via Admin API
+  url: https://advisories.gitlab.com/npm/ghost/CVE-2026-53949/
+  summary: Filtering or sorting on non-exposed fields (password, email) leaked them by brute force.
+  covered_by:
+  - action.filtering
+  - data_field.filterable
+  proposed: 'Rule CR-DATA-HIDDEN-NOFILTER: hidden fields are never filterable or sortable by that caller.'
+- id_or_title: CVE-2026-53947 / CVE-2022-41697 member and user existence leak in sign-in responses
+  url: https://advisories.gitlab.com/npm/ghost/CVE-2026-53947/
+  summary: Magic-link and login responses differed for registered vs unknown emails.
+  covered_by:
+  - feature.signin_error_message
+  - feature.signup_existing_email
+  proposed: null
+- id_or_title: CVE-2026-29784 incomplete CSRF protection around one-time codes; CVE-2026-22594 staff 2FA bypass;
+    CVE-2026-70594 session fixation in Ghost Admin
+  url: https://advisories.gitlab.com/npm/ghost/CVE-2026-29784/
+  summary: Device-verification codes could be used in a session other than the requester's; email 2FA could be skipped.
+    Existing sessions were not invalidated at login.
+  covered_by:
+  - feature.mfa_enforcement
+  - feature.mfa_code_rules
+  - action.csrf_protection
+  - feature.session_token_handling
+  proposed: New slot feature.code_session_binding (bind codes to the requesting session).
+- id_or_title: CVE-2026-22595 staff token permission bypass; CVE-2026-105675 invite token disclosure
+  url: https://advisories.gitlab.com/npm/ghost/CVE-2026-22595/
+  summary: Staff API tokens reached session-only endpoints; viewers of invites saw secret tokens for higher roles.
+  covered_by:
+  - action.authentication
+  - user_role.credential_scopes
+  - data_field.secret_handling
+  - action.output_schema
+  proposed: null
+- id_or_title: CVE-2026-105678 editors promote staff to own role; CVE-2026-105680 authors delete any post; CVE-2026-103288
+    comment like authz
+  url: https://advisories.gitlab.com/npm/ghost/CVE-2026-105678/
+  summary: Missing role-grant and object-level authorization checks.
+  covered_by:
+  - user_role.assigned_by
+  - action.object_authz_rule
+  - user_role.explicitly_denied
+  proposed: Tighten user_role.assigned_by guidance to cover equal-level grants.
+- id_or_title: CVE-2026-70589 archived offers can be redeemed
+  url: https://advisories.gitlab.com/npm/ghost/CVE-2026-70589/
+  summary: Offers no longer active could still be redeemed at checkout.
+  covered_by: null
+  proposed: New slot area_billing.coupon_redemption_checks.
+- id_or_title: CVE-2026-59817 paid gift memberships via donations checkout
+  url: https://advisories.gitlab.com/npm/ghost/CVE-2026-59817/
+  summary: Public donation flow could be used to obtain full gift memberships for a small payment.
+  covered_by:
+  - action.writable_fields
+  proposed: New kind gift_purchases and rule CR-SUB-PAID-ENTITLEMENT-SOURCE.
+- id_or_title: CVE-2026-105645 / 105646 ReDoS in external media inliner and content import
+  url: https://advisories.gitlab.com/pkg/npm/ghost/
+  summary: Crafted input caused catastrophic regex backtracking.
+  covered_by: null
+  proposed: Rule CR-SEC-REDOS (CWE-1333) added to weakness checklist derivation.
+verdict: 'Ghost fits the catalog''s node and link vocabulary well: all 118 parts mapped to existing node types,
+  and the catalog is strong on auth, email deliverability, subscriptions billing, uploads, SSRF, webhooks and API
+  keys; about half of Ghost''s real advisories (SSRF, SVG/content-type XSS, enumeration, session fixation, token
+  and object authorization) would have been prompted by existing slots. The gaps are concentrated in what makes
+  Ghost a publishing platform rather than a SaaS app: no feature kinds for editorial publishing, per-content paywalls,
+  gift purchases, drip automations, link embeds, uploadable themes/extensions or agent (x402) payments, so those
+  would fall to custom and lose companions. The worst-hit security area is exactly those surfaces: theme RCE, fetched-metadata
+  XSS, path traversal from non-upload inputs, filter/sort oracles on hidden fields, cache poisoning through unkeyed
+  headers and archived-offer redemption had no slot or rule. Self-hosted distribution (upgrades, own advisories)
+  triggers nothing today. Adding the 7 kinds, ~12 slots and 5 rules listed would close most of it without new node
+  types.
+
+  '
+items_list:
+  roles:
+  - Owner
+  - Administrator
+  - Editor
+  - Super Editor
+  - Author
+  - Contributor
+  - free member
+  - paid member
+  - comped member
+  - gift member
+  - anonymous visitor
+  - Admin API integration client
+  - Content API client
+  - staff token holder
+  features:
+  - staff password sign-in
+  - staff device verification 2FA
+  - staff password reset
+  - staff invites
+  - staff role change
+  - ownership transfer
+  - staff suspend/delete with post reassignment
+  - member magic-link and one-time-code sign-in
+  - member signup with spam domain blocklist and captcha
+  - member email change verification
+  - member account/newsletter preferences
+  - member self-delete
+  - tiers and prices
+  - free trials
+  - offers
+  - Stripe checkout and customer portal
+  - tips and donations
+  - gift subscriptions
+  - gift links for paywalled posts
+  - paywall and public preview
+  - card visibility by segment
+  - posts and pages editor (Lexical)
+  - scheduling
+  - email-only posts
+  - newsletter sending
+  - multiple newsletters
+  - sender email validation
+  - welcome email automations
+  - comments with likes and reports
+  - commenting disable per member
+  - recommendations
+  - ActivityPub social web
+  - webmentions
+  - native search
+  - collections
+  - snippets
+  - post revisions
+  - tags and internal tags
+  - labels
+  - segments
+  - member custom fields
+  - members import CSV
+  - members export
+  - content import/export JSON
+  - platform migrations (Substack etc)
+  - themes upload and gscan
+  - custom theme settings
+  - dynamic routing routes.yaml
+  - redirects upload
+  - code injection
+  - navigation
+  - announcement bar
+  - signup form embed
+  - Portal
+  - Labs feature flags
+  - history/actions audit log
+  - member impersonation sign-in URLs
+  - member session revoke
+  - webhooks
+  - custom integrations
+  - Slack integration
+  - Zapier
+  - Unsplash
+  - Klipy GIFs
+  - analytics dashboards (Tinybird)
+  - member and MRR stats
+  - link click tracking
+  - newsletter feedback buttons
+  - milestone emails
+  - staff signup/paid alerts
+  - machine payments x402
+  - OAuth provider tables
+  - IndexNow
+  - llms.txt
+  entities:
+  - posts
+  - posts_meta
+  - post_revisions
+  - tags
+  - users
+  - roles
+  - permissions
+  - invites
+  - sessions
+  - user_two_factors
+  - verifications
+  - api_keys
+  - integrations
+  - webhooks
+  - settings
+  - members
+  - members_labels
+  - members_newsletters
+  - members_products
+  - members_stripe_customers_subscriptions
+  - members_*_events
+  - members_metafields
+  - products(tiers)
+  - stripe_prices
+  - offers
+  - offer_redemptions
+  - newsletters
+  - emails
+  - email_batches
+  - email_recipients
+  - email_recipient_failures
+  - suppressions
+  - email_spam_complaint_events
+  - comments
+  - comment_likes
+  - comment_reports
+  - recommendations
+  - mentions
+  - redirects
+  - snippets
+  - segments
+  - labels
+  - collections
+  - gifts
+  - gift_links
+  - automations
+  - automation_runs
+  - donation_payment_events
+  - machine_payment_events
+  - jobs
+  - outbox
+  - rate_limits
+  - brute
+  - tinybird_syncs
+  - pending_checkouts
+  background_jobs:
+  - scheduled publishing
+  - bulk email batches with resume
+  - email analytics fetch from Mailgun
+  - click-tracking last-seen updater
+  - gift delivery and reminder flush
+  - automation poll
+  - Tinybird sync
+  - milestone check
+  - outbox/jobs_outbox processor
+  integrations:
+  - Stripe (Connect)
+  - Mailgun (bulk)
+  - SMTP (transactional)
+  - Tinybird
+  - S3/GCS storage adapters
+  - Unsplash
+  - Klipy
+  - Slack
+  - Zapier
+  - oEmbed providers
+  - ActivityPub service
+  - x402 facilitator
+  - Featurebase
+  - Gravatar
+  - jsDelivr CDN
+  ops:
+  - Ghost-CLI install/update
+  - Docker Compose
+  - config.json
+  - DB migrations with lock
+  - pre-migration backups
+  - brute-force limits (spam config)
+  - staffDeviceVerification
+  - allowWebhookInternalIPs
+  - adminFrameProtection
+  - verifyRequestIntegrity
+  - MySQL 8 production stack

@@ -1,0 +1,402 @@
+app: metabase
+repo: https://github.com/metabase/metabase
+docs_urls:
+  - https://www.metabase.com/docs/latest/
+  - https://www.metabase.com/docs/latest/permissions/data
+  - https://www.metabase.com/docs/latest/permissions/notifications
+  - https://www.metabase.com/docs/latest/embedding/securing-embeds
+  - https://www.metabase.com/docs/latest/ai/usage-controls
+  - https://raw.githubusercontent.com/metabase/metabase/master/resources/migrations/001_update_migrations.yaml
+tested_on: 2026-12-23
+catalog_version: 1.0.0-draft
+items_mapped: 98
+mapping_sample:
+  - "Admin / Data Analyst / regular user / tenant user -> user_role (kind platform_operator_admin, tenant_admin, end_user, tenant_member): permissions_summary, record_scope, mfa_required"
+  - "Permission groups (All Users, Administrators, custom) -> feature/roles_permissions: permission_matrix, custom_roles=true, role_change_effect (no slot for how several groups combine)"
+  - "Data permissions View data / Create queries / Download results per db/schema/table -> feature/roles_permissions: permission_matrix (json); no node type for the external schema it is set on"
+  - "Collections + collection permissions -> data_entity Collection: ownership_model=shared_between_users, read_rule, update_rule"
+  - "Saved question (report_card) -> data_entity kind=living: versioning (revision table), delete_mode=soft_delete_then_purge (Trash)"
+  - "Dashboard + tabs + dashcards -> data_entity x3 + screen: data_shown, empty_state, loading_state"
+  - "Trash -> feature/trash_restore: data_entity.purge_after"
+  - "Google Sign-In -> feature/sign_in_oauth: oauth_providers, oauth_account_matching, signup_allowed_domains"
+  - "SAML / OIDC / JWT SSO + SCIM -> feature/sign_in_enterprise_sso: sso_protocols=[saml2,oidc,scim_provisioning,jit_provisioning]"
+  - "Two-factor authentication -> feature/mfa: mfa_factors, mfa_enforcement; feature/mfa_recovery"
+  - "Session expiration -> feature/session_management: session_idle_timeout, session_absolute_timeout"
+  - "API keys (tied to a group) -> feature/api_keys + user_role kind=api_client: credential_scopes; data_entity api_key (hashed)"
+  - "Dashboard subscriptions & alerts (email/Slack/webhook) -> notification + background_job job_kind=report_generation: runs_as, recipient_rule (no slot for whose permissions render the data)"
+  - "Metabot (NL query, SQL generation, chat) -> feature/ai_chat_assistant + ai_feature: model_and_provider, uses_tools=true, tools, authorization_outside_model, rate_limits, spend_cap"
+  - "Usage analytics / audit log -> feature/audit_log + area_admin.operator_action_audit + area_observability.audit_log_store"
+items:
+  # roles
+  - "Administrator -> user_role kind=platform_operator_admin: privileged=true, mfa_required, last_holder_protection"
+  - "Data Analysts group -> user_role kind=tenant_admin (closest): permissions_summary, explicitly_denied"
+  - "Regular user -> user_role kind=end_user: record_scope, field_restrictions"
+  - "Tenant user (multi-tenant) -> user_role kind=tenant_member: tenant_scope=per_tenant; feature/teams_orgs: org_isolation"
+  - "Guest-embed 'External user' (identity asserted by host app's signed token) -> user_role kind=anonymous_visitor (misfit, see misfits)"
+  - "API key principal -> user_role kind=api_client: credential_type=api_key, credential_scopes"
+  - "SCIM client -> user_role kind=service_account: credential_type"
+  # auth and account
+  - "Email+password sign-in -> feature/sign_in_password: password_min_length, password_composition_rules (password complexity setting), signin_throttling"
+  - "Password reset -> feature/password_reset: reset_token_lifetime, reset_rate_limit"
+  - "Google Sign-In -> feature/sign_in_oauth: oauth_account_matching, signup_allowed_domains=email_domain_allowlist"
+  - "LDAP sign-in with group mapping -> feature kind=custom (misfit sign_in_ldap)"
+  - "SAML/OIDC/JWT SSO -> feature/sign_in_enterprise_sso: sso_protocols"
+  - "SCIM user provisioning -> feature/sign_in_enterprise_sso sso_protocols has scim_provisioning; user_role.provisioning_method=api_provisioning_scim"
+  - "Two-factor authentication -> feature/mfa + feature/mfa_recovery"
+  - "Session expiration -> feature/session_management: session_idle_timeout"
+  - "Account settings (name, language, password) -> feature/account_settings: settings_sections"
+  - "Add user / invite -> feature/invitations: invite_method=email_invite, invite_expiry"
+  - "Deactivate / reactivate user -> area_admin.user_management_actions has suspend; area_admin.suspension_effect"
+  - "Login history -> data_entity login_history kind=chronicle: retention_period; feature.signin_new_device_alert"
+  - "Sessions (core_session) -> data_entity; feature.session_token_handling"
+  # permissions
+  - "Data permissions (View data, Create queries, Download results, Manage table metadata, Manage database) -> feature/roles_permissions: permission_matrix"
+  - "Collection permissions (curate / view / no access) -> feature/roles_permissions: permission_matrix; Collection read_rule"
+  - "Application permissions (settings, monitoring, subscriptions & alerts) -> feature/roles_permissions"
+  - "Row and column security (sandboxes table) -> user_role.field_restrictions + data_entity.read_rule (misfit: rules sit on external tables)"
+  - "Connection impersonation (connection_impersonations) -> no fit (misfit data_source)"
+  - "Database routing (db_router) -> no fit (misfit data_source)"
+  - "Snippet folder permissions -> feature/roles_permissions"
+  - "Permission revisions (permissions_revision, collection_permission_graph_revision) -> data_entity kind=chronicle: audit_trail; CR-G1-TEAM-012"
+  # content
+  - "Saved question / model / metric (report_card) -> data_entity kind=living: versioning, delete_mode"
+  - "Query builder screen -> screen: has_form, form_fields, error_state"
+  - "SQL editor (native queries) -> screen + action; no kind for user-authored query execution (misfit)"
+  - "SQL parameters / field filters -> action.input_schema; data_field.allowed_values"
+  - "Snippets (native_query_snippet) -> data_entity kind=living"
+  - "Dashboards, tabs, dashcards -> data_entity x3 + screen"
+  - "Dashboard filters (parameter_card, user_parameter_value) -> data_entity; screen.list_sort_filter"
+  - "Visualizations (20+ chart types) -> screen.data_shown"
+  - "Custom visualizations (uploaded plugin code) -> feature kind=custom (misfit plugin_extensions)"
+  - "Collections -> data_entity kind=living ownership_model=shared_between_users"
+  - "Bookmarks, recent views -> data_entity kind=association / chronicle"
+  - "Events and timelines -> data_entity timeline, timeline_event"
+  - "Content verification (moderation_review) -> feature/approval_workflow (closest): approval_items"
+  - "History / revisions -> data_entity.versioning + revision entity"
+  - "Trash -> feature/trash_restore"
+  - "Documents (rich text with embedded charts) -> feature/user_generated_content; data_field.type=rich_text: rich_text_sanitizer"
+  - "Search (search_index_metadata) -> feature/search: search_permission_filtering, search_scope"
+  - "X-rays (auto-generated dashboards, heuristic) -> feature kind=custom"
+  - "Data reference / table metadata admin -> screen + metabase_table/metabase_field (external metadata, misfit data_source)"
+  - "Segments, metrics -> data_entity kind=configuration"
+  - "Model persistence (persisted_info) -> background_job job_kind=other: schedule, retention_rule"
+  - "Data apps -> feature kind=custom"
+  # data sources
+  - "Add/manage database connection (metabase_database, secret) -> integration account_scope=per_tenant_connected (misfit data_source)"
+  - "Database sync and scan (schema sync, fingerprinting, field values) -> background_job job_kind=integration_sync: schedule, timeout, resource_limits"
+  - "SSH tunneling / SSL certificates for connections -> integration.tls (partial)"
+  - "Encrypted DB credentials (secret table, encryption secret key) -> data_field.type=secret_token: secret_handling; area_security.key_management"
+  - "Uploading CSVs into a database -> feature/import_csv: action.import_rules"
+  - "Transforms (write tables into a connected DB) -> feature kind=custom"
+  - "Model actions / data actions (write back to customer DB) -> action kind=server_action (target external DB; misfit data_source)"
+  # notifications
+  - "Alerts on questions -> notification channel=email + background_job: schedule, runs_as"
+  - "Dashboard subscriptions (email, Slack) -> notification + background_job"
+  - "Slack app connection -> integration category=chat_app: auth_method, scopes"
+  - "Webhook notification channel (channel, channel_template) -> feature/outbound_webhooks: integration.user_supplied_urls=true, ssrf_protection"
+  - "Email (SMTP settings) -> area_email_delivery.provider; integration category=email"
+  - "Approved recipient domains -> notification.recipient_rule (no dedicated slot)"
+  - "Notification tables (notification, notification_subscription, notification_handler, notification_recipient) -> data_entity x4"
+  # embedding, sharing, API
+  - "Public links / public sharing -> feature kind=custom (misfit public_share_links)"
+  - "Guest (signed) embedding with JWT secret -> feature kind=custom (misfit embedding)"
+  - "SSO embedding (modular / full app), embedding SDK -> feature kind=custom + feature/sign_in_enterprise_sso"
+  - "Allow iframes from other domains -> area_security.framing_policy"
+  - "REST API -> feature/public_api: action.api_version, deprecation_policy"
+  - "MCP server + Agent API -> feature kind=custom (misfit mcp_server)"
+  # AI
+  - "Metabot chat / NL query -> feature/ai_chat_assistant + ai_feature pattern=autonomous_agent: agent_loop_limits, tools"
+  - "AI SQL generation -> feature/ai_generation + ai_feature output_types=[code]: output_schema, output_rendering"
+  - "AI provider settings (bring your own key) -> integration category=ai_model: secret_storage (ai_feature.model_and_provider vague)"
+  - "AI usage controls (token/message caps per group, tenant pools, daily/weekly/monthly reset, quota-reached message) -> user_role.usage_limits + ai_feature.rate_limits + ai_feature.spend_cap"
+  - "AI per-group feature and MCP tool access -> feature/roles_permissions (no ai_feature slot for which groups may use which AI capability)"
+  - "AI usage auditing -> ai_feature.logging_retention + feature/audit_log"
+  - "AI system prompts / customization -> ai_feature.system_prompt"
+  - "Metabot in Slack -> integration chat_app + ai_feature"
+  - "AI privacy page -> area_privacy_legal.ai_data_sharing_disclosure"
+  # ops / admin / self-hosting
+  - "Admin settings -> feature/admin_console + area_admin.console_scope=built_in_admin_pages"
+  - "Usage analytics (audit_log, view_log, query_execution) -> feature/audit_log + area_admin.operator_data_access_audit"
+  - "Monitor: background tasks, scheduled jobs, erroring questions (task_history) -> area_observability.job_monitoring"
+  - "Application logs -> area_observability.log_destination"
+  - "Caching query results (cache_config) -> area_performance.server_cache; data_entity.caching"
+  - "Serialization / remote sync (export/import content as YAML to git) -> feature kind=custom (no config-as-code kind)"
+  - "Development instances -> area_hosting.environments"
+  - "Upgrades with migrations run by the customer -> area_hosting.migrations_strategy (vendor-side only; misfit self-hosted release)"
+  - "Backing up the application DB -> area_reliability.backup_scope"
+  - "Environment variables / config file -> area_hosting.config_via_env, config_inventory"
+  - "Initial setup wizard (first admin, setup token) -> user_role.provisioning_method=seeded_at_setup (misfit first-run bootstrap)"
+  - "In-app security advisories for admins (security_advisory table) -> no fit (misfit self-hosted release)"
+  - "Anonymous usage data collection, opt-out -> area_analytics.tool + area_analytics.opt_out_signals"
+  - "Cluster lock for several instances (metabase_cluster_lock) -> background_job.concurrency_lock"
+  - "Languages and localization, timezones -> area_i18n.launch_languages, timezone_display"
+  - "Appearance / white-labeling (paid) -> product.brand_visual_style; feature.plan_gating"
+  - "Custom maps (GeoJSON URL fetched by server) -> data_field type=url url_fetched_by_server=true: ssrf_controls"
+  - "Supported browsers -> product.supported_browsers"
+  - "Pro/Enterprise features via license token -> feature.plan_gating; area_billing (Metabase Store)"
+misfits:
+  - type: missing_node_type
+    proposed_id: data_source
+    description: >-
+      Metabase's core objects are customer databases connected at run time (metabase_database ->
+      metabase_table -> metabase_field, synced metadata and field values). Data permissions, row and column
+      security, connection impersonation, database routing, model actions and transforms all target these
+      external schemas, not the app's own records. data_entity is "a stored record type" of the app and
+      integration is one third-party service; neither can carry per-schema/table permissions, sync cadence,
+      a least-privilege DB user or a connection-property allowlist. Proposed node data_source with slots
+      engines_supported, credential_storage, least_privilege_db_user, connection_param_allowlist,
+      sync_schedule, row_column_policies, impersonation_mode, routing_rule, write_back_allowed.
+    evidence_url: https://www.metabase.com/docs/latest/permissions/data
+    suggested_source: practice (CWE-94 / CWE-89 class; Metabase JDBC CVEs in bug_history)
+  - type: missing_kind
+    proposed_id: user_authored_queries
+    description: >-
+      Users write SQL or build queries that the server runs against connected databases. No kind prompts
+      for query timeout, row and download caps, a read-only connection user, blocking dangerous driver
+      properties and statements (H2 INIT and built-in functions, MySQL local-infile, SQLite ATTACH), the
+      fact that native SQL bypasses row security, and parameter binding for filters. custom loses all of it.
+    evidence_url: https://www.metabase.com/docs/latest/permissions/data
+    suggested_source: OWASP ASVS 5 (injection prevention); practice
+  - type: missing_kind
+    proposed_id: scheduled_reports
+    description: >-
+      User-created schedules that run a query and deliver the result by email, Slack or webhook (alerts,
+      dashboard subscriptions). Needed companions: whose permissions run the query, recipient limits
+      (approved domains, tenant-only, self-only for restricted users), what happens when the creator is
+      deactivated or loses access, template-rendering limits, row/attachment caps, recipient unsubscribe.
+      notification + background_job hold the parts but no rule links them.
+    evidence_url: https://www.metabase.com/docs/latest/permissions/notifications
+    suggested_source: practice
+  - type: missing_kind
+    proposed_id: embedding
+    description: >-
+      Embedding app content in other sites: guest embeds signed with a shared JWT secret, SSO embeds, an
+      SDK. Companions: embed secret storage and rotation, which parameters are signed/locked and checked on
+      the server, token lifetime and refresh, that app permissions do not apply to guest embeds,
+      frame-ancestors allowlist, usage recorded as external user. area_security.framing_policy only says
+      whether framing is allowed.
+    evidence_url: https://www.metabase.com/docs/latest/embedding/securing-embeds
+    suggested_source: RFC 7519 (JWT); practice
+  - type: missing_kind
+    proposed_id: public_share_links
+    description: >-
+      A record is shared through an unguessable URL that needs no sign-in. Companions: who may create links,
+      token entropy, revoke/regenerate, which parameters a viewer may change, noindex, rate limits on public
+      endpoints, audit of public views. Metabase docs warn URL filters on public links do not restrict
+      data. No kind or slot covers link sharing.
+    evidence_url: https://www.metabase.com/docs/latest/embedding/securing-embeds
+    suggested_source: OWASP ASVS 5 (authorization); practice
+  - type: missing_kind
+    proposed_id: sign_in_ldap
+    description: >-
+      LDAP/Active Directory sign-in with attribute and group mapping. Companions: TLS to the directory,
+      least-privilege bind account, LDAP filter escaping, group sync and removal, behaviour when the
+      directory is down. grep 'ldap' in the catalog returns nothing.
+    evidence_url: https://www.metabase.com/docs/latest/
+    suggested_source: OWASP LDAP Injection Prevention Cheat Sheet
+  - type: missing_kind
+    proposed_id: mcp_server
+    description: >-
+      The app exposes an MCP server and an Agent API so outside AI agents can query data and create content
+      (on by default in Metabase). The catalog covers the app only as an MCP client
+      (ai_feature.third_party_tools, area_web_presence.agent_tools for WebMCP forms). Companions: client
+      auth and scopes, per-group tool allowlist (read, query, raw SQL, write, deliveries), rate limits,
+      audit of agent calls, off switch.
+    evidence_url: https://www.metabase.com/docs/latest/ai/usage-controls
+    suggested_source: Model Context Protocol specification (authorization)
+  - type: missing_kind
+    proposed_id: plugin_extensions
+    description: >-
+      Admins add custom visualizations and database drivers that run inside the app. Companions: who may
+      install, review or signing, sandbox, update and removal. custom loses this.
+    evidence_url: https://www.metabase.com/docs/latest/
+    suggested_source: SLSA; practice
+  - type: missing_slot
+    proposed_id: feature.permission_combination
+    description: >-
+      How permissions from several groups combine. Metabase: most permissive wins, so Blocked is overridden
+      by any 'Can view' group, and native SQL is turned off for a whole database if any table has row
+      security. A plan must state union vs deny-overrides and its exceptions; permission_matrix alone does not.
+    evidence_url: https://www.metabase.com/docs/latest/permissions/data
+    suggested_source: NIST SP 800-162 (ABAC policy combination)
+  - type: missing_slot
+    proposed_id: feature.directory_group_mapping
+    description: >-
+      Mapping IdP/LDAP/SCIM/JWT groups to app groups and what happens on removal (synced each sign-in or
+      only at creation). Metabase syncs groups from SAML, JWT and LDAP; no slot asks this.
+    evidence_url: https://www.metabase.com/docs/latest/embedding/securing-embeds
+    suggested_source: RFC 7643 (SCIM groups)
+  - type: missing_slot
+    proposed_id: notification.content_authorization
+    description: >-
+      Whose permissions render data inside a message, and whether a recipient can receive data they could
+      not open in the app. Metabase runs with the creator's permissions. notification.recipient_rule only
+      names who gets it.
+    evidence_url: https://www.metabase.com/docs/latest/permissions/notifications
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: data_entity.cache_key_scope
+    description: >-
+      For cached results that depend on permissions, what the cache key includes (user, group, impersonated
+      role, row-security attributes). data_entity.caching only says where. Two CVEs leaked cached or
+      precomputed values across permission contexts.
+    evidence_url: https://nvd.nist.gov/vuln/detail/CVE-2025-27141
+    suggested_source: OWASP ASVS 5 (data protection); practice
+  - type: missing_slot
+    proposed_id: user_role.kind value embedded_external_viewer
+    description: >-
+      No user_role.kind for a viewer whose identity is asserted by a host app (guest embed). anonymous_visitor
+      is wrong (access is signed) and api_client is wrong (it is a person).
+    evidence_url: https://www.metabase.com/docs/latest/embedding/securing-embeds
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: area_hosting.self_hosted_release (group, applies_when product.deployment_model = 'self_hosted_by_customer')
+    description: >-
+      For customer-run installs the plan must state artifacts (Docker image, JAR), supported-version window,
+      customer-run upgrades and migrations (no downgrade), backup before upgrade, how installs hear about
+      security fixes (Metabase keeps a security_advisory table and shows notices to admins), telemetry
+      opt-out. area_support.supported_versions and area_hosting.cli_distribution only apply to CLI/mobile.
+    evidence_url: https://raw.githubusercontent.com/metabase/metabase/master/resources/migrations/001_update_migrations.yaml
+    suggested_source: NIST SSDF (PW.9, RV.1)
+  - type: missing_slot
+    proposed_id: integration.runtime_configurable
+    description: >-
+      Whether an integration is fixed at build time or picked by an operator at run time from a set of
+      adapters (Metabase: many database drivers, any AI provider). integration.provider asks for one company.
+    evidence_url: https://www.metabase.com/docs/latest/
+    suggested_source: practice
+  - type: missing_rule
+    proposed_id: CR-SELF-001
+    description: >-
+      When product.deployment_model = 'self_hosted_by_customer', require a first-run bootstrap plan:
+      single-use setup token, setup endpoints closed once an admin exists, no default credentials, generated
+      secret keys, protection against two people racing to be first admin. The setup token stayed readable
+      after setup in CVE-2023-38646 (pre-auth RCE).
+    evidence_url: https://nvd.nist.gov/vuln/detail/CVE-2023-38646
+    suggested_source: OWASP ASVS 5 (secure configuration); practice
+  - type: missing_rule
+    proposed_id: CR-G1-AUTH-041
+    description: >-
+      When enterprise SSO is enforced (feature.sso_protocols has enforce_sso_per_tenant) or an account is
+      SSO-only, password sign-in and password reset must be off for it. CVE-2022-39360 let SSO users reset a
+      password and bypass the IdP.
+    evidence_url: https://nvd.nist.gov/vuln/detail/CVE-2022-39360
+    suggested_source: OWASP ASVS 5 (authentication)
+  - type: missing_rule
+    proposed_id: XL-IMPORT-001
+    description: >-
+      Every path that creates config objects (serialization import, remote sync, bulk API) must run the same
+      validation as the UI path. CVE-2026-33725: serialization import accepted an H2 INIT property.
+    evidence_url: https://feedly.com/cve/vendors/metabase
+    suggested_source: practice
+  - type: missing_rule
+    proposed_id: CR-DATA-100
+    description: >-
+      Any field or action that runs a regular expression over user-controlled input needs a ReDoS decision
+      (linear-time engine, timeout, input length cap). CVE-2025-5895. grep 'regex' in the catalog returns nothing.
+    evidence_url: https://feedly.com/cve/vendors/metabase
+    suggested_source: CWE-1333; OWASP ASVS 5 (input validation)
+  - type: vague_slot
+    proposed_id: data_field.ssrf_controls
+    description: >-
+      Free text. Metabase's GeoJSON URL had six SSRF/LFI fixes over five years (local file, redirects,
+      Windows UNC/NTLM, 0.0.0.0, link-local). Should be an enum_list of required protections: scheme
+      allowlist, re-check after every redirect, resolve-and-pin IP, block 0.0.0.0/IPv6/NAT64/link-local/
+      cloud metadata, no UNC paths.
+    evidence_url: https://nvd.nist.gov/vuln/detail/CVE-2022-43776
+    suggested_source: OWASP SSRF Prevention Cheat Sheet
+  - type: vague_slot
+    proposed_id: data_entity.contains_personal_data
+    description: >-
+      For data in customer-connected databases, personal data is unknown at plan time, so the
+      export/erasure/retention rules only reach the app's own entities. Unanswerable without a data_source node.
+    evidence_url: https://www.metabase.com/docs/latest/
+    suggested_source: GDPR Art. 28 (processor role)
+  - type: vague_slot
+    proposed_id: ai_feature.model_and_provider
+    description: >-
+      Asks for an exact model id, but the Metabase admin picks provider and key at run time. Needs an
+      allowed-providers list plus a default.
+    evidence_url: https://www.metabase.com/docs/latest/ai/usage-controls
+    suggested_source: practice
+  - type: vague_slot
+    proposed_id: feature.kind dashboard_analytics
+    description: >-
+      Unclear whether it means the operator's own product analytics or user-built dashboards (all of
+      Metabase). Its companions (report_query_budget, analytics_freshness) apply, but nothing covers sharing
+      or embedding user-built dashboards.
+    evidence_url: https://www.metabase.com/docs/latest/
+    suggested_source: practice
+bug_history:
+  - id_or_title: CVE-2023-38646 pre-auth RCE via leaked setup token + H2 JDBC string
+    url: https://nvd.nist.gov/vuln/detail/CVE-2023-38646
+    summary: Setup token still readable after setup; the setup validate endpoint accepted an H2 connection string that ran code.
+    covered_by: null
+    proposed: CR-SELF-001 + data_source.connection_param_allowlist
+  - id_or_title: GeoJSON custom map SSRF/LFI series (CVE-2021-41277, CVE-2022-24853, CVE-2022-39359, CVE-2022-43776, CVE-2025-30371)
+    url: https://nvd.nist.gov/vuln/detail/CVE-2021-41277
+    summary: Server-fetched GeoJSON URL allowed local file read, redirect SSRF, NTLM relay, loopback access.
+    covered_by: [data_field.url_fetched_by_server, data_field.ssrf_controls, CR-DATA-047]
+    proposed: turn data_field.ssrf_controls into an enum_list of required protections (vague_slot above)
+  - id_or_title: CVE-2023-23629 viewers add themselves to subscriptions and receive higher-privilege data
+    url: https://nvd.nist.gov/vuln/detail/CVE-2023-23629
+    summary: Subscriptions render with creator permissions; low-privilege users joined as recipients.
+    covered_by: null
+    proposed: notification.content_authorization + scheduled_reports kind
+  - id_or_title: CVE-2023-23628 sandboxed users see subscription recipient lists
+    url: https://nvd.nist.gov/vuln/detail/CVE-2023-23628
+    summary: Other users' recipient lists leaked to row-restricted users.
+    covered_by: [user_role.field_restrictions, screen.personal_data_access_reason, XL-051]
+    proposed: null
+  - id_or_title: CVE-2026-27464 template evaluation in notification email exposes DB credentials (GHSA-vcj8-rcm8-gfj9)
+    url: https://www.tenable.com/cve/CVE-2026-27464
+    summary: Low-privilege user had DB credentials rendered into an email body through template evaluation.
+    covered_by: null
+    proposed: scheduled_reports companion slot notification.template_scope (which objects templates may reach)
+  - id_or_title: CVE-2025-27141 cached results exposed to impersonated users; CVE-2024-55951 sandboxed users see other sandboxed users' field filter values
+    url: https://nvd.nist.gov/vuln/detail/CVE-2025-27141
+    summary: Query cache and precomputed field values were not keyed by impersonation or row-security context.
+    covered_by: null
+    proposed: data_entity.cache_key_scope + data_source.row_column_policies
+  - id_or_title: CVE-2022-39358 locked embedding parameters bypassed
+    url: https://nvd.nist.gov/vuln/detail/CVE-2022-39358
+    summary: A crafted backend request changed parameters the signed embed had locked.
+    covered_by: null
+    proposed: embedding kind slot embedding.locked_params_server_enforced
+  - id_or_title: CVE-2022-39360 SSO users could reset passwords and bypass the IdP
+    url: https://nvd.nist.gov/vuln/detail/CVE-2022-39360
+    summary: Password reset stayed open to SSO-only accounts.
+    covered_by: null
+    proposed: CR-G1-AUTH-041
+  - id_or_title: CVE-2023-37470 H2 connection string code execution; CVE-2022-24854 SQLite ATTACH DATABASE; CVE-2026-50147 MySQL/MariaDB JDBC file read
+    url: https://nvd.nist.gov/vuln/detail/CVE-2023-37470
+    summary: Driver features reachable from connection params or user queries ran code or read other files and databases.
+    covered_by: null
+    proposed: user_authored_queries kind (dangerous driver features blocked)
+  - id_or_title: CVE-2026-72899 unauthenticated SQL injection via field filter on public shared cards
+    url: https://feedly.com/cve/vendors/metabase
+    summary: Public link endpoint passed a filter parameter into SQL unsafely.
+    covered_by: [action.input_schema, action.public_reason, CR-DATA-025]
+    proposed: public_share_links kind (parameter allowlist and rate limits on public endpoints)
+  - id_or_title: CVE-2025-5895 ReDoS in parseDataUri
+    url: https://feedly.com/cve/vendors/metabase
+    summary: Inefficient regex over user input.
+    covered_by: null
+    proposed: CR-DATA-100
+  - id_or_title: CVE-2025-32382 stale Snowflake credentials kept and written to logs
+    url: https://feedly.com/cve/vendors/metabase
+    summary: Old credentials not purged after change; logs showed username and password.
+    covered_by: [data_field.loggable, CR-DATA-010, area_observability.log_redaction]
+    proposed: null
+verdict: >-
+  Metabase fits the catalog well for identity, accounts, admin, ops and AI governance: auth, MFA, SSO/SCIM,
+  API keys, audit, trash, caching, i18n and Metabot rate limits and spend caps all have homes. It fits badly
+  where the product's value lives. The catalog assumes the app's data is its own stored records, while
+  Metabase's core objects are customer databases connected at run time, with permissions, row/column
+  security, impersonation and routing set on external schemas. That one gap (a data_source node plus a
+  user_authored_queries kind) accounts for the H2/JDBC/SQLite code-execution and file-read CVEs. The second
+  cluster is delivery and sharing: scheduled reports, public links and signed embedding have no kinds, so
+  nothing prompts "whose permissions render a subscription" or "locked embed parameters enforced on the
+  server". Third, self-hosted distribution (setup bootstrap, customer-run upgrades, advisories to installs)
+  is invisible, and Metabase's worst CVE (pre-auth RCE through the setup token) sits there. Of 12
+  bug-history items, 4 are covered by existing slots or rules and 8 need the proposals above.

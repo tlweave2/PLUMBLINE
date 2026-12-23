@@ -1,0 +1,537 @@
+app: Discourse
+repo: https://github.com/discourse/discourse
+docs_urls:
+  - https://meta.discourse.org
+  - https://docs.discourse.org
+  - https://meta.discourse.org/t/understanding-discourse-trust-levels/90752
+  - https://github.com/discourse/discourse/blob/main/docs/INSTALL.md
+  - https://github.com/discourse/discourse/blob/main/docs/ADMIN-QUICK-START-GUIDE.md
+  - https://github.com/discourse/discourse/blob/main/config/site_settings.yml
+  - https://github.com/discourse/discourse/security/advisories
+method_note: >
+  Source read from the main-branch tarball (app/models 324 files, app/jobs 108 regular + ~100 scheduled,
+  app/mailers 12, config/site_settings.yml 1118 settings in 27 groups, bundled plugins/ 47 dirs incl. chat,
+  discourse-ai, poll, solved, assign, data-explorer, automation). 116 parts inventoried (roles, features, AI);
+  data entities, jobs and mailers were mapped in aggregate (they fit data_entity/background_job/notification well).
+  Tally: 64 fit, 13 partial, 4 vague, 35 misfit. Advisories from GitHub advisory list pages 1, 2 and 15
+  (page 8 hit the fetch service's rate limit; the GitHub API was not reachable from this session).
+items_mapped: 116
+mapping_sample:
+  - "Trust levels TL0-TL4 (auto promotion/demotion, lock) -> user_role x5 + feature/custom: user_role.provisioning_method=created_by_system, usage_limits; promotion criteria have NO slot"
+  - "Moderator / admin / category moderators -> user_role(kind=moderator|platform_operator_admin): permissions_summary, record_scope, mfa_required"
+  - "Groups (custom, automatic, membership requests, owners) -> feature/roles_permissions: custom_roles, permission_matrix, role_change_effect (groups are not tenants: vague)"
+  - "Category permissions (see/reply/create per group) -> data_entity Category: read_rule, create_roles, update_rule; feature.permission_matrix"
+  - "Topics/posts (Markdown, cooked HTML) -> feature/user_generated_content + data_entity Post: data_field raw(type=markdown).rich_text_sanitizer, rich_text_allowed; data_entity.versioning=full_version_history"
+  - "Flags / review queue (Reviewable, scores, claim) -> feature/reporting_abuse + content_moderation: area_admin.moderation_queue, content_takedown; auto-hide thresholds have NO slot"
+  - "Watched words (block/censor/require approval/flag/replace/tag/silence) -> feature/content_moderation: NO slot"
+  - "Personal messages + chat plugin -> feature/messaging_chat: data_entity.read_rule, retention_period; who-may-message-whom has NO slot"
+  - "Reply by email / email-in / group IMAP inbox -> NO kind (action kind=inbound webhook stretched); area_email_delivery.reply_to covers outbound only"
+  - "DiscourseConnect consumer + OAuth2/OIDC/Apple/MS plugins -> feature/sign_in_enterprise_sso, sign_in_oauth: oauth_account_matching, oauth_flow_security"
+  - "DiscourseConnect PROVIDER, User API keys, MCP OAuth server -> NO kind (app acts as identity provider / authorization server)"
+  - "Web hooks (event types, redelivery, daily aggregates) -> feature/outbound_webhooks + event_type: data_field.ssrf_controls, retry background_job, failing-endpoint notification"
+  - "Onebox link previews + hotlinked image download -> data_field(type=url).url_fetched_by_server, ssrf_controls; integration.user_supplied_urls"
+  - "Backups (UI download link by email, S3, restore, scheduled) -> area_reliability backup_* + background_job schedule_backup; backup access control has NO slot"
+  - "discourse-ai (persona bots w/ tools, summarize, semantic search, translate, spam, sentiment) -> ai_feature x7: pattern, uses_tools, code_sandbox, uses_retrieval, retrieval_access_control, spend_cap"
+misfits:
+  # ---------- missing_node_type ----------
+  - type: missing_node_type
+    proposed_id: config_setting
+    description: >
+      Operator-changeable runtime settings are a first-class part of Discourse (1118 site settings, plus theme
+      and category settings). Many flip security behaviour at runtime: login_required, must_approve_users,
+      invite_only, enable_local_logins, secure_uploads, embed_any_origin, allow_anonymous_mode, reply_by_email_enabled.
+      Each needs: default, type/validation, who may change it, whether it is sent to the client, whether it is secret,
+      whether changing it needs a backfill (site_setting_update_existing_users), audit. The catalog only has
+      area_admin.config_change_audit (bool). A screen's auth_requirement or an action's public_reason cannot be one value
+      when an admin toggle (login_required) changes it, and checks cannot enumerate the setting matrix to test.
+    evidence_url: https://github.com/discourse/discourse/blob/main/config/site_settings.yml
+    suggested_source: "practice (12-Factor III covers env config only; OWASP ASVS 5.0 V13 configuration is closest)"
+  # ---------- missing_kind ----------
+  - type: missing_kind
+    proposed_id: inbound_email
+    description: >
+      Reply-by-email, email-in addresses that create topics, group IMAP/SMTP shared inboxes, mailbox polling
+      (poll_mailbox job), rejection mails, auto-responder/loop detection, DMARC/SPF results on incoming mail
+      (email_in_authserv_id), spam headers, staged users created from unknown senders, per-post reply keys, unmatched
+      email cleanup. No kind or rule prompts any of it. Companions should be: reply-key entity with expiry, sender
+      authentication check, loop/bounce suppression, rejection notification, staged-account claim rule, inbound volume limits.
+    evidence_url: https://github.com/discourse/discourse/blob/main/lib/email/receiver.rb
+    suggested_source: "RFC 3834 (auto-responses), RFC 7489 DMARC; practice"
+  - type: missing_kind
+    proposed_id: reputation_trust_levels
+    description: >
+      Capabilities unlocked automatically by activity (trust levels 0-4: days visited, posts read, time spent,
+      flags received), with demotion, manual lock, and per-level limits. user_role assumes a person is given a role;
+      no slot holds promotion criteria, demotion rule, or what each level unlocks, and no rule asks for anti-gaming.
+    evidence_url: https://github.com/discourse/discourse/blob/main/lib/promotion.rb
+    suggested_source: practice
+  - type: missing_kind
+    proposed_id: extension_platform
+    description: >
+      The product hosts third-party plugins (server Ruby) and themes/theme components installed from git URLs
+      (remote_theme; theme_field JS compiled and served to every visitor), with settings migrations, out-of-date checks
+      and an admin install UI. product.product_perspective=add_on_or_plugin covers being a plugin, not hosting them.
+      Companions needed: install source trust (git fetch = SSRF/supply chain), who may install, CSP for theme code,
+      update/compat checks, safe-mode boot that disables extensions.
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/models/remote_theme.rb
+    suggested_source: practice
+  - type: missing_kind
+    proposed_id: oauth_authorization_server
+    description: >
+      Discourse issues credentials to other apps: DiscourseConnect provider, User API keys (mobile/third-party clients
+      with scopes and expiry), and an MCP OAuth server (mcp_oauth_client, authorization_code, refresh_token, client-id
+      metadata policy). The catalog covers the app as OAuth CLIENT (integration.oauth_pkce_state etc.) and
+      user_role.credential_type, but nothing asks for consent screen, client registration policy, exact redirect-URI
+      matching, PKCE enforcement, refresh rotation, a user-visible authorized-apps list with revoke, max key lifetime.
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/models/mcp_oauth_client.rb
+    suggested_source: "RFC 6749, RFC 9700 (OAuth 2.0 Security BCP), RFC 7591"
+  - type: missing_kind
+    proposed_id: mcp_server
+    description: >
+      Core ships an MCP server exposing forum primitives to external AI agents (mcp_primitive, mcp_group_scope,
+      mcp_audit_log, mcp_server_enabled). ai_agent_tools is the app's own AI calling tools; area_web_presence.agent_tools
+      is WebMCP forms. Neither asks which tools are exposed, per-tool authz, audit of agent calls, per-client rate limits.
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/models/mcp_primitive.rb
+    suggested_source: "MCP specification (authorization section); practice"
+  - type: missing_kind
+    proposed_id: embeddable_widget
+    description: >
+      Discourse comments embedded into external sites (embeddable_host allowlist, topic_embed crawls the host page to
+      create a topic, embed_full_app sign-in inside iframe, canonical URL options). Needs: allowed origins,
+      frame-ancestors exception per host, crawl of external page (SSRF, content trust), sign-in inside a third-party
+      iframe (cookie partitioning), per-host category mapping.
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/models/embeddable_host.rb
+    suggested_source: "practice (W3C CSP frame-ancestors)"
+  - type: missing_kind
+    proposed_id: polls_voting
+    description: >
+      Polls in posts (single/multiple/number/ranked, public vs anonymous voters, close time, results visibility
+      on vote / on close / staff only, group-restricted voting) and the topic voting plugin. Needs slots for voter
+      anonymity, results visibility, eligibility, close/edit rules.
+    evidence_url: https://github.com/discourse/discourse/blob/main/plugins/poll/plugin.rb
+    suggested_source: practice
+  - type: missing_kind
+    proposed_id: follow_watch_levels
+    description: >
+      Per-object subscription levels (watching / tracking / normal / muted / watching first post) for topics,
+      categories, tags and groups, with admin defaults per group, plus read-position and new/unread tracking
+      (topic_user, post_timing, topic_tracking_state). notification.recipient_rule can't hold user-chosen per-object
+      levels; no slot covers defaults, read-state storage cost, or muting effects on lists.
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/models/topic_user.rb
+    suggested_source: practice
+  - type: missing_kind
+    proposed_id: badges_achievements
+    description: >
+      Badges granted by SQL queries or triggers (badge.query, badge_grant job, ensure_badges_consistency, anniversary
+      badges), plus the gamification leaderboard plugin. Needs: grant criteria, revocation, visibility, query safety
+      (admin-authored SQL run on a schedule), backfill cost.
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/models/badge.rb
+    suggested_source: practice
+  - type: missing_kind
+    proposed_id: reactions_likes
+    description: >
+      Likes and emoji reactions with daily caps (max_likes_per_day, given_daily_like), consolidated like notifications,
+      who-liked visibility. Fits custom but loses the limits and notification-batching companions.
+    evidence_url: https://github.com/discourse/discourse/blob/main/plugins/discourse-reactions/plugin.rb
+    suggested_source: practice
+  - type: missing_kind
+    proposed_id: bookmarks_reminders
+    description: >
+      User bookmarks with timed reminders (bookmark_reminder_notifications job, per-user time zone, max_bookmarks_per_user,
+      auto-delete after reminder). Today only scheduling_booking triggers the time-zone job rule (CR-FK-010).
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/models/bookmark.rb
+    suggested_source: practice
+  - type: missing_kind
+    proposed_id: anonymous_posting
+    description: >
+      Signed-in users post under a pseudonymous shadow account (allow_anonymous_mode, anonymous_shadow_creator).
+      Needs: who may, staff de-anonymisation and its audit, abuse limits, linkage protection in exports/APIs.
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/services/anonymous_shadow_creator.rb
+    suggested_source: practice
+  # ---------- missing_slot ----------
+  - type: missing_slot
+    proposed_id: feature.moderation_mode
+    description: >
+      content_moderation and user_generated_content have companion rules but no feature slots. A plan must say whether
+      content is pre-moderated (approve_post_count, must_approve_users, per-category require approval), post-moderated,
+      or reactive only.
+    evidence_url: https://github.com/discourse/discourse/blob/main/lib/new_post_manager.rb
+    suggested_source: "practice (DSA Art. 16 for the notice side)"
+  - type: missing_slot
+    proposed_id: feature.auto_hide_threshold
+    description: >
+      When flags reach a score (score_to_hide_post, reviewable_score, flag sensitivity) content is hidden automatically
+      before staff review. No slot holds the threshold, whose flags count, or the restore path.
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/models/reviewable_score.rb
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.content_filter_rules
+    description: >
+      Word/regex lists that block, censor, require approval, flag, replace, auto-tag or silence (watched_word,
+      watched_word_group). Needs list owner, action per list, regex safety (ReDoS), and where filters apply (titles,
+      posts, usernames, chat).
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/models/watched_word.rb
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.new_account_restrictions
+    description: >
+      Limits on what a brand-new account may do (newuser_max_links, newuser_max_images, max_replies_in_first_day,
+      max_topics_in_first_day, rate_limit_new_user_create_post). user_role.usage_limits is per role, not per account age.
+    evidence_url: https://github.com/discourse/discourse/blob/main/config/site_settings.yml
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.ugc_edit_window
+    description: >
+      How long authors can edit/delete their own posts (post_edit_time_limit), whether edits after a grace period
+      create a public revision, and whether revision history is visible to all readers.
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/models/post_revision.rb
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.messaging_eligibility
+    description: >
+      messaging_chat has no slots. Who may start a private message with whom (min trust level, allowed_pm_users,
+      disable PMs, group messageable_level), recipient caps (max_allowed_message_recipients), whether staff can read PMs.
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/models/allowed_pm_user.rb
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.block_effect
+    description: >
+      blocking_users has no slots. Discourse has two strengths: mute (hide notifications) and ignore (hide content,
+      time-limited, purged by purge_expired_ignored_users, staff summary when many ignore one user). Plan must state
+      effect on content visibility, notifications, PMs and mentions, and duration.
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/models/ignored_user.rb
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: area_reliability.backup_access_control
+    description: >
+      Who can create, download, upload and restore backups, how download links are delivered (emailed one-time token,
+      download_backup_mailer), whether restore is allowed at all (allow_restore), and whether uploaded backups are
+      treated as untrusted input on restore. Backup slots cover scope/frequency/encryption, not access.
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/mailers/download_backup_mailer.rb
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: area_hosting.tenant_isolation_outside_db
+    description: >
+      Multisite runs many forums in one process with separate databases; files, backups, Redis keys, MessageBus channels
+      and job queues must be namespaced per site. data_entity.tenant_isolation_mechanism only covers rows.
+    evidence_url: https://github.com/discourse/discourse/security/advisories/GHSA-5j6v-4x6g-9pg5
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: area_security.output_encoding
+    description: >
+      No slot asks how plain (non-rich) user values are encoded when rendered into HTML, email HTML, JSON-LD or JS
+      (display names, titles, query params). rich_text_sanitizer only fires for markdown/rich_text fields. Several
+      Discourse XSS/HTML-injection advisories are plain-text fields.
+    evidence_url: https://github.com/discourse/discourse/security/advisories/GHSA-5mm6-j5vq-6884
+    suggested_source: "OWASP ASVS 5.0 V1 Encoding and Sanitization"
+  - type: missing_slot
+    proposed_id: data_field.file_parser_isolation
+    description: >
+      Uploaded files are parsed by native libraries (ImageMagick/libheif thumbnails, PDF preview, video thumbnails).
+      Plan must state which parsers run, in what sandbox/resource limits, and which formats are disabled. Two Discourse
+      RCEs came from this.
+    evidence_url: https://github.com/discourse/discourse/security/advisories/GHSA-vhm9-85gw-x335
+    suggested_source: "OWASP File Upload Cheat Sheet; practice"
+  - type: missing_slot
+    proposed_id: data_field.access_inherited_from
+    description: >
+      Uploads are visible to whoever can see the post/category/PM they appear in (secure_uploads, upload_reference,
+      topic_upload_security_manager). The plan must name the parent record whose permission a file inherits and what
+      happens on re-parenting or permission change. file_serving only picks a mechanism.
+    evidence_url: https://github.com/discourse/discourse/blob/main/lib/topic_upload_security_manager.rb
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: product.telemetry_to_vendor
+    description: >
+      Self-hosted installs phone home (call_discourse_hub, share_anonymized_statistics, version_checks). For
+      self-hosted products the plan must state what is sent to the vendor, the default, and the opt-out.
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/jobs/scheduled/call_discourse_hub.rb
+    suggested_source: "GDPR Art. 13 when personal data; practice"
+  - type: missing_slot
+    proposed_id: area_hosting.self_host_upgrade_path
+    description: >
+      For deployment_model=self_hosted_by_customer: supported install method (discourse_docker launcher), upgrade path
+      (admin docker manager / rebuild), security-release notice to operators (version_mailer, discourse_version_check),
+      and migration compatibility across skipped versions. area_support.supported_versions fires only for CLI/mobile.
+    evidence_url: https://github.com/discourse/discourse/blob/main/docs/INSTALL.md
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: area_admin.in_product_health_checks
+    description: >
+      Self-diagnostics shown to the customer's admin (problem_check, admin_notice, notify_admins_of_problems: email not
+      configured, Sidekiq down, S3 credentials invalid, out-of-date themes). Distinct from vendor-side observability.
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/models/problem_check.rb
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: area_i18n.operator_text_overrides
+    description: >
+      Admins override any UI/email string (translation_override) and the app flags overrides made stale by upgrades
+      (check_translation_overrides). Plan must say whether overrides are allowed, whether they may contain HTML, and
+      upgrade handling.
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/models/translation_override.rb
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: ai_feature.context_authorization
+    description: >
+      When a prompt is assembled from related records (reply-to post, topic, whisper, translations) without retrieval,
+      the viewer's permissions must filter that context. retrieval_access_control only applies when uses_retrieval=true.
+    evidence_url: https://github.com/discourse/discourse/security/advisories/GHSA-7h76-fwxc-j586
+    suggested_source: "OWASP Top 10 for LLM Applications 2025, LLM02 Sensitive Information Disclosure"
+  # ---------- missing_rule ----------
+  - type: missing_rule
+    proposed_id: CR-UGC-019
+    description: >
+      Mentions (@user, @group, @here) need a per-post mention cap, a who-can-mention-this-group setting, and a fan-out
+      cap on group notifications (max_mentions_per_post, max_users_notified_per_group_mention, mentionable_level).
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/services/group_mentions_updater.rb
+    suggested_source: practice
+  - type: missing_rule
+    proposed_id: CR-SEC-PRIV-GRANT
+    description: >
+      Granting a privileged role (admin) requires out-of-band email confirmation (admin_confirmation,
+      bot_admin_confirmation mailers), so a hijacked session can't silently mint admins. XL-G1-012 only checks role
+      strength, not the grant ceremony.
+    evidence_url: https://github.com/discourse/discourse/blob/main/lib/admin_confirmation.rb
+    suggested_source: practice
+  - type: missing_rule
+    proposed_id: CR-DATA-AUDIT-SECRET
+    description: >
+      When data_entity.audit_trail records before/after values, secret_token fields must be redacted in the audit
+      record. Discourse leaked a group SMTP password through group history. data_field.loggable targets app logs only.
+    evidence_url: https://github.com/discourse/discourse/security/advisories/GHSA-94c5-j24g-r99f
+    suggested_source: "OWASP ASVS 5.0 V16 Security Logging"
+  - type: missing_rule
+    proposed_id: CR-DATA-FILE-ACL
+    description: >
+      If a file field's access is inherited from a parent record, a permission change on the parent (or a move to a
+      restricted category/PM) must re-evaluate the file ACL, purge CDN/public URLs, and cover derived copies
+      (thumbnails, optimized images, hotlink copies, email embeds).
+    evidence_url: https://github.com/discourse/discourse/security/advisories/GHSA-298h-xgw6-4pv3
+    suggested_source: practice
+  - type: missing_rule
+    proposed_id: CR-DATA-DRAFTS
+    description: >
+      screen.unsaved_changes=autosave_draft should imply a server draft entity (draft, draft_sequence for conflict
+      detection), a per-user cap (max_drafts_per_user, max_draft_length) and a cleanup job (clean_up_drafts).
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/models/draft.rb
+    suggested_source: practice
+  - type: missing_rule
+    proposed_id: CR-ADMIN-ADHOC-QUERY
+    description: >
+      Admin ad-hoc SQL tools (data-explorer plugin, SQL badge queries) need: read-only transaction, statement timeout,
+      blocked tables/columns (hashed secrets, API keys), audit of queries run, and who can run vs. view results.
+      area_admin.operator_data_access_audit asks about audit only.
+    evidence_url: https://github.com/discourse/discourse/blob/main/plugins/discourse-data-explorer/plugin.rb
+    suggested_source: practice
+  - type: missing_rule
+    proposed_id: CR-AUTH-STAGED-CLAIM
+    description: >
+      Accounts created without the person signing up (staged users from inbound email or imports) need a claim flow
+      that proves email control before the real person inherits the content, and cleanup of unused ones
+      (clean_up_unused_staged_users).
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/jobs/scheduled/clean_up_unused_staged_users.rb
+    suggested_source: practice
+  - type: missing_rule
+    proposed_id: CR-SEC-HIDDEN-OUTPUTS
+    description: >
+      For any record with a restricted read_rule (whispers, hidden posts, private categories, hidden tags, hidden full
+      names), the plan must list every secondary output that can carry it (related-object serializers, revision diffs,
+      search excerpts, JSON-LD, emails, realtime broadcasts, AI prompts, exports, RSS) and each must apply the same rule.
+      This is the largest class of Discourse advisories.
+    evidence_url: https://github.com/discourse/discourse/security/advisories/GHSA-q456-4f8q-42vx
+    suggested_source: "OWASP API Security Top 10 2023, API3 Broken Object Property Level Authorization"
+  - type: missing_rule
+    proposed_id: CR-AUTH-LOGIN-REQUIRED-MODE
+    description: >
+      When product.account_required_for_core=required_for_everything (or an operator switch makes it so), every public
+      route (avatars, uploads, oneboxes, RSS, sitemap, embed, user cards) must be re-checked; public_reason must be
+      conditional on that mode.
+    evidence_url: https://github.com/discourse/discourse/security/advisories/GHSA-v3h7-c287-pfg9
+    suggested_source: practice
+  # ---------- missing_link ----------
+  - type: missing_link
+    proposed_id: returns
+    description: >
+      action -> data_field 'returns'. reads/writes say what an action touches, not what it sends back. A program
+      cannot check that an action's output includes only fields every allowed_for role may read (XL-DATA-006/050 cover
+      screens only). Most Discourse disclosure advisories are serializers returning a field the viewer can't read.
+    evidence_url: https://github.com/discourse/discourse/security/advisories/GHSA-h3mq-9r6w-h33j
+    suggested_source: "OWASP API Security Top 10 2023, API3"
+  - type: missing_link
+    proposed_id: inherits_access_from
+    description: >
+      data_entity|data_field -> data_entity: this record's visibility is derived from that record (upload from post,
+      post from topic, topic from category, chat message from channel). Needed for the file-ACL rule and for a crosslink
+      that inherited records re-check on parent permission change.
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/models/upload_reference.rb
+    suggested_source: practice
+  - type: missing_link
+    proposed_id: configured_by
+    description: >
+      any design node -> config_setting: which runtime setting changes this node's behaviour (login_required ->
+      every screen's auth_requirement). Needed so checks run under each setting value.
+    evidence_url: https://github.com/discourse/discourse/blob/main/config/site_settings.yml
+    suggested_source: practice
+  # ---------- vague_slot ----------
+  - type: vague_slot
+    proposed_id: user_role.kind
+    description: >
+      Enum lacks a system/bot actor (system user, narrative bot, AI persona bot users with bot_role_grant) and a
+      staged/placeholder account. Roles that are runtime-defined groups or earned trust levels don't fit a design-time list.
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/models/bot_role_grant.rb
+    suggested_source: practice
+  - type: vague_slot
+    proposed_id: area_admin.user_management_actions
+    description: >
+      Enum lacks silence (read-only, can't post), official warning (user_warning), approve pending user, anonymize,
+      lock trust level, delete-and-block email/IP. Discourse's sanction ladder can't be stated.
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/models/user_warning.rb
+    suggested_source: practice
+  - type: vague_slot
+    proposed_id: product.tenancy_model
+    description: >
+      Discourse multisite (one process, separate DB per forum) and groups (shared space, no tenant) are both ambiguous
+      between separate_deployment_per_customer and shared_teams_or_orgs. Needs 'shared_process_db_per_tenant'.
+    evidence_url: https://github.com/discourse/discourse/security/advisories/GHSA-5j6v-4x6g-9pg5
+    suggested_source: practice
+  - type: vague_slot
+    proposed_id: ai_feature.model_and_provider
+    description: >
+      In a self-hosted product the operator chooses the LLM at runtime (any OpenAI-compatible endpoint, Anthropic,
+      Bedrock, self-hosted vLLM). The slot assumes the builder picks one; it should allow 'operator-configured' with a
+      supported-provider list and a capability floor.
+    evidence_url: https://github.com/discourse/discourse/blob/main/plugins/discourse-ai/plugin.rb
+    suggested_source: practice
+  - type: vague_slot
+    proposed_id: notification.quiet_hours
+    description: >
+      Applies only to sms/voice/push. Discourse has per-user do-not-disturb schedules (do_not_disturb_timing,
+      user_notification_schedule) that shelve ALL notifications including email and in-app (shelved_notification).
+    evidence_url: https://github.com/discourse/discourse/blob/main/app/models/user_notification_schedule.rb
+    suggested_source: practice
+bug_history:
+  - id_or_title: "GHSA-q456-4f8q-42vx Hidden post revisions leak through adjacent visible diffs"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-q456-4f8q-42vx
+    summary: Revision diff output exposed content of hidden revisions next to visible ones.
+    covered_by: null
+    proposed: "CR-SEC-HIDDEN-OUTPUTS (enumerate secondary outputs incl. revision diffs) + 'returns' link crosslink."
+  - id_or_title: "GHSA-h3mq-9r6w-h33j GroupPostSerializer leaks hidden full names through reaction post association"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-h3mq-9r6w-h33j
+    summary: A related-object serializer returned a field (full name) the site had configured hidden.
+    covered_by: null
+    proposed: "data_field.read_roles/output_exposure state the rule but nothing checks API outputs: add link 'returns' (action->data_field) and a crosslink 'action returns only fields readable by all allowed_for roles'."
+  - id_or_title: "GHSA-mwp7-572g-6qpx Hidden tag names leaked via category serializers"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-mwp7-572g-6qpx
+    summary: Tags restricted to staff groups were included in category payloads sent to everyone.
+    covered_by: null
+    proposed: "Same 'returns' link + crosslink; CR-SEC-HIDDEN-OUTPUTS. (data_entity.read_rule states the rule only.)"
+  - id_or_title: "GHSA-298h-xgw6-4pv3 Media uploads remain publicly accessible after category permissions are restricted"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-298h-xgw6-4pv3
+    summary: Files kept public URLs after their category became private.
+    covered_by: null
+    proposed: "data_field.access_inherited_from + CR-DATA-FILE-ACL (re-evaluate file ACL and CDN on parent permission change)."
+  - id_or_title: "GHSA-3876-w96v-8v38 Secure uploads exposed by hotlinked image copying"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-3876-w96v-8v38
+    summary: The job that copies remote images locally produced copies that bypassed secure-upload rules.
+    covered_by: null
+    proposed: "CR-DATA-FILE-ACL must cover derived copies (thumbnails, hotlink copies, email embeds). url_fetched_by_server covers SSRF only."
+  - id_or_title: "GHSA-j7wq-rf5c-8783 Public chat MessageBus broadcasts are not restricted to chat-eligible users"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-j7wq-rf5c-8783
+    summary: Realtime channel broadcasts reached users not allowed to use chat.
+    covered_by: [action.realtime_channel_authz, CR-DATA-093, area_security.websocket_security]
+    proposed: null
+  - id_or_title: "GHSA-98ch-mgfj-wqpw Replying to a whisper lets non-whisperers create staff-only whisper posts"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-98ch-mgfj-wqpw
+    summary: Post type was inherited from the replied-to post, letting ordinary users create whispers.
+    covered_by: [action.writable_fields, action.object_authz_rule]
+    proposed: null
+  - id_or_title: "GHSA-vmwq-jvxx-jwfx Signup-time primary_group_id assignment grants whisperer access"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-vmwq-jvxx-jwfx
+    summary: Mass-assignment of a group id at sign-up granted elevated visibility.
+    covered_by: [action.writable_fields, XL-DATA-009, feature.signup_fields]
+    proposed: null
+  - id_or_title: "GHSA-79qw-r73r-69gf Users see their own whispers after removal from the whisper group"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-79qw-r73r-69gf
+    summary: Visibility derived from group membership was not re-evaluated on removal.
+    covered_by: [feature.role_change_effect]
+    proposed: null
+  - id_or_title: "GHSA-94c5-j24g-r99f Non-staff group owners can see email password in plaintext through group history"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-94c5-j24g-r99f
+    summary: Group change log stored and showed the old/new SMTP password.
+    covered_by: null
+    proposed: "CR-DATA-AUDIT-SECRET: audit before/after records redact secret_token fields (data_field.loggable targets app logs, not audit tables)."
+  - id_or_title: "GHSA-5j6v-4x6g-9pg5 Cross-site backup access via path traversal in multisite local backups"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-5j6v-4x6g-9pg5
+    summary: A path in multisite local backups let one site's admin reach another site's backups.
+    covered_by: null
+    proposed: "area_hosting.tenant_isolation_outside_db + area_reliability.backup_access_control."
+  - id_or_title: "GHSA-7xjr-4f4g-9887 Backup restore meta-command injection leading to cross-site data access in multisite"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-7xjr-4f4g-9887
+    summary: A crafted backup file ran database client meta-commands on restore, reaching other sites' data.
+    covered_by: null
+    proposed: "area_reliability.backup_access_control incl. 'uploaded backups are untrusted input on restore (validated, restricted DB role)'."
+  - id_or_title: "GHSA-3mvf-q9rg-w6m7 Regular users can route multipart uploads into the admin backup store"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-3mvf-q9rg-w6m7
+    summary: An upload_type parameter let non-admins write into the backup bucket.
+    covered_by: [action.writable_fields, action.object_authz_rule]
+    proposed: null
+  - id_or_title: "GHSA-vhm9-85gw-x335 RCE via malformed HEIF file (also GHSA-7wq5-jgww-5rw3 RCE via pdf uploads)"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-vhm9-85gw-x335
+    summary: Native image/PDF parsers processing uploads allowed remote code execution.
+    covered_by: null
+    proposed: "data_field.file_parser_isolation (sandbox, resource limits, disabled coders) via a rule from feature/media_processing and image/file fields. file_content_check and dependency_scanning only partly help."
+  - id_or_title: "GHSA-8f9m-v436-wr3x Forged AWS SNS bounce notifications can disable a targeted user's email"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-8f9m-v436-wr3x
+    summary: SNS bounce webhook signature was checked but not bound to the expected topic.
+    covered_by: [integration.inbound_auth, XL-DATA-017, action.webhook_signature]
+    proposed: "Sharpen action.webhook_signature guidance: verify sender AND that the message is addressed to this account/topic."
+  - id_or_title: "GHSA-f9jx-vv33-4282 Stored oEmbed HTML injection via allowed iframe"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-f9jx-vv33-4282
+    summary: oEmbed HTML from an allowed iframe provider injected markup into posts.
+    covered_by: [data_field.rich_text_sanitizer, data_field.rich_text_allowed, area_security.csp]
+    proposed: null
+  - id_or_title: "GHSA-x8mp-chx3-6x2p HTML injection when inviting to topic via email (also GHSA-5mm6-j5vq-6884 welcome banner name XSS)"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-x8mp-chx3-6x2p
+    summary: Plain-text user values (topic title, user name) rendered unescaped in an email and a banner.
+    covered_by: null
+    proposed: "area_security.output_encoding (app-wide, incl. email templates) and notification guidance that user values are escaped."
+  - id_or_title: "GHSA-hv49-93h5-4wcv WebAuthn challenge not cleared from session after authentication"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-hv49-93h5-4wcv
+    summary: Security-key challenge stayed reusable in the session.
+    covered_by: [feature.mfa_code_rules]
+    proposed: "mfa_code_rules asks lifetime/tries; add 'challenges are single-use' to its guidance."
+  - id_or_title: "GHSA-v3h7-c287-pfg9 Private data leak on login-required Discourse sites"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-v3h7-c287-pfg9
+    summary: Some endpoints returned data to anonymous users even with login_required on.
+    covered_by: [action.public_reason, XL-DATA-001]
+    proposed: "Partial: CR-AUTH-LOGIN-REQUIRED-MODE + config_setting node / configured_by link so public_reason is evaluated per mode."
+  - id_or_title: "GHSA-7h76-fwxc-j586 Hidden reply-to post raw can be disclosed through AI explain prompts"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-7h76-fwxc-j586
+    summary: AI helper put a hidden post's raw text into the prompt and output.
+    covered_by: null
+    proposed: "ai_feature.context_authorization (applies always, not only with retrieval). prompt_sources lists inputs but not their authz."
+  - id_or_title: "GHSA-x6mr-wjq6-495j Bot debug endpoints disclose whisper translation audit logs"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-x6mr-wjq6-495j
+    summary: AI bot debug endpoint returned audit logs to non-staff.
+    covered_by: [area_security.internal_endpoints_private, area_security.debug_off, ai_feature.logging_retention]
+    proposed: null
+  - id_or_title: "GHSA-3q5q-qmrm-rvwx DoS via large URL payload in PM to a bot"
+    url: https://github.com/discourse/discourse/security/advisories/GHSA-3q5q-qmrm-rvwx
+    summary: Oversized URL in a message to an AI bot caused resource exhaustion.
+    covered_by: [action.max_payload, data_field.max_length, ai_feature.rate_limits]
+    proposed: null
+verdict: >
+  Discourse maps onto the catalog for its generic SaaS spine (auth, MFA/passkeys, sessions, uploads, webhooks, API keys,
+  search, notifications, email delivery, jobs, AI features, DSA statements, backups): 64 of 116 parts fit cleanly and 13
+  partly. The fit breaks in three places. (1) Community mechanics: trust levels, watched words, auto-hide thresholds,
+  new-account limits, mentions, follow/watch levels, polls, badges, anonymous posting and inbound email have no kinds or
+  slots, and user_generated_content, content_moderation, messaging_chat and blocking_users carry companion rules but zero
+  feature slots, so any forum/chat plan would be thin exactly where abuse happens. (2) Self-hosted, extensible products:
+  runtime settings, plugins/themes, phone-home telemetry, upgrade path, in-product health checks and multisite isolation
+  aren't representable; a config_setting node type with a configured_by link is the biggest structural gap. (3) Bug
+  history: of 22 entries (24 advisories), 10 are covered by an existing slot or crosslink (writable_fields,
+  realtime_channel_authz, role_change_effect, inbound_auth, sanitizer, debug_off, max_payload, mfa_code_rules), 1 is
+  partly covered (login-required mode), and 11 are not. The dominant uncovered class is secondary-output disclosure
+  (serializers, diffs, AI prompts, inherited file ACLs). Fix it with an action->data_field 'returns' link, an
+  inherits_access_from link and a hidden-outputs companion rule.
+status: complete

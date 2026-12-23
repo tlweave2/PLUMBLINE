@@ -1,0 +1,383 @@
+# Zulip app fit test. Part inventory used for items_mapped (category: parts):
+#   roles (11): organization owner -> user_role/tenant_owner; administrator -> tenant_admin; moderator -> moderator; member (full member after waiting period) -> tenant_member; guest -> guest_collaborator; spectator on web-public channels -> anonymous_visitor; bot (generic/incoming/outgoing/embedded) -> service_account; billing manager (can_manage_billing_group) -> billing_contact; server administrator (self-host operator) -> platform_operator_admin; API client using user API key -> api_client; remote self-hosted server calling push service -> api_client
+#   features (52): realm signup; user signup; password sign-in; social OAuth (Google, GitHub, GitLab, Apple, Azure AD); SAML/OIDC SSO + SCIM; LDAP/AD auth and sync; remote-user/JWT SSO; TOTP 2FA; password reset; email confirmation; email change; deactivate own account; profile + custom profile fields; organizations (realms); email + reusable-link invitations; group-setting permissions; user groups (nested); channels; topics; direct + group DMs; edit/delete with time limits; edit history; emoji reactions; custom emoji; file uploads (tusd resumable); thumbnailing; link/image previews; Markdown/LaTeX/code playgrounds; linkifiers; mentions incl. wildcard; alert words; starred messages; server-synced drafts; saved snippets; scheduled messages; reminders; polls/todo widgets; narrow search; unread tracking; read receipts; typing indicators; presence; user status; muted users; mute/follow topics; move messages/topics; resolve topic; AI topic summaries; video call links; GIF picker; message reports; message retention + archive/restore
+#   features cont. (20): org export public/with consent; compliance export_search; Slack/Mattermost/Teams/Rocket.Chat import; REST API + OpenAPI; API keys; outgoing webhook bots; 100+ incoming integrations; email gateway (post by email); reply-to-notification email; digest emails; mobile push; desktop notifications; notification settings; welcome bot onboarding; audit log; org stats dashboard; org settings admin; Cloud billing + sponsorships; self-hosted plans; demo organizations
+#   screens (14): inbox; recent conversations; combined feed; channel/topic narrow; DM narrow; search results; compose box; channel settings; personal settings; organization settings; user directory; stats; login/signup; spectator view
+#   data_entities (44): Realm; RealmDomain; RealmAuthenticationMethod; RealmExport; RealmUserDefault; UserProfile; CustomProfileField(+Value); UserGroup/NamedUserGroup(+memberships); Stream; Subscription; DefaultStream(Group); ChannelFolder; ChannelEmailAddress; Recipient; DirectMessageGroup; Message; UserMessage; Reaction; SubMessage; Attachment; ImageAttachment; ArchivedMessage/ArchiveTransaction; ScheduledMessage; ScheduledEmail; MissedMessageEmailAddress; Draft; SavedSnippet; NavigationView; UserTopic; MutedUser; AlertWord; RealmEmoji; RealmFilter; RealmPlayground; UserPresence; UserStatus; PushDeviceToken; Device; Service/BotConfigData/BotStorageData; PreregistrationUser; MultiuseInvite; EmailChangeStatus; RealmAuditLog; UserActivity(Interval)
+#   background_jobs (20): deferred_work; digest_emails; email_mirror; email_senders; embed_links; embedded_bots; missedmessage_emails; missedmessage_mobile_notifications; outgoing_webhooks; thumbnail; user_activity(+interval); user_presence; archive_messages (retention cron); deliver_scheduled_messages; deliver_scheduled_emails; soft_deactivate_users; sync_ldap_user_data; update_analytics_counts; event queue GC (Tornado); push-service usage stats upload
+#   notifications (12): missed DM/mention email; digest email; invitation email; account confirmation; password reset; new-login email; email change confirmation; mobile push (DM/mention/followed topic/alert word); push removal when read; browser desktop notification; Notification Bot messages (moves, new channels, signups); export ready
+#   integrations (14): APNs/FCM via Push Notification Service; Stripe; Zoom/Jitsi/BBB/Webex/Meet; GIPHY/Tenor; OAuth IdPs; SAML IdPs; LDAP/AD; S3 storage; SMTP/Postfix; PostgreSQL/RabbitMQ/Redis/memcached; Smokescreen + go-camo; Sentry; Transifex; AI model via LiteLLM
+app: Zulip
+repo: https://github.com/zulip/zulip
+docs_urls:
+- https://zulip.com/help/
+- https://zulip.readthedocs.io/en/latest/
+- https://zulip.com/api/
+- https://github.com/zulip/zulip/blob/main/zerver/models/__init__.py
+- https://github.com/zulip/zulip/blob/main/zproject/urls.py
+- https://github.com/zulip/zulip/blob/main/docs/subsystems/events-system.md
+- https://github.com/zulip/zulip/blob/main/docs/subsystems/notifications.md
+- https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+items_mapped: 187
+mapping_sample:
+- 'Organization (realm) -> feature/teams_orgs: org_term=organization, org_isolation, org_roles, org_deletion (deactivate + scheduled deletion)'
+- 'Channel -> data_entity(living): read_rule, create_roles, tenant_scope=row_scoped_tenant_id, retention_period (MISFIT: per-tenant/per-channel
+  override)'
+- 'Message -> data_entity(chronicle): data_field content(markdown, rich_text_sanitizer, max_length), delete_mode=soft_delete_then_purge, versioning=full_version_history'
+- 'UserMessage (per-recipient flags) -> data_entity(association): owned_by UserProfile, peak_write_rate, query_patterns'
+- 'Send message -> action(http_endpoint, operation=create): writable_fields, idempotency, emits event_type ''message'' (MISFIT: event_type has
+  no slots)'
+- 'GET /events long-poll -> action(kind=? MISFIT no long_poll value): realtime_auth/realtime_resume cannot apply'
+- 'Typing indicator -> event_type ''typing'' (MISFIT: no audience/persistence/rate slots)'
+- 'Missed-message email -> notification(email): trigger, batching, personal_data_in_content, user_control=user_can_turn_off'
+- 'Mobile push -> notification(push_mobile): push_lock_screen_text, push_token_lifecycle, push_expiry_collapse (MISFIT: retract when read, payload
+  E2EE)'
+- 'Push Notification Service -> integration(category=push, direction=both): auth_method, data_sent, dpa_status'
+- 'Incoming webhook integrations -> feature/inbound_webhooks: integration.inbound_auth, webhook_secret, action.webhook_event_types'
+- 'Outgoing webhook bot -> feature/outbound_webhooks + user_role/service_account: ssrf_controls, retry job, credential_scopes'
+- 'Org export -> feature/data_export + background_job(import_export): export_scope (MISFIT: org-wide private content + member consent)'
+- 'Slack import -> feature/data_migration: data_field.archive_handling, milestone.data_migration'
+- 'Retention purge -> background_job(retention_delete): retention_rule, retention_scope, hard_or_soft_delete=mixed (archive then purge)'
+misfits:
+- type: missing_slot
+  proposed_id: event_type.audience_rule
+  description: core.yaml defines node type event_type but the catalog has zero event_type slots. A chat plan must say, per event (message, update_message,
+    typing, presence, subscription, reaction), which users' queues receive it, and that the fan-out list is computed from the same read rule as
+    the record (Zulip filters by subscription, history-protection and guest visibility). Without it nothing asks whether realtime events leak
+    data the REST API would refuse.
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/subsystems/events-system.md
+  suggested_source: ASVS5 V8 (authorization applies to every data path); practice
+- type: missing_slot
+  proposed_id: event_type.delivery_semantics
+  description: 'Per event type: persisted vs ephemeral (typing is never stored, message is), ordering and ids (Zulip uses monotonically increasing
+    event ids per queue + last_event_id ack), dedupe, payload schema/version, and client send-rate (typing start re-sent every ~10s, stop after
+    ~5s idle). No slot holds any of these.'
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/subsystems/events-system.md
+  suggested_source: practice (AsyncAPI spec for schemas)
+- type: missing_slot
+  proposed_id: feature.chat_conversation_model
+  description: messaging_chat has no feature slots at all (only CR-FK-002). A plan must state the conversation shapes (1:1 DM, group DM, channels,
+    topics/threads), who may start a DM with whom (direct_message_permission_group / initiator group), max group-DM size, and whether topics are
+    required (realm topics_policy).
+  evidence_url: https://github.com/zulip/zulip/blob/main/zerver/models/realms.py
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.chat_history_visibility
+  description: 'Whether a member who joins a private conversation sees messages sent before they joined (Zulip: shared history vs protected history;
+    web-public channels readable signed-out). This decides read rules, search, export and event filtering, and was the root of CVE-2022-31017.'
+  evidence_url: https://zulip.com/help/channel-permissions
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.chat_edit_delete_policy
+  description: 'Edit window, delete-own window, who can delete others'' messages, who can move/rename topics and within what time, and who can
+    see edit history (Zulip: message_content_edit_limit_seconds, message_content_delete_limit_seconds, message_edit_history_visibility_policy
+    incl. ''moves only''). No slot covers time-limited edits or history visibility; CVE-2026-40300 was a leak in exactly this setting.'
+  evidence_url: https://zulip.com/help/restrict-message-editing-and-deletion
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.chat_read_state
+  description: 'How unread/read state is stored per user per message (Zulip UserMessage flags: read, starred, mentioned, has_alert_word, historical),
+    synced across devices, and bulk-marked (mark channel/topic/all as read, auto-mark on scroll). notification.in_app_storage only covers in-app
+    notifications, not message read state.'
+  evidence_url: https://github.com/zulip/zulip/blob/main/zerver/models/messages.py
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.presence_typing_receipts_privacy
+  description: 'Ephemeral activity signals (presence/last-active, typing, read receipts, user status): org-level on/off, per-user opt-out (invisible
+    mode, send_read_receipts, send_*_typing_notifications), who can see them (guests?), and how long last-active is kept. No slot mentions presence,
+    typing or read receipts.'
+  evidence_url: https://zulip.com/help/read-receipts
+  suggested_source: GDPR Art.25 data protection by default; practice
+- type: missing_slot
+  proposed_id: feature.mass_mention_policy
+  description: Who may use @all/@channel/@topic or mention a large group, and above what member count it is blocked or needs confirmation (can_mention_many_users_group).
+    One user can trigger email+push to thousands; notification.abuse_rate_limit only applies to email/SMS/voice channels and per-message, not
+    broadcast pings.
+  evidence_url: https://zulip.com/help/restrict-wildcard-mentions
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.conversation_notification_overrides
+  description: Per-conversation overrides layered over global preferences (mute channel, mute/unmute/follow topic, per-channel push/email/desktop
+    toggles, mute user). feature.notification_preferences is per notification type and channel only; it can't express the precedence order Zulip
+    resolves (topic > channel > global).
+  evidence_url: https://zulip.com/help/follow-a-topic
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: notification.retract_when_seen
+  description: Suppress a push/email if the user is actively using another client (Zulip's idle detection via presence), delay to allow reading
+    elsewhere, and remove an already-delivered push when the message is read on another device. push_expiry_collapse covers replacement by a newer
+    push, not suppression or removal on read.
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/subsystems/notifications.md
+  suggested_source: practice (APNs/FCM support removal via collapse/background pushes)
+- type: missing_slot
+  proposed_id: notification.push_payload_encryption
+  description: Whether push content and metadata are end-to-end encrypted so Apple/Google (and a relay) see only ciphertext (Zulip 12.0 E2EE push).
+    push_lock_screen_text decides what is displayed, not what the push providers can read in transit.
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/production/mobile-push-notifications.md
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: data_entity.retention_configurable_by
+  description: 'Whether retention is fixed by the plan or set by tenant admins, and at which level (Zulip: message_retention_days per organization
+    and per channel, with an archive + restore window before purge). data_entity.retention_period assumes one plan-time value.'
+  evidence_url: https://zulip.com/help/message-retention-policy
+  suggested_source: GDPR Art.5(1)(e) storage limitation; practice
+- type: missing_slot
+  proposed_id: feature.org_export_private_content
+  description: 'For an admin export of a whole organization: which private content is included (private channels, DMs), whether each member must
+    consent, what metadata leaks into a ''public only'' export, and who may download/delete exports. feature.export_* slots describe a user''s
+    own export. CVE-2025-27149, CVE-2022-31134 and CVE-2025-30368 hit this.'
+  evidence_url: https://zulip.com/help/export-your-organization
+  suggested_source: GDPR Art.5/6 (purpose, lawfulness for employee comms); practice
+- type: missing_slot
+  proposed_id: area_privacy_legal.compliance_search_export
+  description: 'Legal hold / eDiscovery: who can search and export all messages matching users, dates or terms (Zulip export_search tool), audit
+    of such searches, and holding data from retention purges.'
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/production/export-and-import.md
+  suggested_source: FRCP Rule 37(e) preservation; practice
+- type: missing_slot
+  proposed_id: feature.org_address_scheme
+  description: How each tenant is addressed (subdomain per organization, reserved names, rename with redirect via deactivated_redirect, custom
+    domain), and what the root domain reveals. Multi-tenant login on shared host leaked email existence (CVE-2024-56136).
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/production/multiple-organizations.md
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.content_move_policy
+  description: 'Moving content between containers (messages between topics/channels, topic rename, resolve): who may, within which time limit,
+    whether a notice is posted in old/new place, and that access (subscribers, attachments, read state, events) is recomputed for the destination.
+    CVE-2024-27286 and CVE-2021-30487 were move bugs.'
+  evidence_url: https://zulip.com/help/move-content-to-another-topic
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: area_performance.fanout_strategy
+  description: 'For messages to large audiences: how per-recipient rows and notifications are fanned out (Zulip soft-deactivates long-inactive
+    users so channel messages don''t create UserMessage rows for them, and shards Tornado by realm). realtime_latency/peak_write_rate don''t capture
+    write amplification per message.'
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/subsystems/notifications.md
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: data_field.external_media_proxy
+  description: Images and previews from user-posted URLs are served through a proxy (go-camo) so viewers' IPs and cookies aren't exposed to third
+    parties and mixed content is avoided. ssrf_controls protects the server, not the viewer.
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/production/securing-your-zulip-server.md
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: area_privacy_legal.vendor_telemetry_from_self_hosted
+  description: What a self-hosted installation sends back to the vendor (Zulip servers registered with the Push Notification Service upload usage
+    statistics and push metadata) and how operators are told/opt out.
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/production/mobile-push-notifications.md
+  suggested_source: GDPR Art.13/28; practice
+- type: missing_kind
+  proposed_id: inbound_email
+  description: 'Email-to-app: each channel has a secret email address; replies to notification emails post back via per-message reply addresses
+    (MissedMessageEmailAddress). Companions custom loses: per-address secret token + rotation, sender verification/spoofing policy, rate limits
+    on incoming mail, auto-reply/loop suppression, attachment handling, MX/inbound provider setup.'
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/production/email-gateway.md
+  suggested_source: RFC 3834 (auto-reply loops); practice
+- type: missing_kind
+  proposed_id: scheduled_send
+  description: 'User schedules a message or reminder for later (ScheduledMessage, /reminders). Companions: time zone shown, list/edit/cancel before
+    send, delivery job with catch-up, re-check of permissions at send time, failure notice to the author when it can''t be sent.'
+  evidence_url: https://zulip.com/help/schedule-a-message
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: CR-FK-CHAT-001
+  description: feature/messaging_chat -> feature/realtime_updates. CR-DATA-092/093 (connection auth, per-channel authz) and CR-OPS-102 only fire
+    from realtime_updates, so a chat plan never gets asked how live connections are authenticated.
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/subsystems/events-system.md
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: CR-FK-CHAT-002
+  description: feature/messaging_chat -> feature/user_generated_content (or directly reporting_abuse, blocking_users, content_moderation). Zulip
+    built message reports to a moderation channel and muted users; no rule chains these from chat.
+  evidence_url: https://zulip.com/help/mute-a-user
+  suggested_source: Apple App Review 1.2; DSA Art.16
+- type: missing_rule
+  proposed_id: CR-ACL-001
+  description: 'Removing a member from a sub-container (channel/room/project) must revoke edit, delete, metadata, file and event access, not just
+    reads. Trigger: any data_entity with a membership association. CVE-2023-32678 and CVE-2023-47642.'
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  suggested_source: ASVS5 V8.2 (access re-evaluated); practice
+- type: missing_rule
+  proposed_id: CR-FILE-ACCESS-001
+  description: data_field.type=file attached to a parent record -> file access follows the parent's visibility and is re-checked when that changes
+    (channel made private, web-public disabled, message moved/deleted). data_field.file_serving picks a mechanism only. CVE-2026-25742.
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  suggested_source: ASVS5 V8; practice
+- type: missing_rule
+  proposed_id: CR-BOT-001
+  description: user_role.kind=service_account owned by a user -> slots for owner, privilege ceiling (bot never above its owner), allowed destinations
+    (which channels it may post to), and what happens to bots when the owner is deactivated. CVE-2022-31168, CVE-2021-30477.
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  suggested_source: ASVS5 V8; practice
+- type: missing_rule
+  proposed_id: CR-PATTERN-001
+  description: Tenant-admin-supplied patterns and templates (linkifier regexes, code-playground URL templates, custom alert words) need complexity/time
+    limits and safe URL construction (proposed data_field.user_pattern_limits). CVE-2021-41115 ReDoS.
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  suggested_source: OWASP ReDoS guidance; practice
+- type: missing_rule
+  proposed_id: CR-RENDER-001
+  description: data_field.type=markdown rendered server-side -> render time/size limit and fallback (proposed data_field.render_limits). rich_text_sanitizer
+    only covers XSS. CVE-2019-16215 Markdown DoS.
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/subsystems/markdown.md
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: CR-SECRET-002
+  description: data_field.type=secret_token checked on requests -> constant-time comparison (proposed data_field.secret_compare). CVE-2022-41914
+    SCIM token compare.
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  suggested_source: ASVS5 V11 (cryptographic comparisons); practice
+- type: missing_rule
+  proposed_id: CR-SELFHOST-001
+  description: 'product.deployment_model=self_hosted_by_customer triggers nothing. Zulip needed: installer and supported OS list, upgrade path
+    across versions with DB migrations, security-release announcements to operators, backup/restore tool, default firewalling of backing services
+    (RabbitMQ CVE-2021-43799). Proposed slots area_hosting.self_host_distribution, area_hosting.self_host_upgrade_path, area_security.backing_service_exposure.'
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/production/upgrade.md
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: CR-DESKTOP-001
+  description: product.platforms has 'desktop' -> release signing/notarization, auto-update channel, and desktop shell hardening (Electron context
+    isolation, external links open in browser). area_security.release_signing only applies to cli_tool or iOS/Android; area_mobile_release skips
+    desktop.
+  evidence_url: https://github.com/zulip/zulip-desktop
+  suggested_source: Electron security checklist; practice
+- type: missing_link
+  proposed_id: listens_to (screen -> event_type)
+  description: subscribes_to only goes from integration/background_job/action. The checker can't verify that every realtime screen consumes the
+    events that change what it shows, or that every emitted event has a consumer.
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/subsystems/events-system.md
+  suggested_source: practice
+- type: missing_link
+  proposed_id: delivered_to (event_type -> user_role)
+  description: No way to state, and check against allowed_for/read_rule, which roles receive an event. Would have flagged guest/former-member
+    event leaks.
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  suggested_source: practice
+- type: missing_link
+  proposed_id: access_inherits_from (data_entity -> data_entity)
+  description: owned_by expresses ownership, not access inheritance. Attachment visibility comes from Message, Message from Stream/Recipient,
+    UserMessage from Message; checker can't confirm child reads mirror parent rules.
+  evidence_url: https://github.com/zulip/zulip/blob/main/zerver/models/messages.py
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: action.kind
+  description: Enum lacks long_poll. Zulip's /api/v1/events is HTTP long-polling (Tornado) with server-side queues; choosing http_endpoint silently
+    drops realtime_auth/channel_authz/limits/resume, choosing websocket_channel is false. Add 'long_poll' and include it in those conditions.
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/subsystems/events-system.md
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: feature.sso_protocols
+  description: Enum has saml2, oidc, scim, jit, enforce; Zulip also ships LDAP/Active Directory auth with periodic attribute sync and remote-user/JWT
+    SSO. No value fits, and no rule asks about directory sync jobs (sync_ldap_user_data).
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/production/authentication-methods.md
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: feature.custom_roles
+  description: Zulip has fixed roles plus ~30 per-permission settings whose value is any user group (incl. ad-hoc anonymous groups of users and
+    groups). A bool 'custom roles' and a role x action matrix can't state 'permission -> group', or that some settings are only settable by owners.
+  evidence_url: https://zulip.com/help/manage-permissions
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: notification.channel
+  description: No value for a browser desktop notification raised by an open tab via the Notification API (not web push, no service worker). push_web
+    pulls in token lifecycle slots that don't apply.
+  evidence_url: https://github.com/zulip/zulip/blob/main/docs/subsystems/notifications.md
+  suggested_source: practice
+bug_history:
+- id_or_title: CVE-2022-31017
+  url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  summary: Message edit events in protected-history private streams were sent to subscribers who joined after the message, exposing history they
+    shouldn't see.
+  covered_by: null
+  proposed: feature.chat_history_visibility + event_type.audience_rule (event fan-out uses the same history rule as reads).
+- id_or_title: CVE-2023-32678
+  url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  summary: Users removed from a private stream could still edit/delete their old messages there.
+  covered_by: null
+  proposed: 'CR-ACL-001: removal from a sub-container revokes edit/delete/metadata/event/file access.'
+- id_or_title: CVE-2023-47642
+  url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  summary: Former subscribers kept API access to private stream metadata (name, description, members).
+  covered_by: null
+  proposed: CR-ACL-001.
+- id_or_title: CVE-2024-27286
+  url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  summary: Moving messages between streams kept access for users who could see the original stream.
+  covered_by: null
+  proposed: feature.content_move_policy (recompute UserMessage/access for destination).
+- id_or_title: CVE-2026-25742
+  url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  summary: After web-public access was disabled, attachments from web-public channels and the topic list API stayed readable without login.
+  covered_by: null
+  proposed: CR-FILE-ACCESS-001 (file access follows parent visibility, re-checked on change).
+- id_or_title: CVE-2026-40300
+  url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  summary: '''Move history only'' edit-history setting still returned original message content via the API.'
+  covered_by: null
+  proposed: feature.chat_edit_delete_policy with check_hint that the API honours history visibility.
+- id_or_title: CVE-2025-30368 / CVE-2025-30369
+  url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  summary: Admins of one organization could delete another organization's exports and custom profile fields.
+  covered_by:
+  - feature.org_isolation
+  - action.tenant_scoping
+  - CR-G1-TEAM-006
+  - CR-DATA-096
+  proposed: null
+- id_or_title: CVE-2021-43791
+  url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  summary: Expiry not enforced on confirmation keys (invites, self-registration, realm creation links).
+  covered_by:
+  - feature.invite_expiry
+  - CR-G1-TEAM-008
+  - data_field.secret_expiry
+  proposed: null
+- id_or_title: CVE-2022-31168
+  url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  summary: A member could make one of their bots an organization administrator via a crafted API call.
+  covered_by:
+  - XL-G1-012
+  proposed: CR-BOT-001 so the bot's owner/privilege ceiling is stated, not only role grants.
+- id_or_title: CVE-2021-30477
+  url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  summary: Outgoing webhook bots could send arbitrary messages to any stream.
+  covered_by:
+  - user_role.credential_scopes
+  proposed: CR-BOT-001 allowed-destinations slot; credential_scopes is asked only of API clients in general terms.
+- id_or_title: CVE-2021-41115
+  url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  summary: Organization admins could DoS the server with ReDoS linkifier patterns.
+  covered_by: null
+  proposed: CR-PATTERN-001 / data_field.user_pattern_limits.
+- id_or_title: CVE-2019-16215
+  url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  summary: DoS in Markdown link regex (LINK_RE).
+  covered_by: null
+  proposed: CR-RENDER-001 / data_field.render_limits.
+- id_or_title: CVE-2022-41914
+  url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  summary: SCIM bearer token compared in non-constant time.
+  covered_by: null
+  proposed: CR-SECRET-002 / data_field.secret_compare.
+- id_or_title: CVE-2026-26058
+  url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  summary: Crafted export tarball made the importing server copy any readable file into uploads.
+  covered_by:
+  - data_field.archive_handling
+  proposed: 'Extend archive_handling guidance: reject absolute paths, ''..'', symlinks and manifest-referenced paths outside the archive (applies
+    to data_migration imports).'
+- id_or_title: CVE-2021-43799
+  url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  summary: RCE via RabbitMQ distribution port left reachable on installs.
+  covered_by:
+  - area_security.internal_endpoints_private
+  - area_security.infra_least_privilege
+  proposed: CR-SELFHOST-001 area_security.backing_service_exposure (installer firewalls queue/cache/db ports by default).
+verdict: 'Node types fit Zulip well: every part (realms, channels, topics, per-recipient UserMessage rows, bots, workers, push relay, integrations)
+  maps to an existing node type, so no missing_node_type. The weak spot is the realtime/chat layer. event_type exists in core.yaml but has no
+  slots, messaging_chat has no feature slots and only one companion rule, and the realtime security rules fire only from realtime_updates and
+  only for websocket/SSE actions, so a long-polling chat app like Zulip skips all of them. Zulip''s own CVE history clusters exactly there: history
+  visibility, former members keeping access, message moves, attachments outliving their channel''s visibility. Tenant isolation, invite expiry
+  and sanitization are already well covered. Of 15 advisories, 6 are at least partly covered by existing slots/rules and 9 are not. Second gap:
+  product.deployment_model=self_hosted_by_customer and platforms=desktop trigger no companions, though Zulip spends a lot of its effort on installer/upgrade/backing-service
+  hardening and the desktop app.'

@@ -1,0 +1,479 @@
+app: Home Assistant
+repo: https://github.com/home-assistant/core
+docs_urls:
+- https://www.home-assistant.io/docs/
+- https://www.home-assistant.io/docs/authentication/providers/
+- https://www.home-assistant.io/docs/configuration/remote/
+- https://www.home-assistant.io/docs/configuration/securing/
+- https://www.home-assistant.io/common-tasks/general/backups/
+- https://www.home-assistant.io/voice_control/voice_remote_expose_devices/
+- https://contributors.home-assistant.io/core/quality-scale/rules/
+- https://developers.home-assistant.io/docs/core/integration-quality-scale/
+- https://companion.home-assistant.io/docs/core/
+- https://www.home-assistant.io/latest-security-alert
+- https://github.com/home-assistant/core/security/advisories
+status: complete
+notes: >-
+  Deployment model self_hosted_by_customer (plus the optional paid cloud service, called Home Assistant Link in the
+  current docs, formerly Nabu Casa Home Assistant Cloud). Add-ons are called apps in current docs. Advisory list
+  page 2 could not be read (fetch service rate limit); the project's own security-alert page listing 27 advisories
+  was used instead. Round 3 focus: feature kinds for a self-hosted smart-home hub that integrates other vendors'
+  devices.
+items_mapped: 82
+items:
+  roles:
+  - 'owner (first user, created at onboarding) -> user_role kind=tenant_owner; area_distribution.first_run_setup'
+  - 'administrator -> user_role kind=tenant_admin'
+  - 'regular user (non-admin; can still control every entity) -> user_role kind=tenant_member; MISFIT no per-entity permissions in HA itself'
+  - 'local-only user (may sign in only from the LAN) -> user_role; MISFIT user_role.network_restriction'
+  - 'person without login (tracked for presence only) -> data_entity Person; MISFIT presence kind'
+  - 'trusted-network user (picked from a list, no password) -> MISFIT sign_in_trusted_network'
+  - 'long-lived access token client (scripts, dashboards on wall tablets) -> user_role kind=api_client credential_type=personal_access_token'
+  - 'companion app instance (registers as a device, sends sensors) -> user_role kind=api_client + client_app'
+  - 'add-on / app (calls Supervisor and Core APIs with its own token) -> user_role kind=service_account'
+  - 'Alexa / Google Assistant via cloud account linking -> user_role kind=api_client credential_type=oauth_authorization_code_on_behalf_of_user'
+  - 'household guest using a wall-mounted dashboard -> user_role kind=end_user (kiosk); MISFIT no shared-device role'
+  features:
+  - 'onboarding (owner, home location, units, analytics opt-in, restore from backup) -> area_distribution.first_run_setup + feature/onboarding'
+  - 'password sign-in (homeassistant provider) -> feature/sign_in_password'
+  - 'trusted_networks provider with allow_bypass_login -> no kind; MISFIT sign_in_trusted_network'
+  - 'command_line auth provider (external program checks credentials, e.g. LDAP/RADIUS) -> feature/sign_in_ldap (partial); feature/custom'
+  - 'MFA: TOTP and notify-delivered codes -> feature/mfa: mfa_factors=[totp_app, other], mfa_all_auth_paths (catches trusted_networks skipping MFA)'
+  - 'locked-out recovery (reset owner password from host console) -> feature/mfa_recovery + area_support.account_recovery_support'
+  - 'IP ban after failed logins (ip_ban_enabled, login_attempts_threshold) -> area_security.signin_throttling'
+  - 'refresh tokens per client, sessions list -> feature/session_management: session_list_revoke'
+  - 'long-lived access tokens -> feature/api_keys: secret_expiry, api_key_leak_response'
+  - 'users and people management -> feature/roles_permissions (admin vs user only)'
+  - 'integrations set up from the UI (config flows, options flows, reauth, reconfigure) -> feature/connected_accounts (wrong shape for LAN devices); MISFIT device_integration_hub'
+  - 'automatic discovery (zeroconf/mDNS, SSDP, DHCP, USB, Bluetooth) -> no kind; MISFIT device_integration_hub.discovery_sources'
+  - 'device and entity registries (unique ids, areas, labels, disabled entities) -> data_entity Device, Entity; feature/custom_fields for labels'
+  - 'areas, floors, labels, categories -> feature/custom_fields (partial)'
+  - 'automations (trigger, condition, action, modes) -> feature/user_automations: automation_triggers_steps, automation_runs_as, automation_loop_limits'
+  - 'scripts and scenes -> feature/user_automations'
+  - 'blueprints (shareable automation templates imported from a URL) -> feature/plugin_extensions (partial): extension_install_source; MISFIT blueprint import trust'
+  - 'Jinja templates evaluated server-side in automations, sensors, notifications -> feature/custom; MISFIT user_expression_sandbox'
+  - 'helpers (input booleans, timers, counters, template sensors) -> feature/custom_fields + user_automations'
+  - 'dashboards (views, ~50 card types, per-user visibility, kiosk) -> feature/dashboard_analytics (wrong shape); MISFIT control_dashboards'
+  - 'custom cards and themes (frontend JS from HACS or files) -> feature/plugin_extensions: extension_isolation=in_process_full_rights'
+  - 'device control (lights, locks, covers, climate, alarm panels with codes) -> feature/device_control: device_command_confirmation, device_state_feedback; action.kind=device_command'
+  - 'alarm panel and lock codes -> feature/device_control.device_command_confirmation + step_up_reauth (partial)'
+  - 'presence and location tracking (person, device_tracker, zones, home/away) -> feature/maps_location (no slots); MISFIT presence_geofencing'
+  - 'history and logbook (recorder, purge_keep_days) -> data_entity StateHistory: retention_period, retention_trigger'
+  - 'long-term statistics (5-minute and hourly aggregates kept forever) -> data_entity derived_from states'
+  - 'energy dashboard (grid, solar, battery, gas, water, per device) -> feature/dashboard_analytics + data_entity statistics; MISFIT units/tariff slots minor'
+  - 'notifications via notify integrations and mobile_app push (actionable, critical alerts) -> notification channel=push_mobile; MISFIT critical alert bypassing do-not-disturb'
+  - 'voice assistant Assist (wake word, STT, intent, TTS; local or cloud) -> ai_feature + action.kind=voice_intent_handler (partial); MISFIT voice_assistant_pipeline'
+  - 'entity exposure lists per assistant (Assist, Alexa, Google) -> no slot; MISFIT voice_assistant_pipeline.exposure'
+  - 'AI conversation agents with Home Assistant tool set (LLM controls devices) -> feature/ai_agent_tools + ai_feature: tools, human_confirmation, authorization_outside_model'
+  - 'AI tasks (generate data, describe camera image) -> feature/ai_generation'
+  - 'remote access via cloud relay, port forward, VPN, reverse proxy (trusted proxies) -> no kind; MISFIT remote_access_relay'
+  - 'Alexa / Google smart home through the cloud service -> integration category=voice_platform; feature/connected_accounts'
+  - 'cloud subscription (Home Assistant Link) -> feature/subscriptions; area_billing'
+  - 'webhooks (webhook trigger, local_only flag, id as secret) -> feature/inbound_webhooks: inbound_webhook_fast_ack; MISFIT local_only enforcement'
+  - 'REST API and WebSocket API -> feature/public_api; action.kind=http_endpoint / websocket_channel'
+  - 'NFC and QR tags that fire tag_scanned events -> no kind; MISFIT physical_trigger_tags'
+  - 'backups (schedule, retention per location, encryption key, emergency kit, partial, restore at onboarding) -> area_distribution.builtin_backup_restore (one text slot); MISFIT backup_restore'
+  - 'updates for core, OS, add-ons and device firmware via update entities -> area_distribution.update_check + client_app.device_update_rollout (partial)'
+  - 'add-ons / apps (containers with ingress, host network, AppArmor, security rating, protection mode) -> feature/plugin_extensions: extension_isolation, extension_who_may_install, extension_integrity, extension_safe_mode; MISFIT extension_network_exposure'
+  - 'HACS (community store, installs any GitHub repo) -> plugin_extensions extension_install_source=any_url_or_upload'
+  - 'repairs (issues raised for users to fix, with guided flows) -> no kind; MISFIT operator_repair_issues'
+  - 'diagnostics download with redaction -> no slot; MISFIT area_support.diagnostics_redaction'
+  - 'system logs and system health -> area_observability (self-hosted variants)'
+  - 'recovery / safe mode start (no custom integrations) -> feature/plugin_extensions.extension_safe_mode'
+  - 'analytics opt-in (basic, usage, statistics) -> area_distribution.telemetry_consent=opt_in'
+  - 'local-only operation (no cloud needed) -> area_distribution.offline_mode, vendor_endpoints'
+  - 'YAML config, packages, secrets.yaml (not encrypted), check_config -> area_distribution.config_precedence, config_reference; config_setting.value_type=secret'
+  - 'Zigbee (ZHA), Z-Wave JS, Thread, Matter commissioning and network keys -> client_app.device_pairing (vendor-firmware shape); MISFIT local_radio_networks'
+  - 'Bluetooth proxies and ESPHome devices with API encryption keys -> integration + device_pairing; MISFIT device_integration_hub.device_credentials'
+  - 'MQTT broker add-on and MQTT discovery -> service_component + integration category=iot_platform'
+  - 'camera streams (HLS / WebRTC, signed stream URLs) -> feature/media_processing + public_share_links (signed paths partial)'
+  - 'calendar, to-do, media player entities -> feature/calendar_sync, custom'
+  - 'translations of UI and integrations -> area_i18n'
+  - 'integration quality scale (bronze..platinum: reauth, unavailable handling, diagnostics, discovery, stale devices) -> area_quality (custom); MISFIT device_integration_hub slots'
+  - 'Works with Home Assistant partner certification -> no slot (vendor programme); out of scope'
+  - 'official hardware (Green, Yellow, Connect ZBT, Voice PE) -> product.ships_hardware=true; client_app kind=device_firmware'
+  entities:
+  - 'User, Credential, RefreshToken, Person, Zone, ConfigEntry, Device, Entity, Area, Floor, Label, State (history), Event, Statistic, Automation, Script, Scene, Blueprint, Dashboard, Backup, Add-on, Tag, Repair issue, AssistPipeline, ExposedEntity -> data_entity each'
+  components:
+  - 'Home Assistant Core (Python asyncio server) -> service_component'
+  - 'Supervisor (manages containers, add-ons, backups, updates) -> service_component; service_component.caller_auth'
+  - 'Home Assistant OS (appliance OS) -> client_app kind=device_firmware / server_package'
+  - 'add-on containers (Mosquitto, Z-Wave JS UI, Matter Server, Music Assistant) -> service_component each'
+  - 'frontend (Lit web app served by core) -> screen platform web'
+  - 'companion apps iOS / Android / Wear OS / macOS -> client_app kind=ios_app, android_app, wearable_app, desktop_app'
+  - 'cloud relay (SniTun, remote UI) -> service_component operated by vendor; MISFIT remote_access_relay'
+  integrations:
+  - '~3,000 device and service integrations (Hue, Sonos, ESPHome, Shelly, Tesla, weather...) -> integration each; integration.category=iot_platform; MISFIT iot_class slot'
+  - 'Google Drive, OneDrive, Synology as backup locations -> integration category=file_storage'
+  - 'Let''s Encrypt, DuckDNS -> integration (certificates, dynamic DNS)'
+  - 'LLM providers (OpenAI, Anthropic, Google, Ollama) -> integration category=ai_model; ai_feature.inference_hosting=operator_configured'
+  - 'STT/TTS (Whisper, Piper local; cloud speech) -> integration category=ai_model'
+mapping_sample:
+- 'integrations set up from UI with discovery and reauth -> feature/connected_accounts (wrong shape) + integration: credential_invalid_notice, tls; MISFIT device_integration_hub'
+- 'automations / scripts / scenes -> feature/user_automations: automation_triggers_steps, automation_runs_as, automation_loop_limits'
+- 'Jinja templates in automations and template sensors -> feature/custom; MISFIT user_expression_sandbox'
+- 'device control incl. locks and alarm panels -> feature/device_control: device_command_confirmation, device_sharing; action.kind=device_command: device_command_authz'
+- 'presence (person, zones, phone GPS) -> feature/maps_location (no slots) + data_field.type=geo_point: location_precision; MISFIT presence_geofencing'
+- 'trusted_networks login bypass -> no kind (sign_in_trusted_header is header-based); MISFIT sign_in_trusted_network; feature.mfa_all_auth_paths catches MFA being skipped'
+- 'backups with emergency kit -> area_distribution.builtin_backup_restore (one text slot); MISFIT backup_restore'
+- 'remote access (cloud relay, port forwarding, trusted proxies) -> area_hosting (hosted wording) + feature/sign_in_trusted_header partial; MISFIT remote_access_relay'
+- 'Assist voice pipeline with entity exposure -> ai_feature + action.kind=voice_intent_handler; MISFIT voice_assistant_pipeline'
+- 'LLM agent controlling devices -> feature/ai_agent_tools: ai_feature.tools, human_confirmation, authorization_outside_model; MISFIT rule linking AI tools to device_command_confirmation'
+- 'add-ons as containers -> feature/plugin_extensions: extension_isolation, extension_integrity, extension_safe_mode; MISFIT extension_network_exposure'
+- 'dashboards and custom cards -> feature/dashboard_analytics (wrong shape) + plugin_extensions; MISFIT control_dashboards'
+- 'companion apps (sensors, location, NFC, widgets, WebView UI) -> client_app: credential_storage, token_allowed_hosts, custom_server_connection, background_tasks; MISFIT webview bridge / inbound intent slots'
+- 'Zigbee / Z-Wave / Thread / Matter networks -> client_app.device_pairing (vendor-firmware shape); MISFIT local_radio_networks'
+- 'history recorder and long-term statistics -> data_entity: retention_period, included_in_backups; derived_from'
+misfit_counts:
+  missing_node_type: 0
+  missing_kind: 10
+  missing_slot: 13
+  missing_rule: 7
+  missing_link: 1
+  vague_slot: 3
+misfits:
+- type: missing_kind
+  proposed_id: device_integration_hub
+  description: >-
+    The product connects to many other vendors' devices and services over local protocols and cloud APIs, each as a
+    user-created integration instance. device_control assumes the vendor's own devices; connected_accounts assumes
+    OAuth to a user's cloud account. Slots: integration_setup_flow (UI flow that tests the connection before saving);
+    discovery_sources (mDNS, SSDP, DHCP, USB, Bluetooth, MQTT) and discovery_confirmation (user must confirm before a
+    discovered device is added); per_instance_credentials (how each device's key or password is stored);
+    update_method (local push, local poll, cloud push, cloud poll) and poll_interval; unavailable_handling (mark
+    unavailable, log once, recover); reauth_and_reconfigure (new credentials without removing the instance);
+    duplicate_prevention (unique id per device); stale_device_removal; unload_without_restart; callback_endpoints
+    (HTTP views devices call back into, and how each is authenticated); discovery_fetch_safety (URLs in discovery
+    replies fetched only on the local network, SSRF-safe). Companions: discovery -> discovery_fetch_safety (must;
+    CVE-2026-91131, CVE-2026-91129); callback_endpoints -> action.authentication on every HTTP method (must;
+    CVE-2026-54317); integrations -> integration.tls validation on by default (must; CVE-2025-25305).
+  evidence_url: https://contributors.home-assistant.io/core/quality-scale/rules/
+  suggested_source: Home Assistant integration quality scale rules; ETSI EN 303 645 provision 5.6 (minimise exposed attack surface)
+- type: missing_kind
+  proposed_id: presence_geofencing
+  description: >-
+    People's location and home/away state derived from phones (GPS, Wi-Fi, BLE beacons) and used to trigger
+    automations. feature/maps_location has no slots of its own. Slots: location_sources (GPS, Wi-Fi SSID, BLE,
+    router); zones_definition (who may create zones, radius); location_precision_stored; location_history_retention;
+    household_visibility (who sees each person's location); background_tracking_consent (OS permission and in-app
+    disclosure); location_report_authenticity (only the signed-in app can report; other apps on the phone cannot
+    spoof — CVE-2026-54318); presence_failure_behaviour (stale location, phone off); presence_trigger_safety (unlock
+    on arrival needs extra confirmation). Companions: presence_geofencing -> area_mobile_release.prominent_disclosure
+    (must for background location); -> data_field.location_precision (must); presence used to unlock or disarm ->
+    device_command_confirmation (should).
+  evidence_url: https://companion.home-assistant.io/docs/core/
+  suggested_source: Google Play policy 'Location permissions' (background location); GDPR Art. 5(1)(c)
+- type: missing_kind
+  proposed_id: backup_restore
+  description: >-
+    User-facing backup and restore inside the product (Home Assistant, NAS apps, password managers, note apps).
+    area_distribution.builtin_backup_restore is one text slot, and area_reliability backup slots apply only to
+    hosted products. Slots: backup_schedule (preset, custom days and time); backup_contents_selectable (settings,
+    history, media, add-ons); backup_locations (local, network share, cloud drives, vendor cloud) with
+    per_location_retention; backup_encryption_default; backup_key_custody (emergency kit download, key rotation and
+    old-key needs); restore_paths (into a fresh install at onboarding, partial restore); restore_version_compat (older
+    backups into newer versions); restore_prerequisites (disk space, network); backup_failure_alert;
+    external_data_not_included (external databases need their own backup). Companions: backup_restore with
+    encryption -> backup_key_custody (must: lost key means lost backups); backups stored by a third party ->
+    encryption on by default (should); backup_restore -> check that restores a backup into a fresh install (should).
+  evidence_url: https://www.home-assistant.io/common-tasks/general/backups/
+  suggested_source: NIST SP 800-34 Rev.1 (contingency planning, backup and restore); practice
+- type: missing_kind
+  proposed_id: remote_access_relay
+  description: >-
+    Letting owners reach a self-hosted install from outside their network: vendor cloud relay, port forwarding,
+    VPN, reverse proxy. Generic to self-hosted media servers, NAS and hubs. Slots: remote_access_methods_supported;
+    relay_encryption (end-to-end TLS terminated at the home server or terminated at the relay); relay_account_link
+    (how the install is bound to a cloud account and unbound); local_only_enforcement (local-only users and
+    local-only webhooks still refused when traffic arrives through the relay — CVE-2023-41894); trusted_proxy_config
+    (which proxies may set X-Forwarded-For); exposure_warnings (UI warns before a direct port forward);
+    remote_brute_force_controls (IP ban); remote_access_off_switch. Companions: remote_access_relay ->
+    local_only_enforcement (must); reverse-proxy support -> trusted_proxy_config (must); any remote method ->
+    area_security.signin_throttling and mfa offered (should).
+  evidence_url: https://www.home-assistant.io/docs/configuration/remote/
+  suggested_source: OWASP ASVS 5.0 V4 (HTTP headers, proxy trust); ETSI EN 303 645 provision 5.6
+- type: missing_kind
+  proposed_id: voice_assistant_pipeline
+  description: >-
+    The product runs its own voice assistant: wake word, speech-to-text, intent matching or LLM, action, text-to-
+    speech, on satellites around the home. client_app.voice_skill covers skills on Alexa/Siri; action.voice_intent_
+    handler covers platform callbacks. Slots: pipeline_stages_and_hosting (local or cloud per stage);
+    wake_word_processing_location (on device or server); audio_retention (kept, for how long, deletable);
+    exposure_lists (which devices each assistant may see and control; defaults per device type; locks and alarms
+    never exposed by default); sensitive_command_confirmation (PIN or confirmation for unlock, open garage);
+    speaker_identification (none, or by voice); satellite_device_pairing; custom_sentences_and_aliases;
+    false_activation_handling. Companions: voice_assistant_pipeline that can control device_control ->
+    sensitive_command_confirmation (must); recordings kept -> data_entity retention (must); cloud STT/TTS ->
+    integration.personal_data_sent (should).
+  evidence_url: https://www.home-assistant.io/voice_control/voice_remote_expose_devices/
+  suggested_source: ETSI EN 303 645 provision 6 (personal data); practice
+- type: missing_kind
+  proposed_id: local_radio_networks
+  description: >-
+    The product runs local mesh or radio networks (Zigbee, Z-Wave, Thread, Matter fabrics, BLE) through an attached
+    coordinator. client_app.device_pairing is written for a vendor pairing its own firmware. Slots: network_key_
+    generation; network_key_backup (keys in backups; losing them means re-pairing every device); join_window
+    (permit-join duration); secure_inclusion (Z-Wave S2 DSK PIN, Matter setup code, install codes);
+    multi_admin_sharing (Matter fabrics shared with other ecosystems; Thread credentials shared to phones);
+    coordinator_firmware_updates; coordinator_migration (moving to a new radio); radio_channel_coexistence (Wi-Fi
+    interference). Companions: local_radio_networks -> network_key_backup in backup_restore (must); secure_inclusion
+    where the protocol offers it (should).
+  evidence_url: https://www.home-assistant.io/common-tasks/general/backups/
+  suggested_source: Z-Wave Alliance S2 security specification; CSA Matter Core Specification (commissioning); practice
+- type: missing_kind
+  proposed_id: physical_trigger_tags
+  description: >-
+    Physical tokens (NFC tags, QR codes, buttons) that fire actions when scanned by a phone app. Slots:
+    tag_registration (who may register a tag id); scan_origin_verification (only a real scan in the app, not a link
+    opened by another app); unknown_tag_handling (ask before forwarding — fix for CVE-2026-66060/66061);
+    tag_revocation; tag_actions_allowed (security-sensitive actions need extra conditions); tag_cloning_risk (static
+    ids are copyable). Companions: tags that can trigger device_command -> device_command_confirmation (must);
+    tag deep links -> screen.deep_link_param_handling (must).
+  evidence_url: https://github.com/home-assistant/core/security/advisories/GHSA-j23v-9672-677j
+  suggested_source: OWASP MASVS-PLATFORM-1 (secure use of IPC and deep links)
+- type: missing_kind
+  proposed_id: control_dashboards
+  description: >-
+    User-composed control panels (views of cards that show live device state and send commands), shown on phones
+    and wall tablets. dashboard_analytics is about charts of business data. Slots: dashboard_editors (who may edit);
+    dashboard_visibility_is_security (HA dashboard visibility hides views but does not restrict entity access;
+    must be stated); kiosk_mode (shared wall tablet: which account, auto-sign-in, locked-down navigation);
+    card_value_escaping (device and entity names come from devices and integrations, not users — four stored XSS
+    advisories: map card, history graph, statistics graph, graph tooltip); custom_card_sources; live_update_load
+    (many cards subscribing to state). Companions: control_dashboards -> card_value_escaping (must); kiosk_mode ->
+    a role with least privilege (should).
+  evidence_url: https://www.home-assistant.io/latest-security-alert
+  suggested_source: OWASP ASVS 5.0 V1.2 (output encoding); practice
+- type: missing_kind
+  proposed_id: sign_in_trusted_network
+  description: >-
+    Password-less sign-in for requests from listed IP ranges, picking a user from a list (HA trusted_networks,
+    allow_bypass_login). sign_in_trusted_header is about a proxy header. Slots: trusted_ranges; users_offered_per_
+    range; auto_login_bypass; mfa_effect (HA skips MFA here); proxy_interaction (a trusted proxy's address must not
+    be a trusted network); fallback_provider_required (password provider kept to avoid lock-out). Companions:
+    -> feature.mfa_all_auth_paths (must state MFA skip); remote access through a relay or proxy -> verify the
+    client address is the real one before trusting a range (must).
+  evidence_url: https://www.home-assistant.io/docs/authentication/providers/
+  suggested_source: OWASP ASVS 5.0 V6 (authentication); NIST SP 800-63B-4 sec 4 (authenticator requirements)
+- type: missing_kind
+  proposed_id: operator_repair_issues
+  description: >-
+    The product tells its operator about problems they can fix (deprecated config, failed auth on an integration,
+    low disk, update needed) with a guided fix flow and dismissal (HA Repairs; NAS and router admin UIs). Not
+    area_observability (aimed at the vendor's own ops) nor notifications_center. Slots: issue_sources; severity_and_
+    blocking; fix_flow (guided steps vs link to docs); dismiss_and_reappear_rules; issue_expiry (auto-resolve when
+    fixed); deprecation_lead_time (how long before removal an issue is raised). Companions: self-hosted product
+    with deprecations -> operator_repair_issues or another in-product notice (should); integrations losing auth ->
+    issue raised (should; overlaps integration.credential_invalid_notice).
+  evidence_url: https://contributors.home-assistant.io/core/quality-scale/rules/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.user_expression_sandbox
+  description: >-
+    Users write expressions or templates that the server evaluates (Jinja templates in HA automations and sensors;
+    spreadsheet formulas; Liquid). Must state the sandbox (no file, network or attribute access beyond the allowed
+    objects), CPU and memory limits, and which roles may write them. user_automations and custom_fields have no such
+    slot; data_field.is_user_pattern covers regexes only.
+  evidence_url: https://www.home-assistant.io/docs/
+  suggested_source: OWASP ASVS 5.0 V1.3.7 (template injection); Jinja2 sandbox documentation
+- type: missing_slot
+  proposed_id: integration.update_method
+  description: How state is obtained from each connected device or service (local push, local poll, cloud push, cloud poll; HA's IoT class) and the poll interval. It decides whether the product works offline and how much it loads the device. No integration slot holds it.
+  evidence_url: https://www.home-assistant.io/docs/
+  suggested_source: Home Assistant 'IoT class' definitions; practice
+- type: missing_slot
+  proposed_id: user_role.network_restriction
+  description: A role or user may sign in only from the local network (HA local-only users). No user_role slot states network-based limits, and nothing then asks how traffic through a relay or proxy is classified.
+  evidence_url: https://www.home-assistant.io/docs/authentication/providers/
+  suggested_source: OWASP ASVS 5.0 V8 (authorization)
+- type: missing_slot
+  proposed_id: client_app.webview_bridge_scope
+  description: >-
+    For clients that show the server UI in a WebView with a native bridge: which origins may load, which frames may
+    call the bridge, and what the bridge exposes (tokens, device sensors). CVE-2026-44698 (cross-origin iframe read
+    tokens through the bridge) and CVE-2023-41898 (arbitrary URL loaded in the WebView). client_app.server_response_
+    trust and token_allowed_hosts are close but do not ask about frames and bridge callbacks.
+  evidence_url: https://www.home-assistant.io/latest-security-alert
+  suggested_source: OWASP MASVS-PLATFORM-2 (WebViews)
+- type: missing_slot
+  proposed_id: client_app.inbound_intent_trust
+  description: 'How the mobile client treats calls from other apps on the same phone (exported Android receivers and activities, URL schemes, universal links, App Intents): which are exported, which need the user to confirm, and which data they may inject. CVE-2026-54318 (location spoofed by any app), CVE-2026-66060/66061 (tag events from any app).'
+  evidence_url: https://github.com/home-assistant/core/security/advisories/GHSA-j23v-9672-677j
+  suggested_source: OWASP MASVS-PLATFORM-1
+- type: missing_slot
+  proposed_id: client_app.network_endpoint_switching
+  description: When the client switches between an internal and an external server address depending on the network (home SSID), how it decides it is on the trusted network and that it never sends tokens or sensor data to the internal address elsewhere (CVE-2026-55844).
+  evidence_url: https://www.home-assistant.io/latest-security-alert
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.extension_network_exposure
+  description: >-
+    For extensions running as separate processes or containers: which network they may bind (host network,
+    internal bridge only), whether their endpoints require authentication, and how the host firewall enforces it.
+    CVE-2026-34205 (critical): add-ons in host network mode exposed unauthenticated endpoints to the LAN because the
+    bridge was assumed private. extension_isolation covers sandboxing, not network exposure.
+  evidence_url: https://github.com/home-assistant/core/security/advisories/GHSA-gh5m-4m97-c95h
+  suggested_source: CIS Docker Benchmark 5.9 (host network namespace); ETSI EN 303 645 provision 5.6
+- type: missing_slot
+  proposed_id: area_support.diagnostics_redaction
+  description: When users download diagnostics or support bundles to attach to bug reports, which values are redacted (tokens, location, serial numbers, SSIDs) and how redaction is tested. Not covered by area_observability.log_redaction, which is about the vendor's logs.
+  evidence_url: https://contributors.home-assistant.io/core/quality-scale/rules/
+  suggested_source: Home Assistant quality scale rule 'diagnostics'; GDPR Art. 25
+- type: missing_slot
+  proposed_id: notification.critical_alert_override
+  description: Whether a notification may bypass the phone's silent or do-not-disturb mode (iOS Critical Alerts entitlement, Android alarm channel) and for which events (smoke, water leak, alarm). notification.quiet_hours goes the other way.
+  evidence_url: https://companion.home-assistant.io/docs/core/
+  suggested_source: Apple Developer documentation 'Critical alerts' entitlement
+- type: missing_slot
+  proposed_id: feature.inbound_webhook_network_scope
+  description: Whether a webhook may be called only from the local network, and how that is enforced behind relays and proxies (HA local_only webhooks; CVE-2023-41894). inbound_webhooks slots cover ack and unknown events, not network scope or that the URL id is the only secret.
+  evidence_url: https://www.home-assistant.io/latest-security-alert
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.roles_entity_level_permissions
+  description: Whether non-admin users can be limited to some devices or rooms. HA has only admin vs user, so every user can unlock every door; a plan must state that choice. roles_permissions slots ask about roles but not object scoping inside a single home or tenant for device commands.
+  evidence_url: https://www.home-assistant.io/docs/authentication/providers/
+  suggested_source: OWASP ASVS 5.0 V8.2 (operation-level and data-level authorization)
+- type: missing_slot
+  proposed_id: area_distribution.config_secrets_at_rest
+  description: Whether secrets in operator config files (secrets.yaml) are encrypted or only kept separate. HA docs warn they are not encrypted. config_setting.value_type=secret exists, but nothing asks how stored config secrets are protected or kept out of backups and diagnostics.
+  evidence_url: https://www.home-assistant.io/docs/configuration/securing/
+  suggested_source: OWASP ASVS 5.0 V13.3 (secret management)
+- type: missing_slot
+  proposed_id: feature.blueprint_import_trust
+  description: Automation templates imported from a URL or community forum (HA blueprints) run with full rights once used; the plan must state source checks, preview of what the automation will do, and update behaviour. extension_install_source fits code plugins, not shared automations.
+  evidence_url: https://www.home-assistant.io/docs/
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: R3-HOME-001
+  description: ai_feature with uses_tools=true whose tools reach action.kind=device_command -> feature.device_command_confirmation applied to AI-initiated commands, and the AI's reach limited to an exposure list (must). HA's AI tool set can reach entities not exposed to Assist.
+  evidence_url: https://www.home-assistant.io/voice_control/voice_remote_expose_devices/
+  suggested_source: OWASP Top 10 for LLM Applications 2025 LLM06 (excessive agency)
+- type: missing_rule
+  proposed_id: R3-HOME-002
+  description: feature/user_automations whose triggers come from unauthenticated or external sources (webhooks, tags, deep links, presence) -> those automations cannot run device commands marked as needing confirmation without an extra condition (must).
+  evidence_url: https://github.com/home-assistant/core/security/advisories/GHSA-j23v-9672-677j
+  suggested_source: OWASP MASVS-PLATFORM-1; practice
+- type: missing_rule
+  proposed_id: R3-HOME-003
+  description: Names and labels that come from devices or integrations (not users) are untrusted for output encoding -> area_security.output_encoding must list them (must). Four stored XSS advisories came from device and entity names.
+  evidence_url: https://www.home-assistant.io/latest-security-alert
+  suggested_source: OWASP ASVS 5.0 V1.2
+- type: missing_rule
+  proposed_id: R3-HOME-004
+  description: product.deployment_model=self_hosted_by_customer with LAN-reachable components -> area_distribution.backing_service_exposure must cover endpoints opened by extensions, integrations and discovery services, not only the core's own ports (must).
+  evidence_url: https://github.com/home-assistant/core/security/advisories/GHSA-gh5m-4m97-c95h
+  suggested_source: ETSI EN 303 645 provision 5.6
+- type: missing_rule
+  proposed_id: R3-HOME-005
+  description: Unauthenticated endpoints (login flow, onboarding, discovery info) -> state what they reveal about accounts (user names, counts) (should). CVE-2023-50715 disclosed user accounts to unauthenticated LAN clients; no slot asks about account enumeration outside sign-in errors.
+  evidence_url: https://www.home-assistant.io/latest-security-alert
+  suggested_source: OWASP ASVS 5.0 V6.3.8 (user enumeration)
+- type: missing_rule
+  proposed_id: R3-HOME-006
+  description: client_app with a WebView showing server content -> client_app.webview_bridge_scope (must).
+  evidence_url: https://www.home-assistant.io/latest-security-alert
+  suggested_source: OWASP MASVS-PLATFORM-2
+- type: missing_rule
+  proposed_id: R3-HOME-007
+  description: product.safety_critical=true or exists feature.kind=device_control -> area_privacy_legal or area_security slot naming consumer IoT security laws that apply (EU Cyber Resilience Act, UK PSTI, US Cyber Trust Mark) even when the product ships no hardware. Today R2-C-040..044 fire only for device_firmware with product.ships_hardware.
+  evidence_url: https://www.home-assistant.io/docs/
+  suggested_source: EU Regulation 2024/2847 (CRA) Annex I; UK PSTI Act 2022
+- type: missing_link
+  proposed_id: actuates (action|ai_feature|feature -> data_entity Device or event_type)
+  description: >-
+    A checker needs to find every path that can physically actuate a device (UI, automation, voice, AI tool, tag,
+    webhook) to confirm each applies the same confirmation and permission. calls/invokes do not mark actuation;
+    gated_by applies to features and settings, not to device classes.
+  evidence_url: https://www.home-assistant.io/voice_control/voice_remote_expose_devices/
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: feature.device_sharing
+  description: '''Can the owner share the device with others'' assumes a vendor device with one owner; in a hub every household user controls every device, and the real question is entity-level permission (see feature.roles_entity_level_permissions).'
+  evidence_url: https://www.home-assistant.io/docs/authentication/providers/
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: area_reliability.backup_scope (and other area_reliability backup slots)
+  description: These apply only when deployment_model is hosted_saas or hybrid, so for a self-hosted product the user-facing backup questions fall to one text slot (area_distribution.builtin_backup_restore) that a test cannot check.
+  evidence_url: https://www.home-assistant.io/common-tasks/general/backups/
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: client_app.device_pairing
+  description: '''How is a new device paired with the app and a user account'' cannot be answered once for a hub that pairs Zigbee, Z-Wave, Matter, BLE and Wi-Fi devices made by others; each protocol has its own inclusion and key rules (see local_radio_networks).'
+  evidence_url: https://www.home-assistant.io/docs/
+  suggested_source: practice
+bug_history:
+- id_or_title: CVE-2026-34205 / GHSA-gh5m-4m97-c95h (unauthenticated add-on endpoints exposed to LAN via host network mode, critical)
+  url: https://github.com/home-assistant/core/security/advisories/GHSA-gh5m-4m97-c95h
+  summary: Add-ons in host network mode bound unauthenticated endpoints to the Docker bridge, assumed private but reachable from the LAN; shell access through the SSH add-on was possible.
+  covered_by:
+  - area_distribution.backing_service_exposure
+  - service_component.caller_auth
+  proposed: feature.extension_network_exposure and rule R3-HOME-004.
+- id_or_title: CVE-2026-66060 / CVE-2026-66061 (companion apps forward NFC/QR tag scans without confirmation)
+  url: https://github.com/home-assistant/core/security/advisories/GHSA-j23v-9672-677j
+  summary: Any app on the phone could open the tag URL and the companion app sent an authenticated tag_scanned event, which could run automations such as unlocking doors.
+  covered_by: null
+  proposed: physical_trigger_tags kind, client_app.inbound_intent_trust, rule R3-HOME-002.
+- id_or_title: CVE-2026-54317 / GHSA-x84v-g949-293w (Konnected alarm panel state disclosed to unauthenticated LAN users)
+  url: https://github.com/home-assistant/core/security/advisories/GHSA-x84v-g949-293w
+  summary: An integration HTTP view had requires_auth=False; POST/PUT checked a token but GET did not, revealing siren and zone state and allowing device enumeration.
+  covered_by:
+  - action.authentication
+  proposed: 'device_integration_hub.callback_endpoints with authentication on every method; crosslink: every HTTP method on a route declares authentication.'
+- id_or_title: CVE-2026-54318 / GHSA-77r5-pw5w-mgj3 (exported BroadcastReceiver lets local apps spoof location)
+  url: https://github.com/home-assistant/core/security/advisories/GHSA-77r5-pw5w-mgj3
+  summary: Other apps on the phone could send location updates through an exported Android component, faking presence for automations.
+  covered_by: null
+  proposed: client_app.inbound_intent_trust; presence_geofencing.location_report_authenticity.
+- id_or_title: CVE-2026-44698 / GHSA-7jp2-p2fw-mgvf (WebView JS bridge callback injection exfiltrates tokens)
+  url: https://www.home-assistant.io/latest-security-alert
+  summary: Cross-origin iframes inside the companion app WebView could call the native bridge and obtain access tokens.
+  covered_by:
+  - client_app.token_allowed_hosts
+  proposed: client_app.webview_bridge_scope and rule R3-HOME-006.
+- id_or_title: CVE-2026-55844 (iOS app ignored internal SSID allowlist)
+  url: https://www.home-assistant.io/latest-security-alert
+  summary: The app used the internal server address on networks not on the allowlist, possibly sending tokens and sensor data to whoever answered that address.
+  covered_by: null
+  proposed: client_app.network_endpoint_switching.
+- id_or_title: CVE-2026-33044, CVE-2026-33045, CVE-2026-91130, CVE-2025-62172 (stored XSS via device and entity names in map, history graph, statistics graph cards and graph tooltip)
+  url: https://www.home-assistant.io/latest-security-alert
+  summary: Names supplied by devices or integrations were rendered as HTML in dashboard cards.
+  covered_by:
+  - area_security.output_encoding
+  proposed: rule R3-HOME-003 and control_dashboards.card_value_escaping.
+- id_or_title: CVE-2026-91131 and CVE-2026-91129 (SSRF in SSDP and mDNS discovery)
+  url: https://www.home-assistant.io/latest-security-alert
+  summary: Discovery services fetched URLs given in discovery replies without restricting targets.
+  covered_by: null
+  proposed: 'device_integration_hub.discovery_fetch_safety (data_field.ssrf_controls does not fire: the URL is not a stored field).'
+- id_or_title: CVE-2023-41895 / CVE-2023-41893 (account takeover via auth_callback, javascript URI)
+  url: https://securitylab.github.com/advisories/GHSL-2023-161_GHSL-2023-162_Home_Assistant
+  summary: The login flow accepted a redirect target that could be a javascript URI or attacker URL, giving full takeover.
+  covered_by:
+  - feature.signin_return_url_validation
+  - action.redirect_target_validation
+  proposed: null
+- id_or_title: CVE-2023-41894 (local-only webhooks reachable through the SniTun cloud relay)
+  url: https://www.home-assistant.io/latest-security-alert
+  summary: Traffic arriving via the remote relay looked local, so webhooks marked local-only could be called from the internet.
+  covered_by: null
+  proposed: remote_access_relay.local_only_enforcement; feature.inbound_webhook_network_scope.
+other_advisories_checked:
+- 'CVE-2026-59717 / GHSA-68f4-97mf-f68w (Android invite deep link credential phishing): covered_by [''client_app.custom_server_connection'', ''screen.deep_link_param_handling'']'
+- 'CVE-2025-25305 (incorrect SSL validation on outgoing requests): covered_by [''integration.tls'']'
+- 'CVE-2023-27482 (Supervisor API authentication bypass, CVSS 10): covered_by [''service_component.caller_auth'']'
+- 'CVE-2023-50715 (user accounts disclosed to unauthenticated LAN users): covered_by None; proposed rule R3-HOME-005 (state what unauthenticated endpoints reveal about accounts).'
+- 'CVE-2023-41897 (missing X-Frame-Options allowed clickjacking): covered_by [''area_security.framing_policy'']'
+verdict: >-
+  Home Assistant stresses a shape the catalog has only partly met: a self-hosted hub that integrates thousands of
+  other vendors' devices over the local network. Security baseline, distribution, client apps, extensions, user
+  automations, AI tool slots and the auth slots fit well, and they already catch several advisories (redirect
+  validation, framing, TLS, Supervisor caller auth, custom-server confirmation). Five of 10 bug-history items (and 6 of the 15 advisories checked) are not
+  covered at all, and they cluster in three places: the mobile client's trust of other apps on the phone (tags,
+  intents, WebView bridge, network switching), LAN exposure of things the hub hosts (add-ons, integration callback
+  views, discovery fetches), and remote access through a relay that blurs local vs remote. Ten kinds are proposed;
+  the most valuable are device_integration_hub, backup_restore, remote_access_relay, presence_geofencing and
+  voice_assistant_pipeline, with local_radio_networks and physical_trigger_tags close behind. The device_control
+  kind and device_* client_app slots were written for a vendor's own hardware and read vaguely for a hub.

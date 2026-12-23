@@ -1,0 +1,429 @@
+app: Cal.com
+repo: https://github.com/calcom/cal.com
+repo_note: The public repo's README now presents it as "Cal.diy" (MIT, enterprise features such as Teams, Orgs, Workflows, Insights and SSO removed from that tree). Schema came from packages/prisma/schema.prisma on main (still holds Team, Membership, OAuthClient, Watchlist, Credit* and billing models). Workflow/routing-form tables are not in that file, so those parts were mapped from the Cal.com help docs. GitHub API was not reachable from this session; raw.githubusercontent.com and docs were.
+docs_urls:
+  - https://cal.com/help/llms.txt
+  - https://cal.com/help/workflows/workflowsoverview.md
+  - https://cal.com/help/webhooks.md
+  - https://cal.com/help/security/account-lockout.md
+  - https://cal.com/help/security/blocklist.md
+  - https://cal.com/help/security/report-user.md
+  - https://cal.com/help/cal-ai/cal-ai-help.md
+  - https://cal.com/help/enterprise/delegation-credential.md
+  - https://cal.com/help/enterprise/audit-logs.md
+  - https://cal.com/help/event-types/how-to-requires.md
+  - https://cal.com/help/event-types/offer-seats.md
+  - https://cal.com/docs (API v2 introduction)
+  - https://raw.githubusercontent.com/calcom/cal.com/main/packages/prisma/schema.prisma
+  - https://raw.githubusercontent.com/calcom/cal.com/main/README.md
+status: complete
+items_mapped: 112
+mapping_sample:
+  - "Booker / attendee (no account, books from public page) -> user_role kind=anonymous_visitor: unauthenticated_actions_reason, usage_limits (fit is loose, see vague_slot user_role.kind)"
+  - "Host (owns event types and availability) -> user_role kind=end_user: top_tasks, home_screen, mfa_required"
+  - "Org owner/admin, team admin/member, custom roles -> user_role tenant_owner/tenant_admin/tenant_member + feature/roles_permissions: permission_matrix, custom_roles, role_change_effect"
+  - "Event type (link) with duration, locations, price, seats, buffers, notice, limits -> feature/scheduling_booking + data_entity EventType: NO kind-specific slots exist; only feature.business_rules/acceptance_criteria free text"
+  - "Availability schedules, date overrides, OOO, holidays -> data_entity Schedule/Availability/OutOfOfficeEntry: data_field.time_semantics, area_i18n.local_time_scheduling"
+  - "Google/Outlook/CalDAV/Apple calendar connections -> feature/calendar_sync + integration category=calendar account_scope=per_user_connected: token_storage, token_refresh, disconnect_flow, provider_webhooks"
+  - "Public booking page /[user]/[event] -> screen public=true: route, seo_indexable, form_fields, double_submit_protection, a11y_*"
+  - "Create booking (public POST) -> action operation=create authentication=none_public: public_reason, rate_limit, anti_automation, concurrency (slot not applicable to create, see vague_slot)"
+  - "Booking confirmation / reminder / cancellation / reschedule emails -> notification channel=email: trigger, link_token, recipient_time_zone, plain_text_part"
+  - "Paid bookings via Stripe / Cal Pay, HOLD (no-show fee) option -> feature/payments_one_time + integration stripe: area_billing.* (assumes operator revenue, see missing_slot feature.payment_collector)"
+  - "Workflow SMS/WhatsApp reminders -> feature/sms_messaging + notification channel=sms: sms_consent_record, sms_stop_help, abuse_rate_limit"
+  - "Cal.ai voice agent calls attendees -> feature/automated_voice_calls + ai_feature pattern=autonomous_agent: voice_consent, tools, spend_cap, disclosure"
+  - "API v2 + API keys + per-key rate limits (RateLimit model) -> feature/public_api + feature/api_keys + user_role api_client: api_version, deprecation_policy, credential_scopes, rate_limit"
+  - "SAML/OIDC SSO + SCIM (Okta, Entra) -> feature/sign_in_enterprise_sso: sso_protocols; DSyncData -> background_job"
+  - "Booking audit log, security events, routing-form history -> feature/audit_log + data_entity BookingAudit kind=chronicle: audit_events, archive_policy, area_observability.audit_log_retention"
+items_list:
+  roles: [booker/attendee (anonymous), host, seat attendee, team member, team admin, team owner, org member, org admin, org owner, custom role (Role/RolePermission), system admin (UserPermissionRole ADMIN), API client (API key), OAuth client app, platform customer (PlatformOAuthClient), platform managed user, impersonating admin]
+  features: [sign up, password sign-in, Google sign-in, SAML/OIDC SSO, SCIM, TOTP 2FA + backup codes, password reset, email verification, secondary emails, account lockout + admin unlock, account deletion, profile, general settings (locale, time format, week start), event types, multiple durations, recurring events, seats, requires confirmation, booker email verification, booking questions, private hashed links (expiry, max uses), secret/hidden links, buffers, minimum notice, booking window (rolling/range), slot interval, booking/duration limits, max active bookings per booker, instant meetings, booking proposals, round robin (weights, priority, reset interval), collective events, managed event types (templates with locked fields), dynamic group links, event type sequences, routing forms + attribute routing + headless routing, availability schedules, date overrides, travel schedules, out of office + forwarding, holidays, conflict checking per event, destination calendar, calendar cache, delegation credential (Google Workspace, M365), Cal Video rooms + recordings + transcripts, Zoom/Meet/Teams locations, payments (Stripe, Cal Pay, hold), workflows (email/SMS/WhatsApp/voice/webhook, delay/filter/paths), Cal.ai voice agent, MCP server, outbound webhooks (scopes, signed, templates, custom headers), API v1/v2, API keys, OAuth provider for third-party apps, platform (atoms, managed users), embeds (inline/popup/floating), app store, CRM sync (Salesforce, HubSpot, Attio), attribute sync, insights dashboards, routing insights, wrong assignment reports, no-show marking, bulk booking actions, booking filters/segments, internal notes on bookings, teams, organizations, org subdomains + verified secondary domains, custom SMTP for orgs, guest notification settings, impersonation, audit logs, blocklist/watchlist, report a user, abuse control panel, feature flags (Feature/UserFeatures/TeamFeatures), seat billing + proration, credit system, Calendly/SavvyCal import, auto-translation of event types, i18n, mobile companion app + browser extension, self-hosting (Docker)]
+  entities: [User, UserPassword, Profile, Team, Membership, Role, RolePermission, EventType, Host, HostGroup, Schedule, Availability, TravelSchedule, Booking, Attendee, BookingSeat, BookingReference, Payment, Credential, DelegationCredential, DestinationCalendar, SelectedCalendar, CalendarCache, Webhook, WebhookScheduledTriggers, ApiKey, RateLimit, HashedLink, OAuthClient, AccessCode, AccessToken, RefreshToken, VerificationToken, ResetPasswordRequest, SelectedSlots, Task, Watchlist, BookingReport, WrongAssignmentReport, BookingAudit, OutOfOfficeEntry, CreditBalance, CreditExpenseLog, TeamBilling, OrganizationBilling, SeatChangeLog, MonthlyProration, Feature, Attribute, Agent, CalAiPhoneNumber, VerifiedNumber, VerifiedEmail, App, Avatar, TempOrgRedirect]
+  jobs: [booking reminders (workflow scheduled sends), scheduled webhook triggers (WebhookScheduledTriggers), generic Task queue with attempts/maxAttempts, calendar cache refresh / push channel renewal, delegation cleanup, seat proration, no-show detection after Cal Video, SCIM directory sync, credit expiry/usage]
+  integrations: [Google Calendar, Outlook/M365, CalDAV/Apple, Zoom, Google Meet, MS Teams, Daily.co (Cal Video), Stripe, Twilio (SMS/voice), WhatsApp, ElevenLabs (captions/transcripts), Salesforce, HubSpot, Attio, Okta/Entra (SCIM/SAML), email via SMTP/SendGrid, analytics apps (GA, GTM, Meta pixel)]
+misfits:
+  # ---- scheduling_booking: the feature kind exists but has ZERO kind-specific slots ----
+  - type: missing_slot
+    proposed_id: feature.booking_conflict_sources
+    description: Which calendars are read for busy time per bookable event (all connected, a chosen subset per event type), and what happens when a calendar read fails (fail closed = hide slots, or fail open = risk double-booking). Cal.com has SelectedCalendar per user and per event (useEventLevelSelectedCalendars) plus a "Link specific checking for conflicts" setting.
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/packages/prisma/schema.prisma
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.booking_min_notice
+    description: Shortest time before start that a slot can still be booked (minimumBookingNotice) and, separately, rescheduled (minimumRescheduleNotice).
+    evidence_url: https://cal.com/help/llms.txt
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.booking_window
+    description: How far into the future bookings are allowed (PeriodType UNLIMITED / ROLLING days / ROLLING_WINDOW / fixed RANGE, calendar vs business days).
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/packages/prisma/schema.prisma
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.booking_buffers
+    description: Gap kept free before and after each booking (beforeEventBuffer, afterEventBuffer), and whether buffers count against external calendar events.
+    evidence_url: https://cal.com/help/llms.txt
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.booking_slot_interval
+    description: Step between offered start times (slotInterval, optimized slots, only first slot per day) independent of meeting length.
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/packages/prisma/schema.prisma
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.booking_limits
+    description: Caps on bookings per host per day/week/month/year (bookingLimits), total booked minutes (durationLimits), and active bookings per booker (maxActiveBookingsPerBooker). feature.abuse_limits is about abuse, not these product caps.
+    evidence_url: https://cal.com/help/llms.txt
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.booking_slot_hold
+    description: Whether a slot is reserved while the booker fills in the form or pays, for how long, and how the hold is released (SelectedSlots with releaseAt, isSeat). action.concurrency's enum (etag/version/row lock) is about update conflicts and does not express a timed reservation.
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/packages/prisma/schema.prisma
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.booking_confirmation_mode
+    description: Instant confirmation vs host approval; conditional approval (only within N hours of start, only free-email bookers); whether a pending request blocks the slot; what happens to requests nobody answers. Cal.com docs state no expiry for pending requests, a gap the slot would have forced a decision on.
+    evidence_url: https://cal.com/help/event-types/how-to-requires.md
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.booking_capacity
+    description: Attendees per slot (seatsPerTimeSlot), whether seat holders see each other (seatsShowAttendees) and remaining count (seatsShowAvailabilityCount), and which locations are incompatible with seats.
+    evidence_url: https://cal.com/help/event-types/offer-seats.md
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.booking_cancel_reschedule_policy
+    description: Who may cancel or reschedule (booker via emailed link, host, admin), cut-off times, whether a reason is required (requiresCancellationReason), whether cancelling/rescheduling can be disabled per event, and whether past or cancelled bookings can be rescheduled.
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/packages/prisma/schema.prisma
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.booking_no_show_handling
+    description: How no-shows are recorded (host marks, or detected from video join data), what follows (fee charged on a held card, webhook, workflow), and whether no-shows affect round-robin fairness (includeNoShowInRRCalculation).
+    evidence_url: https://cal.com/help/webhooks.md
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.booking_recurrence
+    description: Whether a booking can repeat (recurringEvent), the max occurrences, and whether cancel/reschedule acts on one occurrence or the series.
+    evidence_url: https://cal.com/help/llms.txt
+    suggested_source: RFC 5545 RRULE (for the recurrence model)
+  - type: missing_slot
+    proposed_id: feature.booking_booker_verification
+    description: Whether the guest must prove their email (requiresBookerEmailVerification) or be signed in (bookingRequiresAuthentication) before a booking is created, and which email domains are required or excluded. Stops booking spam sent to third-party addresses.
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/packages/prisma/schema.prisma
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.booking_host_assignment
+    description: For multi-host events, how the host is picked (round robin, collective = all must be free, managed copies), fairness inputs (weights, priority, reset interval RRResetInterval, lead threshold), and whether a reschedule keeps the same host.
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/packages/prisma/schema.prisma
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.payment_capture_mode
+    description: For paid bookings, whether the card is charged at booking, authorized and held (PaymentOption HOLD, used for no-show fees), or charged later; and what happens to the slot if payment is never completed.
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/packages/prisma/schema.prisma
+    suggested_source: Stripe docs, place a hold on a payment method (capture_method=manual)
+  - type: missing_slot
+    proposed_id: feature.payment_collector
+    description: Whose merchant account receives the money - the operator, or each host's own connected account (Stripe Connect / Cal Pay). area_billing assumes operator revenue (applies_when product.paid) and asks one refund policy, one dispute process; Cal.com also charges its own subscribers, so two different billing models live under one area.
+    evidence_url: https://cal.com/help/llms.txt
+    suggested_source: Stripe Connect docs (charge types, liability for refunds and disputes)
+  # ---- calendar_sync: kind exists, zero kind-specific slots ----
+  - type: missing_slot
+    proposed_id: feature.calendar_sync_direction
+    description: Read busy times only, write booked events, or both; which calendar receives new events (DestinationCalendar per user or per event type); whether event details are hidden in the written event (hideCalendarNotes, hideCalendarEventDetails).
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/packages/prisma/schema.prisma
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: integration.webhook_subscription_renewal
+    description: Provider push subscriptions that expire (Google Calendar watch channels, Microsoft Graph subscriptions) - how they are renewed before expiry and how missed changes are recovered. Cal.com keeps CalendarCache/CalendarCacheEvent fed by these. integration.provider_webhooks/reconciliation do not ask about expiry.
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/packages/prisma/schema.prisma
+    suggested_source: Google Calendar API push notifications (channel expiration); Microsoft Graph change notifications (subscription lifetime)
+  - type: missing_rule
+    proposed_id: CR-FK-023
+    description: calendar_sync (or connected_accounts) -> notification to the owner when a stored credential becomes invalid (Credential.invalid) plus a stated availability behaviour while it is broken. Without it a dead token silently causes double bookings. integration.token_refresh asks the question for the app, but no rule creates the user-facing reconnect notice.
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/packages/prisma/schema.prisma
+    suggested_source: practice
+  # ---- missing feature kinds ----
+  - type: missing_kind
+    proposed_id: routing_forms
+    description: Tenant-built qualification forms whose answers route the visitor to an event type, a team member chosen by attribute matching, an external URL or a message, with a fallback route, headless (API) routing, submission webhooks and wrong-assignment reports. Companions needed - fallback route, submission retention, routing audit history, routing analytics.
+    evidence_url: https://cal.com/help/routing/routing-overview.md
+    suggested_source: practice
+  - type: missing_kind
+    proposed_id: user_automations
+    description: Tenant-defined trigger -> step workflows (triggers before/after event, booked, cancelled, paid, no-show, form submitted; steps email/SMS/WhatsApp/AI call/webhook, delay, filter, paths). Companions custom would lose - verify custom recipients before sending (Cal.com requires verified numbers), per-tenant cost/credit cap, step/loop limits, template-variable escaping, re-verification when a workflow is copied to another owner, saved-before-active rule.
+    evidence_url: https://cal.com/help/workflows/workflowsoverview.md
+    suggested_source: practice
+  - type: missing_kind
+    proposed_id: custom_form_fields
+    description: Owners define fields shown to other people (booking questions - type, required, hidden, conditional, URL prefill, used as template variables). Companions - label and option text sanitized when rendered on public pages, answers classified as personal data by default, length/size limits, a field-identifier format that cannot break templates.
+    evidence_url: https://cal.com/help/llms.txt
+    suggested_source: OWASP ASVS 5.0 V1 (encoding and sanitization)
+  - type: missing_kind
+    proposed_id: embeddable_widget
+    description: The product runs inside customers' own sites (inline, popup, floating button, React atoms). Companions - per-tenant exception to the framing policy (frame-ancestors), postMessage origin checks, prefill and UTM forwarding via query params, behaviour without third-party cookies, accessible focus management in the popup. area_security.framing_policy is app-wide yes/no only.
+    evidence_url: https://cal.com/help/llms.txt
+    suggested_source: W3C CSP Level 3 frame-ancestors; HTML postMessage targetOrigin guidance
+  - type: missing_kind
+    proposed_id: oauth_authorization_server
+    description: The app issues OAuth tokens to third-party apps (OAuthClient with status/type, AccessCode, AccessToken, RefreshToken). Companions - client registration and review, consent screen listing scopes, exact redirect URI match, PKCE for public clients, refresh token rotation, user-visible list of authorized apps with revoke. api_keys and sign_in_oauth (app as OAuth client) do not cover the server side.
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/packages/prisma/schema.prisma
+    suggested_source: RFC 6749, RFC 7636, RFC 9700 (OAuth 2.0 Security BCP)
+  - type: missing_kind
+    proposed_id: app_marketplace
+    description: Users or admins install integrations from an in-product app store (App model with categories, per-install Credential, team-level installs, apps built by third parties). Companions - per-app data and scope disclosure before install, uninstall removes credentials, org admin allow/deny list, review process for third-party apps, per-instance keys for self-hosters.
+    evidence_url: https://cal.com/help/llms.txt
+    suggested_source: practice
+  - type: missing_kind
+    proposed_id: delegated_org_credentials
+    description: One admin-installed credential (Google Workspace service account with domain-wide delegation, Entra app for M365) acts on every member's calendar whose email matches a domain. Companions - domain match rule, admin must belong to the domain, secret rotation and rotation-failure alerts (Cal.com emits DELEGATION_CREDENTIAL_* webhooks), cleanup job on disable, members cannot disconnect. integration.account_scope has no value for this.
+    evidence_url: https://cal.com/help/enterprise/delegation-credential.md
+    suggested_source: Google Workspace domain-wide delegation docs
+  - type: missing_kind
+    proposed_id: custom_domains
+    description: Tenants get subdomains or their own verified domains (org subdomain, verified secondary domains, redirects after rename via TempOrgRedirect). Companions - DNS ownership verification, TLS issuance per domain, dangling-DNS takeover check on removal, cookie scoping across tenant subdomains.
+    evidence_url: https://cal.com/help/enterprise/secondary-domains.md
+    suggested_source: practice (OWASP subdomain takeover testing guide)
+  - type: missing_kind
+    proposed_id: usage_credits
+    description: Prepaid or monthly-allotted credits consumed by costly actions (SMS, WhatsApp, AI voice minutes at 29 credits/min) - CreditBalance, CreditPurchaseLog, CreditExpenseLog. Companions - allotment and expiry, low-balance warning, what happens at zero (block vs overdraft), per-team vs per-user pools, ledger immutability. area_billing.usage_metering only applies to usage_based pricing reported to a provider.
+    evidence_url: https://cal.com/help/cal-ai/cal-ai-help.md
+    suggested_source: practice
+  - type: missing_kind
+    proposed_id: video_conferencing
+    description: Built-in meeting rooms (Cal Video on Daily.co) with recordings, transcripts, captions (ElevenLabs), meeting start/end and no-show detection. Companions - recording consent notice to all participants, recording/transcript retention and who can download, room access token lifetime, AI transcript provider disclosure.
+    evidence_url: https://cal.com/help/webhooks.md
+    suggested_source: practice (two-party consent recording laws are legal_conditional)
+  # ---- other missing slots ----
+  - type: missing_slot
+    proposed_id: feature.outbound_webhook_owner_scope
+    description: At which owner levels a webhook can be registered (user, event type, team, org, platform client) and which role on that owner may register one. CVE-2026-16624 was exactly a missing check on this. CR-DATA-085..089 exist but the outbound_webhooks kind has no slots of its own.
+    evidence_url: https://cal.com/help/webhooks.md
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.outbound_webhook_signing
+    description: Signature header and algorithm (x-cal-signature-256 HMAC over raw body), write-only secret, payload version header, encrypted custom headers. The rules require documented event types and SSRF controls but nothing asks how receivers verify authenticity.
+    evidence_url: https://cal.com/help/webhooks.md
+    suggested_source: Standard Webhooks spec (standardwebhooks.com)
+  - type: missing_slot
+    proposed_id: data_entity.template_inheritance
+    description: Records stamped from an admin template whose locked fields propagate to every copy (managed event types - parentId/children, SchedulingType MANAGED). A plan must say which fields are locked, how edits propagate and what happens to copies when the template is deleted.
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/packages/prisma/schema.prisma
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: notification.calendar_attachment
+    description: Whether the message carries an iCalendar invite and how updates work (stable UID, SEQUENCE increment, METHOD REQUEST/CANCEL) so reschedules move and cancels remove the event in the attendee's calendar.
+    evidence_url: https://cal.com/help/llms.txt
+    suggested_source: RFC 5545 (iCalendar), RFC 5546 (iTIP)
+  - type: missing_slot
+    proposed_id: area_email_delivery.tenant_custom_smtp
+    description: Whether tenants can send through their own SMTP server or sender domain (Cal.com org custom SMTP, customReplyToEmail), how those credentials are stored, alignment checks, and fallback when the tenant server fails.
+    evidence_url: https://cal.com/help/enterprise/custom-smtp.md
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: area_hosting.self_host_upgrade_path
+    description: For deployment_model self_hosted_by_customer - how customers get releases (Docker image, tags), the supported upgrade path between versions including migrations, and required secrets they must set (e.g. app encryption key for stored credentials).
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/README.md
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: area_hosting.self_host_license_enforcement
+    description: For open-core self-hosted products - which features need a license key, how it is checked offline, and what happens when it lapses. Cal.com split EE features out of the public tree for this reason.
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/README.md
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: area_quality.ci_untrusted_code_isolation
+    description: How CI runs code from outside contributors - no pull_request_target/workflow_run job that checks out the PR head with write tokens or secrets, read-only default token permissions, privileged steps fed only by artifacts. area_security.repo_access asks who has access, not how untrusted PR code is isolated. Two Cal.com repo-takeover reports came from this.
+    evidence_url: https://securitylab.github.com/advisories/GHSL-2024-163_cal_com
+    suggested_source: OpenSSF Scorecard Dangerous-Workflow check; GitHub Security Lab "Preventing pwn requests"
+  - type: missing_slot
+    proposed_id: feature.session_client_mutable_fields
+    description: Which session fields the client may change after sign-in (for session_management with JWT callbacks/session.update) - the answer should be "none that carry identity, tenant or role". CVE-2026-23478 let a client set the target email through session.update.
+    evidence_url: https://nvd.nist.gov/vuln/detail/CVE-2026-23478
+    suggested_source: OWASP ASVS 5.0 V7 (session management)
+  - type: missing_slot
+    proposed_id: feature.mfa_change_other_sessions
+    description: Whether turning MFA on (or changing factors) ends the user's other sessions. feature.password_change_other_sessions exists only for password change. CVE-2023-37919.
+    evidence_url: https://cve.circl.lu/search?vendor=cal
+    suggested_source: OWASP ASVS 5.0 V7 (terminate sessions on authentication factor change)
+  - type: missing_slot
+    proposed_id: action.referenced_record_authz
+    description: For create/update actions whose input names a parent or owner record (teamId, orgId, eventTypeId, credentialId), how the action confirms the caller has the needed role on that referenced record. action.object_authz_rule targets the record acted on, and CR-DATA-024 only lists writable fields; the Cal.com webhook and credential CVEs were all caller-supplied teamId.
+    evidence_url: https://osv.dev/vulnerability/CVE-2026-16624
+    suggested_source: OWASP API Security Top 10 2023 API1 (BOLA) and API3 (BOPLA)
+  # ---- missing rules ----
+  - type: missing_rule
+    proposed_id: CR-DATA-100
+    description: action if action.writable_fields includes a data_field of type reference -> action.referenced_record_authz (and a check with a cross-tenant negative case).
+    evidence_url: https://osv.dev/vulnerability/CVE-2026-16624
+    suggested_source: OWASP API Security Top 10 2023 API1
+  - type: missing_rule
+    proposed_id: CR-G1-AUTH-041
+    description: feature/mfa -> check that a valid second factor with a wrong or missing password is rejected (MFA is additive, never a substitute). CVE-2025-66489 skipped the password check when a TOTP code was present.
+    evidence_url: https://asec.ahnlab.com/en/91500/
+    suggested_source: OWASP ASVS 5.0 V6 (multi-factor authentication)
+  - type: missing_rule
+    proposed_id: CR-G1-AUTH-042
+    description: feature/mfa -> feature.mfa_change_other_sessions (enabling or changing MFA ends other sessions and sends a security notice).
+    evidence_url: https://cve.circl.lu/search?vendor=cal
+    suggested_source: OWASP ASVS 5.0 V7
+  - type: missing_rule
+    proposed_id: CR-G1-AUTH-043
+    description: feature/session_management -> feature.session_client_mutable_fields.
+    evidence_url: https://nvd.nist.gov/vuln/detail/CVE-2026-23478
+    suggested_source: OWASP ASVS 5.0 V7
+  - type: missing_rule
+    proposed_id: CR-TRACE-029
+    description: product if exists node_type = 'action' -> check that compares the built app's actual route table with the plan's actions and fails on any reachable route with no declared action (and so no authz rule). Cal.com's API v1 underscore handler files were served directly by Next.js and skipped the auth middleware. XL-DATA-001 checks only the plan graph.
+    evidence_url: https://www.gecko.security/resources/caldotcom-broken-access-controls
+    suggested_source: OWASP ASVS 5.0 V8 (authorization applied on every route); OWASP API9 Improper Inventory Management
+  - type: missing_rule
+    proposed_id: CR-SEC-TENANT-SCRIPT-001
+    description: data_field that holds tenant-supplied script or tracking config rendered into pages others see (GTM/GA/pixel ids, custom head code) -> data_field.format_rule with a strict allowlist pattern, and area_security.csp must account for it. CVE-2026-57858 was stored XSS via a tracking id.
+    evidence_url: https://feedly.com/cve/vendors/cal
+    suggested_source: OWASP ASVS 5.0 V1 (output encoding); W3C CSP3
+  - type: missing_rule
+    proposed_id: CR-DATA-101
+    description: data_entity holding answers to tenant-defined fields (JSON responses to booking questions) -> data_entity.contains_personal_data = true by default and included in export/erasure, because the plan cannot classify fields that tenants invent later.
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/packages/prisma/schema.prisma
+    suggested_source: GDPR Art. 25 (data protection by default)
+  - type: missing_rule
+    proposed_id: CR-FK-024
+    description: feature/scheduling_booking -> feature.booking_booker_verification and notification.abuse_rate_limit on guest-addressed emails. A public booking form sends mail and SMS to whatever address the guest typed (plus added guests), which makes it a relay unless capped or verified.
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/packages/prisma/schema.prisma
+    suggested_source: practice
+  # ---- missing links ----
+  - type: missing_link
+    proposed_id: allowed_for_relation
+    description: Record-relative roles - the same account is organizer on its own bookings, attendee on others', a seat holder, or an assigned round-robin host. allowed_for only points at user_role (account kinds), so "only the booking's organizer, a team admin of its team, or the attendee holding the uid link may cancel" lives only in free text (action.object_authz_rule). A link action -> data_entity with a relation name (organizer, attendee, host, team_admin_of_owner) would let the checker test it.
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/packages/prisma/schema.prisma
+    suggested_source: Google Zanzibar paper (relationship-based access control), OpenFGA
+  - type: missing_link
+    proposed_id: derived_from
+    description: data_entity -> data_entity template relationship (managed event type copies, HostGroup inheritance, routing form synced to connected forms). contains and references cannot say "fields flow from parent to child on change".
+    evidence_url: https://cal.com/help/enterprise/audit-logs.md
+    suggested_source: practice
+  # ---- missing node type ----
+  - type: missing_node_type
+    proposed_id: client_package
+    description: Libraries and apps shipped to customers' developers or devices outside the web app - the @calcom/atoms React SDK, embed.js snippet, platform libraries, mobile companion app and browser extension. They need version, compatibility, auth model, breaking-change policy and publish pipeline; none of screen/action/integration fits and area_hosting.cli_distribution covers only CLIs.
+    evidence_url: https://osv.dev/vulnerability/CVE-2026-16624
+    suggested_source: practice (SemVer 2.0.0 for versioning policy)
+  # ---- vague slots ----
+  - type: vague_slot
+    proposed_id: action.concurrency
+    description: CR-DATA-034 requires action.concurrency for scheduling_booking, but the slot only applies to update/delete/command, so the create-booking action (where double-booking happens) never gets asked. The enum (etag, version field, row lock) also doesn't include "unique constraint on host+slot" or "timed hold". Catalog consistency bug.
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/packages/prisma/schema.prisma
+    suggested_source: practice
+  - type: vague_slot
+    proposed_id: user_role.kind
+    description: The booker has no account (anonymous_visitor) yet receives email, holds a bearer link to cancel/reschedule, and may later be a host. None of the enum values says "external party identified by email only".
+    evidence_url: https://cal.com/help/llms.txt
+    suggested_source: practice
+  - type: vague_slot
+    proposed_id: integration.account_scope
+    description: Enum has app_account, per_user_connected, per_tenant_connected. Delegation credentials are tenant-installed but act per user; team-installed apps (Credential.teamId) are per-tenant but used by each host. Answer is ambiguous.
+    evidence_url: https://cal.com/help/enterprise/delegation-credential.md
+    suggested_source: practice
+  - type: vague_slot
+    proposed_id: notification.link_token
+    description: Booking emails carry cancel/reschedule links keyed by the booking uid that stay valid until the meeting (or longer for past-reschedule). The question asks lifetime but not that the token is a long-lived bearer capability tied to a record, or whether it can be revoked.
+    evidence_url: https://cal.com/help/workflows/workflowsoverview.md
+    suggested_source: OWASP ASVS 5.0 V7
+  - type: vague_slot
+    proposed_id: area_billing.refund_policy
+    description: One answer is expected, but Cal.com has two - the operator's refund policy for its own plans and credits, and each host's refund rule for paid bookings (often tied to cancellation notice).
+    evidence_url: https://cal.com/help/llms.txt
+    suggested_source: practice
+  - type: vague_slot
+    proposed_id: data_field.personal_data
+    description: Cannot be answered for tenant-defined fields (booking question responses stored as JSON) at plan time.
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/packages/prisma/schema.prisma
+    suggested_source: practice
+  - type: vague_slot
+    proposed_id: area_i18n.timezone_display
+    description: App-wide, but Cal.com decides per event type (lockTimeZoneToggleOnBookingPage, lockedTimeZone, useBookerTimezone) and per host (TravelSchedule changes the host's zone for date ranges).
+    evidence_url: https://raw.githubusercontent.com/calcom/cal.com/main/packages/prisma/schema.prisma
+    suggested_source: practice
+bug_history:
+  - id_or_title: CVE-2026-23478 (NextAuth JWT callback accepts target email via session.update -> any account)
+    url: https://nvd.nist.gov/vuln/detail/CVE-2026-23478
+    summary: Custom JWT callback trusted an email passed from the client through session.update(), giving full access to any user's account (3.1.6 to before 6.0.7).
+    covered_by: null
+    proposed: feature.session_client_mutable_fields + CR-G1-AUTH-043; plus a check that session.update with another user's identity is rejected.
+  - id_or_title: CVE-2025-66489 (TOTP code bypasses password check)
+    url: https://asec.ahnlab.com/en/91500/
+    summary: Credentials provider skipped password verification when a TOTP code was supplied (fixed 5.9.8).
+    covered_by: null
+    proposed: CR-G1-AUTH-041 - feature/mfa requires a negative check that a valid second factor with a wrong password fails.
+  - id_or_title: CVE-2023-37919 (sessions survive enabling 2FA)
+    url: https://cve.circl.lu/search?vendor=cal
+    summary: Other devices stayed signed in after 2FA was turned on.
+    covered_by: null
+    proposed: feature.mfa_change_other_sessions + CR-G1-AUTH-042 (password_change_other_sessions exists only for password change).
+  - id_or_title: CVE-2023-1647 (improper access control before 2.7)
+    url: https://cve.circl.lu/search?vendor=cal
+    summary: Generic broken access control.
+    covered_by: [action.object_authz_rule, CR-DATA-020, CR-TRACE-014, XL-DATA-001]
+    proposed: null
+  - id_or_title: CVE-2026-16624 / GHSA-4fwh-xxpv-xfm6 (cross-tenant webhook via unvalidated teamId)
+    url: https://osv.dev/vulnerability/CVE-2026-16624
+    summary: Any signed-in user could create a webhook on any team by passing its teamId and receive that team's booking data, attendee emails and sometimes video passwords (CVSS 9.6).
+    covered_by: [feature.org_isolation, CR-G1-TEAM-006, CR-DATA-085]
+    proposed: Partial only. action.referenced_record_authz + CR-DATA-100; feature.outbound_webhook_owner_scope. org_isolation is a yes/no confirmation that doesn't point at the parent-reference parameter.
+  - id_or_title: CVE-2026-112043 (webhook creation authorization bypass via ID argument)
+    url: https://feedly.com/cve/vendors/cal
+    summary: Second webhook-creation bypass by manipulating an id argument.
+    covered_by: [action.object_authz_rule, CR-DATA-020]
+    proposed: Partial only. CR-DATA-100 (same root cause as above when the id names the owner, not the target).
+  - id_or_title: CVE-2026-109143 (credentials delete endpoint, teamId privilege)
+    url: https://feedly.com/cve/vendors/cal
+    summary: Improper privilege management in the credential delete endpoint via a teamId argument; lets a user remove another team's installed integration credentials.
+    covered_by: [action.object_authz_rule, CR-DATA-020, integration.disconnect_flow]
+    proposed: Partial only. CR-DATA-100.
+  - id_or_title: CVE-2024-58353 and CVE-2024-58355 (stored XSS via booking question labels)
+    url: https://www.incibe.es/en/incibe-cert/early-warning/vulnerabilities/cve-2024-58353
+    summary: Host-defined booking question labels were rendered with dangerouslySetInnerHTML on the public booking page (CVSS 9.3).
+    covered_by: [data_field.rich_text_sanitizer, CR-DATA-043, area_security.csp]
+    proposed: Partial only. Covered only if the planner types the label as markdown; custom_form_fields kind should carry a sanitizer companion for every owner-defined label and option.
+  - id_or_title: CVE-2026-57858 (stored XSS through booking-page tag manager / tracking id)
+    url: https://feedly.com/cve/vendors/cal
+    summary: A malicious analytics tracking id set by a host was injected into the public booking page.
+    covered_by: null
+    proposed: CR-SEC-TENANT-SCRIPT-001 (strict format allowlist for tenant-supplied script config, reflected in CSP).
+  - id_or_title: CVE-2025-71389 (unauthenticated RCE via bundled Next.js React Server Components flaw)
+    url: https://feedly.com/cve/vendors/cal
+    summary: Framework dependency vulnerability.
+    covered_by: [area_security.dependency_scanning, area_security.patch_deadlines, area_security.advisories, CR-TRACE-028]
+    proposed: null
+  - id_or_title: CVE-2024-58354 / GHSA-p3f6-52gv-cj7m (repo takeover via pr.yml pull_request_target)
+    url: https://www.github.com/calcom/cal.com/security/advisories/GHSA-p3f6-52gv-cj7m
+    summary: pull_request_target workflow passed write permissions to a job that checked out and ran fork code (yarn type-check), enabling pushes, merges and branch deletion.
+    covered_by: null
+    proposed: area_quality.ci_untrusted_code_isolation (area_security.repo_access and branch_protection don't ask about untrusted PR code in privileged jobs).
+  - id_or_title: GHSL-2024-163 (unit-tests.yml workflow_run arbitrary code execution)
+    url: https://securitylab.github.com/advisories/GHSL-2024-163_cal_com
+    summary: workflow_run-triggered unit tests ran package.json scripts from a PR with full write permissions.
+    covered_by: null
+    proposed: area_quality.ci_untrusted_code_isolation.
+  - id_or_title: Gecko - account takeover via org invite-token signup (fixed 6.0.8)
+    url: https://www.gecko.security/resources/caldotcom-broken-access-controls
+    summary: Signup with an org invite token skipped username/email checks outside the org and upserted by global email, replacing the victim's password and org.
+    covered_by: [feature.invite_accept_flow, feature.signup_existing_email]
+    proposed: Partial only. The questions exist but no check enforces them; add a rule that invitations need a negative test showing that accepting an invite for an existing email never changes that account's credentials.
+  - id_or_title: Gecko - API v1 booking endpoints IDOR (underscore handler files served directly)
+    url: https://www.gecko.security/resources/caldotcom-broken-access-controls
+    summary: _get/_delete handler files meant to be wrapped by index.ts middleware were reachable as routes, so any API key could read and delete any booking.
+    covered_by: null
+    proposed: CR-TRACE-029 - built route table vs plan actions check. The plan's actions were fine; the build exposed extra routes.
+  - id_or_title: Gecko - destination calendar delete IDOR
+    url: https://www.gecko.security/resources/caldotcom-broken-access-controls
+    summary: Any authenticated user could delete another user's destination calendar by id, silently breaking their calendar routing.
+    covered_by: [action.object_authz_rule, CR-DATA-020, CR-TRACE-015]
+    proposed: null
+verdict: >-
+  The catalog describes Cal.com's skeleton well (roles, teams/orgs, SSO/SCIM, MFA, API keys, public API, audit log, impersonation,
+  blocklist/reporting, SMS/voice consent, AI agent, webhooks in/out, billing for its own plans, ops areas), and about 112 parts map to
+  existing node types. It is thin exactly where Cal.com's product lives: the scheduling_booking and calendar_sync kinds exist but have no
+  kind-specific slots, so notice, booking window, buffers, slot interval, limits, slot holds, confirmation, seats, cancel/reschedule
+  policy, no-shows, recurrence and host assignment would all end up as free text, and CR-DATA-034's double-booking question never
+  reaches the create action because action.concurrency excludes create. Several big subsystems need kinds that don't exist (routing
+  forms, tenant automations, owner-defined form fields, embeddable widget, OAuth authorization server, app marketplace, domain-wide
+  delegated credentials, custom domains, usage credits, video rooms), and host-collected payments clash with area_billing's
+  single-merchant model. Of 15 real bugs, 3 are fully covered (generic IDOR, dependency patching), 5 partly, and 7 not: the gaps are
+  authorization on caller-supplied parent ids, MFA being additive and ending other sessions, client-mutable session claims, CI
+  isolation of fork code, tenant-supplied tracking scripts, and a check that the built route table matches the planned actions.

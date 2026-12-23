@@ -1,0 +1,72 @@
+round: r2
+group: engine
+fixes:
+- op: set
+  target: slot
+  id: area_privacy_legal.laws_that_apply
+  path: derive_rules
+  value:
+  - value: gdpr
+    when: product.regions_served in ['eu', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'
+  - value: uk_gdpr
+    when: product.regions_served in ['uk', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'
+  - value: ccpa_cpra
+    when: product.regions_served in ['us_ca', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.org_size in ['medium', 'large']
+  - value: us_state_privacy
+    when: product.regions_served in ['us_tx', 'us_ut', 'us_other', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.org_size in ['medium', 'large']
+  - value: caloppa
+    when: product.regions_served in ['us_ca', 'global'] and product.audience has 'consumer'
+  - value: coppa
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and (product.youngest_user_band = 'children_under_13' or product.child_directed in ['mixed_audience', 'primarily_children'])
+  - value: gdpr_child_consent
+    when: product.regions_served in ['eu', 'global'] and product.youngest_user_band in ['children_under_13', 'teens_13_15']
+  - value: hipaa
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.handles_health_data = true and product.hipaa_role in ['covered_entity', 'business_associate']
+  - value: tcpa
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and (product.sends_sms = true or exists feature.kind in ['sms_messaging', 'automated_voice_calls'])
+  - value: can_spam
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.sends_marketing_messages = true
+  - value: ca_auto_renewal
+    when: product.regions_served in ['us_ca', 'global'] and product.audience has 'consumer' and (product.has_free_trial_or_auto_renewal = true or exists feature.kind = 'subscriptions')
+  - value: eu_vat_oss
+    when: product.regions_served in ['eu', 'global'] and product.audience has 'consumer' and product.paid = true
+  - value: dsa
+    when: product.regions_served in ['eu', 'global'] and (product.hosts_user_content = true or exists feature.kind in ['user_generated_content', 'comments', 'messaging_chat', 'content_publishing']) and
+      not area_privacy_legal.legal_role_scope = 'operators_operate_installs'
+  - value: uk_osa
+    when: product.regions_served in ['uk', 'global'] and (product.hosts_user_content = true or exists feature.kind in ['user_generated_content', 'comments', 'messaging_chat', 'content_publishing']) and
+      not area_privacy_legal.legal_role_scope = 'operators_operate_installs'
+  - value: eaa
+    when: product.regions_served in ['eu', 'global'] and product.audience has 'consumer' and not product.org_size = 'individual_or_micro' and (product.eu_consumer_service_sector has 'ecommerce' or product.eu_consumer_service_sector
+      has 'ebooks' or product.eu_consumer_service_sector has 'consumer_banking' or product.eu_consumer_service_sector has 'electronic_communications' or product.eu_consumer_service_sector has 'passenger_transport'
+      or product.eu_consumer_service_sector has 'audiovisual_media_access')
+  - value: ada_title_ii
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.audience has 'public_sector'
+  - value: us_breach_notification
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and (product.has_accounts = true
+      or exists data_entity.contains_personal_data = true)
+  - value: dmca_safe_harbor
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and (product.hosts_user_content = true or exists feature.kind in ['user_generated_content', 'comments', 'messaging_chat',
+      'content_publishing']) and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'
+  - value: eu_ai_act
+    when: product.regions_served in ['eu', 'global'] and (product.has_ai_features = true or exists node_type = 'ai_feature')
+  - value: app_store_age_laws
+    when: product.regions_served in ['us_tx', 'us_ut', 'us_la', 'global'] and (product.platforms has 'ios' or product.platforms has 'android')
+  - value: eu_consumer_rights
+    when: product.regions_served in ['eu', 'global'] and product.audience has 'consumer' and product.paid = true
+  - value: eu_price_indication
+    when: product.regions_served in ['eu', 'global'] and product.audience has 'consumer' and exists feature.kind in ['promotions', 'price_lists', 'product_catalog']
+  - value: us_gift_card_rule
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.audience has 'consumer' and exists feature.kind in ['stored_value', 'gift_purchases']
+  - value: ftc_mail_order
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and exists feature.kind in ['shipping', 'checkout_cart']
+  - value: us_biometric
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and (exists ai_feature.biometric_identification = true or product.handles_special_category_data has 'biometric_for_identification')
+  reason: 'Finding 6: structured, repeatable formula so every model derives the same law list; guidance text stays as explanation. Thresholds for CCPA and state laws use product.org_size as a proxy and
+    need a human check.'
+- op: set
+  target: slot
+  id: area_privacy_legal.laws_that_apply
+  path: derive_fallback
+  value: ask
+  reason: 'Finding 6: if a trigger fact is unset, ask rather than assume no law applies.'

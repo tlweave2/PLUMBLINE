@@ -1,0 +1,4270 @@
+# Group g6_trace owns: milestone and check slots, ALL crosslink_rules, authoring_rules,
+# traceability-only companion rules, and proposals for missing node/link types.
+# Crosslink rules list the slot ids they read under `uses_slots` so the merge script can
+# confirm each one exists after all fragments are merged (slots owned by other groups are
+# the assumed ids; reconcile at merge).
+author: g6_trace
+sources:
+- id: CC-BP
+  name: Best practices for Claude Code
+  publisher: Anthropic
+  kind: vendor_doc
+  url: https://code.claude.com/docs/en/best-practices
+  retrieved: 2026-12-22
+- id: ANT-BEA
+  name: Building effective agents
+  version: '2024-12-19'
+  publisher: Anthropic Engineering
+  kind: practice_guide
+  url: https://www.anthropic.com/engineering/building-effective-agents
+  retrieved: 2026-12-22
+- id: AGENTSMD
+  name: AGENTS.md open format
+  publisher: agents.md
+  kind: spec
+  url: https://agents.md/
+  retrieved: 2026-12-22
+- id: CODEX-BP
+  name: Codex best practices
+  publisher: OpenAI
+  kind: vendor_doc
+  url: https://learn.chatgpt.com/guides/best-practices
+  retrieved: 2026-12-22
+- id: OAI-PLANS
+  name: Using PLANS.md for multi-hour problem solving (ExecPlans)
+  publisher: OpenAI Cookbook
+  kind: practice_guide
+  url: https://developers.openai.com/cookbook/articles/codex_exec_plans
+  retrieved: 2026-12-19
+- id: SK-SPEC
+  name: Spec Kit spec template (templates/spec-template.md)
+  publisher: GitHub (github/spec-kit)
+  kind: practice_guide
+  url: https://github.com/github/spec-kit/blob/main/templates/spec-template.md
+  license: MIT
+  retrieved: 2026-12-22
+- id: SK-PLAN
+  name: Spec Kit plan template (templates/plan-template.md)
+  publisher: GitHub (github/spec-kit)
+  kind: practice_guide
+  url: https://github.com/github/spec-kit/blob/main/templates/plan-template.md
+  license: MIT
+  retrieved: 2026-12-22
+- id: SK-TASKS
+  name: Spec Kit tasks template (templates/tasks-template.md)
+  publisher: GitHub (github/spec-kit)
+  kind: practice_guide
+  url: https://github.com/github/spec-kit/blob/main/templates/tasks-template.md
+  license: MIT
+  retrieved: 2026-12-22
+- id: SK-CONST
+  name: Spec Kit constitution template (templates/constitution-template.md)
+  publisher: GitHub (github/spec-kit)
+  kind: practice_guide
+  url: https://github.com/github/spec-kit/blob/main/templates/constitution-template.md
+  license: MIT
+  retrieved: 2026-12-22
+- id: SK-CHK
+  name: Spec Kit checklist template (templates/checklist-template.md)
+  publisher: GitHub (github/spec-kit)
+  kind: practice_guide
+  url: https://github.com/github/spec-kit/blob/main/templates/checklist-template.md
+  license: MIT
+  retrieved: 2026-12-22
+- id: SK-CMD-specify
+  name: Spec Kit /specify command prompt
+  publisher: GitHub (github/spec-kit)
+  kind: practice_guide
+  url: https://github.com/github/spec-kit/blob/main/templates/commands/specify.md
+  license: MIT
+  retrieved: 2026-12-22
+- id: SK-CMD-clarify
+  name: Spec Kit /clarify command prompt
+  publisher: GitHub (github/spec-kit)
+  kind: practice_guide
+  url: https://github.com/github/spec-kit/blob/main/templates/commands/clarify.md
+  license: MIT
+  retrieved: 2026-12-22
+- id: SK-CMD-analyze
+  name: Spec Kit /analyze command prompt (cross-artifact analysis)
+  publisher: GitHub (github/spec-kit)
+  kind: practice_guide
+  url: https://github.com/github/spec-kit/blob/main/templates/commands/analyze.md
+  license: MIT
+  retrieved: 2026-12-22
+- id: SK-CMD-tasks
+  name: Spec Kit /tasks command prompt
+  publisher: GitHub (github/spec-kit)
+  kind: practice_guide
+  url: https://github.com/github/spec-kit/blob/main/templates/commands/tasks.md
+  license: MIT
+  retrieved: 2026-12-22
+- id: SK-CMD-implement
+  name: Spec Kit /implement command prompt
+  publisher: GitHub (github/spec-kit)
+  kind: practice_guide
+  url: https://github.com/github/spec-kit/blob/main/templates/commands/implement.md
+  license: MIT
+  retrieved: 2026-12-22
+- id: KIRO-FS
+  name: Kiro docs, Feature Specs
+  publisher: Kiro (AWS)
+  kind: vendor_doc
+  url: https://kiro.dev/docs/specs/feature-specs/
+  retrieved: 2026-12-22
+- id: KIRO-RF
+  name: Kiro docs, Requirements-First workflow
+  publisher: Kiro (AWS)
+  kind: vendor_doc
+  url: https://kiro.dev/docs/specs/feature-specs/requirements-first/
+  retrieved: 2026-12-22
+- id: KIRO-BP
+  name: Kiro docs, Specs best practices
+  publisher: Kiro (AWS)
+  kind: vendor_doc
+  url: https://kiro.dev/docs/specs/best-practices/
+  retrieved: 2026-12-22
+- id: EARS
+  name: Easy Approach to Requirements Syntax (Mavin et al., RE'09), secondary summary
+  publisher: Wikipedia summary of the published method
+  kind: practice_guide
+  url: https://en.wikipedia.org/wiki/Easy_Approach_to_Requirements_Syntax
+  retrieved: 2026-12-22
+- id: ISO-29148
+  name: ISO/IEC/IEEE 29148:2018 Systems and software engineering, Life cycle processes, Requirements engineering
+  version: '2018'
+  publisher: ISO/IEC/IEEE
+  kind: standard
+  url: https://cdn.standards.iteh.ai/samples/72089/62bb2ea1ef8b4f33a80d984f826267c1/ISO-IEC-IEEE-29148-2018.pdf
+  license: paywalled; free sample read (TOC and clause 3 definitions)
+  retrieved: 2026-12-22
+- id: NASA-SWE052
+  name: NASA Software Engineering Handbook, SWE-052 Bidirectional Traceability (NPR 7150.2D para 3.12.1)
+  version: NPR 7150.2D
+  publisher: NASA
+  kind: standard
+  url: https://swehb.nasa.gov/x/moHeB
+  license: US government work
+  retrieved: 2026-12-22
+- id: ONPLAN-CHECKLIST
+  name: onplan agent-file completeness checklist (agent-file-templates/CHECKLIST.md)
+  version: '2026-12-19'
+  publisher: onplan (internal, built on Anthropic and OpenAI agent-file guidance)
+  kind: practice_guide
+  url: file:///mnt/project-files/agent-file-templates/CHECKLIST.md
+  retrieved: 2026-12-22
+- id: ONPLAN-BUILDTYPES
+  name: onplan extra sections by build type (agent-file-templates/build-types.md)
+  version: '2026-12-19'
+  publisher: onplan (internal)
+  kind: practice_guide
+  url: file:///mnt/project-files/agent-file-templates/build-types.md
+  retrieved: 2026-12-22
+- id: OSCAL-80053
+  name: NIST SP 800-53 Rev 5.2.0 catalog in OSCAL (usnistgov/oscal-content)
+  version: 5.2.0
+  publisher: NIST
+  kind: standard
+  url: https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_catalog.json
+  license: US public domain + CC0
+  retrieved: 2026-12-22
+- id: ASVS5
+  name: OWASP Application Security Verification Standard
+  version: 5.0.0
+  publisher: OWASP
+  kind: standard
+  url: https://github.com/OWASP/ASVS/tree/v5.0.0/5.0/en
+  license: CC BY-SA 4.0
+  retrieved: 2026-12-22
+- id: OWASP-API10
+  name: OWASP API Security Top 10 2023
+  version: '2023'
+  publisher: OWASP
+  kind: standard
+  url: https://github.com/OWASP/API-Security/tree/master/editions/2023/en
+  license: CC BY-SA 4.0
+  retrieved: 2026-12-22
+- id: OWASP-TOP10-2025
+  name: OWASP Top 10 2025
+  version: '2025'
+  publisher: OWASP
+  kind: standard
+  url: https://github.com/OWASP/Top10/blob/master/2025/docs/en/A01_2025-Broken_Access_Control.md
+  license: CC BY-SA 4.0
+  retrieved: 2026-12-22
+- id: GDPR
+  name: General Data Protection Regulation (EU) 2016/679 (read on gdpr-info.eu)
+  publisher: European Union
+  kind: law
+  url: https://gdpr-info.eu/
+  retrieved: 2026-12-22
+- id: CCPA
+  name: California Consumer Privacy Act as amended by CPRA (Cal. Civ. Code 1798.100 et seq.)
+  publisher: State of California (CPPA published statute PDF)
+  kind: law
+  url: https://cppa.ca.gov/regulations/pdf/cppa_act.pdf
+  retrieved: 2026-12-22
+- id: WCAG22
+  name: Web Content Accessibility Guidelines 2.2
+  version: '2.2'
+  publisher: W3C
+  kind: standard
+  url: https://w3.org/tr/wcag22/
+  license: W3C Document License
+  retrieved: 2026-12-22
+- id: ACT-MAP
+  name: W3C ACT rules to WCAG mapping (w3c/wcag-act-rules wcag-mapping.json)
+  publisher: W3C
+  kind: dataset
+  url: https://raw.githubusercontent.com/w3c/wcag-act-rules/main/wcag-mapping.json
+  license: W3C
+  retrieved: 2026-12-22
+- id: NNG
+  name: Nielsen Norman Group articles (heuristics, empty states, response times)
+  publisher: Nielsen Norman Group
+  kind: practice_guide
+  url: https://www.nngroup.com/articles/ten-usability-heuristics/
+  retrieved: 2026-12-22
+- id: ISO25010
+  name: ISO/IEC 25010:2023 product quality model (read via BIS IS 16443:2024 adoption text)
+  version: '2023'
+  publisher: ISO/IEC
+  kind: standard
+  url: https://www.iso.org/standard/78176.html
+  retrieved: 2026-12-22
+- id: SRE-27
+  name: Google SRE book chapter 27, Reliable Product Launches at Scale
+  publisher: Google
+  kind: practice_guide
+  url: https://sre.google/sre-book/reliable-product-launches/
+  retrieved: 2026-12-22
+- id: SRE-AppE
+  name: Google SRE book Appendix E, Launch Coordination Checklist
+  publisher: Google
+  kind: practice_guide
+  url: https://sre.google/sre-book/launch-checklist/
+  retrieved: 2026-12-22
+- id: SRE-BOOK
+  name: Google Site Reliability Engineering book
+  publisher: Google
+  kind: practice_guide
+  url: https://sre.google/sre-book/service-level-objectives/
+  retrieved: 2026-12-22
+- id: NIST800-34
+  name: NIST SP 800-34 Rev 1 Contingency Planning Guide for Federal Information Systems
+  version: Rev 1
+  publisher: NIST
+  kind: standard
+  url: https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-34r1.pdf
+  retrieved: 2026-12-22
+- id: CISA-321
+  name: CISA, Back up business data (3-2-1 rule, restore testing)
+  publisher: CISA
+  kind: practice_guide
+  url: https://www.cisa.gov/back-business-data
+  retrieved: 2026-12-22
+- id: 12FACTOR
+  name: The Twelve-Factor App
+  publisher: Heroku / 12factor.net
+  kind: practice_guide
+  url: https://12factor.net/
+  retrieved: 2026-12-22
+- id: SSDF-1.1
+  name: NIST SP 800-218 Secure Software Development Framework v1.1
+  version: '1.1'
+  publisher: NIST
+  kind: standard
+  url: https://nvlpubs.nist.gov/nistpubs/specialpublications/nist.sp.800-218.pdf
+  retrieved: 2026-12-22
+- id: SSDF-1.2-IPD
+  name: NIST SP 800-218r1 initial public draft (SSDF v1.2)
+  version: 1.2 draft
+  publisher: NIST
+  kind: standard
+  url: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218r1.ipd.pdf
+  retrieved: 2026-12-22
+- id: STRIPE-IDEMP
+  name: Stripe API, Idempotent requests
+  publisher: Stripe
+  kind: vendor_doc
+  url: https://docs.stripe.com/api/idempotent_requests
+  retrieved: 2026-12-22
+- id: AWS-BL-IDEMP
+  name: Amazon Builders' Library, Making retries safe with idempotent APIs
+  publisher: AWS
+  kind: practice_guide
+  url: https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/
+  retrieved: 2026-12-22
+- id: AWS-SQS-DLQ
+  name: Using dead-letter queues in Amazon SQS
+  publisher: AWS
+  kind: vendor_doc
+  url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html
+  retrieved: 2026-12-22
+- id: OPENAPI31
+  name: OpenAPI Specification v3.1.0
+  version: 3.1.0
+  publisher: OpenAPI Initiative
+  kind: spec
+  url: https://spec.openapis.org/oas/v3.1.0.html
+  retrieved: 2026-12-22
+- id: CS-WEBHOOK
+  name: OWASP Webhook Security Cheat Sheet
+  publisher: OWASP
+  kind: practice_guide
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Webhook_Security_Cheat_Sheet.html
+  license: CC BY-SA 4.0
+  retrieved: 2026-12-22
+- id: OWASP-LLM26
+  name: OWASP GenAI LLM Top 10 2026
+  version: '2026'
+  publisher: OWASP GenAI Security Project
+  kind: standard
+  url: https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/tree/main/2026/final
+  license: CC BY-SA 4.0
+  retrieved: 2026-12-22
+- id: EU-AIA-50
+  name: EU AI Act Article 50 (transparency obligations)
+  publisher: European Union (consolidated text at artificialintelligenceact.eu)
+  kind: law
+  url: https://artificialintelligenceact.eu/article/50/
+  retrieved: 2026-12-22
+- id: ANT-RL
+  name: Claude API rate limits and spend limits
+  publisher: Anthropic
+  kind: vendor_doc
+  url: https://platform.claude.com/docs/en/api/rate-limits
+  retrieved: 2026-12-22
+- id: NIST-RMF
+  name: NIST AI Risk Management Framework 1.0 (AI 100-1)
+  version: '1.0'
+  publisher: NIST
+  kind: standard
+  url: https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf
+  retrieved: 2026-12-22
+- id: GOVUK-SM
+  name: GOV.UK Service Manual and Service Standard
+  publisher: UK Government Digital Service
+  kind: practice_guide
+  url: https://www.gov.uk/service-manual/service-standard
+  license: OGL v3.0
+  retrieved: 2026-12-22
+- id: MERCARI-PRC
+  name: Mercari production readiness checklist
+  publisher: Mercari
+  kind: practice_guide
+  url: https://github.com/mercari/production-readiness-checklist
+  license: MIT
+  retrieved: 2026-12-22
+- id: MSVC-PRC
+  name: Microservice production readiness checklist (kgoralski)
+  publisher: kgoralski (GitHub)
+  kind: practice_guide
+  url: https://github.com/kgoralski/microservice-production-readiness-checklist
+  license: Apache-2.0
+  retrieved: 2026-12-22
+- id: FEC
+  name: Front-End Checklist
+  publisher: thedaviddias (GitHub)
+  kind: practice_guide
+  url: https://github.com/thedaviddias/Front-End-Checklist
+  license: MIT
+  retrieved: 2026-12-22
+- id: WITHALL
+  name: Stephen Withall, Software Requirement Patterns (Microsoft Press, 2007), table of contents
+  version: '2007'
+  publisher: Microsoft Press
+  kind: practice_guide
+  url: https://ptgmedia.pearsoncmg.com/images/9780735623989/samplepages/9780735623989.pdf
+  retrieved: 2026-12-22
+- id: GOVUK-DS
+  name: GOV.UK Design System
+  publisher: UK Government Digital Service
+  kind: practice_guide
+  url: https://design-system.service.gov.uk/patterns/question-pages/
+  license: MIT / OGL v3.0
+  retrieved: 2026-12-22
+- id: ARC42
+  name: arc42 architecture documentation template (12 sections)
+  publisher: arc42
+  kind: practice_guide
+  url: https://docs.arc42.org/
+  license: CC BY-SA 4.0
+  retrieved: 2026-12-22
+- id: AIP-158
+  name: Google AIP-158 Pagination
+  publisher: Google
+  kind: practice_guide
+  url: https://google.aip.dev/158
+  license: CC BY 4.0
+  retrieved: '2026-12-22'
+- id: APPLE-ARG
+  name: App Store Review Guidelines
+  publisher: Apple
+  kind: platform_policy
+  url: https://developer.apple.com/app-store/review/guidelines/
+  retrieved: '2026-12-22'
+- id: ATLAS
+  name: MITRE ATLAS data (release 2026.11)
+  version: '2026.11'
+  publisher: MITRE
+  kind: dataset
+  url: https://github.com/mitre-atlas/atlas-data/blob/main/dist/v6/ATLAS-2026.11.yaml
+  retrieved: '2026-12-22'
+- id: AWS-SAAS-DP
+  name: 'AWS Well-Architected SaaS Lens: General design principles'
+  publisher: AWS
+  kind: practice_guide
+  url: https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/general-design-principles.html
+  retrieved: '2026-12-22'
+- id: CANSPAM
+  name: CAN-SPAM Act (15 U.S.C. 7701-7713) and 16 CFR Part 316
+  publisher: US Congress / FTC
+  kind: law
+  url: https://www.ftc.gov/sites/default/files/documents/cases/2007/11/canspam.pdf
+  retrieved: '2026-12-22'
+- id: CTIA-MPBP
+  name: CTIA Messaging Principles and Best Practices (May 2023)
+  version: 2023-05
+  publisher: CTIA
+  kind: practice_guide
+  url: https://api.ctia.org/wp-content/uploads/2023/05/230523-CTIA-Messaging-Principles-and-Best-Practices-FINAL.pdf
+  retrieved: '2026-12-22'
+- id: GEM-TERMS
+  name: Gemini API Additional Terms of Service
+  publisher: Google
+  kind: platform_policy
+  url: https://ai.google.dev/gemini-api/terms
+  retrieved: '2026-12-22'
+- id: RFC9110
+  name: HTTP Semantics (RFC 9110, STD 97)
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc9110.html
+  retrieved: '2026-12-22'
+feature_kinds: []
+slots:
+- id: milestone.goal
+  node_type: milestone
+  name: Goal
+  question: In one sentence, what will work after this build step that did not work before?
+  guidance: One sentence naming the user-visible or system-visible result (not the code to write), e.g. "A visitor can create an account with email and password and lands on the dashboard."
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Reviewer reads the goal next to the delivered nodes; every delivered node must serve the goal and the goal must not promise anything no delivered node covers.
+  basis: source
+  citations:
+  - source: CODEX-BP
+    section: Context and prompts (Goal, Context, Constraints, Done when)
+  - source: SK-TASKS
+    section: Phases / Checkpoint (phase Goal)
+  - source: ONPLAN-CHECKLIST
+    section: B4
+- id: milestone.delivers
+  node_type: milestone
+  name: Nodes delivered
+  question: Which parts of the plan (screens, actions, data, jobs, notifications, integrations, AI features) does this step build?
+  guidance: Derived from the milestone's delivers links; every listed node must be fully built (all its slots honoured) by the end of this milestone, not partly.
+  value_type: ref_list
+  ref_type: any_design_node
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: derive
+  check_hint: Set difference test, delivered node ids must resolve; see XL rules on coverage (every design node delivered by exactly one milestone).
+  basis: source
+  citations:
+  - source: SK-CMD-analyze
+    section: Detection pass E, Coverage gaps
+  - source: NASA-SWE052
+    section: SWE-052 (NPR 7150.2D 3.12.1)
+    note: bidirectional traceability between software elements
+  - source: ISO-29148
+    section: 3.1.23 requirements traceability
+- id: milestone.covers_requirements
+  node_type: milestone
+  name: Requirement and story ids covered
+  question: Which numbered requirements or user stories does this step satisfy?
+  guidance: List stable ids (FR-001, US-2, onplan node ids); derived from delivered nodes where a requirement node exists, otherwise typed. Every id must resolve.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: derive
+  check_hint: Each id resolves to a plan node; union over all milestones equals the full requirement set (M15).
+  basis: source
+  citations:
+  - source: SK-TASKS
+    section: Format (T### [P] [US#])
+  - source: ONPLAN-CHECKLIST
+    section: B4
+- id: milestone.phase
+  node_type: milestone
+  name: Phase
+  question: Is this step setup, shared foundation, one user story, polish, or release work?
+  guidance: setup = repo, tooling, CI; foundational = shared pieces every story needs (auth, data model, layout) and blocks all story milestones; story = one independently testable story; polish = cross-cutting; release = deploy and launch steps.
+  value_type: enum
+  enum_values:
+  - setup
+  - foundational
+  - story
+  - polish
+  - release
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Every story milestone depends (transitively) on every foundational milestone; setup has no dependencies on story milestones.
+  basis: source
+  citations:
+  - source: SK-TASKS
+    section: Phases / Checkpoint (Setup, Foundational, per story, Polish)
+- id: milestone.story_priority
+  node_type: milestone
+  name: Story priority
+  question: How important is this story compared with the others (P1 = must ship first)?
+  guidance: P1..P9; P1 milestones together form the smallest shippable product (MVP slice). Give one line of why.
+  value_type: enum
+  enum_values:
+  - P1
+  - P2
+  - P3
+  - P4
+  - P5
+  - P6
+  - P7
+  - P8
+  - P9
+  applies_when: milestone.phase = 'story'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: No P1 milestone depends on a P2+ story milestone.
+  basis: source
+  citations:
+  - source: SK-SPEC
+    section: User Scenarios & Testing (priority P1..Pn, Why this priority)
+- id: milestone.order
+  node_type: milestone
+  name: Build order number
+  question: What number is this step in the build order?
+  guidance: Integer, unique across the plan, consistent with depends_on (a milestone's number is greater than all its prerequisites').
+  value_type: number
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: derive
+  check_hint: Topological order of depends_on matches the numbers; numbers are unique; matches BUILD_STEPS.md / PROGRESS.md rows.
+  basis: source
+  citations:
+  - source: ONPLAN-CHECKLIST
+    section: B1, P1
+- id: milestone.depends_on
+  node_type: milestone
+  name: Depends on
+  question: Which earlier steps must be finished before this one can start?
+  guidance: Derived from depends_on links; include every milestone that delivers a node this milestone's nodes call, read, write, navigate to or reference.
+  value_type: ref_list
+  ref_type: milestone
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: derive
+  check_hint: Graph is acyclic; dependency closure rule XL on delivered-node links holds.
+  basis: source
+  citations:
+  - source: SK-TASKS
+    section: Dependencies and parallel notes
+  - source: KIRO-RF
+    section: tasks.md dependencies
+  - source: KIRO-BP
+    section: Running tasks (dependent tasks wait for prerequisites)
+- id: milestone.parallel_safe
+  node_type: milestone
+  name: Can run in parallel
+  question: Can another agent work on this step at the same time as other steps?
+  guidance: true only if it shares no expected files with any milestone it could run beside and has no unfinished dependency; parallel work runs in separate worktrees.
+  value_type: bool
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: false
+  check_hint: For each pair of parallel_safe milestones with no depends_on path between them, milestone.files_expected sets do not overlap.
+  basis: source
+  citations:
+  - source: SK-TASKS
+    section: Format ([P] = different files, no dependencies)
+  - source: CC-BP
+    section: Run sessions in parallel (worktrees)
+- id: milestone.context
+  node_type: milestone
+  name: Context to read first
+  question: Which files, docs or error messages should the coding agent read before starting this step?
+  guidance: One path or doc per line (SPEC.md sections, contract file, existing module, error log); only things the agent cannot discover easily.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: derive
+  check_hint: Every listed path exists in the repo or is delivered by a prerequisite milestone.
+  basis: source
+  citations:
+  - source: CODEX-BP
+    section: Context and prompts (Context)
+  - source: CC-BP
+    section: Write a specific prompt
+- id: milestone.constraints
+  node_type: milestone
+  name: Constraints
+  question: What limits apply to this step (project rules, libraries not to add, budget, protected areas)?
+  guidance: Short list; cite project principle ids rather than restating them; each "never/always" item says how it is enforced (hook, CI, branch protection) or "advisory".
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Follow the project principles; add no new runtime dependency without a decision record.
+  check_hint: Every hard rule has an enforced_by mechanism; reviewer confirms none was broken in the diff.
+  basis: source
+  citations:
+  - source: CODEX-BP
+    section: Context and prompts (Constraints)
+  - source: SK-CONST
+    section: Core principles, Additional constraints
+  - source: CC-BP
+    section: Deterministic and non-deterministic instructions
+- id: milestone.files_expected
+  node_type: milestone
+  name: Files or areas expected to change
+  question: Which files or folders will this step create or edit?
+  guidance: One path or glob per line, each marked new or edit (e.g. "new src/app/signup/page.tsx", "edit prisma/schema.prisma").
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: git diff of the done commit touches only these paths (warn on extras, flag listed-but-untouched).
+  basis: source
+  citations:
+  - source: SK-TASKS
+    section: Format (exact file paths)
+  - source: SK-CMD-tasks
+    section: Task Generation Rules (tasks missing a file path are wrong)
+  - source: ONPLAN-CHECKLIST
+    section: B3, P4
+- id: milestone.protected_files
+  node_type: milestone
+  name: Files this step must not touch
+  question: Are there files this step must leave alone (applied migrations, safety limits, secrets config, lockfiles of other packages)?
+  guidance: Paths or globs; each says how it is protected (hook, CI path check, CODEOWNERS) because prose alone is not enforced.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Applied database migrations; .env files; files under another milestone that is in progress.
+  check_hint: Diff of the done commit contains none of these paths; a hook or CI job exists for each.
+  basis: source
+  citations:
+  - source: CC-BP
+    section: Deterministic and non-deterministic instructions
+  - source: ONPLAN-BUILDTYPES
+    section: Backend API / server (never edit an applied migration)
+- id: milestone.out_of_scope
+  node_type: milestone
+  name: Out of scope
+  question: What might someone expect from this step that it deliberately does not do?
+  guidance: Bullet list of things left for later milestones (name the milestone) or never; prevents agents gold-plating.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: ask
+  check_hint: Reviewer confirms the diff adds nothing listed here; each deferred item names a later milestone or a decision.
+  basis: source
+  citations:
+  - source: SK-CMD-specify
+    section: Specification Quality Validation (scope clearly bounded)
+  - source: ONPLAN-CHECKLIST
+    section: S4
+- id: milestone.size_estimate
+  node_type: milestone
+  name: Size estimate
+  question: Roughly how big is this step?
+  guidance: XS (<1 h agent time, 1-2 files), S (1-3 h, <=5 files), M (half day, <=12 files), L (a day, <=25 files), XL (split it). One coherent unit per agent session.
+  value_type: enum
+  enum_values:
+  - XS
+  - S
+  - M
+  - L
+  - XL
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: derive
+  check_hint: XL is rejected by the plan checker; file count of files_expected fits the band.
+  basis: source
+  citations:
+  - source: CODEX-BP
+    section: Scoping (one coherent unit per chat)
+  - source: CC-BP
+    section: Steer the session
+- id: milestone.done_definition
+  node_type: milestone
+  name: Done when
+  question: How will we know this step is finished?
+  guidance: All attached checks pass with recorded evidence; delivered nodes match the plan; tasks ticked; reviewer report attached. Add anything specific (e.g. "migration applied cleanly on a copy of staging").
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Every check attached to this milestone passes in CI; PROGRESS.md row records the command run, an output excerpt and the commit sha; a read-only reviewer confirms each delivered node matches its plan slots.
+  check_hint: PROGRESS row has command, output excerpt and an existing commit sha; CI green on that sha.
+  basis: source
+  citations:
+  - source: CC-BP
+    section: Give Claude a check to run (evidence)
+  - source: SK-CMD-implement
+    section: Execution (finish only when tests pass and implementation matches spec)
+  - source: ONPLAN-CHECKLIST
+    section: P3, P5
+- id: milestone.evidence_required
+  node_type: milestone
+  name: Evidence required
+  question: What proof must the agent leave when it says this step is done?
+  guidance: Pick all that apply; "all tests pass" alone is not evidence.
+  value_type: enum_list
+  enum_values:
+  - command_and_output
+  - commit_sha
+  - ci_run_link
+  - screenshot
+  - reviewer_report
+  - eval_report
+  - human_signoff
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value:
+  - command_and_output
+  - commit_sha
+  - ci_run_link
+  - reviewer_report
+  check_hint: PROGRESS row contains each selected evidence item.
+  basis: source
+  citations:
+  - source: CC-BP
+    section: Give Claude a check to run (evidence)
+  - source: ONPLAN-CHECKLIST
+    section: P3, P5
+- id: milestone.independent_test
+  node_type: milestone
+  name: Independent test
+  question: How can this step be tested on its own, before any later step exists?
+  guidance: Name the check(s) or manual action that prove the goal with only this and earlier milestones built; stubs allowed for later parts if named.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: The named checks run green on the milestone's done commit, before later milestones are merged.
+  basis: source
+  citations:
+  - source: SK-SPEC
+    section: User Scenarios & Testing (Independent Test)
+  - source: SK-TASKS
+    section: Checkpoint
+- id: milestone.acceptance_scenarios
+  node_type: milestone
+  name: Acceptance scenarios
+  question: What are the Given/When/Then scenarios a user or tester would walk through to accept this step?
+  guidance: One scenario per line in Given/When/Then or EARS form, including at least one failure case; each maps to a check.
+  value_type: text
+  applies_when: milestone.phase = 'story'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Each scenario is verified by at least one check (match by scenario id); at least one IF/unhappy scenario exists.
+  basis: source
+  citations:
+  - source: SK-SPEC
+    section: User Scenarios & Testing (Given/When/Then)
+  - source: KIRO-FS
+    section: requirements.md (EARS acceptance criteria)
+- id: milestone.demo_steps
+  node_type: milestone
+  name: Demo steps
+  question: What would you click or run to show this step working to someone?
+  guidance: Numbered steps from a clean start (seed command, URL or command, inputs, what you should see). Used for the human acceptance look.
+  value_type: text
+  applies_when: milestone.phase = 'story' or milestone.phase = 'release'
+  not_needed_allowed: true
+  default_policy: derive
+  check_hint: A person can follow the steps on a fresh environment and see the stated results; steps reference only delivered screens/actions.
+  basis: practice
+- id: milestone.tests_first
+  node_type: milestone
+  name: Tests written first
+  question: Must the failing test be written and shown failing before the code that fixes it?
+  guidance: true for bug fixes and core business rules; the PROGRESS row then shows the failing run before the passing run.
+  value_type: bool
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: true
+  check_hint: Optional deep check, the test commit fails CI and a later commit in the milestone passes.
+  basis: source
+  citations:
+  - source: SK-TASKS
+    section: Tests (write these tests FIRST, ensure they FAIL)
+  - source: CC-BP
+    section: Write a specific prompt (write a failing test first)
+- id: milestone.unchanged_behaviour
+  node_type: milestone
+  name: Behaviour that must not change
+  question: What existing behaviour must keep working exactly as before after this change?
+  guidance: Statements in the form "WHEN ... THE SYSTEM SHALL CONTINUE TO ..."; each verified by an existing or new regression check.
+  value_type: text
+  applies_when: milestone.change_type != 'new'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Each statement maps to a regression check that passes before and after.
+  basis: source
+  citations:
+  - source: KIRO-BP
+    section: Bugfix specs (SHALL CONTINUE TO)
+- id: milestone.change_type
+  node_type: milestone
+  name: Change type
+  question: Does this step build new things, change existing behaviour, or fix a bug?
+  guidance: new for greenfield nodes; change when it alters an already-delivered node; bugfix when it corrects behaviour that does not match the plan; refactor when behaviour must stay identical.
+  value_type: enum
+  enum_values:
+  - new
+  - change
+  - bugfix
+  - refactor
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: new
+  check_hint: change/bugfix/refactor milestones have unchanged_behaviour filled and at least one regression check.
+  basis: source
+  citations:
+  - source: KIRO-BP
+    section: Bugfix specs
+- id: milestone.data_migration
+  node_type: milestone
+  name: Data migration
+  question: Does this step change stored data or the database schema, and how is the change applied to existing data?
+  guidance: Migration file name, forward steps, backfill for existing rows, whether it is backward compatible with the previous release (expand then contract), and estimated run time on production-size data.
+  value_type: text
+  applies_when: exists node_type = 'data_entity' or exists node_type = 'data_field'
+  not_needed_allowed: true
+  default_policy: ask
+  check_hint: Migration check applies the migration on a copy of seed/staging data and the app's checks pass; no applied migration file is edited.
+  basis: source
+  citations:
+  - source: ONPLAN-BUILDTYPES
+    section: Backend API / server (migrations, never edit an applied migration)
+  - source: 12FACTOR
+    section: XII Admin processes
+- id: milestone.rollback
+  node_type: milestone
+  name: Rollback
+  question: If this step breaks production, how do we undo it?
+  guidance: Steps or command (redeploy previous release, flip flag off, down-migration or restore), how long it takes, and whether data written meanwhile survives.
+  value_type: text
+  applies_when: milestone.release_target != 'none'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Redeploy the previous release from the deploy platform; schema changes are backward compatible so no down-migration is needed.
+  check_hint: Rollback was exercised once on staging (manual check) or the platform's one-click rollback is confirmed; schema change is expand-only.
+  basis: source
+  citations:
+  - source: ONPLAN-BUILDTYPES
+    section: Infra / deploy (T-OPS-4 rollback note)
+  - source: SSDF-1.2-IPD
+    section: PS.4 Ensure software updates are robust and reliable (draft)
+  - source: MERCARI-PRC
+    section: Pre-production checklist (automated rollback)
+- id: milestone.feature_flag
+  node_type: milestone
+  name: Feature flag
+  question: Does this step ship behind a switch that can turn it off without a deploy?
+  guidance: Flag name and default (off in production until launch), or "none" with a reason. Flags let half-built work merge safely.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: ask
+  check_hint: Flag exists in the flag config; checks run with the flag both on and off where behaviour differs.
+  basis: source
+  citations:
+  - source: SRE-27
+    section: Techniques (feature flags, gradual rollouts)
+  - source: MSVC-PRC
+    section: feature flags
+- id: milestone.flag_removal
+  node_type: milestone
+  name: Flag removal
+  question: When will the feature flag be removed once the feature is stable?
+  guidance: A later milestone id or a date/condition (e.g. "after 2 weeks at 100% with no incidents"); stale flags are debt.
+  value_type: text
+  applies_when: milestone.feature_flag != 'none'
+  not_needed_allowed: true
+  default_policy: ask
+  check_hint: A later milestone or a dated task exists to remove the flag.
+  basis: practice
+- id: milestone.release_target
+  node_type: milestone
+  name: Where it ships
+  question: When this step is done, where does it go live?
+  guidance: none = merged only; preview = per-PR preview; staging; production; app_store = store submission.
+  value_type: enum
+  enum_values:
+  - none
+  - preview
+  - staging
+  - production
+  - app_store
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: staging
+  check_hint: Deploy record exists in the named environment for the done commit.
+  basis: source
+  citations:
+  - source: SSDF-1.1
+    section: PO.5 Secure development environments (separate dev, test, prod)
+  - source: 12FACTOR
+    section: X Dev/prod parity
+- id: milestone.env_vars_added
+  node_type: milestone
+  name: New settings or secrets
+  question: Does this step need any new environment variables or secrets?
+  guidance: Variable names only, never values; each is added to .env.example with a comment and set in each environment by a person.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: derive
+  check_hint: Every env var read by code in the diff appears in .env.example; no secret values in the repo.
+  basis: source
+  citations:
+  - source: ONPLAN-BUILDTYPES
+    section: Backend API / server (T-API-4 env vars in .env.example)
+  - source: ONPLAN-CHECKLIST
+    section: F7, A8
+  - source: 12FACTOR
+    section: III Config
+- id: milestone.docs_to_update
+  node_type: milestone
+  name: Docs to update
+  question: Which docs must change along with the code in this step?
+  guidance: E.g. API contract file for endpoint changes, AGENTS.md for new commands, CHANGELOG for a library, user help page, PROGRESS.md always.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: PROGRESS.md; the API contract file when an endpoint changes; AGENTS.md when a command changes.
+  check_hint: Diff includes each named doc; contract check passes.
+  basis: source
+  citations:
+  - source: ONPLAN-BUILDTYPES
+    section: Backend API / server (update the contract with every endpoint change)
+  - source: OAI-PLANS
+    section: Progress (must always match the real state)
+- id: milestone.test_data
+  node_type: milestone
+  name: Test and seed data
+  question: What data does this step need to run and demo (seed records, fixtures, test accounts)?
+  guidance: Seed command and what it creates; synthetic data only, never production personal data.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: derive
+  check_hint: Seed command runs on an empty database; seed files contain no real personal data (pattern scan).
+  basis: source
+  citations:
+  - source: OSCAL-80053
+    section: PM-25 Minimize PII in testing, training and research
+  - source: ONPLAN-BUILDTYPES
+    section: Backend API / server (Seed / test data)
+- id: milestone.security_gate
+  node_type: milestone
+  name: Security gate
+  question: Which security checks must pass before this step counts as done?
+  guidance: Pick from dependency scan, secret scan, static analysis, authorization tests, or "standard gate" (the project-wide set). Steps touching auth, payments, file upload or AI tools add the matching security check.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: 'Standard gate: dependency vulnerability scan and secret scan pass in CI.'
+  check_hint: Named security checks are attached to the milestone and pass.
+  basis: source
+  citations:
+  - source: SSDF-1.1
+    section: PO.4 / PO.4.1 Criteria for software security checks
+  - source: SSDF-1.1
+    section: PW.8 Test executable code
+- id: milestone.reviewer
+  node_type: milestone
+  name: Spec review
+  question: Who or what reviews the finished step against the plan before it is merged?
+  guidance: Read-only reviewer agent (tools limited to read/search) comparing diff to delivered nodes and checking edge-case tests exist, skipping style; or a named person.
+  value_type: enum
+  enum_values:
+  - readonly_agent
+  - person
+  - readonly_agent_and_person
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: readonly_agent
+  check_hint: Reviewer report attached to the PR; reviewer config has no write tools.
+  basis: source
+  citations:
+  - source: CC-BP
+    section: Review against your spec; Know what subagents cost (read-only reviewer)
+- id: milestone.sign_off
+  node_type: milestone
+  name: Sign-off
+  question: Who approves merging and deploying this step?
+  guidance: Role or person; irreversible steps (merge to main, production deploy, data migration on production, store submission) always need a human, enforced by branch protection or deploy approval.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Project owner approves the pull request; production deploys are done by a person.
+  check_hint: Branch protection requires a review; deploy job requires manual approval.
+  basis: source
+  citations:
+  - source: CC-BP
+    section: 'Let Claude run without you (five questions, 5: where the result goes and who signs off)'
+  - source: ONPLAN-BUILDTYPES
+    section: Infra / deploy (T-OPS-2 agents don't deploy/apply)
+- id: milestone.human_only_steps
+  node_type: milestone
+  name: Steps only a person can do
+  question: Does any part of this step need a person (real device test, store submission, payment in live mode, DNS change, account setup, legal sign-off)?
+  guidance: List each human step with who does it and what they confirm; the agent stops and reports at that point.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: derive
+  check_hint: Each human step has a manual check with a sign-off role; PROGRESS shows it signed.
+  basis: source
+  citations:
+  - source: ONPLAN-CHECKLIST
+    section: B5
+  - source: ANT-BEA
+    section: Agents (checkpoints for human feedback)
+- id: milestone.unattended
+  node_type: milestone
+  name: Runs unattended
+  question: Will a coding agent run this step without a person watching?
+  guidance: true for overnight or scripted runs; then stop conditions and allowed scope are required.
+  value_type: bool
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: true
+  check_hint: Unattended milestones have stop_conditions and allowed_branch filled.
+  basis: source
+  citations:
+  - source: CC-BP
+    section: Let Claude run without you (five questions)
+- id: milestone.stop_conditions
+  node_type: milestone
+  name: Stop conditions
+  question: What limits stop the agent if this step goes badly (max turns, max cost, max time)?
+  guidance: Numbers with units, e.g. "max 80 turns, max USD 10, max 2 h"; plus the provider-side spend limit that backs them.
+  value_type: text
+  applies_when: milestone.unattended = true
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: max 100 turns, max USD 15, max 3 h wall time
+  check_hint: Run script passes the limits (e.g. --max-turns, --max-budget-usd); values are numbers with units.
+  basis: source
+  citations:
+  - source: CC-BP
+    section: 'Let Claude run without you (4: what stops it)'
+  - source: ANT-BEA
+    section: Agents (stopping conditions, max iterations)
+- id: milestone.on_failure
+  node_type: milestone
+  name: On failure
+  question: If a check in this step fails and the agent cannot fix it, what happens?
+  guidance: halt = stop and report, do not start later milestones (default); skip_dependents_continue_others = continue only milestones that do not depend on this one; ask = wait for a person.
+  value_type: enum
+  enum_values:
+  - halt
+  - skip_dependents_continue_others
+  - ask
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: halt
+  check_hint: Runner log shows no dependent milestone started after a failure.
+  basis: source
+  citations:
+  - source: SK-CMD-implement
+    section: Execution (halt if a non-parallel task fails)
+  - source: CC-BP
+    section: Run Claude from a script (OK/FAIL contract)
+- id: milestone.allowed_branch
+  node_type: milestone
+  name: Allowed branch
+  question: Which git branch may the agent push this step to?
+  guidance: A branch name pattern (e.g. "build/m07-*"), never the default branch; force-push and history rewrites denied.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: build/<milestone-order>-<slug>
+  check_hint: Branch protection on the default branch; pushes for this milestone land only on matching branches.
+  basis: source
+  citations:
+  - source: CC-BP
+    section: 'Let Claude run without you (3: what it may touch)'
+  - source: ONPLAN-CHECKLIST
+    section: G7, G8
+- id: milestone.execution_environment
+  node_type: milestone
+  name: Where the agent runs
+  question: Where does the agent work on this step (own worktree, container sandbox, cloud session)?
+  guidance: Pick one; parallel milestones each get their own worktree; network and permission limits stated.
+  value_type: enum
+  enum_values:
+  - local_worktree
+  - container_sandbox
+  - cloud_session
+  - person_only
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: local_worktree
+  check_hint: Runner config matches; no two in-progress milestones share a worktree.
+  basis: source
+  citations:
+  - source: CC-BP
+    section: Run sessions in parallel; Let Claude run without you (3)
+- id: milestone.assumptions
+  node_type: milestone
+  name: Assumptions
+  question: What did we assume for this step instead of asking?
+  guidance: One line per default chosen without asking (e.g. "pagination size 20"); each can be overturned later. Empty when nothing was assumed.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: derive
+  check_hint: Every value filled by default_accept or by the AI without user input appears here or in the plan's assumption list.
+  basis: source
+  citations:
+  - source: SK-SPEC
+    section: Assumptions
+  - source: SK-CMD-specify
+    section: For AI Generation (document defaults under Assumptions)
+- id: milestone.open_questions
+  node_type: milestone
+  name: Open questions
+  question: Is anything still undecided that blocks this step?
+  guidance: 'At most 3 items, each "[NEEDS CLARIFICATION: question]", ranked scope > security/privacy > UX > technical. A milestone with open questions cannot start.'
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: derive
+  check_hint: Count of markers <= 3; milestone status cannot be in_progress while any remain.
+  basis: source
+  citations:
+  - source: SK-CMD-specify
+    section: step 6.3 (max 3 NEEDS CLARIFICATION markers, priority order)
+- id: milestone.risks
+  node_type: milestone
+  name: Risks
+  question: What could make this step go wrong or take much longer (unknown API, data volume, tricky migration)?
+  guidance: One risk per line with its mitigation (spike first, flag, fallback); "none known" is allowed.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: ask
+  check_hint: Each risk names a mitigation; high risks have a spike or an earlier milestone.
+  basis: source
+  citations:
+  - source: ARC42
+    section: 11 Risks and Technical Debt
+  - source: SRE-27
+    section: 'Launch checklist (rollout planning: owner and contingency per step)'
+- id: milestone.requirement_hash
+  node_type: milestone
+  name: Plan fingerprint
+  question: (Computed) Fingerprint of the delivered nodes' slot values when this milestone was last written.
+  guidance: Hash over the delivered nodes and their slot values; when it differs from the current plan the milestone is stale and must be re-synced before work continues.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: derive
+  check_hint: Recompute and compare; mismatch blocks starting the milestone (XL stale rule).
+  basis: source
+  citations:
+  - source: KIRO-BP
+    section: Sync Files after a requirement change
+- id: milestone.status
+  node_type: milestone
+  name: Status
+  question: (Tracked) Where is this step now?
+  guidance: not_started, in_progress, blocked, done, dropped; set by the runner and PROGRESS.md, never by hand-waving.
+  value_type: enum
+  enum_values:
+  - not_started
+  - in_progress
+  - blocked
+  - done
+  - dropped
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: not_started
+  check_hint: done implies done_commit exists and all attached checks passed on it.
+  basis: source
+  citations:
+  - source: OAI-PLANS
+    section: Progress (checkboxes, timestamps, must match the real state)
+  - source: ONPLAN-CHECKLIST
+    section: P1-P8
+- id: milestone.blocked_by
+  node_type: milestone
+  name: What unblocks it
+  question: (Tracked) What has to happen for this blocked step to continue?
+  guidance: A person's action, a decision id, or another milestone id.
+  value_type: text
+  applies_when: milestone.status = 'blocked'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Non-empty whenever status is blocked.
+  basis: source
+  citations:
+  - source: ONPLAN-CHECKLIST
+    section: P8
+- id: milestone.done_commit
+  node_type: milestone
+  name: Done commit
+  question: (Tracked) Which commit finished this step?
+  guidance: Full commit sha on the milestone branch or default branch; filled by the runner.
+  value_type: text
+  applies_when: milestone.status = 'done'
+  not_needed_allowed: false
+  default_policy: derive
+  check_hint: Commit exists in repo history and touched the files the milestone lists.
+  basis: source
+  citations:
+  - source: ONPLAN-CHECKLIST
+    section: P3, P4
+- id: check.kind
+  node_type: check
+  name: Kind of check
+  question: What kind of check is this?
+  guidance: unit (one function/module), integration (with a real database or service double), e2e (drives the built app like a user), accessibility, security, performance, contract (API matches its contract file), manual (a person confirms), plus lint_typecheck, build, visual (screenshot vs reference), ai_eval (model output against an eval set), migration (schema change on a data copy), smoke (deployed environment answers).
+  value_type: enum
+  enum_values:
+  - unit
+  - integration
+  - e2e
+  - accessibility
+  - security
+  - performance
+  - contract
+  - manual
+  - lint_typecheck
+  - build
+  - visual
+  - ai_eval
+  - migration
+  - smoke
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Kind matches the command (e.g. e2e runs a browser or device driver; manual has no command).
+  basis: source
+  citations:
+  - source: CC-BP
+    section: Give Claude a check to run (test, build exit code, lint, fixture diff, screenshot vs mockup)
+  - source: KIRO-RF
+    section: design.md testing strategy
+  - source: FEC
+    section: Testing (E2E for critical journeys, performance budgets in CI, contract tests)
+- id: check.statement
+  node_type: check
+  name: What it checks
+  question: In one sentence, what behaviour does this check prove?
+  guidance: An EARS statement or Given/When/Then, e.g. "WHEN a visitor submits the sign-up form with a used email, THE system SHALL show 'Email already registered' and create no account."
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Statement matches one EARS template or Given/When/Then; the test name or file header repeats it.
+  basis: source
+  citations:
+  - source: EARS
+    section: Templates
+  - source: SK-SPEC
+    section: User Scenarios & Testing (Given/When/Then)
+- id: check.verifies
+  node_type: check
+  name: What it verifies
+  question: Which milestone or plan items does this check prove?
+  guidance: Derived from verifies links; at least one design node or milestone; for e2e checks, the journey it walks.
+  value_type: ref_list
+  ref_type: any_design_node
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: derive
+  check_hint: Every check has at least one verifies link to an existing node (XL rule).
+  basis: source
+  citations:
+  - source: NASA-SWE052
+    section: SWE-052 (NPR 7150.2D 3.12.1)
+    note: bidirectional traceability between requirements and tests
+  - source: SK-CMD-analyze
+    section: Detection pass E, Coverage gaps (tasks with no requirement)
+- id: check.scenario_ids
+  node_type: check
+  name: Scenarios covered
+  question: Which acceptance scenarios or slot statements (by id) does this check cover?
+  guidance: 'Ids of milestone.acceptance_scenarios lines or node behaviour statements (e.g. action.failure_cases #2); lets a program confirm every scenario has a check.'
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: derive
+  check_hint: Every referenced id resolves; union covers all acceptance scenarios of the milestone.
+  basis: source
+  citations:
+  - source: SK-CMD-analyze
+    section: Requirements inventory; Detection pass E
+- id: check.command
+  node_type: check
+  name: Command to run
+  question: What exact command runs this check?
+  guidance: A single shell command from the repo root that exits 0 on pass, e.g. "npm test -- tests/auth/signup.test.ts"; must be an existing script or file once its milestone is done.
+  value_type: text
+  applies_when: check.kind != 'manual'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Command exists (package.json script, Make target or file) and exits 0 in CI on the done commit.
+  basis: source
+  citations:
+  - source: CC-BP
+    section: Give Claude a check to run
+  - source: AGENTSMD
+    section: Example / FAQ (programmatic checks)
+  - source: ONPLAN-CHECKLIST
+    section: B2, A10
+- id: check.expected_result
+  node_type: check
+  name: Expected result
+  question: What exact output or signal means the check passed?
+  guidance: E.g. "exit code 0 and 6 tests pass", "fixture diff empty", "LCP p75 <= 2.5 s", "axe reports 0 violations at WCAG 2.2 AA", "prints OK".
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: CI parser compares the run's output with this value; numeric thresholds carry units.
+  basis: source
+  citations:
+  - source: CC-BP
+    section: Run Claude from a script (OK/FAIL contract)
+  - source: ANT-BEA
+    section: 'Workflow: Prompt chaining (programmatic gates)'
+- id: check.pass_signal
+  node_type: check
+  name: Pass signal type
+  question: How does a program tell pass from fail for this check?
+  guidance: Pick the machine-readable signal; human_signoff only for manual checks.
+  value_type: enum
+  enum_values:
+  - exit_code_zero
+  - test_report_all_pass
+  - fixture_diff_empty
+  - output_token
+  - screenshot_match
+  - metric_threshold
+  - scan_zero_findings_at_severity
+  - human_signoff
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: exit_code_zero
+  check_hint: manual kind uses human_signoff; all others use a machine signal.
+  basis: source
+  citations:
+  - source: CC-BP
+    section: Give Claude a check to run (pass/fail)
+- id: check.test_file
+  node_type: check
+  name: Test file
+  question: Which file holds this check's code (new or existing)?
+  guidance: Exact path from repo root, marked new or existing; the file belongs to the milestone's files_expected.
+  value_type: text
+  applies_when: check.kind != 'manual'
+  not_needed_allowed: true
+  default_policy: derive
+  check_hint: Path exists after the milestone; listed in milestone.files_expected.
+  basis: source
+  citations:
+  - source: SK-TASKS
+    section: Format (exact file paths)
+- id: check.negative_cases
+  node_type: check
+  name: Failure cases covered
+  question: Which failure or edge cases does this check exercise (bad input, no permission, dependency down, timeout, duplicate submit, rate limit)?
+  guidance: One IF/THEN statement per line from the verified node's failure behaviour; "none" only for checks that are purely happy-path smoke tests.
+  value_type: text
+  applies_when: check.kind = 'unit' or check.kind = 'integration' or check.kind = 'e2e' or check.kind = 'security' or check.kind = 'contract'
+  not_needed_allowed: true
+  default_policy: derive
+  check_hint: Each IF/THEN statement on a verified action is covered by some check's negative_cases (XL rule).
+  basis: source
+  citations:
+  - source: EARS
+    section: Unwanted behaviour (If ... then)
+  - source: SK-CMD-clarify
+    section: step 3 coverage taxonomy (edge cases and failure handling)
+  - source: CC-BP
+    section: Review against your spec (edge cases have tests)
+- id: check.environment
+  node_type: check
+  name: Environment
+  question: Where does this check run?
+  guidance: local_and_ci (developer machine and CI, no network beyond test services), ci_only, preview, staging, production (smoke only, read-only), real_device, emulator.
+  value_type: enum
+  enum_values:
+  - local_and_ci
+  - ci_only
+  - preview
+  - staging
+  - production
+  - emulator
+  - real_device
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: local_and_ci
+  check_hint: CI workflow runs it in the named environment; production checks perform no writes.
+  basis: source
+  citations:
+  - source: 12FACTOR
+    section: X Dev/prod parity
+  - source: SSDF-1.1
+    section: PO.5 Secure development environments
+- id: check.services_needed
+  node_type: check
+  name: Services it needs
+  question: What must be running for this check (database, queue, mail catcher, browser, emulator)?
+  guidance: List services and how they start (e.g. "postgres via docker compose up db"); external paid APIs are replaced by fakes unless the kind is smoke.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: derive
+  check_hint: CI job starts each listed service; check fails fast with a clear message if one is missing.
+  basis: source
+  citations:
+  - source: ONPLAN-BUILDTYPES
+    section: Backend API / server (integration tests need env vars / running services)
+  - source: 12FACTOR
+    section: IV Backing services
+- id: check.external_calls
+  node_type: check
+  name: Real or fake third parties
+  question: Does this check call real third-party services, or fakes?
+  guidance: fake = recorded or stub client (default; tests never call paid APIs or send real email/SMS); provider_test_mode = vendor sandbox (e.g. payment test mode); real = only for smoke checks after deploy.
+  value_type: enum
+  enum_values:
+  - none
+  - fake
+  - provider_test_mode
+  - real
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: fake
+  check_hint: Network egress during unit/integration runs is blocked or limited to test services; no live API keys in CI for these jobs.
+  basis: source
+  citations:
+  - source: ONPLAN-BUILDTYPES
+    section: AI agent / LLM app (T-AI-2 tests use a fake model; tests never call a paid API)
+- id: check.test_data
+  node_type: check
+  name: Test data
+  question: What data does this check start from?
+  guidance: Fixture files or factory names and the seed command; synthetic data only; state reset between runs.
+  value_type: text
+  applies_when: check.kind != 'lint_typecheck' and check.kind != 'build'
+  not_needed_allowed: true
+  default_policy: derive
+  check_hint: Fixtures exist; contain no real personal data (pattern scan); check is repeatable on a fresh database.
+  basis: source
+  citations:
+  - source: OSCAL-80053
+    section: PM-25 Minimize PII in testing, training and research
+- id: check.secrets_needed
+  node_type: check
+  name: Secrets it needs
+  question: Does this check need any keys or secrets to run?
+  guidance: Environment variable names only (never values), and where CI gets them; prefer none for unit and integration checks.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: none
+  check_hint: Names appear in .env.example and CI secret store; no values in the repo.
+  basis: source
+  citations:
+  - source: ONPLAN-CHECKLIST
+    section: A8, F7
+- id: check.determinism
+  node_type: check
+  name: Repeatable result
+  question: What keeps this check giving the same result every run (fixed clock, seed, sorted output, waits on conditions not sleeps)?
+  guidance: Name the controls used; checks touching time, randomness, ordering or AI output must state one.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Fixed clock and random seed in tests; waits on conditions, never fixed sleeps.
+  check_hint: Running the check 3 times on the same commit gives the same result.
+  basis: practice
+- id: check.visibility
+  node_type: check
+  name: Visible to the coding agent
+  question: Should the coding agent see this check while building, or is it held back to judge the result?
+  guidance: visible (default; the agent runs it while working); hidden = held-out acceptance check run only by CI or the reviewer so the agent cannot tailor code to it. Every milestone needs at least one visible check.
+  value_type: enum
+  enum_values:
+  - visible
+  - hidden
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: visible
+  check_hint: Hidden checks live outside the agent's worktree (or are excluded by permissions) and still run in CI.
+  basis: practice
+- id: check.blocking
+  node_type: check
+  name: Blocks merge
+  question: Must this check pass before the work can be merged?
+  guidance: true for every check attached to a milestone's done definition; false only for advisory checks (e.g. performance trend).
+  value_type: bool
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: true
+  check_hint: Branch protection lists the CI job as required.
+  basis: source
+  citations:
+  - source: SSDF-1.1
+    section: PO.4 / PO.4.1 Criteria for software security checks (pass/fail gates)
+- id: check.runs_in_ci
+  node_type: check
+  name: Runs in CI
+  question: Does this check run automatically in continuous integration?
+  guidance: true for every non-manual check unless it needs a real device or production access.
+  value_type: bool
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: true
+  check_hint: A CI workflow job invokes check.command.
+  basis: source
+  citations:
+  - source: ONPLAN-CHECKLIST
+    section: P5
+  - source: AGENTSMD
+    section: Example / FAQ (programmatic checks)
+- id: check.ci_trigger
+  node_type: check
+  name: When it runs
+  question: When does CI run this check?
+  guidance: pull_request (default), every_push, nightly (slow suites), pre_release, post_deploy (smoke), manual_dispatch.
+  value_type: enum_list
+  enum_values:
+  - pull_request
+  - every_push
+  - nightly
+  - pre_release
+  - post_deploy
+  - manual_dispatch
+  applies_when: check.runs_in_ci = true
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value:
+  - pull_request
+  check_hint: CI workflow triggers match.
+  basis: practice
+- id: check.timeout
+  node_type: check
+  name: Time limit
+  question: How long may this check run before it counts as failed?
+  guidance: Duration; unit checks seconds, e2e minutes.
+  value_type: duration
+  applies_when: check.kind != 'manual'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: 10m
+  check_hint: CI job timeout set to this value.
+  basis: practice
+- id: check.flaky_policy
+  node_type: check
+  name: Flaky policy
+  question: If this check sometimes fails for no real reason, what happens?
+  guidance: fail (no retries, default for unit/integration); retry_once_then_fail (e2e, visual); quarantine_with_issue (moved out of the blocking set with a tracked issue and an owner, max 14 days).
+  value_type: enum
+  enum_values:
+  - fail
+  - retry_once_then_fail
+  - quarantine_with_issue
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: fail
+  check_hint: CI retry config matches; quarantined checks have an open issue link.
+  basis: practice
+- id: check.owner
+  node_type: check
+  name: Owner
+  question: Who fixes this check when it breaks?
+  guidance: A role or person; "the milestone's agent" while in progress, a person after merge.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Project owner
+  check_hint: Non-empty; CODEOWNERS covers the test file.
+  basis: source
+  citations:
+  - source: SSDF-1.1
+    section: PO.2 Implement roles and responsibilities
+- id: check.tests_first_evidence
+  node_type: check
+  name: Shown failing first
+  question: Must this check be seen failing before the fix is written?
+  guidance: true for bug-fix and business-rule checks when milestone.tests_first is true; evidence is a failing CI run on an earlier commit.
+  value_type: bool
+  applies_when: check.kind = 'unit' or check.kind = 'integration' or check.kind = 'e2e'
+  not_needed_allowed: false
+  default_policy: derive
+  check_hint: An earlier commit in the milestone has this check failing.
+  basis: source
+  citations:
+  - source: SK-TASKS
+    section: Tests (ensure they FAIL before implementation)
+- id: check.evidence_location
+  node_type: check
+  name: Where results are kept
+  question: Where is the result of each run recorded?
+  guidance: CI run link plus PROGRESS.md row; reports (coverage, axe, Lighthouse, eval) kept as CI artifacts for N days.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: CI run log and artifacts (30 days); PROGRESS.md row with command, output excerpt and commit sha.
+  check_hint: Latest run link resolves; PROGRESS row present for done milestones.
+  basis: source
+  citations:
+  - source: CC-BP
+    section: Give Claude a check to run (evidence)
+  - source: ONPLAN-CHECKLIST
+    section: P5
+- id: check.threshold
+  node_type: check
+  name: Pass threshold
+  question: What number must the measured value meet (with unit)?
+  guidance: Metric, comparator, number and unit, measured where (e.g. "p95 latency <= 300 ms at 50 rps", "LCP p75 <= 2.5 s mobile", "eval pass rate >= 90% on 120 cases").
+  value_type: text
+  applies_when: check.kind = 'performance' or check.kind = 'ai_eval' or check.pass_signal = 'metric_threshold'
+  not_needed_allowed: false
+  default_policy: derive
+  check_hint: Value parses as metric comparator number unit; matches the area_performance or ai_feature target it verifies.
+  basis: source
+  citations:
+  - source: SK-CMD-specify
+    section: Success Criteria Guidelines (measurable)
+  - source: ISO25010
+    section: 3.2.1 Time behaviour
+  - source: SRE-BOOK
+    section: Ch 4 Indicators (percentiles)
+- id: check.load_profile
+  node_type: check
+  name: Load profile
+  question: What traffic does this performance check simulate?
+  guidance: Requests per second or concurrent users, ramp, duration and data volume, tied to the capacity target (include launch spike).
+  value_type: text
+  applies_when: check.kind = 'performance'
+  not_needed_allowed: false
+  default_policy: derive
+  check_hint: Load script parameters match; target derived from area_performance capacity slots.
+  basis: source
+  citations:
+  - source: SRE-AppE
+    section: Volume estimates, capacity, and performance
+  - source: SRE-27
+    section: Techniques (load tests before launch)
+- id: check.a11y_scope
+  node_type: check
+  name: Accessibility scope
+  question: Which standard and which tool does this accessibility check use, on which screens?
+  guidance: Target level (e.g. WCAG 2.2 AA), automated engine (axe-core rules / ACT rules) and the screens or journeys covered; automated tools catch only part of WCAG, so pair with a manual keyboard and screen-reader pass.
+  value_type: text
+  applies_when: check.kind = 'accessibility'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: WCAG 2.2 AA via axe-core on every screen in the milestone; manual keyboard-only and screen-reader pass on each P1 journey.
+  check_hint: Report lists every screen delivered by the verified milestone; 0 violations at the target level.
+  basis: source
+  citations:
+  - source: WCAG22
+    section: Conformance levels A and AA
+  - source: ACT-MAP
+    section: wcag-mapping.json (ACT rules mapped to success criteria)
+- id: check.security_scope
+  node_type: check
+  name: Security scope
+  question: What does this security check test?
+  guidance: Pick what applies, authorization matrix (each role x action allowed/denied, incl. other users' objects), dependency vulnerability scan, secret scan, static analysis, dynamic scan, input-validation fuzz, webhook signature, rate limits.
+  value_type: enum_list
+  enum_values:
+  - authz_matrix
+  - object_level_authz
+  - dependency_scan
+  - secret_scan
+  - static_analysis
+  - dynamic_scan
+  - input_fuzz
+  - webhook_signature
+  - rate_limit
+  - security_headers
+  - ai_prompt_injection
+  applies_when: check.kind = 'security'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Each selected scope has a job or test; authz_matrix covers every action x role pair in the plan.
+  basis: source
+  citations:
+  - source: SSDF-1.1
+    section: PW.8 Test executable code; PW.7 Code review and analysis
+  - source: ASVS5
+    section: V8.2.1, V8.2.2
+  - source: OWASP-API10
+    section: API1:2023, API5:2023
+- id: check.contract_source
+  node_type: check
+  name: Contract file
+  question: Which contract file does this contract check compare the API against?
+  guidance: Path to the OpenAPI 3.1 document (or GraphQL schema, protobuf), and whether it runs provider-side, consumer-side or both.
+  value_type: text
+  applies_when: check.kind = 'contract'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: openapi.yaml at repo root, provider-side validation of every response against the schema.
+  check_hint: Contract file parses; every action exposed to external clients appears in it; responses validate.
+  basis: source
+  citations:
+  - source: OPENAPI31
+    section: 4.8.16 Responses Object; 3.1
+  - source: OWASP-API10
+    section: API9:2023 Improper Inventory Management
+  - source: MSVC-PRC
+    section: openapi.yaml in repo root; contract tests
+- id: check.device_matrix
+  node_type: check
+  name: Browsers and devices
+  question: Which browsers, devices or OS versions does this check run on?
+  guidance: E.g. "Chromium, WebKit, Firefox latest; iPhone 15 viewport"; mobile apps list min and target OS versions.
+  value_type: text
+  applies_when: check.kind = 'e2e' or check.kind = 'visual' or check.kind = 'accessibility'
+  not_needed_allowed: true
+  default_policy: derive
+  check_hint: Matches the supported browsers/platforms in product and area slots.
+  basis: source
+  citations:
+  - source: ONPLAN-BUILDTYPES
+    section: Web front end (browsers/devices to support); Mobile (min/target versions)
+- id: check.journey
+  node_type: check
+  name: Journey walked
+  question: Which end-to-end user journey does this check walk from start to finish?
+  guidance: Journey id (see proposals, journey node); the check follows its steps in order as the journey's role.
+  value_type: text
+  applies_when: check.kind = 'e2e'
+  not_needed_allowed: true
+  default_policy: derive
+  check_hint: Check script visits the journey's screens and calls its actions in order; every P1 journey has one.
+  basis: source
+  citations:
+  - source: FEC
+    section: Testing (E2E tests for critical journeys)
+  - source: SK-SPEC
+    section: User Scenarios & Testing
+- id: check.manual_steps
+  node_type: check
+  name: Manual steps
+  question: What exactly does the person do and look for?
+  guidance: Numbered steps with the expected observation at each; used for real-device, store, live-payment, restore-drill and screen-reader checks.
+  value_type: text
+  applies_when: check.kind = 'manual'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Steps are numbered and each has an expected result; PROGRESS records who signed and when.
+  basis: source
+  citations:
+  - source: ONPLAN-CHECKLIST
+    section: B5
+  - source: ONPLAN-BUILDTYPES
+    section: Mobile (T-MOB-3 needs a real device section)
+- id: check.signoff_role
+  node_type: check
+  name: Who signs off
+  question: Which person or role confirms this manual check passed?
+  guidance: A role from the team (owner, QA, accessibility tester), never the coding agent.
+  value_type: text
+  applies_when: check.kind = 'manual'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Project owner
+  check_hint: PROGRESS row names the person and date.
+  basis: source
+  citations:
+  - source: CC-BP
+    section: 'Let Claude run without you (5: who signs off)'
+- id: check.schedule
+  node_type: check
+  name: Repeat schedule
+  question: Does this check repeat on a schedule after launch (restore drill, uptime probe, dependency scan)?
+  guidance: Interval or cron with time zone, or "once" for build-time checks.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: once
+  check_hint: Scheduled checks have a CI cron or monitor; restore drills recorded with date.
+  basis: source
+  citations:
+  - source: NIST800-34
+    section: 3.5 Plan Testing, Training, and Exercises
+  - source: CISA-321
+    section: Restore testing
+- id: check.ai_eval_set
+  node_type: check
+  name: Eval set
+  question: Which eval cases does this AI check run, and with which model?
+  guidance: Path to cases (normal, adversarial incl. direct and indirect prompt injection, domain failures), scorer, stub model by default and the real model only in a gated job with a cost cap.
+  value_type: text
+  applies_when: check.kind = 'ai_eval'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Eval file exists; case count and categories match; real-model job has a spend cap.
+  basis: source
+  citations:
+  - source: NIST-RMF
+    section: MEASURE 2.1, 2.5-2.7
+  - source: OWASP-LLM26
+    section: 'LLM01 #11 Adaptive testing'
+  - source: ONPLAN-BUILDTYPES
+    section: AI agent / LLM app (T-AI-1 eval command)
+- id: check.cost_per_run
+  node_type: check
+  name: Cost per run
+  question: What is the most a single run of this check may cost in paid API usage?
+  guidance: Currency amount; 0 for checks with fakes. Runs stop at the cap.
+  value_type: number
+  applies_when: check.external_calls = 'real' or check.external_calls = 'provider_test_mode' or check.kind = 'ai_eval'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: 0
+  check_hint: Provider spend limit or wrapper cap configured for the CI key.
+  basis: source
+  citations:
+  - source: OWASP-LLM26
+    section: 'LLM06 #2 Hard spending caps'
+  - source: ANT-RL
+    section: Spend limits
+- id: check.migration_data
+  node_type: check
+  name: Migration test data
+  question: On what data copy does this migration check run, and how big?
+  guidance: E.g. "seed data plus 100k generated orders"; checks forward migration, app checks after it, and run time.
+  value_type: text
+  applies_when: check.kind = 'migration'
+  not_needed_allowed: false
+  default_policy: derive
+  check_hint: Migration applies within the stated time; app checks pass afterwards.
+  basis: source
+  citations:
+  - source: ONPLAN-BUILDTYPES
+    section: Backend API / server (T-API-2 migration commands)
+- id: check.last_result
+  node_type: check
+  name: Last result
+  question: (Tracked) Did the latest run pass?
+  guidance: pass, fail, not_run, quarantined; with the commit sha and run link; filled by CI.
+  value_type: enum
+  enum_values:
+  - pass
+  - fail
+  - not_run
+  - quarantined
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: derive
+  default_value: not_run
+  check_hint: Matches the CI check run on the milestone's done commit.
+  basis: source
+  citations:
+  - source: ONPLAN-CHECKLIST
+    section: P5
+companion_rules:
+- id: CR-TRACE-001
+  name: Every screen is built by some milestone
+  when:
+    node_type: screen
+  requires:
+    node_type: milestone
+    link: delivers
+    direction: incoming
+  question: This screen is not in any build step yet. Which step builds it?
+  severity: must
+  basis: source
+  citations:
+  - source: NASA-SWE052
+    section: SWE-052 (NPR 7150.2D 3.12.1)
+  - source: SK-CMD-analyze
+    section: Detection pass E, Coverage gaps
+- id: CR-TRACE-002
+  name: Every action is built by some milestone
+  when:
+    node_type: action
+  requires:
+    node_type: milestone
+    link: delivers
+    direction: incoming
+  question: This server operation is not in any build step yet. Which step builds it?
+  severity: must
+  basis: source
+  citations:
+  - source: NASA-SWE052
+    section: SWE-052 (NPR 7150.2D 3.12.1)
+  - source: SK-CMD-analyze
+    section: Detection pass E, Coverage gaps
+- id: CR-TRACE-003
+  name: Every data entity is built by some milestone
+  when:
+    node_type: data_entity
+  requires:
+    node_type: milestone
+    link: delivers
+    direction: incoming
+  question: This stored record type is not in any build step yet. Which step creates its table or collection?
+  severity: must
+  basis: source
+  citations:
+  - source: NASA-SWE052
+    section: SWE-052 (NPR 7150.2D 3.12.1)
+  - source: SK-CMD-analyze
+    section: Detection pass E, Coverage gaps
+- id: CR-TRACE-004
+  name: Every background job is built by some milestone
+  when:
+    node_type: background_job
+  requires:
+    node_type: milestone
+    link: delivers
+    direction: incoming
+  question: This background job is not in any build step yet. Which step builds it?
+  severity: must
+  basis: source
+  citations:
+  - source: NASA-SWE052
+    section: SWE-052 (NPR 7150.2D 3.12.1)
+- id: CR-TRACE-005
+  name: Every notification is built by some milestone
+  when:
+    node_type: notification
+  requires:
+    node_type: milestone
+    link: delivers
+    direction: incoming
+  question: This message (email, SMS, push or in-app) is not in any build step yet. Which step builds it?
+  severity: must
+  basis: source
+  citations:
+  - source: NASA-SWE052
+    section: SWE-052 (NPR 7150.2D 3.12.1)
+- id: CR-TRACE-006
+  name: Every integration is built by some milestone
+  when:
+    node_type: integration
+  requires:
+    node_type: milestone
+    link: delivers
+    direction: incoming
+  question: This third-party service is not wired up in any build step yet. Which step connects it?
+  severity: must
+  basis: source
+  citations:
+  - source: NASA-SWE052
+    section: SWE-052 (NPR 7150.2D 3.12.1)
+- id: CR-TRACE-007
+  name: Every AI feature is built by some milestone
+  when:
+    node_type: ai_feature
+  requires:
+    node_type: milestone
+    link: delivers
+    direction: incoming
+  question: This AI feature is not in any build step yet. Which step builds it?
+  severity: must
+  basis: source
+  citations:
+  - source: NASA-SWE052
+    section: SWE-052 (NPR 7150.2D 3.12.1)
+- id: CR-TRACE-008
+  name: Every app-wide area that is needed is set up by some milestone
+  when:
+    node_type: area_hosting
+    condition: not area_hosting.not_needed
+  applies_to_all_area_types: true
+  requires:
+    node_type: milestone
+    link: delivers
+    direction: incoming
+  question: This app-wide area (hosting, monitoring, backups, privacy pages...) is planned but no build step sets it up. Which step does?
+  severity: must
+  basis: source
+  citations:
+  - source: NASA-SWE052
+    section: SWE-052 (NPR 7150.2D 3.12.1)
+  - source: SRE-27
+    section: Launch checklist (launch plan with an owner per step)
+- id: CR-TRACE-009
+  name: Every feature is covered by at least one milestone
+  when:
+    node_type: feature
+  requires:
+    node_type: milestone
+    link: delivers
+    direction: incoming
+    or_via: delivers a node that the feature contains
+  question: No build step delivers any part of this feature. Which step starts it?
+  severity: must
+  basis: source
+  citations:
+  - source: ISO25010
+    section: 3.1.1 Functional completeness
+  - source: ONPLAN-CHECKLIST
+    section: B4
+- id: CR-TRACE-010
+  name: Every milestone has a check
+  when:
+    node_type: milestone
+  requires:
+    node_type: check
+    link: verifies
+    direction: incoming
+  question: This build step has nothing runnable that says pass or fail. What check proves it is done?
+  severity: must
+  basis: source
+  citations:
+  - source: CC-BP
+    section: Give Claude a check to run
+  - source: ONPLAN-CHECKLIST
+    section: B2
+  - source: ANT-BEA
+    section: 'Workflow: Prompt chaining (programmatic gates)'
+- id: CR-TRACE-011
+  name: Story milestones need an end-to-end or manual acceptance check
+  when:
+    node_type: milestone
+    condition: milestone.phase = 'story'
+  requires:
+    node_type: check
+    link: verifies
+    direction: incoming
+    condition: check.kind = 'e2e' or check.kind = 'manual'
+  question: This user story has no check that walks it like a user. Which end-to-end (or manual) check accepts it?
+  severity: should
+  basis: source
+  citations:
+  - source: SK-SPEC
+    section: User Scenarios & Testing (Independent Test)
+  - source: FEC
+    section: Testing (E2E tests for critical journeys)
+- id: CR-TRACE-012
+  name: Setup milestone needs build and lint/typecheck checks
+  when:
+    node_type: milestone
+    condition: milestone.phase = 'setup'
+  requires:
+    node_type: check
+    link: verifies
+    direction: incoming
+    condition: check.kind = 'build' or check.kind = 'lint_typecheck'
+  question: The project setup step has no build or lint/typecheck check. Which commands confirm the project builds cleanly?
+  severity: should
+  basis: source
+  citations:
+  - source: ONPLAN-CHECKLIST
+    section: A1, A3, F8
+- id: CR-TRACE-013
+  name: Several stories need a foundational milestone
+  when:
+    node_type: milestone
+    condition: milestone.phase = 'story' and count(milestone.phase = 'story') > 1
+  requires:
+    node_type: milestone
+    condition: milestone.phase = 'foundational'
+  question: There are several story steps but no shared foundation step (data model, auth, layout). Which step builds the shared pieces first?
+  severity: should
+  basis: source
+  citations:
+  - source: SK-TASKS
+    section: Phase 2 Foundational (blocks all stories)
+- id: CR-TRACE-014
+  name: Authorization rules need an authorization-matrix security check
+  when:
+    node_type: action
+    condition: exists allowed_for link from action
+  requires:
+    node_type: check
+    condition: check.kind = 'security' and check.security_scope has 'authz_matrix'
+  question: Actions are limited to certain roles, but no check proves other roles are refused. Which security check tests the role-by-action matrix?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1, V8.2.2, V8.3.1
+  - source: OWASP-API10
+    section: API1:2023, API5:2023
+- id: CR-TRACE-015
+  name: Records owned by users need an object-level authorization check
+  when:
+    node_type: data_entity
+    condition: exists owned_by link from data_entity
+  requires:
+    node_type: check
+    condition: check.kind = 'security' and check.security_scope has 'object_level_authz'
+  question: Some records belong to particular users or teams. Which check proves one user cannot read or change another's records by changing an id?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: OWASP-API10
+    section: API1:2023
+- id: CR-TRACE-016
+  name: Public API needs a contract check
+  when:
+    node_type: feature
+    kind: public_api
+  requires:
+    node_type: check
+    condition: check.kind = 'contract'
+  question: The app offers an API to outside clients. Which check confirms the API matches its contract file?
+  severity: must
+  basis: source
+  citations:
+  - source: OPENAPI31
+    section: 4.8.16 Responses Object
+  - source: OWASP-API10
+    section: API9:2023
+  - source: MSVC-PRC
+    section: contract tests
+- id: CR-TRACE-017
+  name: AI features need an eval check
+  when:
+    node_type: ai_feature
+  requires:
+    node_type: check
+    link: verifies
+    direction: incoming
+    condition: check.kind = 'ai_eval'
+  question: This AI feature has no eval. Which set of test cases, scorer and pass bar shows it behaves (including against prompt injection)?
+  severity: must
+  basis: source
+  citations:
+  - source: NIST-RMF
+    section: MEASURE 2.1, 2.5-2.7
+  - source: OWASP-LLM26
+    section: 'LLM01 #11'
+  - source: ONPLAN-BUILDTYPES
+    section: AI agent / LLM app (T-AI-1)
+- id: CR-TRACE-018
+  name: Accessibility target needs an accessibility check
+  when:
+    node_type: area_accessibility
+    condition: not area_accessibility.not_needed
+  requires:
+    node_type: check
+    condition: check.kind = 'accessibility'
+  question: The plan sets an accessibility target. Which check measures every screen against it?
+  severity: must
+  basis: source
+  citations:
+  - source: WCAG22
+    section: Conformance
+  - source: ACT-MAP
+    section: wcag-mapping.json
+  - source: GOVUK-SM
+    section: Point 5 Make sure everyone can use the service
+- id: CR-TRACE-019
+  name: Performance budgets need a performance check
+  when:
+    node_type: area_performance
+    condition: not area_performance.not_needed
+  requires:
+    node_type: check
+    condition: check.kind = 'performance'
+  question: The plan sets speed or capacity targets. Which check measures them before launch?
+  severity: should
+  basis: source
+  citations:
+  - source: SRE-27
+    section: Techniques (load tests before launch)
+  - source: FEC
+    section: Testing (performance budgets enforced in CI)
+  - source: ISO25010
+    section: 3.2.1 Time behaviour; 3.2.3 Capacity
+- id: CR-TRACE-020
+  name: Schema changes need a migration check
+  when:
+    node_type: milestone
+    condition: milestone.data_migration filled
+  requires:
+    node_type: check
+    link: verifies
+    direction: incoming
+    condition: check.kind = 'migration'
+  question: This step changes stored data. Which check applies the migration to a copy of realistic data and confirms the app still works?
+  severity: should
+  basis: source
+  citations:
+  - source: ONPLAN-BUILDTYPES
+    section: Backend API / server (T-API-2)
+  - source: 12FACTOR
+    section: XII Admin processes
+- id: CR-TRACE-021
+  name: Backups need a scheduled restore drill
+  when:
+    node_type: area_reliability
+    condition: not area_reliability.not_needed
+  requires:
+    node_type: check
+    condition: check.kind = 'manual' and check.schedule != 'once'
+  question: Backups only count if a restore has been tried. Which check restores a backup on a schedule and who signs it?
+  severity: should
+  basis: source
+  citations:
+  - source: CISA-321
+    section: Restore testing
+  - source: NIST800-34
+    section: 3.5 Plan Testing, Training, and Exercises
+  - source: OSCAL-80053
+    section: CP-09(01) Testing for Reliability and Integrity
+- id: CR-TRACE-022
+  name: Production releases need a post-deploy smoke check
+  when:
+    node_type: milestone
+    condition: milestone.release_target = 'production'
+  requires:
+    node_type: check
+    link: verifies
+    direction: incoming
+    condition: check.kind = 'smoke' and check.ci_trigger has 'post_deploy'
+  question: This step goes to production. Which quick read-only check confirms the live site answers after deploy?
+  severity: should
+  basis: source
+  citations:
+  - source: SRE-AppE
+    section: Monitoring and server management (monitor end-to-end)
+  - source: SRE-27
+    section: Techniques (canary then staged rollout)
+- id: CR-TRACE-023
+  name: Changes to existing behaviour need a regression check
+  when:
+    node_type: milestone
+    condition: milestone.change_type != 'new'
+  requires:
+    node_type: check
+    link: verifies
+    direction: incoming
+    condition: check.statement contains 'CONTINUE TO'
+  question: This step changes existing code. Which check proves the behaviour that must not change still works?
+  severity: should
+  basis: source
+  citations:
+  - source: KIRO-BP
+    section: Bugfix specs (SHALL CONTINUE TO)
+- id: CR-TRACE-024
+  name: Human-only steps need a manual check
+  when:
+    node_type: milestone
+    condition: milestone.human_only_steps filled
+  requires:
+    node_type: check
+    link: verifies
+    direction: incoming
+    condition: check.kind = 'manual'
+  question: Part of this step needs a person. Which manual check lists what they do and who signs it?
+  severity: must
+  basis: source
+  citations:
+  - source: ONPLAN-CHECKLIST
+    section: B5
+- id: CR-TRACE-025
+  name: Native mobile apps need a real-device check
+  when:
+    node_type: product
+    condition: product.platforms has 'ios' or product.platforms has 'android'
+  requires:
+    node_type: check
+    condition: check.environment = 'real_device'
+  question: The app ships to phones. Which check runs it on a real device before release?
+  severity: should
+  basis: source
+  citations:
+  - source: ONPLAN-BUILDTYPES
+    section: Mobile (T-MOB-3)
+- id: CR-TRACE-026
+  name: Payments need an end-to-end check in provider test mode
+  when:
+    node_type: feature
+    condition: feature.kind = 'payments_one_time' or feature.kind = 'subscriptions' or feature.kind = 'checkout_cart' or feature.kind = 'refunds'
+  requires:
+    node_type: check
+    condition: check.kind = 'e2e' and check.external_calls = 'provider_test_mode'
+  question: Money moves in this app. Which check runs a full payment (and a failed payment) in the provider's test mode?
+  severity: must
+  basis: source
+  citations:
+  - source: SRE-AppE
+    section: Monitoring and server management (alerts/logs for financially important events)
+- id: CR-TRACE-027
+  name: Every journey needs an end-to-end check
+  when:
+    node_type: journey
+  requires:
+    node_type: check
+    link: verifies
+    direction: incoming
+    condition: check.kind = 'e2e' or check.kind = 'manual'
+  question: This user journey has no check that walks it from start to finish. Which end-to-end check does?
+  severity: should
+  basis: source
+  citations:
+  - source: FEC
+    section: Testing (E2E tests for critical journeys)
+  - source: SK-SPEC
+    section: User Scenarios & Testing
+  note: journey is a proposed node type (see proposals); rule is inert until it exists.
+- id: CR-TRACE-028
+  name: Setup milestone needs a dependency scan and a secret scan
+  when:
+    node_type: milestone
+    condition: milestone.phase = 'setup'
+  requires:
+    node_type: check
+    condition: check.kind = 'security' and check.security_scope has 'dependency_scan' and check.security_scope has 'secret_scan'
+  question: Which check scans dependencies for known vulnerabilities and the repo for leaked secrets on every pull request?
+  severity: should
+  basis: source
+  citations:
+  - source: SSDF-1.1
+    section: PW.4 Reuse well-secured software; PO.4 Criteria for software security checks
+  - source: ONPLAN-CHECKLIST
+    section: A8
+crosslink_rules:
+- id: XL-001
+  name: Exactly one product root
+  description: The plan has exactly one product node and it has no incoming contains link.
+  applies_to: product
+  query_hint: count(N(product)) = 1 and in(product, contains) = empty.
+  severity: error
+  basis: practice
+- id: XL-002
+  name: Every node has exactly one parent in the tree
+  description: Every node except the product has exactly one incoming contains link, so the readable tree is a true tree.
+  applies_to: any
+  query_hint: for each node x != product, count(in(x, contains)) = 1.
+  severity: error
+  basis: source
+  citations:
+  - source: ISO-29148
+    section: 3.1.23 requirements traceability (upward derivation path)
+- id: XL-003
+  name: Containment has no cycles
+  description: Following contains links from the product never returns to a node already visited.
+  applies_to: any
+  query_hint: DFS over L(contains) from product; error on back edge; every node visited (no unreachable islands).
+  severity: error
+  basis: practice
+- id: XL-004
+  name: Node ids are unique
+  description: No two nodes share an id across the whole plan.
+  applies_to: any
+  query_hint: group all nodes by id; any group size > 1 is an error.
+  severity: error
+  basis: practice
+- id: XL-005
+  name: Link endpoints have valid types
+  description: Every link's from and to node types are allowed for that link type by FORMAT.md (e.g. navigates_to screen->screen; reads action|background_job|ai_feature -> data_entity|data_field; delivers milestone -> design node; verifies check -> milestone|design node; depends_on milestone -> milestone; references data_field -> data_entity).
+  applies_to: link
+  query_hint: for each link l, (type(l.from), type(l.to)) in ALLOWED[l.type], ALLOWED taken from the merged catalog's link_types table; unknown link types are errors.
+  severity: error
+  basis: practice
+- id: XL-006
+  name: No dangling links
+  description: Every link's from and to ids resolve to existing nodes.
+  applies_to: link
+  query_hint: for each link l, exists node(l.from) and exists node(l.to).
+  severity: error
+  basis: practice
+- id: XL-007
+  name: No duplicate links
+  description: The same (type, from, to) link appears at most once.
+  applies_to: link
+  query_hint: group links by (type, from, to); size > 1 is a warning (merged automatically).
+  severity: warning
+  basis: practice
+- id: XL-008
+  name: No self-links except allowed ones
+  description: A node never depends_on, contains, delivers or verifies itself; a navigates_to self-loop (refresh) is a warning.
+  applies_to: link
+  query_hint: links with from = to; error for contains, depends_on, delivers, verifies, references; warning for navigates_to.
+  severity: error
+  basis: practice
+- id: XL-009
+  name: Node types and feature kinds are known
+  description: Every node_type is in the fixed list; every feature.kind is in feature_kinds, or is custom with a one-line description.
+  applies_to: any
+  query_hint: type(x) in catalog.node_types; for features, slot(x, feature.kind) in catalog.feature_kinds or (= 'custom' and filled(x, feature.custom_description)).
+  severity: error
+  basis: practice
+  uses_slots:
+  - feature.kind
+- id: XL-010
+  name: One name per concept
+  description: Node names are unique within a node type (case- and whitespace-insensitive), so every model uses one canonical term.
+  applies_to: any
+  query_hint: group nodes by (type, normalize(name)); size > 1 is a warning.
+  severity: warning
+  basis: source
+  citations:
+  - source: SK-CMD-clarify
+    section: step 3 (Terminology & Consistency)
+  - source: SK-CMD-analyze
+    section: Detection pass F, Inconsistency (terminology drift)
+- id: XL-011
+  name: Every 'references' link targets an existing entity
+  description: Each data_field with a references link points at a data_entity that exists in the plan, and a field has at most one references link.
+  applies_to: data_field
+  query_hint: for each l in L(references), type(l.to) = data_entity and exists; count(out(f, references)) <= 1 per field f.
+  severity: error
+  basis: practice
+- id: XL-012
+  name: Every design node traces up to a feature or app-wide area
+  description: Every screen, action, data_entity, notification, background_job, integration and ai_feature has a feature or app-wide area among its contains ancestors, so every built thing has a reason to exist.
+  applies_to:
+  - screen
+  - action
+  - data_entity
+  - notification
+  - background_job
+  - integration
+  - ai_feature
+  query_hint: walk in(x, contains) up to product; at least one ancestor of type feature or area_*.
+  severity: warning
+  basis: source
+  citations:
+  - source: ISO-29148
+    section: 3.1.23 requirements traceability
+  - source: NASA-SWE052
+    section: SWE-052 (NPR 7150.2D 3.12.1)
+- id: XL-020
+  name: Applicable slots are filled or marked not needed
+  description: For every node, every slot of its type whose applies_when is true has a value or a 'not needed' answer; anything else is reported as open.
+  applies_to: any
+  query_hint: for each node x and slot s with s.node_type = type(x) and eval(s.applies_when, x) = true, require filled(x, s.id) or slot(x, s.id) = NOT_NEEDED; else emit open(x, s).
+  severity: error
+  basis: source
+  citations:
+  - source: ISO-29148
+    section: 5.2.6 Characteristics of a set of requirements
+    note: complete; clause title read in the free sample TOC, characteristic list not re-read
+  - source: SK-CMD-analyze
+    section: Detection pass C, Underspecification
+- id: XL-021
+  name: Not needed only where allowed
+  description: A slot answered 'not needed' must have not_needed_allowed = true in the catalog.
+  applies_to: any
+  query_hint: for each (x, s) with slot(x, s.id) = NOT_NEEDED, require catalog.slot(s.id).not_needed_allowed = true.
+  severity: error
+  basis: practice
+- id: XL-022
+  name: Slot values match their value type
+  description: enum and enum_list values are among enum_values; numbers, durations, urls, bools and json parse; ref and ref_list values resolve to nodes of ref_type.
+  applies_to: any
+  query_hint: type-check each filled slot against catalog.slot(s.id).value_type, enum_values and ref_type.
+  severity: error
+  basis: practice
+- id: XL-023
+  name: Stale values on slots that no longer apply
+  description: A slot whose applies_when is now false but still holds a value is flagged so stale answers do not mislead agents.
+  applies_to: any
+  query_hint: filled(x, s.id) and eval(s.applies_when, x) = false.
+  severity: warning
+  basis: practice
+- id: XL-024
+  name: Defaults are confirmed
+  description: Slots filled from default_value stay open until the user confirms them (individually or in bulk).
+  applies_to: any
+  query_hint: slot origin = default and confirmed = false -> open.
+  severity: warning
+  basis: source
+  citations:
+  - source: SK-CMD-specify
+    section: For AI Generation (document defaults under Assumptions)
+- id: XL-025
+  name: Derived slots match their source
+  description: Every default_policy derive slot equals the value recomputed from links and other slots (e.g. milestone.delivers equals its delivers links).
+  applies_to: any
+  query_hint: recompute derive slots; any mismatch is reported with both values.
+  severity: error
+  basis: practice
+- id: XL-026
+  name: Conditions reference real slots
+  description: Every applies_when and companion condition parses and names only slot ids, node types and kinds that exist in the merged catalog.
+  applies_to: catalog
+  query_hint: parse each condition with the condition grammar; resolve every identifier against catalog.slots, node_types, feature_kinds.
+  severity: error
+  basis: practice
+- id: XL-027
+  name: Companion rules are satisfied
+  description: For every companion rule whose trigger matches, the required node, link or slot exists in the plan, or a decision record marks it not needed with a reason.
+  applies_to: any
+  query_hint: for each rule r and node x matching r.when, require match(r.requires, x) or exists decision d with d.rule = r.id and d.subject = x.
+  severity: error
+  basis: practice
+- id: XL-028
+  name: App-wide areas each present or marked not needed
+  description: Each area_* type has exactly one node, or the plan marks the whole area not needed with a reason.
+  applies_to:
+  - area_hosting
+  - area_observability
+  - area_reliability
+  - area_performance
+  - area_security
+  - area_privacy_legal
+  - area_accessibility
+  - area_i18n
+  - area_admin
+  - area_billing
+  - area_email_delivery
+  - area_mobile_release
+  - area_web_presence
+  - area_support
+  - area_quality
+  - area_analytics
+  query_hint: for each area type t, count(N(t)) = 1, or plan.area_status[t] = not_needed with filled reason.
+  severity: error
+  basis: practice
+- id: XL-029
+  name: Conditional areas present when their trigger exists
+  description: area_billing cannot be not needed when a payments, subscriptions, checkout or invoicing feature exists; area_email_delivery when any notification has channel email; area_mobile_release when product.platforms has ios or android; area_web_presence when any screen is public on the web; area_analytics when any feature kind is dashboard_analytics.
+  applies_to:
+  - area_billing
+  - area_email_delivery
+  - area_mobile_release
+  - area_web_presence
+  - area_analytics
+  query_hint: evaluate each trigger; if true then the area must not be not_needed. Email trigger, exists n with slot(n, notification.channel) = 'email'.
+  severity: error
+  basis: practice
+  uses_slots:
+  - feature.kind
+  - notification.channel
+  - product.platforms
+  - screen.public
+- id: XL-040
+  name: Every screen is reachable from an entry screen
+  description: Starting from screens marked as entry points (and from notifications/features via entry_point), following navigates_to and links_to reaches every screen.
+  applies_to: screen
+  query_hint: S0 = {s | slot(s, screen.is_entry) = true} plus targets of L(entry_point) and L(links_to); BFS over L(navigates_to); unreached screens are errors.
+  severity: error
+  basis: source
+  citations:
+  - source: WCAG22
+    section: 2.4.5 Multiple Ways
+    note: pages must be findable; reachability is the minimum
+  - source: ISO25010
+    section: 3.4.8 Self-descriptiveness
+  uses_slots:
+  - screen.is_entry
+- id: XL-041
+  name: At least one entry screen, and entry screens are open to someone who can arrive
+  description: The plan has at least one entry screen; each entry screen is allowed for an unauthenticated role or is marked as the landing screen after sign-in for its roles.
+  applies_to: screen
+  query_hint: count(S0) >= 1; for s in S0, exists role r in out(s, allowed_for) with slot(r, user_role.is_unauthenticated) = true, or slot(s, screen.public) = true, or slot(s, screen.entry_kind) = 'post_sign_in'.
+  severity: error
+  basis: practice
+  uses_slots:
+  - screen.entry_kind
+  - screen.is_entry
+  - screen.public
+  - user_role.is_unauthenticated
+- id: XL-042
+  name: No dead-end screens
+  description: Every screen has a way back or out, an outgoing navigates_to, or is marked terminal with a reason (e.g. signed-out page, CLI command output).
+  applies_to: screen
+  query_hint: count(out(s, navigates_to)) >= 1 or (slot(s, screen.is_terminal) = true and filled(s, screen.terminal_reason)).
+  severity: error
+  basis: source
+  citations:
+  - source: NNG
+    section: 'Heuristic #3 User Control and Freedom'
+  - source: GOVUK-DS
+    section: Patterns > Question pages (Back link at top)
+  uses_slots:
+  - screen.is_terminal
+  - screen.terminal_reason
+- id: XL-043
+  name: Every human role can reach at least one screen
+  description: For each human user_role, a BFS from entry screens that only enters screens allowed for that role (or for unauthenticated users before sign-in) reaches at least one screen.
+  applies_to: user_role
+  query_hint: for r with slot(r, user_role.kind) = 'human', BFS from S0 over L(navigates_to) restricted to screens with r in out(s, allowed_for) or public; visited non-empty.
+  severity: error
+  basis: practice
+  uses_slots:
+  - user_role.kind
+- id: XL-044
+  name: Every screen says who may see it
+  description: Every screen has at least one allowed_for role, or is marked public.
+  applies_to: screen
+  query_hint: count(out(s, allowed_for)) >= 1 or slot(s, screen.public) = true.
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.1.1 Authorization Documentation
+  - source: OWASP-TOP10-2025
+    section: A01:2025 Broken Access Control
+  uses_slots:
+  - screen.public
+- id: XL-045
+  name: Navigation does not lead into forbidden screens
+  description: For each navigates_to link, at least one role allowed on the source screen is allowed on the target; links shown to roles that cannot open the target need a role condition.
+  applies_to: screen
+  query_hint: for (a,b) in L(navigates_to), roles(a) intersect roles(b) != empty (public counts as all roles); if roles(a) - roles(b) != empty, warn unless the link is marked role-gated.
+  severity: warning
+  basis: source
+  citations:
+  - source: OWASP-API10
+    section: API5:2023 Broken Function Level Authorization
+- id: XL-046
+  name: Screens calling a write action share a role with it
+  description: For each screen that calls an action which writes, the screen's allowed roles and the action's allowed roles overlap; roles allowed on the screen but not the action must have the control hidden.
+  applies_to:
+  - screen
+  - action
+  query_hint: for (s,a) in L(calls) with out(a, writes) != empty, roles(s) intersect roles(a) != empty (error); roles(s) - roles(a) != empty and not filled(s, screen.role_gated_controls) (warning).
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1, V8.3.1
+  - source: OWASP-API10
+    section: API5:2023
+  uses_slots:
+  - screen.role_gated_controls
+- id: XL-047
+  name: Screens calling a read action share a role with it
+  description: Same as XL-046 for actions that only read; the data the screen shows must be loadable by every role that can open it.
+  applies_to:
+  - screen
+  - action
+  query_hint: for (s,a) in L(calls) with out(a, writes) = empty, roles(s) subset_of roles(a) (public action counts as all roles).
+  severity: warning
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.1.1
+- id: XL-048
+  name: Every list screen has an empty state
+  description: Every screen that shows a collection of records has its empty state filled (what shows before any data, with a first-action pathway).
+  applies_to: screen
+  query_hint: for s with slot(s, screen.shows_collection) = true (or out(s, shows) to a data_entity with screen.layout = list), require filled(s, screen.empty_state).
+  severity: error
+  basis: source
+  citations:
+  - source: NNG
+    section: Empty States guidelines 1-3
+  uses_slots:
+  - screen.empty_state
+  - screen.shows_collection
+- id: XL-049
+  name: Every shown entity has a data source
+  description: Every entity or field a screen shows is read by an action the screen calls (directly or via a loader action), or is static/seeded content.
+  applies_to: screen
+  query_hint: for (s,e) in L(shows), exists a in out(s, calls) with e (or entity(e)) in out(a, reads); else the entity is static reference data (slot(entity, data_entity.ownership_model) = 'public_reference' with data_entity.seed_data filled) or the screen renders fixed content.
+  severity: error
+  basis: practice
+  uses_slots:
+  - data_entity.ownership_model
+  - data_entity.seed_data
+- id: XL-050
+  name: Screens only show fields their roles may read
+  description: When a field declares which roles may read it, every role allowed on a screen that shows the field is among them.
+  applies_to:
+  - screen
+  - data_field
+  query_hint: for (s,f) in L(shows) with filled(f, data_field.read_roles), roles(s) subset_of slot(f, data_field.read_roles).
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.1.2 (field-level read/write rules); V8.2.3
+  - source: OWASP-API10
+    section: API3:2023 Broken Object Property Level Authorization
+  uses_slots:
+  - data_field.read_roles
+- id: XL-051
+  name: Personal data shown to non-owners needs a reason
+  description: A screen that shows personal-data fields of an entity owned by one role, and is allowed for other roles (support, admin, other members), must state the access reason.
+  applies_to: screen
+  query_hint: for (s,f) in L(shows) with slot(f, data_field.personal_data) != 'none', owner roles O = owners(entity(f)); if roles(s) - O != empty require filled(s, screen.personal_data_access_reason).
+  severity: warning
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 25(2) Data protection by default
+  - source: ISO25010
+    section: 3.6.1 Confidentiality
+  uses_slots:
+  - data_field.personal_data
+  - screen.personal_data_access_reason
+- id: XL-052
+  name: Screens with forms have an error state
+  description: Every screen that calls a write action has its error state filled (plain message, cause, fix, input kept).
+  applies_to: screen
+  query_hint: for s with exists (s,a) in L(calls) and out(a, writes) != empty, require filled(s, screen.error_state).
+  severity: error
+  basis: source
+  citations:
+  - source: NNG
+    section: 'Heuristic #9 Help Users Recognize, Diagnose, and Recover from Errors'
+  - source: WCAG22
+    section: 3.3.1 Error Identification
+  uses_slots:
+  - screen.error_state
+- id: XL-053
+  name: Pages can be found more than one way
+  description: On a web product with more than 5 non-process screens, each such screen has at least two incoming routes (navigation plus search, sitemap or another link).
+  applies_to: screen
+  query_hint: if exists screen.public or product.platforms has 'web', for s with slot(s, screen.is_process_step) != true, count(in(s, navigates_to)) + [app has search/sitemap] >= 2.
+  severity: warning
+  basis: source
+  citations:
+  - source: WCAG22
+    section: 2.4.5 Multiple Ways
+  uses_slots:
+  - product.platforms
+  - screen.is_process_step
+- id: XL-054
+  name: UI-only actions are called by a screen
+  description: Every action whose exposure is internal_ui_only is called by at least one screen; otherwise it is dead or mislabelled (it may really be an API or job action).
+  applies_to: screen
+  query_hint: for a with slot(a, action.exposure) = 'internal_ui_only', in(a, calls) from a screen != empty.
+  severity: warning
+  basis: practice
+  uses_slots:
+  - action.exposure
+- id: XL-060
+  name: Every action says who may run it
+  description: Every action has at least one allowed_for role, or is explicitly unauthenticated with a reason (e.g. sign-up, public read, inbound webhook verified by signature).
+  applies_to: action
+  query_hint: count(out(a, allowed_for)) >= 1 (mirrored in action.allowed_roles) or (slot(a, action.authentication) = 'none_public' and filled(a, action.public_reason)); webhook receivers pass with action.authentication = 'webhook_signature'.
+  severity: error
+  basis: source
+  citations:
+  - source: OSCAL-80053
+    section: AC-14 Permitted Actions Without Identification or Authentication
+  - source: ASVS5
+    section: V8.1.1, V8.2.1
+  uses_slots:
+  - action.allowed_roles
+  - action.authentication
+  - action.public_reason
+- id: XL-061
+  name: Every action has a caller
+  description: Every action is called by a screen, triggered by or called from a background job, invoked as a tool by an AI feature, triggered by another action, or exposed to an external client (public API, inbound webhook, CLI); no orphan endpoints.
+  applies_to: action
+  query_hint: in(a, calls) != empty or in(a, triggers) != empty or a referenced in ai_feature.tools or slot(a, action.exposure) in ['public_api','partner_api','webhook_receiver'] or slot(a, action.kind) = 'cli_command' or a in background_job.triggered_by targets / job calls (proposed calls extension).
+  severity: error
+  basis: source
+  citations:
+  - source: OWASP-API10
+    section: API9:2023 Improper Inventory Management
+  - source: SK-CMD-analyze
+    section: Detection pass E (tasks with no requirement)
+  uses_slots:
+  - action.exposure
+  - action.kind
+  - ai_feature.tools
+- id: XL-062
+  name: Externally exposed actions belong to an API feature and the contract
+  description: Every action exposed as public or partner API belongs to a feature of kind public_api (or inbound_webhooks for webhooks) and is listed in the API contract checked by a contract check.
+  applies_to: action
+  query_hint: for a with slot(a, action.exposure) in ['public_api','partner_api'], exists feature f ancestor with kind public_api; exists check c kind contract whose scenario_ids or contract covers a.
+  severity: error
+  basis: source
+  citations:
+  - source: OWASP-API10
+    section: API9:2023
+  - source: OPENAPI31
+    section: 3.1; 4.8.16
+  uses_slots:
+  - action.exposure
+  - check.kind
+  - check.scenario_ids
+  - feature.kind
+- id: XL-063
+  name: Every writing action states its failure behaviour
+  description: Every action that writes has at least one IF/THEN statement for each failure it can meet (validation, conflict, dependency down, timeout, rate limit, not permitted).
+  applies_to: action
+  query_hint: out(a, writes) != empty implies count(IF-THEN lines in slot(a, action.failure_cases)) >= 1; if out(a, uses) != empty require a dependency-down line.
+  severity: error
+  basis: source
+  citations:
+  - source: EARS
+    section: Unwanted behaviour (If ... then)
+  - source: KIRO-RF
+    section: requirements.md (edge cases and error handling)
+  uses_slots:
+  - action.failure_cases
+- id: XL-064
+  name: Money and order writes are idempotent
+  description: Every action that creates or changes payments, orders, refunds, credits or stock (writes an entity whose kind is transaction, or belongs to a feature of kind payments_one_time, subscriptions, refunds, checkout_cart, invoicing, marketplace_payouts or inventory) has its idempotency rule filled.
+  applies_to: action
+  query_hint: for a with exists e in out(a, writes) where slot(e, data_entity.kind) = 'transaction', or a contained in a feature of the listed kinds, require filled(a, action.idempotency).
+  severity: error
+  basis: source
+  citations:
+  - source: STRIPE-IDEMP
+    section: Idempotent requests
+  - source: AWS-BL-IDEMP
+    section: Making retries safe with idempotent APIs
+  uses_slots:
+  - action.idempotency
+  - data_entity.kind
+  - feature.kind
+- id: XL-065
+  name: Actions on owned records check ownership
+  description: Every action that reads or writes an entity with an owned_by link by id states its object-level authorization rule.
+  applies_to: action
+  query_hint: for a with e in out(a, reads) union out(a, writes) and out(e, owned_by) != empty, require filled(a, action.object_authz_rule).
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: OWASP-API10
+    section: API1:2023 Broken Object Level Authorization
+  uses_slots:
+  - action.object_authz_rule
+- id: XL-066
+  name: Costly or public actions are rate limited
+  description: Every action that is unauthenticated, sends a notification, calls a paid integration or invokes an AI feature has a rate limit filled.
+  applies_to: action
+  query_hint: for a with slot(a, action.authentication) = 'none_public' or out(a, sends) != empty or out(a, uses) != empty or a invokes an ai_feature, require filled(a, action.rate_limit).
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V2.4.1 Anti-automation
+  - source: OWASP-API10
+    section: API4:2023 Unrestricted Resource Consumption
+  uses_slots:
+  - action.authentication
+  - action.rate_limit
+- id: XL-067
+  name: Inbound webhooks verify the sender
+  description: Every action exposed as a webhook receiver uses an integration and has signature verification and duplicate handling filled, and the integration names it as its inbound webhook action.
+  applies_to: action
+  query_hint: 'for a with slot(a, action.exposure) = ''webhook_receiver'' or slot(a, action.kind) = ''inbound_webhook'': count(out(a, uses)) >= 1 and filled(a, action.webhook_signature) and filled(a, action.webhook_dedupe); for i in out(a, uses) with slot(i, integration.provider_webhooks) = true, slot(i, integration.inbound_webhook_action) = a.'
+  severity: error
+  basis: source
+  citations:
+  - source: CS-WEBHOOK
+    section: Signature verification; Replay, Duplicates, and Abuse
+  uses_slots:
+  - action.exposure
+  - action.kind
+  - action.webhook_dedupe
+  - action.webhook_signature
+  - integration.inbound_webhook_action
+  - integration.provider_webhooks
+- id: XL-068
+  name: Every action does something
+  description: Every action reads, writes, sends, triggers or uses something; an action with no effects is probably mis-modelled.
+  applies_to: action
+  query_hint: out(a, reads) union out(a, writes) union out(a, sends) union out(a, triggers) union out(a, uses) != empty.
+  severity: warning
+  basis: practice
+- id: XL-069
+  name: Admin-only actions are not reachable from non-admin screens
+  description: An action allowed only for privileged roles is never called from a screen that a non-privileged role may open, unless the control is role-gated.
+  applies_to: action
+  query_hint: 'P = roles with slot(r, user_role.privileged) = true; actions with slot(a, action.exposure) = ''admin_only'' or roles(a) subset_of P: roles(a) subset_of P (error otherwise), and for (s,a) in L(calls) with roles(s) - P != empty require filled(s, screen.role_gated_controls).'
+  severity: error
+  basis: source
+  citations:
+  - source: OWASP-API10
+    section: API5:2023 Broken Function Level Authorization
+  uses_slots:
+  - action.exposure
+  - screen.role_gated_controls
+  - user_role.privileged
+- id: XL-070
+  name: Safe methods never write
+  description: No action with HTTP method GET (or HEAD/OPTIONS) has a writes link.
+  applies_to: action
+  query_hint: slot(a, action.http_method) in ['GET','HEAD','OPTIONS'] implies out(a, writes) = empty.
+  severity: error
+  basis: source
+  citations:
+  - source: RFC9110
+    section: 9.2.1 Safe Methods
+  - source: ASVS5
+    section: V3.5.3
+  uses_slots:
+  - action.http_method
+- id: XL-071
+  name: Routes are unique
+  description: No two HTTP endpoint actions share the same method and normalized path; no two CLI commands share a name.
+  applies_to: action
+  query_hint: group actions with action.kind = 'http_endpoint' by (http_method, normalize(path)); group cli_command actions by cli_command; any group size > 1 is an error.
+  severity: error
+  basis: source
+  citations:
+  - source: OWASP-API10
+    section: API9:2023
+  uses_slots:
+  - action.cli_command
+  - action.http_method
+  - action.kind
+  - action.path
+- id: XL-072
+  name: Client-written fields are allowlisted
+  description: Every field an action writes from client input is in that action's writable fields; fields with write_mode server_only never are.
+  applies_to: action
+  query_hint: for (a,f) in L(writes) where the value comes from the request, f in slot(a, action.writable_fields); and no f with slot(f, data_field.write_mode) = 'server_only' in writable_fields.
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V15.3.3
+  - source: OWASP-API10
+    section: API3:2023
+  uses_slots:
+  - action.writable_fields
+  - data_field.write_mode
+- id: XL-073
+  name: Lists are paginated
+  description: Every action that lists or searches records has its pagination filled.
+  applies_to: action
+  query_hint: slot(a, action.operation) in ['list','search'] implies filled(a, action.pagination).
+  severity: error
+  basis: source
+  citations:
+  - source: AIP-158
+    section: page_size
+  - source: OWASP-API10
+    section: API4:2023
+  uses_slots:
+  - action.operation
+  - action.pagination
+- id: XL-074
+  name: Side effects are linked
+  description: Every notification and background job named in an action's side effects has a matching sends or triggers link, and every such link is named in side effects.
+  applies_to: action
+  query_hint: names(slot(a, action.side_effects)) matched to out(a, sends) union out(a, triggers) both ways.
+  severity: warning
+  basis: practice
+  uses_slots:
+  - action.side_effects
+- id: XL-080
+  name: Every field belongs to one entity
+  description: Every data_field is contained by exactly one data_entity.
+  applies_to: data_field
+  query_hint: count(in(f, contains) where type(from) = data_entity) = 1.
+  severity: error
+  basis: practice
+- id: XL-081
+  name: Every entity has fields
+  description: Every data_entity contains at least one data_field.
+  applies_to: data_entity
+  query_hint: count(out(e, contains) to data_field) >= 1.
+  severity: error
+  basis: practice
+- id: XL-082
+  name: Every field gets its value from somewhere
+  description: Every data_field is written by some action, background job or AI feature (writes link to the field or its entity, or listed in data_field.written_by_actions), or is computed, or gets its value from seed data or a migration source. Editable and create-only fields must be written by at least one action.
+  applies_to: data_field
+  query_hint: in(f, writes) != empty or in(entity(f), writes) != empty or filled(f, data_field.written_by_actions) or slot(f, data_field.type) = 'computed' or filled(entity(f), data_entity.seed_data) or filled(entity(f), data_entity.migration_source); and if slot(f, data_field.write_mode) in ['editable','create_only'] then some action writes it.
+  severity: error
+  basis: practice
+  uses_slots:
+  - data_entity.migration_source
+  - data_entity.seed_data
+  - data_field.type
+  - data_field.write_mode
+  - data_field.written_by_actions
+- id: XL-083
+  name: Every field is used somewhere
+  description: Every data_field is shown by a screen, read by an action, job or AI feature, included in an export, or feeds a computed field; data nobody uses should not be collected.
+  applies_to: data_field
+  query_hint: in(f, shows) union in(f, reads) union in(entity(f), reads) != empty or slot(f, data_field.included_in_export) = true or f appears in another field's data_field.calculation.
+  severity: warning
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 25(2) (only data each purpose needs)
+  - source: GOVUK-SM
+    section: Structuring forms (know why you're asking every question)
+  uses_slots:
+  - data_entity.included_in_user_export
+  - data_field.calculation
+  - data_field.included_in_export
+- id: XL-084
+  name: Computed fields have a formula and are not user-written
+  description: A field of type computed has its calculation filled and is written only by the job or action that computes it, never by a screen-called form action.
+  applies_to: data_field
+  query_hint: slot(f, data_field.type) = 'computed' implies filled(f, data_field.calculation) and slot(f, data_field.write_mode) = 'server_only' and no a in in(f, writes) with in(a, calls) from a screen.
+  severity: error
+  basis: source
+  citations:
+  - source: WITHALL
+    section: Information domain, Calculation Formula pattern
+  uses_slots:
+  - data_field.calculation
+  - data_field.type
+  - data_field.write_mode
+- id: XL-085
+  name: Every entity has an owner or is global
+  description: Every data_entity has an owner (owned_by link / data_entity.owner, to a role or a parent entity such as a team) or its ownership model is system_owned or public_reference.
+  applies_to: data_entity
+  query_hint: out(e, owned_by) != empty or filled(e, data_entity.owner) or slot(e, data_entity.ownership_model) in ['system_owned','public_reference']; owner slot and owned_by link agree.
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.1.1 (data-specific access rules)
+  - source: ISO25010
+    section: 3.6.1 Confidentiality
+  uses_slots:
+  - data_entity.owner
+  - data_entity.ownership_model
+- id: XL-086
+  name: Ownership chains end at a role
+  description: Following owned_by from any entity ends at a user_role without a cycle (e.g. Comment -> Post -> Team -> member role).
+  applies_to: data_entity
+  query_hint: follow out(e, owned_by) repeatedly; must reach a user_role; error on revisit.
+  severity: error
+  basis: practice
+- id: XL-087
+  name: Personal data is included in export
+  description: Every entity holding personal data is included in the user's data export (access and portability), or carries a decision record giving the legal reason it is excluded.
+  applies_to: data_entity
+  query_hint: for e with slot(e, data_entity.contains_personal_data) = true, require slot(e, data_entity.included_in_user_export) = true or exists decision for (e, XL-087); each personal field f has slot(f, data_field.included_in_export) = true unless excluded the same way.
+  severity: error
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 15(1),(3); Art. 20(1),(2)
+  - source: CCPA
+    section: Civ. Code 1798.110(a)(5)
+  uses_slots:
+  - data_entity.contains_personal_data
+  - data_entity.included_in_user_export
+  - data_field.included_in_export
+- id: XL-088
+  name: Personal data is covered by erasure
+  description: Every entity holding personal data says what happens on account deletion or erasure request (delete, anonymize, retain for legal obligation, transfer to organization).
+  applies_to: data_entity
+  query_hint: for e with slot(e, data_entity.contains_personal_data) = true, require filled(e, data_entity.erasure_on_account_deletion).
+  severity: error
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 17(1)
+  - source: CCPA
+    section: Civ. Code 1798.105(a)
+  - source: OSCAL-80053
+    section: SI-12(03) Information Disposal
+  uses_slots:
+  - data_entity.contains_personal_data
+  - data_entity.erasure_on_account_deletion
+- id: XL-089
+  name: Personal data has a retention period
+  description: Every entity holding personal data has a retention period or retention criterion filled.
+  applies_to: data_entity
+  query_hint: for e with slot(e, data_entity.contains_personal_data) = true, require filled(e, data_entity.retention_period).
+  severity: error
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 5(1)(e)
+  - source: CCPA
+    section: Civ. Code 1798.100(a)(3)
+  - source: OSCAL-80053
+    section: SI-12 Information Management and Retention
+  uses_slots:
+  - data_entity.contains_personal_data
+  - data_entity.retention_period
+- id: XL-090
+  name: Foreign keys say what happens on delete
+  description: Every data_field with a references link has its on-delete behaviour filled (cascade, set null, restrict, anonymise), consistent with the referenced entity's erasure method.
+  applies_to: data_field
+  query_hint: out(f, references) != empty implies filled(f, data_field.on_delete); if the referenced entity's erasure_on_account_deletion = 'delete', on_delete != 'restrict' unless a decision record says why.
+  severity: error
+  basis: practice
+  uses_slots:
+  - data_entity.erasure_on_account_deletion
+  - data_field.on_delete
+- id: XL-091
+  name: Every status value has a transition path
+  description: For every entity with statuses, every status is reachable from the initial status, every non-final status has an outgoing transition, and every transition names an action or job that writes the entity.
+  applies_to: data_entity
+  query_hint: parse slot(e, data_entity.statuses) and slot(e, data_entity.status_transitions) into edges (from, to, performed_by); BFS from the initial status (the status field's data_field.default_value) reaches all statuses; each non-final status has out-degree >= 1; each performed_by resolves to x with e in out(x, writes).
+  severity: error
+  basis: source
+  citations:
+  - source: WITHALL
+    section: Data Entity domain (Living Entity, Transaction lifecycle states)
+  uses_slots:
+  - data_entity.status_transitions
+  - data_entity.statuses
+  - data_field.default_value
+- id: XL-092
+  name: Enum fields have an initial value
+  description: Every enum field has an initial or default value, or is required at creation with no default.
+  applies_to: data_field
+  query_hint: slot(f, data_field.type) = 'enum' implies filled(f, data_field.default_value) or slot(f, data_field.required) = true; and filled(f, data_field.allowed_values).
+  severity: warning
+  basis: practice
+  uses_slots:
+  - data_field.allowed_values
+  - data_field.default_value
+  - data_field.required
+  - data_field.type
+- id: XL-093
+  name: Written entities are read somewhere
+  description: An entity that is written but never read, shown or exported is flagged (likely dead data).
+  applies_to: data_entity
+  query_hint: in(e, writes) != empty and in(e, reads) union in(e, shows) union fields' reads/shows = empty and slot(e, data_entity.included_in_user_export) != true.
+  severity: warning
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 25(2)
+- id: XL-094
+  name: Integrations receiving personal data are listed as processors
+  description: When an action, job or AI feature that reads a personal-data field also uses an integration, that integration declares personal data sent (not none) and appears in the privacy area's processor list.
+  applies_to: integration
+  query_hint: 'for x with f in out(x, reads) where slot(f, data_field.personal_data) != ''none'' and i in out(x, uses): slot(i, integration.personal_data_sent) != ''none'' and i in slot(area_privacy_legal, area_privacy_legal.processors).'
+  severity: error
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 28(3); Art. 30(1)
+  - source: OSCAL-80053
+    section: SA-09 External System Services
+  uses_slots:
+  - area_privacy_legal.processors
+  - data_field.personal_data
+  - integration.personal_data_sent
+- id: XL-095
+  name: Personal-data flag matches the fields
+  description: An entity is marked as holding personal data exactly when one of its fields has a personal-data category.
+  applies_to: data_entity
+  query_hint: slot(e, data_entity.contains_personal_data) = OR over contained fields f of (slot(f, data_field.personal_data) != 'none').
+  severity: error
+  basis: source
+  citations:
+  - source: OSCAL-80053
+    section: PM-05(01) Inventory of PII
+  uses_slots:
+  - data_entity.contains_personal_data
+  - data_field.personal_data
+- id: XL-096
+  name: Team apps declare tenant scope on owned records
+  description: When the plan has teams or organizations, every user- or tenant-owned entity sets its tenant scope explicitly.
+  applies_to: data_entity
+  query_hint: exists feature kind teams_orgs and slot(e, data_entity.ownership_model) in ['user_owned','tenant_owned'] implies slot(e, data_entity.tenant_scope) confirmed (not an unconfirmed default).
+  severity: warning
+  basis: source
+  citations:
+  - source: AWS-SAAS-DP
+    section: Isolate all tenant resources
+  uses_slots:
+  - data_entity.ownership_model
+  - data_entity.tenant_scope
+  - feature.kind
+- id: XL-100
+  name: Every notification is sent by something
+  description: Every notification has an incoming sends or triggers link from an action or background job.
+  applies_to: notification
+  query_hint: in(n, sends) union in(n, triggers) != empty.
+  severity: error
+  basis: practice
+- id: XL-101
+  name: Every notification links to a screen or says why not
+  description: Every notification links to an existing screen, or its links_to slot is answered not needed (e.g. SMS sign-in code, plain receipt).
+  applies_to: notification
+  query_hint: count(out(n, links_to)) = 1 and target is a screen that is not marked not needed, or slot(n, notification.links_to) = NOT_NEEDED; slot value and links_to link agree.
+  severity: error
+  basis: practice
+  uses_slots:
+  - notification.links_to
+- id: XL-102
+  name: Notification targets accept the recipient
+  description: The screen a notification links to is allowed for the notification's recipient role (after sign-in if needed); a link the recipient cannot open is broken.
+  applies_to: notification
+  query_hint: for (n,s) in L(links_to), slot(n, notification.recipient_roles) subset_of roles(s) or slot(s, screen.public) = true.
+  severity: error
+  basis: source
+  uses_slots:
+  - notification.recipient_roles
+  - screen.public
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+- id: XL-103
+  name: Notification channels have their delivery setup
+  description: Each notification's delivery provider matches its channel (email -> email, sms or voice_call -> sms_voice, push_mobile/push_web -> push, chat_app -> chat_app); email needs area_email_delivery; push needs a push_notifications feature.
+  applies_to: notification
+  query_hint: channel != in_app implies slot(integration(slot(n, notification.delivery_integration)), integration.category) matches channel per map; channel email implies N(area_email_delivery) present and not not_needed; channel in [push_mobile, push_web] implies exists feature kind push_notifications.
+  severity: error
+  basis: practice
+  uses_slots:
+  - feature.kind
+  - integration.category
+  - notification.channel
+  - notification.delivery_integration
+- id: XL-104
+  name: Security notices can't be turned off
+  description: Notifications about security events (password, email, phone or MFA change, new device sign-in, API key created, account deleted) are always sent.
+  applies_to: notification
+  query_hint: slot(n, notification.security_event) != 'none' or slot(n, notification.purpose_class) = 'security' implies slot(n, notification.user_control) = 'always_sent'.
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V6.3.7
+  uses_slots:
+  - notification.purpose_class
+  - notification.security_event
+  - notification.user_control
+- id: XL-105
+  name: Marketing messages need consent and an off switch
+  description: Marketing notifications have a consent basis other than none needed and can be turned off.
+  applies_to: notification
+  query_hint: slot(n, notification.purpose_class) = 'marketing' implies slot(n, notification.consent_basis) != 'none_needed' and slot(n, notification.user_control) != 'always_sent'.
+  severity: error
+  basis: source
+  citations:
+  - source: CANSPAM
+    section: Act Sec. 5(a)(3) (15 U.S.C. 7704(a)(3))
+  - source: CTIA-MPBP
+    section: 5.1 / Exhibit II
+  - source: APPLE-ARG
+    section: 4.5.4
+  uses_slots:
+  - notification.consent_basis
+  - notification.purpose_class
+  - notification.user_control
+- id: XL-110
+  name: Every feature has something to build
+  description: Every feature contains at least one screen, action or background job, or is marked API-only and contains at least one action.
+  applies_to: feature
+  query_hint: out(f, contains) has a screen, action or background_job; or slot(f, feature.api_only) = true and contains an action.
+  severity: error
+  basis: source
+  citations:
+  - source: ISO25010
+    section: 3.1.1 Functional completeness
+  uses_slots:
+  - feature.api_only
+- id: XL-111
+  name: Every role is used
+  description: Every user_role is allowed for at least one screen or action, or owns some entity.
+  applies_to: user_role
+  query_hint: in(r, allowed_for) union in(r, owned_by) != empty.
+  severity: warning
+  basis: source
+  citations:
+  - source: OSCAL-80053
+    section: AC-02 Account Management (allowed account types)
+- id: XL-112
+  name: Every integration is used
+  description: Every integration has at least one incoming uses link from a feature, action, background job or AI feature.
+  applies_to: integration
+  query_hint: in(i, uses) != empty.
+  severity: error
+  basis: source
+  citations:
+  - source: SRE-27
+    section: Launch checklist (external dependencies listed)
+- id: XL-113
+  name: Every background job has a trigger
+  description: Every background job has a schedule or is enqueued by an action, webhook or other job.
+  applies_to: background_job
+  query_hint: slot(j, background_job.trigger_type) = 'cron_schedule' implies filled(j, background_job.schedule); trigger_type in ['queue_event','delayed_one_time'] implies in(j, triggers) != empty or filled(j, background_job.triggered_by); trigger_type = 'manual_admin' implies an admin action triggers it.
+  severity: error
+  basis: practice
+  uses_slots:
+  - background_job.schedule
+  - background_job.trigger_type
+  - background_job.triggered_by
+- id: XL-114
+  name: Every background job produces an effect
+  description: Every background job writes data, sends a notification, or uses an integration; a job that only reads is flagged.
+  applies_to: background_job
+  query_hint: out(j, writes) union out(j, sends) union out(j, uses) != empty.
+  severity: warning
+  basis: practice
+- id: XL-115
+  name: Jobs with effects are safe to retry
+  description: Every background job that writes or sends has its idempotency rule, retry policy and dead-letter handling filled.
+  applies_to: background_job
+  query_hint: out(j, writes) union out(j, sends) != empty implies filled(j, background_job.idempotency) and filled(j, background_job.retry_policy) and (trigger_type != 'queue_event' or filled(j, background_job.dead_letter)).
+  severity: error
+  basis: source
+  citations:
+  - source: AWS-BL-IDEMP
+    section: Making retries safe with idempotent APIs
+  - source: AWS-SQS-DLQ
+    section: Redrive policy
+  uses_slots:
+  - background_job.dead_letter
+  - background_job.idempotency
+  - background_job.retry_policy
+  - background_job.trigger_type
+- id: XL-116
+  name: Every AI feature has a hard cost cap
+  description: Every ai_feature has a spend cap filled that halts calls (per user/tenant/period), backed by a provider-side limit.
+  applies_to: ai_feature
+  query_hint: filled(x, ai_feature.spend_cap).
+  severity: error
+  basis: source
+  citations:
+  - source: OWASP-LLM26
+    section: 'LLM06 #2 Hard spending caps'
+  - source: ANT-RL
+    section: Spend limits
+  uses_slots:
+  - ai_feature.spend_cap
+- id: XL-117
+  name: User-facing AI features disclose AI and show it on a screen
+  description: Every ai_feature whose output a person sees (it writes a field shown on a screen, or its feature has a screen that calls the invoking action) has its disclosure filled.
+  applies_to: ai_feature
+  query_hint: user_facing(x) = exists screen s with s shows a field in out(x, writes), or s calls an action that invokes x; user_facing(x) implies filled(x, ai_feature.disclosure).
+  severity: error
+  basis: source
+  citations:
+  - source: EU-AIA-50
+    section: Art. 50(1), 50(5)
+  uses_slots:
+  - ai_feature.disclosure
+- id: XL-118
+  name: Every AI feature is invoked and has a model
+  description: Every ai_feature is invoked by an action or background job and uses a model-provider integration (or is marked self-hosted).
+  applies_to: ai_feature
+  query_hint: exists action/job invoking x (proposed link invokes; fallback, an action in the same feature) and out(x, uses) contains an integration with slot(i, integration.category) = 'ai_model', or ai_feature.model_and_provider states self-hosted.
+  severity: error
+  basis: practice
+  uses_slots:
+  - ai_feature.model_and_provider
+  - integration.category
+- id: XL-119
+  name: AI tools map to permitted actions
+  description: Every tool an AI feature may call maps to an existing action, and that action's allowed roles include the role of the user on whose behalf the AI runs; authorization stays in code, outside the model.
+  applies_to: ai_feature
+  query_hint: for each tool listed in slot(x, ai_feature.tools), the tool names an action id a that exists; roles of screens/actions invoking x subset_of roles(a); slot(x, ai_feature.authorization_outside_model) filled.
+  severity: error
+  basis: source
+  citations:
+  - source: OWASP-LLM26
+    section: 'LLM01 #4 Credentials outside the model'
+  uses_slots:
+  - ai_feature.authorization_outside_model
+  - ai_feature.tools
+- id: XL-120
+  name: AI features reading personal data state provider data terms
+  description: An ai_feature that reads a personal-data field has its provider data terms (training use, retention, zero-retention) filled.
+  applies_to: ai_feature
+  query_hint: exists f in out(x, reads) with slot(f, data_field.personal_data) != 'none' implies filled(x, ai_feature.provider_data_terms) and filled(x, ai_feature.pii_in_prompts).
+  severity: error
+  basis: practice
+  uses_slots:
+  - ai_feature.pii_in_prompts
+  - ai_feature.provider_data_terms
+  - data_field.personal_data
+- id: XL-121
+  name: Job external calls match uses links
+  description: The integrations listed in a background job's external calls are exactly the integrations it has uses links to.
+  applies_to: background_job
+  query_hint: set(slot(j, background_job.external_calls)) = set(out(j, uses)).
+  severity: warning
+  basis: practice
+  uses_slots:
+  - background_job.external_calls
+- id: XL-122
+  name: Retention periods are enforced by a job
+  description: Every entity with a retention period is written (deleted or anonymized) by at least one background job of kind retention_delete.
+  applies_to: data_entity
+  query_hint: filled(e, data_entity.retention_period) and value not 'forever' implies exists j with slot(j, background_job.job_kind) = 'retention_delete' and e in out(j, writes).
+  severity: error
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 5(1)(e)
+  - source: ASVS5
+    section: V14.2.7
+  uses_slots:
+  - background_job.job_kind
+  - data_entity.retention_period
+- id: XL-123
+  name: Data sent to integrations is classified consistently
+  description: If an integration's data sent includes any field with a personal-data category, the integration's personal data sent is not none.
+  applies_to: integration
+  query_hint: exists f in slot(i, integration.data_sent) with slot(f, data_field.personal_data) != 'none' implies slot(i, integration.personal_data_sent) != 'none'.
+  severity: error
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 28(3)(a)-(h)
+  uses_slots:
+  - data_field.personal_data
+  - integration.data_sent
+  - integration.personal_data_sent
+- id: XL-124
+  name: AI writes are confirmed or justified
+  description: An AI feature that writes data or uses an integration that sends outside the app declares tool use and lists the actions needing human confirmation.
+  applies_to: ai_feature
+  query_hint: out(x, writes) != empty or exists i in out(x, uses) with category in ['email','sms_voice','push','chat_app','payments'] implies slot(x, ai_feature.uses_tools) = true and filled(x, ai_feature.human_confirmation).
+  severity: error
+  basis: source
+  citations:
+  - source: OWASP-LLM26
+    section: 'LLM03 #6'
+  - source: ATLAS
+    section: AML.M0029
+  uses_slots:
+  - ai_feature.human_confirmation
+  - ai_feature.uses_tools
+  - integration.category
+- id: XL-125
+  name: Retrieved records have owners
+  description: Every entity read by an AI feature that uses retrieval has an owner, so retrieval can filter by user or tenant inside the query.
+  applies_to: ai_feature
+  query_hint: slot(x, ai_feature.uses_retrieval) = true implies for e in out(x, reads), XL-085 passes with an owner (not public_reference unless intended).
+  severity: error
+  basis: source
+  citations:
+  - source: OWASP-LLM26
+    section: 'LLM02:2026 Tier 1 #3'
+  uses_slots:
+  - ai_feature.uses_retrieval
+  - data_entity.ownership_model
+- id: XL-126
+  name: Model provider age rules respected
+  description: If the AI feature's provider forbids users under 18 (e.g. Gemini API) and the age policy allows them, flag a conflict.
+  applies_to: ai_feature
+  query_hint: provider parsed from ai_feature.model_and_provider in a minimum-age-18 list and ai_feature.age_policy allows under 18 -> warning.
+  severity: warning
+  basis: source
+  citations:
+  - source: GEM-TERMS
+    section: Age Requirements
+  uses_slots:
+  - ai_feature.age_policy
+  - ai_feature.model_and_provider
+- id: XL-127
+  name: AI spend cap fits the integration budget
+  description: An AI feature's spend cap is not higher than the monthly budget of the model integration it uses.
+  applies_to: ai_feature
+  query_hint: parse amounts; sum of ai_feature.spend_cap over features using i <= integration.monthly_budget(i); unparseable -> warning for review.
+  severity: warning
+  basis: practice
+  uses_slots:
+  - ai_feature.spend_cap
+  - integration.monthly_budget
+- id: XL-130
+  name: Every design node is delivered by a milestone
+  description: Every screen, action, data_entity, data_field (via its entity), notification, background_job, integration, ai_feature and every needed app-wide area has at least one incoming delivers link (forward traceability).
+  applies_to:
+  - screen
+  - action
+  - data_entity
+  - notification
+  - background_job
+  - integration
+  - ai_feature
+  - area
+  query_hint: in(x, delivers) != empty; data_field passes if its entity is delivered or the field itself is.
+  severity: error
+  basis: source
+  citations:
+  - source: NASA-SWE052
+    section: SWE-052 (NPR 7150.2D 3.12.1)
+  - source: SK-CMD-analyze
+    section: Detection pass E (requirements with no task)
+  - source: ONPLAN-CHECKLIST
+    section: B4
+- id: XL-131
+  name: Each node is delivered by one new-build milestone
+  description: A node is delivered by exactly one milestone with change_type new; later milestones that touch it use change_type change, bugfix or refactor.
+  applies_to: any
+  query_hint: count(m in in(x, delivers) with slot(m, milestone.change_type) = 'new') = 1.
+  severity: warning
+  basis: practice
+  uses_slots:
+  - milestone.change_type
+- id: XL-132
+  name: Every milestone delivers something
+  description: Every milestone has at least one delivers link (no build step without a planned item).
+  applies_to: milestone
+  query_hint: out(m, delivers) != empty.
+  severity: error
+  basis: source
+  citations:
+  - source: SK-CMD-analyze
+    section: Detection pass E (tasks with no requirement)
+  - source: NASA-SWE052
+    section: SWE-052
+- id: XL-133
+  name: Every milestone has at least one check
+  description: Every milestone is verified by at least one check, directly or through one of its delivered nodes.
+  applies_to: milestone
+  query_hint: in(m, verifies) != empty or exists x in out(m, delivers) with in(x, verifies) != empty.
+  severity: error
+  basis: source
+  citations:
+  - source: CC-BP
+    section: Give Claude a check to run
+  - source: ONPLAN-CHECKLIST
+    section: B2
+- id: XL-134
+  name: Every milestone has a check the agent can run
+  description: Every milestone has at least one visible, non-manual check with a command (the agent needs a pass/fail signal while building); release milestones made only of human steps are exempt.
+  applies_to: milestone
+  query_hint: exists c verifying m (or its delivered nodes) with slot(c, check.visibility) = 'visible' and slot(c, check.kind) != 'manual' and filled(c, check.command); exempt if milestone.phase = 'release' and all checks manual.
+  severity: error
+  basis: source
+  citations:
+  - source: CC-BP
+    section: Give Claude a check to run
+  - source: AGENTSMD
+    section: Example / FAQ (programmatic checks)
+  uses_slots:
+  - check.command
+  - check.kind
+  - check.visibility
+  - milestone.phase
+- id: XL-135
+  name: Every check verifies something
+  description: Every check has at least one verifies link to a milestone or design node.
+  applies_to: check
+  query_hint: out(c, verifies) != empty.
+  severity: error
+  basis: source
+  citations:
+  - source: NASA-SWE052
+    section: SWE-052
+  - source: SK-CMD-analyze
+    section: Detection pass E
+- id: XL-136
+  name: Checks are not ahead of the build
+  description: A check that verifies a design node belongs to (verifies) a milestone that delivers that node or depends on the milestone that does.
+  applies_to: check
+  query_hint: for c with design node x in out(c, verifies) and milestone m in out(c, verifies) (or m = owner(c)), exists m2 in in(x, delivers) with m2 = m or m depends_on* m2.
+  severity: error
+  basis: practice
+- id: XL-137
+  name: Milestone dependencies are acyclic
+  description: The depends_on graph over milestones has no cycle.
+  applies_to: milestone
+  query_hint: topological sort of L(depends_on) succeeds.
+  severity: error
+  basis: source
+  citations:
+  - source: SK-TASKS
+    section: Dependencies
+  - source: ONPLAN-CHECKLIST
+    section: B1
+- id: XL-138
+  name: Milestones depend on what their nodes use
+  description: If a node delivered by milestone A links (calls, navigates_to, shows, reads, writes, references, sends, links_to, uses, triggers, owned_by, allowed_for to a role created later) to a node delivered by milestone B, then A is B or A depends on B, directly or transitively.
+  applies_to: milestone
+  query_hint: for each link (x,y) of the listed types, A = delivering(x), B = delivering(y); require A = B or A depends_on* B.
+  severity: error
+  basis: source
+  citations:
+  - source: KIRO-BP
+    section: Running tasks (dependent tasks wait for prerequisites)
+  - source: SK-TASKS
+    section: Dependencies and parallel notes
+- id: XL-139
+  name: Stories build on the foundation
+  description: Every story milestone depends, directly or transitively, on every foundational milestone; setup milestones depend on no story milestone.
+  applies_to: milestone
+  query_hint: for m with phase story and f with phase foundational, m depends_on* f; for s with phase setup, no depends_on* to a story milestone.
+  severity: error
+  basis: source
+  citations:
+  - source: SK-TASKS
+    section: Phase 2 Foundational (blocks all user stories)
+  uses_slots:
+  - milestone.phase
+- id: XL-140
+  name: Parallel milestones do not share files
+  description: Two milestones both marked parallel-safe with no depends_on path between them have no overlapping expected files or globs.
+  applies_to: milestone
+  query_hint: for pairs (m1,m2) parallel_safe, not (m1 depends_on* m2 or m2 depends_on* m1), glob_overlap(files_expected(m1), files_expected(m2)) = empty.
+  severity: error
+  basis: source
+  citations:
+  - source: SK-TASKS
+    section: Format ([P] different files, no dependencies)
+  - source: CC-BP
+    section: Run sessions in parallel
+  uses_slots:
+  - milestone.files_expected
+  - milestone.parallel_safe
+- id: XL-141
+  name: Priority order is consistent
+  description: A P1 story milestone never depends on a lower-priority story milestone, so the P1 slice can ship alone.
+  applies_to: milestone
+  query_hint: for m with story_priority Pi and m depends_on* n with phase story and priority Pj, require j <= i.
+  severity: error
+  basis: source
+  citations:
+  - source: SK-SPEC
+    section: User Scenarios & Testing (independently testable, prioritised stories)
+  uses_slots:
+  - milestone.phase
+  - milestone.story_priority
+- id: XL-142
+  name: Build order numbers match dependencies
+  description: milestone.order values are unique and every milestone's number is greater than each prerequisite's.
+  applies_to: milestone
+  query_hint: unique(order); for (a,b) in L(depends_on), order(a) > order(b).
+  severity: error
+  basis: source
+  citations:
+  - source: ONPLAN-CHECKLIST
+    section: B1, P1
+  uses_slots:
+  - milestone.order
+- id: XL-143
+  name: Every acceptance scenario has a check
+  description: Every line of a milestone's acceptance scenarios is covered by at least one check's scenario ids.
+  applies_to: milestone
+  query_hint: ids(milestone.acceptance_scenarios) subset_of union(check.scenario_ids for checks verifying m).
+  severity: error
+  basis: source
+  citations:
+  - source: SK-SPEC
+    section: User Scenarios & Testing
+  - source: ONPLAN-CHECKLIST
+    section: S3
+  uses_slots:
+  - check.scenario_ids
+  - milestone.acceptance_scenarios
+- id: XL-144
+  name: Every failure statement has a check
+  description: Every IF/THEN statement in an action's failure behaviour is covered by some check's failure cases.
+  applies_to: action
+  query_hint: for each IF-THEN line k of slot(a, action.failure_cases), exists check c verifying a (or its milestone) with k in c.negative_cases or c.scenario_ids.
+  severity: warning
+  basis: source
+  citations:
+  - source: CC-BP
+    section: Review against your spec (edge cases have tests)
+  - source: EARS
+    section: Unwanted behaviour
+  uses_slots:
+  - action.failure_cases
+  - check.negative_cases
+  - check.scenario_ids
+- id: XL-145
+  name: Automated checks have a command
+  description: Every check whose kind is not manual has a command; every manual check has steps and a sign-off role.
+  applies_to: check
+  query_hint: kind != manual implies filled(check.command); kind = manual implies filled(check.manual_steps) and filled(check.signoff_role).
+  severity: error
+  basis: source
+  citations:
+  - source: ONPLAN-CHECKLIST
+    section: B2
+  uses_slots:
+  - check.command
+  - check.kind
+  - check.manual_steps
+  - check.signoff_role
+- id: XL-146
+  name: Stale milestones are re-synced before work
+  description: A milestone whose stored plan fingerprint differs from the current fingerprint of its delivered nodes is stale and may not be started or marked done until regenerated.
+  applies_to: milestone
+  query_hint: hash(delivered nodes and slot values) != slot(m, milestone.requirement_hash) and status in [not_started, in_progress] -> error.
+  severity: error
+  basis: source
+  citations:
+  - source: KIRO-BP
+    section: Sync Files
+  uses_slots:
+  - milestone.requirement_hash
+  - milestone.status
+- id: XL-147
+  name: Done means evidence
+  description: A milestone marked done has a done commit, and every blocking check verifying it last passed on that commit.
+  applies_to: milestone
+  query_hint: status = done implies filled(done_commit) and for c blocking verifying m, last_result = pass at done_commit (CI check runs).
+  severity: error
+  basis: source
+  citations:
+  - source: CC-BP
+    section: Give Claude a check to run (evidence)
+  - source: ONPLAN-CHECKLIST
+    section: P3, P5
+  uses_slots:
+  - check.blocking
+  - check.last_result
+  - milestone.done_commit
+  - milestone.status
+- id: XL-148
+  name: Open questions block a milestone
+  description: A milestone with any NEEDS CLARIFICATION marker cannot be in progress or done, and no milestone carries more than 3 markers.
+  applies_to: milestone
+  query_hint: count(markers in milestone.open_questions) <= 3; > 0 implies status in [not_started, blocked].
+  severity: error
+  basis: source
+  citations:
+  - source: SK-CMD-specify
+    section: step 6.3
+  uses_slots:
+  - milestone.open_questions
+  - milestone.status
+- id: XL-149
+  name: Covered requirement ids resolve and add up
+  description: Every id in milestone.covers_requirements resolves, and the union across milestones equals the plan's full requirement/story set.
+  applies_to: milestone
+  query_hint: resolve(ids); union over milestones = set(all requirement/story ids).
+  severity: error
+  basis: source
+  citations:
+  - source: ONPLAN-CHECKLIST
+    section: B4
+  - source: SK-CMD-analyze
+    section: Detection pass E
+  uses_slots:
+  - milestone.covers_requirements
+- id: XL-150
+  name: Every delivered screen is under an accessibility check
+  description: When an accessibility target is set, every screen is verified by an accessibility check (directly or via its milestone's accessibility check whose scope covers it).
+  applies_to: screen
+  query_hint: if area_accessibility needed, for s, exists c kind accessibility verifying s or verifying delivering(s).
+  severity: warning
+  basis: source
+  citations:
+  - source: WCAG22
+    section: Conformance (full pages)
+  uses_slots:
+  - check.kind
+- id: XL-151
+  name: Authorization matrix covers every action and role
+  description: The plan's authorization-matrix check lists every action x role pair (allowed and denied) in its scenario ids.
+  applies_to: check
+  query_hint: for c with security_scope has authz_matrix, scenario_ids superset_of {(a,r) for a in N(action), r in N(user_role)}.
+  severity: warning
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.1.1
+  - source: OWASP-API10
+    section: API5:2023
+  uses_slots:
+  - check.scenario_ids
+  - check.security_scope
+- id: XL-152
+  name: Test files belong to their milestone
+  description: Every check's test file is listed in the expected files of the milestone it verifies (or an earlier one).
+  applies_to: check
+  query_hint: filled(check.test_file) implies path in files_expected(m) for some m verified by c or m's ancestors in depends_on.
+  severity: warning
+  basis: source
+  citations:
+  - source: SK-TASKS
+    section: Format (exact file paths)
+  uses_slots:
+  - check.test_file
+  - milestone.files_expected
+- id: XL-153
+  name: The first production release contains all P1 work
+  description: The earliest milestone with release_target production depends, directly or transitively, on every P1 story milestone and every foundational milestone.
+  applies_to: milestone
+  query_hint: R = min order milestone with release_target production; for m with priority P1 or phase foundational, R = m or R depends_on* m.
+  severity: warning
+  basis: source
+  citations:
+  - source: SK-SPEC
+    section: User Scenarios & Testing (P1 = MVP slice)
+  - source: SRE-27
+    section: Launch checklist (rollout planning)
+  uses_slots:
+  - milestone.phase
+  - milestone.release_target
+  - milestone.story_priority
+- id: XL-154
+  name: Measurable app-wide targets are verified
+  description: Every app-wide area that sets a measurable target (performance budget, availability SLO, accessibility level, restore time) is verified by at least one check.
+  applies_to: area
+  query_hint: for area nodes with filled target slots (area_performance budgets, area_reliability slo/rto, area_accessibility target), in(area, verifies) != empty.
+  severity: warning
+  basis: source
+  citations:
+  - source: ISO25010
+    section: 3.7.5 Testability
+  - source: SK-CMD-specify
+    section: Success Criteria Guidelines (verifiable)
+- id: XL-155
+  name: Unattended milestones have stop limits and a branch
+  description: Every milestone marked unattended has stop conditions and an allowed branch that is not the default branch.
+  applies_to: milestone
+  query_hint: unattended = true implies filled(stop_conditions) and allowed_branch != default branch name.
+  severity: error
+  basis: source
+  citations:
+  - source: CC-BP
+    section: Let Claude run without you (five questions)
+  uses_slots:
+  - milestone.allowed_branch
+  - milestone.stop_conditions
+  - milestone.unattended
+- id: XL-156
+  name: Blocked milestones say what unblocks them
+  description: A milestone with status blocked has blocked_by filled with a person action, decision id or milestone id that resolves.
+  applies_to: milestone
+  query_hint: status = blocked implies filled(blocked_by); ids in it resolve.
+  severity: warning
+  basis: source
+  citations:
+  - source: ONPLAN-CHECKLIST
+    section: P8
+  uses_slots:
+  - milestone.blocked_by
+  - milestone.status
+- id: XL-157
+  name: New settings appear in the environment example
+  description: Every variable listed in milestone.env_vars_added and check.secrets_needed appears in the plan's hosting area environment variable list.
+  applies_to: milestone
+  query_hint: names(milestone.env_vars_added) union names(check.secrets_needed) subset_of slot(area_hosting, area_hosting.env_vars).
+  severity: warning
+  basis: source
+  citations:
+  - source: ONPLAN-BUILDTYPES
+    section: Backend API / server (T-API-4)
+  - source: 12FACTOR
+    section: III Config
+  uses_slots:
+  - area_hosting.env_vars
+  - check.secrets_needed
+  - milestone.env_vars_added
+- id: XL-170
+  name: Every journey has a role and at least two steps
+  description: Each journey names exactly one performing role and has an ordered list of at least two steps.
+  applies_to: journey
+  query_hint: count(out(j, performed_by)) = 1 and count(out(j, step)) >= 2 with unique sequence numbers.
+  severity: error
+  basis: practice
+- id: XL-171
+  name: Journeys start where users can arrive
+  description: The first step of every journey is an entry screen, a notification's links_to target, or the target of an entry_point.
+  applies_to: journey
+  query_hint: step1 is a screen in S0 (see XL-040) or a notification, or a screen in targets of L(links_to)/L(entry_point).
+  severity: error
+  basis: practice
+- id: XL-172
+  name: Consecutive journey steps are connected in the plan
+  description: Each step follows from the previous by a real link, screen->screen navigates_to, screen->action calls, action->screen (the screen the action returns to, a navigates_to from the calling screen), action->notification sends/triggers, notification->screen links_to, action->background_job triggers.
+  applies_to: journey
+  query_hint: for consecutive steps (p,q), the pair matches one allowed transition and the corresponding link exists in the plan.
+  severity: error
+  basis: practice
+- id: XL-173
+  name: The journey role may do every step
+  description: Every screen and action in a journey is allowed for the journey's role (or is public/unauthenticated-allowed before sign-in steps).
+  applies_to: journey
+  query_hint: for step x of type screen or action, role(j) in roles(x) or x public; a notification step's recipient_roles contains role(j).
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1
+- id: XL-174
+  name: Every journey ends in a stated outcome
+  description: Each journey's last step has a success outcome filled (what the user has achieved and what data now exists).
+  applies_to: journey
+  query_hint: filled(j, journey.success_outcome) and last step is a screen or notification.
+  severity: error
+  basis: source
+  citations:
+  - source: SK-SPEC
+    section: User Scenarios & Testing (Given/When/Then outcomes)
+- id: XL-175
+  name: Every feature appears in a journey
+  description: Every non-API-only feature has at least one of its screens or actions in some journey.
+  applies_to: feature
+  query_hint: feature.api_only != true implies exists journey with a step contained by the feature.
+  severity: warning
+  basis: source
+  citations:
+  - source: GOVUK-SM
+    section: Service Standard point 2 (solve a whole problem for users)
+    note: point named in the Service Standard list
+  uses_slots:
+  - feature.api_only
+- id: XL-176
+  name: Every human role has a journey
+  description: Each human user_role performs at least one journey.
+  applies_to: user_role
+  query_hint: user_role.kind = human implies in(r, performed_by) != empty.
+  severity: warning
+  basis: practice
+  uses_slots:
+  - user_role.kind
+- id: XL-177
+  name: Every screen appears in a journey
+  description: Screens that no journey visits are flagged; they are either missing from a journey or not needed.
+  applies_to: screen
+  query_hint: exists journey with step = s.
+  severity: warning
+  basis: practice
+- id: XL-178
+  name: Journeys that write have an unhappy path
+  description: Every journey containing an action that writes has at least one unhappy-path journey (or a branch) that exercises a failure of that action.
+  applies_to: journey
+  query_hint: for j with a write action a, exists j2 with journey.kind = 'unhappy' and journey.variant_of = j including a failure of a.
+  severity: warning
+  basis: source
+  citations:
+  - source: EARS
+    section: Unwanted behaviour
+  - source: SK-CMD-clarify
+    section: step 3 (edge cases and failure handling)
+- id: XL-179
+  name: Every journey is walked by a check
+  description: Every journey is verified by an e2e check (or a manual check when it needs a real device or person).
+  applies_to: journey
+  query_hint: exists c with c verifies j and kind in [e2e, manual].
+  severity: error
+  basis: source
+  citations:
+  - source: FEC
+    section: Testing (E2E tests for critical journeys)
+- id: XL-180
+  name: A journey is walkable once its milestones are done
+  description: The check that walks a journey belongs to a milestone that depends on (or is) every milestone delivering a step of the journey.
+  applies_to: journey
+  query_hint: M = milestone verified by the journey's check; for each step x, M = delivering(x) or M depends_on* delivering(x).
+  severity: error
+  basis: practice
+- id: XL-181
+  name: P1 journeys ship in the first slice
+  description: Every step of a P1 journey is delivered by setup, foundational or P1 story milestones.
+  applies_to: journey
+  query_hint: journey.priority = P1 implies delivering(step).phase in [setup, foundational] or story_priority = P1.
+  severity: warning
+  basis: source
+  citations:
+  - source: SK-SPEC
+    section: User Scenarios & Testing (P1 = MVP)
+authoring_rules:
+- id: AR-01
+  rule: One fact per value. A behaviour statement has one system, at most one trigger and its response(s); split "and/also" into separate items.
+  applies_to: behaviour statements (action.failure_cases, milestone.acceptance_scenarios, check.statement, any text slot holding SHALL)
+  program_check: count trigger clauses (WHEN/IF) <= 1 and subjects = 1 per sentence; flag sentences joining two SHALLs with "and".
+  citations:
+  - source: EARS
+    section: Templates (0-1 trigger, 1 system)
+  - source: ISO-29148
+    section: 5.2.5 Characteristics of individual requirements
+    note: singular; clause title read, body not re-read
+- id: AR-02
+  rule: 'Behaviour statements use an EARS pattern, clauses in the order WHILE, WHEN, system, SHALL: "THE <system> SHALL ...", "WHEN <trigger>, THE <system> SHALL ...", "WHILE <state>, ...", "WHERE <feature>, ...", "IF <unwanted condition>, THEN THE <system> SHALL ...".'
+  applies_to: behaviour statements
+  program_check: regex match against the six EARS templates; report non-matching sentences.
+  citations:
+  - source: EARS
+    section: Templates
+  - source: KIRO-FS
+    section: requirements.md (EARS)
+- id: AR-03
+  rule: Every action that writes has at least one IF ... THEN statement per failure it can meet (validation, not permitted, conflict, dependency down, timeout, rate limit).
+  applies_to: action.failure_cases
+  program_check: same as XL-063, count IF/THEN lines; require a dependency-down line when the action uses an integration.
+  citations:
+  - source: EARS
+    section: Unwanted behaviour
+  - source: SK-CMD-clarify
+    section: step 3 (edge cases and failure handling)
+- id: AR-04
+  rule: Requirements carry stable ids and normative wording (SHALL/MUST); tasks and checks cite ids rather than paraphrase.
+  applies_to: requirement-bearing text slots; milestone.covers_requirements; check.scenario_ids
+  program_check: id regex (e.g. ^(FR|SC|US)-\d{3}$ or onplan node id) present; modal verb present.
+  citations:
+  - source: SK-SPEC
+    section: Requirements (FR-### System MUST)
+  - source: SK-CMD-analyze
+    section: Requirements inventory
+- id: AR-05
+  rule: No vague adjectives without a number. Words like fast, scalable, secure, intuitive, robust, user-friendly, simple, soon must be replaced by a measurable value.
+  applies_to: all text slots
+  program_check: word-list lint; a flagged word passes only if a number with a unit appears in the same sentence.
+  citations:
+  - source: SK-CMD-analyze
+    section: Detection pass B, Ambiguity (vague adjectives)
+  - source: SK-CMD-clarify
+    section: step 3 (Misc / Placeholders)
+- id: AR-06
+  rule: Targets are measurable, a metric, comparator, number and unit, and where it is measured (e.g. "p95 <= 300 ms at 50 rps, measured at the load balancer").
+  applies_to: check.threshold, performance and reliability target slots, success criteria
+  program_check: parse metric comparator number unit; unit in an allowed list (ms, s, %, rps, count, USD, MB).
+  citations:
+  - source: SK-CMD-specify
+    section: Success Criteria Guidelines
+  - source: SRE-BOOK
+    section: Ch 4 Indicators (percentiles)
+- id: AR-07
+  rule: Every user-facing requirement has acceptance scenarios in Given/When/Then (or EARS) form and an independent test.
+  applies_to: milestone.acceptance_scenarios, milestone.independent_test
+  program_check: presence; each scenario line starts with Given/When or an EARS keyword.
+  citations:
+  - source: SK-SPEC
+    section: User Scenarios & Testing
+  - source: KIRO-RF
+    section: requirements.md (acceptance criteria)
+- id: AR-08
+  rule: 'Unknowns are marked, never guessed silently: "[NEEDS CLARIFICATION: <question>]", at most 3 open per milestone or feature, ranked scope > security/privacy > UX > technical; every default used instead of asking is written under Assumptions.'
+  applies_to: all text slots; milestone.open_questions; milestone.assumptions
+  program_check: marker count <= 3 per node; values from default_value or AI fill appear in an assumptions list.
+  citations:
+  - source: SK-CMD-specify
+    section: step 6.3; For AI Generation
+- id: AR-09
+  rule: No unresolved placeholders in a value marked final (TODO, TBD, ???, FIXME, <...>, lorem ipsum, "etc.").
+  applies_to: all slots
+  program_check: regex (TODO|TBD|FIXME|\?\?\?|<[^>]+>|lorem ipsum|\betc\.)
+  citations:
+  - source: SK-CMD-analyze
+    section: Detection pass B (placeholders)
+  - source: ONPLAN-CHECKLIST
+    section: A13
+- id: AR-10
+  rule: One canonical term per concept across the plan; synonyms are listed once in the glossary as avoided and not used in values.
+  applies_to: all text slots
+  program_check: glossary diff, a value containing an avoided synonym is flagged; node names unique per type (XL-010).
+  citations:
+  - source: SK-CMD-clarify
+    section: step 3 (Terminology & Consistency)
+  - source: SK-CMD-analyze
+    section: Detection pass F
+  - source: ARC42
+    section: 12 Glossary
+- id: AR-11
+  rule: Requirement and success-criterion slots say what and why, not how; framework, library and database names belong only in design/plan slots (hosting, milestone, check).
+  applies_to: feature, screen, action and success-criterion text slots
+  program_check: denylist of technology names (React, Next.js, Postgres, Prisma, Redis, Tailwind, ...) in spec-level slots.
+  citations:
+  - source: SK-CMD-specify
+    section: Specification Quality Validation (no implementation details)
+  - source: SK-PLAN
+    section: Technical Context (tech lives in the plan)
+- id: AR-12
+  rule: Data constraints are cited, not restated. A value that mentions a field's limit references Entity.field; restating it with a different limit is an inconsistency.
+  applies_to: all text slots
+  program_check: find Entity.field tokens; numbers next to them must equal the field's own constraint slots.
+  citations:
+  - source: SK-CMD-analyze
+    section: Detection passes E/F (constrained fields)
+- id: AR-13
+  rule: Paths are exact. Milestone and check slots that name files use repo-root-relative paths marked new or edit; paths either exist or are declared new.
+  applies_to: milestone.files_expected, milestone.protected_files, milestone.context, check.test_file
+  program_check: each line matches ^(new|edit)?\s*[\w./*-]+$; edit paths exist in the repo at plan time.
+  citations:
+  - source: SK-TASKS
+    section: Format (exact file paths)
+  - source: SK-CMD-tasks
+    section: Task Generation Rules
+  - source: ONPLAN-CHECKLIST
+    section: A9
+- id: AR-14
+  rule: Tell the agent what it cannot see. A milestone names the files to read, the symptom (for fixes) and what fixed or done looks like.
+  applies_to: milestone.goal, milestone.context, milestone.done_definition
+  program_check: context non-empty or not needed; done_definition non-empty; bugfix milestones name a failing check.
+  citations:
+  - source: CC-BP
+    section: Write a specific prompt
+  - source: CODEX-BP
+    section: Context and prompts (Goal, Context, Constraints, Done when)
+- id: AR-15
+  rule: 'Hard rules are marked with how they are enforced: every "never/always/must not" value names enforced_by (hook, deny rule, CI job, branch protection, database constraint) or is labelled advisory.'
+  applies_to: milestone.constraints, milestone.protected_files, any slot containing never/always/must not
+  program_check: 'sentences with never|always|must not require "(enforced by: ...)" or "(advisory)".'
+  citations:
+  - source: CC-BP
+    section: Deterministic and non-deterministic instructions
+  - source: ONPLAN-CHECKLIST
+    section: C5
+- id: AR-16
+  rule: Changes to existing behaviour state what must not change, as "WHEN ... THE SYSTEM SHALL CONTINUE TO ...".
+  applies_to: milestone.unchanged_behaviour
+  program_check: presence of CONTINUE TO when milestone.change_type != new.
+  citations:
+  - source: KIRO-BP
+    section: Bugfix specs
+- id: AR-17
+  rule: Analysis is deterministic. Running the plan checker twice on an unchanged plan gives the same finding ids, order and counts; the checker never edits the plan.
+  applies_to: plan checker (all crosslink rules)
+  program_check: rerun diff is empty.
+  citations:
+  - source: SK-CMD-analyze
+    section: Operating Principles (deterministic, read-only)
+- id: AR-18
+  rule: No secrets in values. Slots name environment variables, never their values (no keys, tokens, passwords, connection strings).
+  applies_to: all slots
+  program_check: secret patterns (sk-, ghp_, AKIA, -----BEGIN, postgres://user:pass@, high-entropy 32+ char tokens).
+  citations:
+  - source: ONPLAN-CHECKLIST
+    section: A8
+  - source: 12FACTOR
+    section: III Config
+- id: AR-19
+  rule: Rule-plus-parameter slots keep the number separate from the rule text (e.g. lockout after N=5 attempts in 15 min), so a drift check can diff values.
+  applies_to: numeric policy slots (retention, timeouts, limits, caps)
+  program_check: value_type number/duration used, or the text contains exactly one number+unit per parameter.
+  citations:
+  - source: OSCAL-80053
+    section: parameter placeholders (insert param) in control statements
+    note: pattern described in public-repos research section 2
+- id: AR-20
+  rule: References use node ids, not prose. A slot that points at another plan item (screen, action, role, milestone) uses its id so programs can resolve it.
+  applies_to: ref and ref_list slots; text slots naming other nodes (milestone.blocked_by, check.journey)
+  program_check: ids resolve (XL-022); prose names that match a node name but not its id are flagged.
+  citations:
+  - source: NASA-SWE052
+    section: SWE-052 (traceability recorded and maintained)
+- id: AR-21
+  rule: A checklist tick on a requirement means its wording was reviewed against these rules, not that the code is done; build status lives only in milestone.status and check.last_result.
+  applies_to: plan review state
+  program_check: review flags and build status are separate fields; done status requires XL-147.
+  citations:
+  - source: SK-CHK
+    section: Marker semantics ([x] = requirement quality reviewed)
+- id: AR-22
+  rule: Plain words in values a person reads (questions, screen copy, error messages); define any unavoidable term once in the glossary.
+  applies_to: screen copy slots, notification content slots, error messages
+  program_check: glossary lookup for terms flagged by a jargon list; reading-level score reported (advisory).
+  citations:
+  - source: NNG
+    section: 'Heuristic #2 Match Between the System and the Real World'
+  - source: GOVUK-SM
+    section: Service Standard (simple to use)
+proposals:
+- what: 'New node type `journey`: an end-to-end path one role takes through the app to reach an outcome (e.g. ''Visitor signs up and creates first project''). Slots: journey.role (via performed_by), journey.priority (P1..P9), journey.kind (happy | unhappy), journey.variant_of (journey id for unhappy paths), journey.trigger (what starts it), journey.success_outcome, journey.preconditions, journey.steps (ordered, each a screen, action, notification or background_job id, plus the user input at that step), journey.max_steps_expected.'
+  why: Lets a program walk the plan like a user (XL-170..181), proves screens/actions/notifications connect into whole tasks, gives every e2e check a concrete script, and gives the P1 slice a definition. Without it, reachability is checked only screen by screen.
+  citations:
+  - source: SK-SPEC
+    section: User Scenarios & Testing
+  - source: FEC
+    section: Testing (E2E tests for critical journeys)
+  - source: GOVUK-SM
+    section: Service Standard point 2 (solve a whole problem)
+- what: 'New link types for journeys: `performed_by` (journey -> user_role), `step` (journey -> screen|action|notification|background_job, with an integer `seq` attribute and optional `input` text). Extend `verifies` to allow check -> journey.'
+  why: Ordered steps cannot be expressed with the current untyped links; seq makes XL-172 checkable.
+  citations:
+  - source: ISO-29148
+    section: 3.1.23 requirements traceability
+- what: 'New node type `requirement`: a numbered, normative statement (FR-###, SC-###, NFR) with slots statement (EARS), kind (functional | success_criterion | constraint | quality), priority, source (user said / standard id / assumption), acceptance scenarios; new link `satisfies` (design node -> requirement).'
+  why: Spec Kit and Kiro both keep requirements as their own numbered items so tasks and checks can cite them; today onplan's requirements live inside slot text, so 'every requirement has a milestone and a check' (M15) can only be approximated through design nodes. A requirement node makes bidirectional traceability exact (requirement -> design -> milestone -> check).
+  citations:
+  - source: SK-SPEC
+    section: Requirements (FR-###); Success Criteria (SC-###)
+  - source: NASA-SWE052
+    section: SWE-052
+  - source: ISO-29148
+    section: 3.1.23; 5.2.8 Requirements attributes
+- what: 'New node type `decision`: a dated record with slots question, options considered, choice, reason, decided_by, date, status (proposed | accepted | superseded), affects (node ids); used for every ''not needed'' answer on a companion rule, whole-area not-needed, and every Complexity Tracking exception. New links `decided_by` (any -> decision) and `supersedes` (decision -> decision).'
+  why: XL-027 needs a place to record why a companion rule does not apply; today a 'not needed' has no reason or date. The existing DEC-## records in onplan docs are this concept already.
+  citations:
+  - source: OAI-PLANS
+    section: Decision Log
+  - source: ARC42
+    section: 9 Architecture Decisions
+  - source: SK-PLAN
+    section: Complexity Tracking (violation, why needed, simpler alternative rejected)
+  - source: ONPLAN-CHECKLIST
+    section: S5
+- what: 'New node type `principle` (project constitution item): name, rule, non_negotiable (bool), enforced_by, version, ratified date; milestones cite principle ids in milestone.constraints; a plan-time and post-design gate checks them.'
+  why: Spec Kit's constitution gate catches plan choices that break project-wide rules before any code is written; onplan has no home for project-wide rules other than prose.
+  citations:
+  - source: SK-CONST
+    section: Core principles; Governance; version/ratified/amended
+  - source: SK-PLAN
+    section: Constitution Check
+- what: 'New node type `glossary_term`: term, definition, avoided synonyms; referenced by AR-10.'
+  why: One canonical term per concept is only checkable if the plan stores the terms and their banned synonyms.
+  citations:
+  - source: ARC42
+    section: 12 Glossary
+  - source: SK-CMD-clarify
+    section: step 3 (Terminology & Consistency)
+- what: 'New node type `risk`: description, likelihood, impact, mitigation, owner, linked milestones; replaces free text in milestone.risks for plan-wide risks.'
+  why: Launch planning needs an owner and contingency per risk; free text cannot be tracked across milestones.
+  citations:
+  - source: ARC42
+    section: 11 Risks and Technical Debt
+  - source: SRE-27
+    section: Launch checklist (owner and contingency per step)
+- what: New link type `invokes` (action|background_job -> ai_feature).
+  why: There is no way today to say which operation calls an AI feature, so 'every AI feature is invoked' (XL-118), AI rate limits on the invoking action (XL-066) and tool authorization (XL-119) rely on fallbacks.
+  citations:
+  - source: OWASP-LLM26
+    section: 'LLM06 #1 (limits on the calling path)'
+- what: Extend `calls` to allow background_job|ai_feature|integration -> action (job calls an action, AI tool calls an action, an integration calls an inbound webhook action).
+  why: XL-061 (every action has a caller) cannot see non-screen callers; inbound webhooks and AI tools are the most security-sensitive callers and should be explicit links.
+  citations:
+  - source: OWASP-API10
+    section: API9:2023 Improper Inventory Management
+  - source: CS-WEBHOOK
+    section: Signature verification
+- what: New link type `addressed_to` (notification -> user_role).
+  why: XL-102 (notification target screen accepts the recipient) needs the recipient role as a link rather than a text slot.
+  citations: []
+  basis: practice
+- what: New link types `exports` and `erases` (feature of kind data_export / account_deletion -> data_entity).
+  why: Makes XL-087/XL-088 exact (the export and deletion features actually include each personal-data entity) instead of relying on per-entity boolean slots.
+  citations:
+  - source: GDPR
+    section: Art. 15, 17, 20
+  - source: CCPA
+    section: Civ. Code 1798.105(a), 1798.110(a)(5)
+- what: Allow `verifies` from check to area_* nodes and to journey, and `delivers` from milestone to area_* nodes (state explicitly in FORMAT.md that app-wide areas count as design nodes).
+  why: XL-130 and XL-154 need app-wide setup work (backups, monitoring, privacy pages) to be delivered and verified like any other node.
+  citations:
+  - source: SRE-27
+    section: Launch checklist
+- what: 'Allow `ref_type: any_design_node` (or a ref_types list) in the slot format.'
+  why: milestone.delivers and check.verifies point at several node types; a single ref_type cannot express that.
+  citations: []
+  basis: practice
+- what: Add an optional `uses_slots` list to crosslink rules and `link`/`direction`/`condition` keys to companion `requires`.
+  why: Lets the merge script validate that every slot a graph rule reads exists, and lets traceability companions require a linked node rather than any node of a type.
+  citations: []
+  basis: practice

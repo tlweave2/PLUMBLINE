@@ -1,0 +1,299 @@
+# Round 2 fixes by reviser c (enum extensions and guidance tied to findings 17, 18, 37-43 and app tests).
+round: r2
+group: c
+fixes:
+- op: set
+  target: slot
+  id: data_entity.concurrency_control
+  path: enum_values
+  value:
+  - last_write_wins_accepted
+  - optimistic_version_check
+  - pessimistic_lock
+  - append_only_no_conflicts
+  - field_level_merge
+  - crdt_merge
+  - manual_conflict_review
+  reason: Finding 17 (conflict enum has only LWW/optimistic/pessimistic/append) and Plane test vague slot (Yjs pages need crdt_merge).
+- op: set
+  target: slot
+  id: data_entity.concurrency_control
+  path: guidance
+  value: 'Default optimistic check: each record carries a version/etag, updates send it, and a stale update fails with 409/412 so nothing is silently overwritten.
+    Use locks for limited stock or seats. crdt_merge: many people edit at once and edits merge (collaborative text via Yjs/Automerge); the server holds the authoritative
+    document, derived HTML/text follows derived_from, and update size and history compaction are limited. field_level_merge: edits to different fields both survive.
+    manual_conflict_review: conflicting versions are kept for a person to choose.'
+  reason: 'Finding 17 / Plane test: guidance for the new values.'
+- op: set
+  target: slot
+  id: product.offline_support
+  path: guidance
+  value: none / notice only / read cached data / full offline editing with sync. TRIGGER for offline states on screens and sync conflict rules. Choosing full_offline_with_sync
+    means adding a feature of kind offline_sync, which asks the sync, conflict, session and lost-device questions.
+  reason: 'Finding 17: link the product trigger to the offline_sync kind slots.'
+- op: set
+  target: slot
+  id: feature.custom_description
+  path: guidance
+  value: Draft one sentence; reviewer decides whether a new kind should be added to the catalog. Also fill feature.custom_nearest_kinds (their rules are pulled in),
+    feature.custom_data_touched and feature.custom_external_effects so the rule set still applies.
+  reason: 'Finding 18: custom escapes every rule; point to the new forcing slots.'
+- op: set
+  target: slot
+  id: user_role.tenant_scope
+  path: enum_values
+  value:
+  - platform_wide
+  - per_tenant
+  - per_partition
+  - per_record_share
+  - not_applicable
+  reason: 'Saturation gap (Plane test): project-level roles inside a workspace need per_partition.'
+- op: set
+  target: slot
+  id: product.platforms
+  path: enum_values
+  value:
+  - web
+  - ios
+  - android
+  - desktop
+  - cli
+  - api_only
+  - browser_extension
+  - embedded_widget
+  - wearable
+  - tv
+  - game_console
+  - voice_assistant
+  - chat_platform_app
+  - email_addin
+  - spreadsheet_addin
+  - headless
+  reason: Finding 43 (missing wearable, tv, chat_platform_app, email_addin, spreadsheet_addin), 37 (game_console), 41 (voice_assistant), 39 (headless pipelines with
+    no UI).
+- op: set
+  target: slot
+  id: product.platforms
+  path: guidance
+  value: 'List every client surface. api_only = no UI of your own but a public API (headless commerce). headless = no UI and no public API: a data pipeline, scheduled
+    job or integration service (screen and journey rules should not apply). embedded_widget = script or iframe inside customers'' sites. chat_platform_app = Slack,
+    Teams or Discord app. email_addin / spreadsheet_addin = Outlook/Gmail or Excel/Sheets add-ins. voice_assistant = Alexa skill or Siri App Intents (Google Conversational
+    Actions were shut down in 2023). Desktop operating systems are asked in product.desktop_operating_systems. TRIGGER - store rules, mobile release, CLI output rules.'
+  reason: 'Findings 39, 41, 43: define the new values.'
+- op: set
+  target: slot
+  id: feature.platforms
+  path: enum_values
+  value:
+  - web
+  - ios
+  - android
+  - desktop
+  - cli
+  - api_only
+  - browser_extension
+  - embedded_widget
+  - wearable
+  - tv
+  - game_console
+  - voice_assistant
+  - chat_platform_app
+  - email_addin
+  - spreadsheet_addin
+  - headless
+  reason: 'Finding 43: feature.platforms lacked embedded_widget (XL-G1-006 flagged every widget feature); kept equal to product.platforms.'
+- op: set
+  target: slot
+  id: screen.platforms
+  path: enum_values
+  value:
+  - web
+  - ios
+  - android
+  - desktop
+  - cli
+  - browser_extension
+  - embedded_widget
+  - wearable
+  - tv
+  - game_console
+  - voice_assistant
+  - chat_platform_app
+  - email_addin
+  - spreadsheet_addin
+  reason: 'Finding 43: screen.platforms lacked embedded_widget and the new UI platforms. api_only and headless left out on purpose: they have no screens.'
+- op: set
+  target: slot
+  id: client_app.kind
+  path: enum_values
+  value:
+  - ios_app
+  - android_app
+  - desktop_app
+  - cli
+  - browser_extension
+  - sdk_library
+  - embed_script
+  - server_package
+  - device_firmware
+  - voice_skill
+  - console_game
+  - tv_app
+  - wearable_app
+  - chat_platform_app
+  - office_addin
+  reason: Findings 37 (console_game), 38 (device_firmware), 41 (voice_skill), 43 (tv, wearable, chat platform, office add-in).
+- op: set
+  target: slot
+  id: screen.kind
+  path: enum_values
+  value:
+  - landing_marketing
+  - list
+  - detail
+  - form
+  - wizard_step
+  - dashboard
+  - report
+  - search_results
+  - settings
+  - auth
+  - onboarding
+  - dialog_modal
+  - confirmation
+  - error_page
+  - empty_state_page
+  - legal_page
+  - help_page
+  - cli_command_output
+  - email_preview_other
+  - map
+  - calendar
+  - feed
+  - conversation
+  - editor_canvas
+  - media_player
+  - checkout
+  - profile
+  - board_kanban
+  - camera_scanner
+  - game_scene
+  - extension_popup
+  - extension_options
+  - game_hud
+  - voice_prompt
+  - extension_side_panel
+  reason: Findings 37 (game_hud beside game_scene), 40 (extension_side_panel), 41 (voice_prompt carries the dialog turn until a dialog_turn node exists). Union with
+    reviser d's finding-47 list (fixes_r2_d sets the same field and applies after this file; d's list must take these values or they are lost).
+- op: set
+  target: slot
+  id: action.kind
+  path: enum_values
+  value:
+  - http_endpoint
+  - server_action
+  - graphql_operation
+  - rpc
+  - cli_command
+  - inbound_webhook
+  - websocket_channel
+  - sse_stream
+  - long_poll
+  - queue_consumer
+  - mcp_tool
+  - graphql_subscription
+  - inbound_email
+  - scheduled_trigger
+  - device_command
+  - extension_message_handler
+  - voice_intent_handler
+  reason: Findings 40 (extension message handlers) and 41 (voice intent handlers); device_command (38) already in d. Union with reviser d's finding-47 list (fixes_r2_d
+    sets the same field and applies after this file; d's list must take these values or they are lost).
+- op: set
+  target: slot
+  id: integration.category
+  path: enum_values
+  value:
+  - payments
+  - email
+  - sms_voice
+  - push
+  - ai_model
+  - auth_identity
+  - file_storage
+  - maps_location
+  - calendar
+  - analytics
+  - crm_marketing
+  - search
+  - video_media
+  - accounting_tax
+  - shipping
+  - chat_app
+  - source_control
+  - monitoring
+  - database
+  - other
+  - identity_verification_kyc
+  - iot_platform
+  - social_media
+  - helpdesk
+  - erp
+  - data_warehouse
+  - captcha_bot_protection
+  - feature_flags
+  - translation
+  - video_conferencing
+  - voice_platform
+  - game_services
+  reason: 'Findings 41 (voice_platform) and 37 (game_services: Game Center, Play Games, Steamworks); iot_platform, data_warehouse, helpdesk already in d. Union with
+    reviser d''s finding-47 list (fixes_r2_d sets the same field and applies after this file; d''s list must take these values or they are lost).'
+- op: set
+  target: slot
+  id: check.kind
+  path: enum_values
+  value:
+  - unit
+  - integration
+  - e2e
+  - accessibility
+  - security
+  - performance
+  - contract
+  - manual
+  - lint_typecheck
+  - build
+  - visual
+  - ai_eval
+  - migration
+  - smoke
+  - load
+  - failure_injection
+  - fuzz
+  - data_quality
+  - dependency_scan
+  - license_scan
+  - hardware_in_loop
+  reason: Finding 38 (hardware_in_loop for firmware pairing/update/rollback); data_quality already in d. Union with reviser d's finding-47 list (fixes_r2_d sets the
+    same field and applies after this file; d's list must take these values or they are lost).
+- op: set
+  target: slot
+  id: background_job.job_kind
+  path: enum_values
+  value:
+  - notification_send
+  - integration_sync
+  - retention_delete
+  - report_generation
+  - media_processing
+  - billing_reconciliation
+  - import_export
+  - ai_processing
+  - search_indexing
+  - cleanup_maintenance
+  - data_pipeline_step
+  - device_telemetry_ingest
+  - sla_timer
+  - other
+  reason: Findings 39 (pipeline steps), 38 (device telemetry), Chatwoot test (SLA timers).

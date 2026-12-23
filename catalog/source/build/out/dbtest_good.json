@@ -1,0 +1,673 @@
+{
+ "plan": "good",
+ "nodes": 54,
+ "links": 92,
+ "applicable_slots": {
+  "ask": 27,
+  "draft": 422,
+  "default_accept": 1027,
+  "derive": 724
+ },
+ "per_type": {
+  "product": {
+   "ask": 16,
+   "draft": 13,
+   "default_accept": 40,
+   "derive": 16
+  },
+  "area_hosting": {
+   "ask": 3,
+   "draft": 8,
+   "derive": 2,
+   "default_accept": 38
+  },
+  "area_observability": {
+   "default_accept": 30,
+   "draft": 2,
+   "derive": 3
+  },
+  "area_reliability": {
+   "default_accept": 27,
+   "draft": 7,
+   "derive": 11
+  },
+  "area_performance": {
+   "default_accept": 23,
+   "derive": 3,
+   "ask": 1,
+   "draft": 1
+  },
+  "area_security": {
+   "default_accept": 70,
+   "derive": 5,
+   "draft": 2
+  },
+  "area_privacy_legal": {
+   "derive": 16,
+   "default_accept": 29,
+   "ask": 4,
+   "draft": 8
+  },
+  "area_accessibility": {
+   "default_accept": 25,
+   "derive": 1
+  },
+  "area_i18n": {
+   "default_accept": 19
+  },
+  "area_admin": {
+   "draft": 2,
+   "default_accept": 5
+  },
+  "area_support": {
+   "default_accept": 17,
+   "derive": 1,
+   "draft": 1
+  },
+  "area_quality": {
+   "default_accept": 31,
+   "derive": 1
+  },
+  "area_analytics": {
+   "default_accept": 1
+  },
+  "area_email_delivery": {
+   "draft": 2,
+   "default_accept": 20,
+   "derive": 1
+  },
+  "area_web_presence": {
+   "derive": 4,
+   "default_accept": 23
+  },
+  "user_role": {
+   "draft": 15,
+   "default_accept": 24,
+   "derive": 16
+  },
+  "feature": {
+   "draft": 88,
+   "derive": 98,
+   "default_accept": 147,
+   "ask": 2
+  },
+  "screen": {
+   "draft": 63,
+   "derive": 253,
+   "default_accept": 185
+  },
+  "data_entity": {
+   "draft": 40,
+   "default_accept": 32,
+   "derive": 26
+  },
+  "data_field": {
+   "draft": 26,
+   "derive": 66,
+   "default_accept": 23
+  },
+  "action": {
+   "default_accept": 107,
+   "draft": 79,
+   "derive": 113
+  },
+  "integration": {
+   "draft": 17,
+   "default_accept": 17,
+   "derive": 2,
+   "ask": 1
+  },
+  "notification": {
+   "draft": 16,
+   "derive": 22,
+   "default_accept": 32
+  },
+  "background_job": {
+   "draft": 4,
+   "default_accept": 18,
+   "derive": 10
+  },
+  "journey": {
+   "draft": 8,
+   "derive": 2
+  },
+  "milestone": {
+   "draft": 14,
+   "derive": 38,
+   "default_accept": 26
+  },
+  "check": {
+   "draft": 6,
+   "derive": 14,
+   "default_accept": 18
+  }
+ },
+ "ask_questions": [
+  "area_hosting.data_residency",
+  "area_hosting.domain",
+  "area_hosting.provider",
+  "area_performance.peak_concurrent_users",
+  "area_privacy_legal.dpia_required (derive fallback)",
+  "area_privacy_legal.eu_representative",
+  "area_privacy_legal.operator_legal_name",
+  "area_privacy_legal.operator_postal_address",
+  "area_privacy_legal.third_party_tracking",
+  "feature.custom_external_effects",
+  "feature.signup_methods",
+  "integration.monthly_budget",
+  "product.automated_significant_decisions",
+  "product.brand_visual_style",
+  "product.budget_constraints",
+  "product.business_model",
+  "product.is_game (derive fallback)",
+  "product.name",
+  "product.org_size",
+  "product.safety_critical",
+  "product.ships_hardware (derive fallback)",
+  "product.us_privacy_thresholds",
+  "product.uses_precise_location"
+ ],
+ "rule_questions": [
+  "CR-G1-AUTH-006 on f_signin: Password sign-in needs password change",
+  "CR-G1-AUTH-021 on f_signin: Sign-in needs session management",
+  "CR-G1-ACCT-011 on p: Users in GDPR/CCPA regions can correct their data",
+  "CR-G1-ACCT-015 on p: Accounts with owned content need account settings",
+  "CR-LEG-GDPR-009 on p: Non-EU operators need an EU representative or exemption",
+  "CR-LEG-AGE-001 on p: Apps with a minimum age need an age screen",
+  "CR-PRIV-001 on p: Privacy rights need request handling",
+  "CR-TERMS-001 on p: Accounts need terms acceptance"
+ ],
+ "build_gaps": [
+  "CR-TRACE-009 on f_signup: Every feature is covered by at least one milestone",
+  "CR-TRACE-009 on f_signin: Every feature is covered by at least one milestone",
+  "CR-TRACE-009 on f_reset: Every feature is covered by at least one milestone",
+  "CR-TRACE-009 on f_verify: Every feature is covered by at least one milestone",
+  "CR-TRACE-009 on f_signout: Every feature is covered by at least one milestone",
+  "CR-TRACE-009 on f_delete: Every feature is covered by at least one milestone",
+  "CR-TRACE-009 on f_export: Every feature is covered by at least one milestone",
+  "CR-TRACE-009 on f_todos: Every feature is covered by at least one milestone",
+  "CR-TRACE-014 on a_signup: Authorization rules need an authorization-matrix security check",
+  "CR-TRACE-014 on a_signin: Authorization rules need an authorization-matrix security check",
+  "CR-TRACE-014 on a_list: Authorization rules need an authorization-matrix security check",
+  "CR-TRACE-014 on a_save: Authorization rules need an authorization-matrix security check",
+  "CR-TRACE-014 on a_delete_acct: Authorization rules need an authorization-matrix security check",
+  "CR-TRACE-014 on a_export: Authorization rules need an authorization-matrix security check",
+  "CR-TRACE-014 on a_reset: Authorization rules need an authorization-matrix security check",
+  "CR-TRACE-015 on e_user: Records owned by users need an object-level authorization check",
+  "CR-TRACE-015 on e_todo: Records owned by users need an object-level authorization check",
+  "CR-TRACE-018 on area_accessibility: Accessibility target needs an accessibility check",
+  "CR-TRACE-019 on area_performance: Performance budgets need a performance check",
+  "CR-TRACE-021 on area_reliability: Backups need a scheduled restore drill",
+  "CR-TRACE-027 on jr_first: Every journey needs an end-to-end check",
+  "R1-G6-001 on p: Built routes are compared with planned actions (route inventory)"
+ ],
+ "questions_total": 31,
+ "filled_by": {
+  "default_value": 996,
+  "derive": 48,
+  "defaults": 11,
+  "derive_fallback": 3,
+  "inherit": 150
+ },
+ "not_needed_refused": [],
+ "companion_firings": 121,
+ "companion_unmet": [
+  [
+   "CR-G1-AUTH-006",
+   "must",
+   "f_signin",
+   "Password sign-in needs password change"
+  ],
+  [
+   "CR-G1-AUTH-021",
+   "must",
+   "f_signin",
+   "Sign-in needs session management"
+  ],
+  [
+   "CR-G1-ACCT-011",
+   "legal_conditional",
+   "p",
+   "Users in GDPR/CCPA regions can correct their data"
+  ],
+  [
+   "CR-G1-ACCT-015",
+   "should",
+   "p",
+   "Accounts with owned content need account settings"
+  ],
+  [
+   "CR-OPS-022",
+   "must",
+   "j_purge",
+   "Background jobs need a runner"
+  ],
+  [
+   "CR-OPS-030",
+   "must",
+   "i_email",
+   "Integrations need a failure behavior"
+  ],
+  [
+   "CR-OPS-032",
+   "should",
+   "i_email",
+   "Integrations need known quotas"
+  ],
+  [
+   "CR-OPS-033",
+   "should",
+   "i_email",
+   "Integrations need an outbound allowlist"
+  ],
+  [
+   "CR-OPS-040",
+   "should",
+   "p",
+   "Public web needs security.txt"
+  ],
+  [
+   "CR-OPS-041",
+   "should",
+   "p",
+   "Public web needs a disclosure policy"
+  ],
+  [
+   "CR-LEG-GDPR-004",
+   "legal_conditional",
+   "p",
+   "EU users need rights deadlines tracked"
+  ],
+  [
+   "CR-LEG-GDPR-006",
+   "legal_conditional",
+   "p",
+   "EU data leaving the EU needs a transfer mechanism"
+  ],
+  [
+   "CR-LEG-GDPR-009",
+   "legal_conditional",
+   "p",
+   "Non-EU operators need an EU representative or exemption"
+  ],
+  [
+   "CR-LEG-AGE-001",
+   "should",
+   "p",
+   "Apps with a minimum age need an age screen"
+  ],
+  [
+   "CR-EMAIL-001",
+   "should",
+   "n_verify",
+   "Sending email needs a provider"
+  ],
+  [
+   "CR-EMAIL-001",
+   "should",
+   "n_reset",
+   "Sending email needs a provider"
+  ],
+  [
+   "CR-WEB-001",
+   "must",
+   "p",
+   "Public web apps need legal pages in the footer"
+  ],
+  [
+   "CR-PRIV-001",
+   "legal_conditional",
+   "p",
+   "Privacy rights need request handling"
+  ],
+  [
+   "CR-TERMS-001",
+   "should",
+   "p",
+   "Accounts need terms acceptance"
+  ],
+  [
+   "CR-TRACE-009",
+   "must",
+   "f_signup",
+   "Every feature is covered by at least one milestone"
+  ],
+  [
+   "CR-TRACE-009",
+   "must",
+   "f_signin",
+   "Every feature is covered by at least one milestone"
+  ],
+  [
+   "CR-TRACE-009",
+   "must",
+   "f_reset",
+   "Every feature is covered by at least one milestone"
+  ],
+  [
+   "CR-TRACE-009",
+   "must",
+   "f_verify",
+   "Every feature is covered by at least one milestone"
+  ],
+  [
+   "CR-TRACE-009",
+   "must",
+   "f_signout",
+   "Every feature is covered by at least one milestone"
+  ],
+  [
+   "CR-TRACE-009",
+   "must",
+   "f_delete",
+   "Every feature is covered by at least one milestone"
+  ],
+  [
+   "CR-TRACE-009",
+   "must",
+   "f_export",
+   "Every feature is covered by at least one milestone"
+  ],
+  [
+   "CR-TRACE-009",
+   "must",
+   "f_todos",
+   "Every feature is covered by at least one milestone"
+  ],
+  [
+   "CR-TRACE-014",
+   "must",
+   "a_signup",
+   "Authorization rules need an authorization-matrix security check"
+  ],
+  [
+   "CR-TRACE-014",
+   "must",
+   "a_signin",
+   "Authorization rules need an authorization-matrix security check"
+  ],
+  [
+   "CR-TRACE-014",
+   "must",
+   "a_list",
+   "Authorization rules need an authorization-matrix security check"
+  ],
+  [
+   "CR-TRACE-014",
+   "must",
+   "a_save",
+   "Authorization rules need an authorization-matrix security check"
+  ],
+  [
+   "CR-TRACE-014",
+   "must",
+   "a_delete_acct",
+   "Authorization rules need an authorization-matrix security check"
+  ],
+  [
+   "CR-TRACE-014",
+   "must",
+   "a_export",
+   "Authorization rules need an authorization-matrix security check"
+  ],
+  [
+   "CR-TRACE-014",
+   "must",
+   "a_reset",
+   "Authorization rules need an authorization-matrix security check"
+  ],
+  [
+   "CR-TRACE-015",
+   "must",
+   "e_user",
+   "Records owned by users need an object-level authorization check"
+  ],
+  [
+   "CR-TRACE-015",
+   "must",
+   "e_todo",
+   "Records owned by users need an object-level authorization check"
+  ],
+  [
+   "CR-TRACE-018",
+   "must",
+   "area_accessibility",
+   "Accessibility target needs an accessibility check"
+  ],
+  [
+   "CR-TRACE-019",
+   "should",
+   "area_performance",
+   "Performance budgets need a performance check"
+  ],
+  [
+   "CR-TRACE-021",
+   "should",
+   "area_reliability",
+   "Backups need a scheduled restore drill"
+  ],
+  [
+   "CR-TRACE-027",
+   "should",
+   "jr_first",
+   "Every journey needs an end-to-end check"
+  ],
+  [
+   "R1-G6-001",
+   "must",
+   "p",
+   "Built routes are compared with planned actions (route inventory)"
+  ]
+ ],
+ "companion_weak": [
+  [
+   "CR-G1-AUTH-003",
+   "f_reset",
+   "Reset email needs an email-sending provider"
+  ],
+  [
+   "CR-G1-AUTH-012",
+   "f_verify",
+   "Verification email needs an email provider"
+  ],
+  [
+   "CR-G1-ACCT-006",
+   "f_delete",
+   "Account deletion sends a confirmation"
+  ],
+  [
+   "CR-G1-ACCT-012",
+   "f_export",
+   "Data export runs as a background job with a ready notice"
+  ],
+  [
+   "CR-G1-ACCT-013",
+   "f_export",
+   "Data export download needs a notification"
+  ],
+  [
+   "CR-DATA-037",
+   "a_export",
+   "Async work needs a background job"
+  ]
+ ],
+ "unknown_slot_keys_in_sample": [],
+ "sql_violations": [
+  [
+   "R1-G6-101",
+   "action \"GET /export\" exports restricted entity \"Todo\" without an enforces link"
+  ],
+  [
+   "R1-G6-101",
+   "action \"GET /export\" exports restricted entity \"User\" without an enforces link"
+  ],
+  [
+   "R1-G6-101",
+   "action \"GET /todos\" reads restricted entity \"Todo\" without an enforces link"
+  ],
+  [
+   "R1-G6-101",
+   "action \"POST /signin\" reads restricted entity \"User\" without an enforces link"
+  ],
+  [
+   "R1-G6-101",
+   "screen \"Settings\" shows restricted entity \"User\" without an enforces link"
+  ],
+  [
+   "R1-G6-101",
+   "screen \"Todo list\" shows restricted entity \"Todo\" without an enforces link"
+  ],
+  [
+   "XL-009",
+   "custom feature \"Manage todos\" has no custom_description"
+  ],
+  [
+   "XL-012",
+   "data_entity \"Todo\" has no feature or app-wide area above it"
+  ],
+  [
+   "XL-012",
+   "data_entity \"User\" has no feature or app-wide area above it"
+  ],
+  [
+   "XL-049",
+   "screen \"Settings\" shows \"User\" but none of its actions reads it"
+  ],
+  [
+   "XL-063",
+   "writing action \"POST /signup\" has no failure_cases"
+  ],
+  [
+   "XL-063",
+   "writing action \"PUT /todos/:id\" has no failure_cases"
+  ],
+  [
+   "XL-065",
+   "action \"PUT /todos/:id\" (update) touches owned entity \"Todo\" by id but has no object_authz_rule"
+  ],
+  [
+   "XL-066",
+   "warning: action \"POST /password-reset\" sends messages or invokes AI and relies only on the app-wide rate limit"
+  ],
+  [
+   "XL-066",
+   "warning: action \"POST /signup\" sends messages or invokes AI and relies only on the app-wide rate limit"
+  ],
+  [
+   "XL-089",
+   "entity \"Todo\" holds personal data but has no retention period"
+  ],
+  [
+   "XL-089",
+   "entity \"User\" holds personal data but has no retention period"
+  ],
+  [
+   "XL-110",
+   "feature \"Email verification\" contains no screen, action or background job"
+  ],
+  [
+   "XL-110",
+   "feature \"Sign out\" contains no screen, action or background job"
+  ],
+  [
+   "XL-134",
+   "milestone \"Accounts and todos\" has no visible, non-manual check with a command"
+  ],
+  [
+   "XL-134",
+   "milestone \"Export and deletion\" has no visible, non-manual check with a command"
+  ],
+  [
+   "XL-138",
+   "milestone \"Accounts and todos\" builds \"Todo list\", which navigates_to \"Settings\" from milestone \"Export and deletion\", but does not depend on it"
+  ],
+  [
+   "XL-150",
+   "screen \"Edit todo\" is verified by no accessibility check (directly or via its milestone)"
+  ],
+  [
+   "XL-150",
+   "screen \"Landing\" is verified by no accessibility check (directly or via its milestone)"
+  ],
+  [
+   "XL-150",
+   "screen \"Reset password\" is verified by no accessibility check (directly or via its milestone)"
+  ],
+  [
+   "XL-150",
+   "screen \"Settings\" is verified by no accessibility check (directly or via its milestone)"
+  ],
+  [
+   "XL-150",
+   "screen \"Sign in\" is verified by no accessibility check (directly or via its milestone)"
+  ],
+  [
+   "XL-150",
+   "screen \"Sign up\" is verified by no accessibility check (directly or via its milestone)"
+  ],
+  [
+   "XL-150",
+   "screen \"Todo list\" is verified by no accessibility check (directly or via its milestone)"
+  ],
+  [
+   "XL-174",
+   "journey \"First todo\" has no success_outcome"
+  ],
+  [
+   "XL-175",
+   "no journey uses a screen or action of feature \"Delete account\""
+  ],
+  [
+   "XL-175",
+   "no journey uses a screen or action of feature \"Email verification\""
+  ],
+  [
+   "XL-175",
+   "no journey uses a screen or action of feature \"Export my data\""
+  ],
+  [
+   "XL-175",
+   "no journey uses a screen or action of feature \"Password reset\""
+  ],
+  [
+   "XL-175",
+   "no journey uses a screen or action of feature \"Sign in\""
+  ],
+  [
+   "XL-175",
+   "no journey uses a screen or action of feature \"Sign out\""
+  ],
+  [
+   "XL-176",
+   "role \"Visitor\" performs no journey"
+  ],
+  [
+   "XL-177",
+   "screen \"Reset password\" is in no journey"
+  ],
+  [
+   "XL-177",
+   "screen \"Settings\" is in no journey"
+  ],
+  [
+   "XL-177",
+   "screen \"Sign in\" is in no journey"
+  ],
+  [
+   "XL-178",
+   "journey \"First todo\" writes data but has no unhappy-path variant"
+  ],
+  [
+   "XL-179",
+   "journey \"First todo\" is verified by no e2e or manual check"
+  ]
+ ],
+ "db_refuses": {
+  "reversed_link_action_calls_screen": true,
+  "entity_navigates_to_screen": true,
+  "enum_value_not_in_catalog": true,
+  "bool_slot_given_text": true,
+  "duplicate_link": true,
+  "slot_on_wrong_node_type": true
+ }
+}

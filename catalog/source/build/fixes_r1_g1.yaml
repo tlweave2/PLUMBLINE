@@ -1,0 +1,1255 @@
+round: r1
+group: g1
+# Section a) ask reclassification for product, user_role, feature, screen (journey had no slots). 17 slots stay ask: product.name, business_model, platforms, audience, regions_served, hipaa_role, user_content_visibility, monetization, sells_digital_goods_in_app, has_free_trial_or_auto_renewal, budget_constraints, brand_visual_style; feature.signup_methods, oauth_providers, sso_protocols, parental_consent_method, approval_items.
+fixes:
+- op: set
+  target: slot
+  id: product.one_line_pitch
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: product.one_line_pitch
+  path: guidance
+  value: 'Draft one plain sentence from the idea the user typed: who it is for, what job it does, why it is worth using. No tech names.'
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: product.problem_statement
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: product.problem_statement
+  path: guidance
+  value: 'Draft 2-5 sentences from the idea: the current situation, its pain, and the workaround people use now. Flag in product.assumptions anything the idea did not say.'
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: product.goals
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: product.goals
+  path: guidance
+  value: Draft 1-5 outcome goals (not features) from the idea; each maps to at least one success metric.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: product.success_metrics
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: product.success_metrics
+  path: guidance
+  value: Draft {metric, unit, target, by_when, goal_id} per goal with modest targets; record each guessed target in product.assumptions so the user sees it in the bulk review.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: product.stakeholders
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: product.stakeholders
+  path: guidance
+  value: Draft {name_or_group, interest, influence} from the idea and audience; for a solo project, the owner plus end users is enough.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: product.user_participation
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: product.user_participation
+  path: guidance
+  value: Draft the smallest realistic plan (e.g. 3-5 target users try a beta build before launch); 'owner only' is allowed but flagged.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: product.in_scope
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: product.in_scope
+  path: guidance
+  value: Draft the first-release capability list from the idea; it must match the Must/Should features.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: product.out_of_scope
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: product.out_of_scope
+  path: guidance
+  value: Draft items with 'not now' or 'never' (things a reader might assume but the idea does not need); maps to Won't Have.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: product.context_external_systems
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: product.context_external_systems
+  path: guidance
+  value: Draft from the idea and the integrations the features need; list each with direction (in/out/both); each becomes an integration node.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: product.operational_concept
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: product.operational_concept
+  path: guidance
+  value: Draft 3-8 sentences from the idea and roles; no screens or tech names.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: product.key_scenarios
+  path: default_policy
+  value: derive
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). This slot duplicates a link type (rule b); the value is computed from links so it
+    cannot drift.'
+- op: set
+  target: slot
+  id: product.key_scenarios
+  path: guidance
+  value: Derived from journey nodes (performed_by and step links); edit the journeys, not this list.
+  reason: Guidance rewritten for a derive value.
+- op: set
+  target: slot
+  id: product.assumptions
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: product.assumptions
+  path: guidance
+  value: 'Drafted and kept up to date by the planner: every guessed value in the plan is listed here with what breaks if it is false.'
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: product.risks
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: product.risks
+  path: guidance
+  value: Draft {risk, likelihood, impact, mitigation, owner} from the plan (cost, legal triggers, third-party dependence, scale).
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: product.user_characteristics_summary
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: product.user_characteristics_summary
+  path: guidance
+  value: Draft one paragraph from audience, platforms and roles; role-level detail lives on user_role nodes.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: user_role.name
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: user_role.name
+  path: guidance
+  value: Draft the glossary term (Visitor, Member, Workspace Admin, Owner, Support Agent, API Client).
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: user_role.kind
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: user_role.kind
+  path: guidance
+  value: Draft the closest kind from the role description; kinds drive defaults (MFA for admins, no sign-in for visitors, credentials for API clients).
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: user_role.description
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: user_role.description
+  path: guidance
+  value: Draft who, why, and what they are trying to get done, from the idea.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: user_role.top_tasks
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: user_role.top_tasks
+  path: guidance
+  value: Draft an ordered list of 3-5 tasks; each maps to a feature, and the home screen surfaces the first.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: user_role.unauthenticated_actions_reason
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: user_role.unauthenticated_actions_reason
+  path: guidance
+  value: Draft {action or screen, reason}; keep to reading public content, signing up/in, contacting support.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: user_role.provisioning_method
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: user_role.provisioning_method
+  path: guidance
+  value: Draft from the idea (open self sign-up for consumer apps, invitation for team members, admin-assigned for staff); each method must exist as a feature. Flag invite-only or approval-only choices
+    in product.assumptions.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: user_role.assigned_by
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: user_role.assigned_by
+  path: guidance
+  value: Draft the granting roles; a role must never grant a role with more permissions than its own, nor its own role unless it is the top role.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: user_role.permissions_summary
+  path: default_policy
+  value: derive
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). This slot duplicates a link type (rule b); the value is computed from links so it
+    cannot drift.'
+- op: set
+  target: slot
+  id: user_role.permissions_summary
+  path: guidance
+  value: Derived from allowed_for links (actions and screens to this role) plus each action's record scope; deny by default.
+  reason: Guidance rewritten for a derive value.
+- op: set
+  target: slot
+  id: user_role.record_scope
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: user_role.record_scope
+  path: guidance
+  value: Draft from kind (end_user -> own_records_only, tenant roles -> tenant_wide, staff -> platform_wide); TRIGGER for object-level authorization tests.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: user_role.credential_type
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: user_role.credential_type
+  path: guidance
+  value: Draft api_key for simple server-to-server clients, oauth_authorization_code_on_behalf_of_user when the client acts for a user; include scope model and rotation period.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: user_role.credential_scopes
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: user_role.credential_scopes
+  path: guidance
+  value: Draft least-privilege scopes, read and write separated, default read-only.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: user_role.home_screen
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: user_role.home_screen
+  path: guidance
+  value: Draft one screen ref that surfaces the role's first top task.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.name
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.name
+  path: guidance
+  value: Draft a short verb-noun name using glossary terms (e.g. 'Invite teammates').
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.kind
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.kind
+  path: guidance
+  value: Draft the catalog kind that matches the description; the kind switches on companion rules and kind slots. Use custom only when nothing fits.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.user_story
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.user_story
+  path: guidance
+  value: Draft one story (As a <role>, I want..., so that...); the role must be an existing user_role.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.description
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.description
+  path: guidance
+  value: 'Draft 2-4 sentences: what, not how; no framework or database names.'
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.roles
+  path: default_policy
+  value: derive
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). This slot duplicates a link type (rule b); the value is computed from links so it
+    cannot drift.'
+- op: set
+  target: slot
+  id: feature.roles
+  path: guidance
+  value: Derived from allowed_for links (feature -> user_role); every screen/action in the feature is allowed_for a subset of these.
+  reason: Guidance rewritten for a derive value.
+- op: set
+  target: slot
+  id: feature.rationale
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.rationale
+  path: guidance
+  value: Draft a reference to a product goal, journey, or the law/platform rule that requires it.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.acceptance_criteria
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.acceptance_criteria
+  path: guidance
+  value: Draft numbered EARS items (AC-1...), one trigger and one system per item, no vague adjectives; each becomes a test.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.unwanted_behaviour
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.unwanted_behaviour
+  path: guidance
+  value: Draft at least one IF...THEN per failure type the feature can meet (bad input, not allowed, already exists, service down, timeout, limit).
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.fit_criterion
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.fit_criterion
+  path: guidance
+  value: Draft one measurable, tech-agnostic number with a unit (e.g. 'a new member reaches the workspace in under 60 seconds').
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.priority
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.priority
+  path: guidance
+  value: Draft from product.in_scope (Must for the core journey, Should/Could for the rest); keep Musts near 60% of effort. The user re-ranks in the bulk review.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.independent_test
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.independent_test
+  path: guidance
+  value: Draft one sentence describing a self-contained check.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.signup_fields
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.signup_fields
+  path: guidance
+  value: Draft {field, required/optional, why}; ask only what the first use needs; mark optional fields.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.signup_post_destination
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.signup_post_destination
+  path: guidance
+  value: Draft a screen ref, usually onboarding or the empty home screen with a first-action button.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.phone_verification_use
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.phone_verification_use
+  path: guidance
+  value: Draft from the features that need a phone (sign-in code, MFA, notifications); SMS codes go only to a previously verified number.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.profile_fields
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.profile_fields
+  path: guidance
+  value: Draft {field, required, who can see it}; only what features need.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.deletion_web_url
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.deletion_web_url
+  path: guidance
+  value: Draft from area_hosting domain plus the deletion screen route (e.g. https://<domain>/delete-account); public URL listed in the Play Data safety form.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.deletion_scope
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.deletion_scope
+  path: guidance
+  value: 'Draft from the plan entities: deleted data, and retained data with legal reason and retention (e.g. invoices for tax law); covers everything declared in store data-safety forms.'
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.export_scope
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.export_scope
+  path: guidance
+  value: 'Draft from the entities the user owns: profile, content, settings, activity; excludes other people''s private data.'
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.org_term
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.org_term
+  path: guidance
+  value: Draft one glossary term from the idea (team, workspace, household, project); used everywhere.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.org_roles
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.org_roles
+  path: guidance
+  value: Draft refs to user_role nodes with tenant_scope per_tenant (usually owner, admin, member).
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.invite_who_can
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.invite_who_can
+  path: guidance
+  value: Draft roles; a person can only invite into roles no higher than their own.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.permission_matrix
+  path: default_policy
+  value: derive
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). This slot duplicates a link type (rule b); the value is computed from links so it
+    cannot drift.'
+- op: set
+  target: slot
+  id: feature.permission_matrix
+  path: guidance
+  value: Derived from allowed_for links of the feature's actions and screens (role x action, plus own-only from record scope); edit the links, not this table.
+  reason: Guidance rewritten for a derive value.
+- op: set
+  target: slot
+  id: feature.onboarding_steps
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.onboarding_steps
+  path: guidance
+  value: Draft an ordered, minimal list ending at the activation event; each with why it is needed.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.onboarding_activation_event
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.onboarding_activation_event
+  path: guidance
+  value: Draft one event that shows first value (e.g. 'created first project'); tracked and tied to a success metric.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.search_scope
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.search_scope
+  path: guidance
+  value: Draft entity -> fields from the entities the searching role can read; never index fields the searcher cannot read.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.age_gate_method
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.age_gate_method
+  path: guidance
+  value: Draft the standard neutral age screen (date of birth or year, no hint of the cut-off); under-age users blocked or routed to parental consent; no instant retry with a new age.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.parental_review_controls
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.parental_review_controls
+  path: guidance
+  value: Draft a parent dashboard or request route that lets a parent review, delete and stop further collection.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: feature.custom_description
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: feature.custom_description
+  path: guidance
+  value: Draft one sentence; reviewer decides whether a new kind should be added to the catalog.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: screen.name
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: screen.name
+  path: guidance
+  value: Draft from glossary terms; matches the visible heading.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: screen.kind
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: screen.kind
+  path: guidance
+  value: Draft the kind from the purpose; kind switches on kind-specific slots.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: screen.purpose
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: screen.purpose
+  path: guidance
+  value: Draft one sentence naming the user's goal on this screen.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: screen.roles
+  path: default_policy
+  value: derive
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). This slot duplicates a link type (rule b); the value is computed from links so it
+    cannot drift.'
+- op: set
+  target: slot
+  id: screen.roles
+  path: guidance
+  value: Derived from allowed_for links (screen -> user_role); must be a subset of the feature's roles.
+  reason: Guidance rewritten for a derive value.
+- op: set
+  target: slot
+  id: screen.auth_requirement
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: screen.auth_requirement
+  path: guidance
+  value: Draft from the screen's roles and data (public only for marketing, sign-in, legal and shared-link pages); public screens need a reason; checks run on the server.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: screen.public_reason
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: screen.public_reason
+  path: guidance
+  value: Draft one line (marketing, sign-in, legal page, shared public link).
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: screen.route
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: screen.route
+  path: guidance
+  value: Draft a pattern like /projects/:projectId; no secrets or personal data in path or query; ids not guessable sequential numbers.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: screen.primary_action
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: screen.primary_action
+  path: guidance
+  value: Draft one specific verb label ('Create project', not 'Submit') matching a calls link.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: screen.form_fields
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: screen.form_fields
+  path: guidance
+  value: Draft from the action the form calls and its writable fields; label every field; mark optional ones.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: screen.field_validation
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: screen.field_validation
+  path: guidance
+  value: Draft per-field rules from the data_field types; client checks help, the server re-checks everything.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: screen.page_title
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: screen.page_title
+  path: guidance
+  value: 'Draft ''<Screen> - <Product>''; on errors prefix ''Error: ''.'
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: screen.a11y_media
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: screen.a11y_media
+  path: guidance
+  value: 'Draft the standard: captions for prerecorded and live video, transcript for audio-only, audio description or text alternative, keyboard-operable player.'
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: screen.cli_command_syntax
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: screen.cli_command_syntax
+  path: guidance
+  value: Draft the usage line plus 1-3 examples; most common flags first; long-form flags for every short flag.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: screen.terminal_reason
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: screen.terminal_reason
+  path: guidance
+  value: Draft one line.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: screen.personal_data_access_reason
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (question budget: a to-do app with sign-in should ask about 30-40 questions in total). The AI drafts this from the idea and the existing plan; the user reviews it in bulk,
+    so it is not a question.'
+- op: set
+  target: slot
+  id: screen.personal_data_access_reason
+  path: guidance
+  value: Draft per role one line of need (minimum necessary); a reviewer removes or masks fields with no need.
+  reason: Guidance rewritten for a draft value.
+# Section b) slots that duplicate a link type (beyond the ask slots above: product.key_scenarios, user_role.permissions_summary, feature.roles, feature.permission_matrix, screen.roles)
+- op: set
+  target: slot
+  id: feature.depends_on_features
+  path: default_policy
+  value: derive
+  reason: Duplicates the depends_on link (feature -> feature) in core.yaml; rule b of the round 1 brief.
+- op: set
+  target: slot
+  id: feature.depends_on_features
+  path: guidance
+  value: Derived from depends_on links (feature -> feature); no cycles.
+  reason: Guidance rewritten for a derived value.
+# Section c) assigned rule bugs
+# c1: password reset forced an email provider. New slot feature.reset_method (r1_g1.yaml) with admin-reset options; the email chain now fires only for email methods.
+- op: set
+  target: rule
+  id: CR-G1-AUTH-002
+  path: when.condition
+  value: not feature.reset_method in ['admin_reset_only', 'self_service_sms']
+  reason: Rule bug (round 1 brief c). Internal and self-hosted tools without email (Immich, Open WebUI admin-provisioned accounts) reset passwords through an admin; the reset email only exists for email-based reset methods. Written as a negative list so the chain still fires while feature.reset_method is unset (under the new semantics unset never matches).
+- op: set
+  target: rule
+  id: CR-G1-AUTH-003
+  path: when.condition
+  value: not feature.reset_method in ['admin_reset_only', 'self_service_sms']
+  reason: Rule bug (round 1 brief c). An email provider is required only when the reset method sends email; admin_reset_only and self_service_sms no longer force one.
+- op: set
+  target: rule
+  id: CR-G1-AUTH-004
+  path: when.condition
+  value: not feature.reset_method in ['admin_reset_only', 'self_service_sms']
+  reason: Rule bug (round 1 brief c). Sender-domain setup follows the email chain.
+- op: set
+  target: rule
+  id: CR-G1-AUTH-005
+  path: chain_from
+  value: CR-G1-AUTH-001
+  reason: The 'password changed' notice applies to every reset method, so it no longer chains from the (now conditional) reset email.
+- op: set
+  target: rule
+  id: CR-G1-AUTH-005
+  path: question
+  value: After any password reset (self-service or by an admin), the user should be told the password changed, with a way to act if it wasn't them (email, or an in-app or SMS notice if the app sends no email). What does it say?
+  reason: Reworded so admin-reset and SMS-reset plans can satisfy it without an email provider.
+# c2: moderator role missing from privileged-role MFA rule
+- op: set
+  target: rule
+  id: CR-G1-AUTH-030
+  path: when.condition
+  value: user_role.kind in ['platform_operator_admin', 'tenant_owner', 'tenant_admin', 'support_agent', 'moderator']
+  reason: Rule bug (round 1 brief c; Discourse rebuild gap). Moderators can delete content and suspend users, so a stolen moderator account does comparable damage; NIST IA-2(1) MFA for privileged accounts. user_role.privileged already counts moderator.
+- op: set
+  target: rule
+  id: CR-G1-AUTH-030
+  path: question
+  value: Admin, owner, support and moderator accounts can do a lot of damage if stolen. How will they use two-step sign-in?
+  reason: Wording follows the added moderator kind.
+- op: set
+  target: xl
+  id: XL-G1-011
+  path: description
+  value: Every role of kind platform_operator_admin, support_agent or moderator has mfa_required = required.
+  reason: Moderator added (Discourse rebuild gap); same basis as the existing support_agent entry (NIST IA-2(1)).
+- op: set
+  target: xl
+  id: XL-G1-011
+  path: query_hint
+  value: roles where kind in (platform_operator_admin, support_agent, moderator) and mfa_required != 'required'
+  reason: Moderator added.
+- op: set
+  target: slot
+  id: user_role.mfa_required
+  path: guidance
+  value: Derived from kind - required for tenant_owner, tenant_admin, platform_operator_admin, support_agent and moderator; offered_optional for other signed-in roles.
+  reason: Moderator added to the privileged set (Discourse rebuild gap); guidance now says exactly how the value is derived.
+# c3: account rules (terms, in-app deletion, privacy rights, account settings) hung only on sign_up; admin-provisioned apps (Immich, Open WebUI, Metabase) skipped them. Re-triggered once per product on product.has_accounts.
+- op: set
+  target: rule
+  id: CR-G1-ACCT-001
+  path: when
+  value: {node_type: product, condition: "product.has_accounts = true and (product.platforms has 'ios' or product.platforms has 'android')"}
+  reason: Rule bug (round 1 brief c; Immich rebuild gap). Apple 5.1.1(v) and Google Play's account deletion policy apply to apps with accounts however the account is created; firing on product.has_accounts covers admin-provisioned and invite-only accounts.
+- op: set
+  target: rule
+  id: CR-G1-ACCT-002
+  path: when
+  value: {node_type: product, condition: "product.has_accounts = true and (product.regions_served has 'eu' or product.regions_served has 'uk' or product.regions_served has 'us_ca' or product.regions_served has 'global')"}
+  reason: Rule bug (round 1 brief c). Erasure rights attach to holding personal data in an account, not to a self sign-up screen.
+- op: set
+  target: rule
+  id: CR-G1-ACCT-010
+  path: when
+  value: {node_type: product, condition: "product.has_accounts = true and (product.regions_served has 'eu' or product.regions_served has 'uk' or product.regions_served has 'us_ca' or product.regions_served has 'global')"}
+  reason: Rule bug (round 1 brief c). Portability right applies to account holders however created.
+- op: set
+  target: rule
+  id: CR-G1-ACCT-011
+  path: when
+  value: {node_type: product, condition: "product.has_accounts = true and (product.regions_served has 'eu' or product.regions_served has 'uk' or product.regions_served has 'us_ca' or product.regions_served has 'global')"}
+  reason: Rule bug (round 1 brief c). Rectification right applies to account holders however created.
+- op: set
+  target: rule
+  id: CR-G1-ACCT-015
+  path: when
+  value: {node_type: product, condition: "product.has_accounts = true"}
+  reason: Rule bug (round 1 brief c; Immich rebuild gap). Admin-provisioned users still need one place to manage sign-in methods, notifications and privacy.
+- op: set
+  target: rule
+  id: CR-TERMS-001
+  path: when
+  value: {node_type: product, condition: "product.has_accounts = true"}
+  reason: Rule bug assigned to g1 in the round 1 brief ("terms ... hang only on sign_up"). Invited or admin-created users accept terms at first sign-in instead of at sign-up. Owned by g5; changed here only on the brief's instruction.
+- op: set
+  target: rule
+  id: CR-TERMS-001
+  path: question
+  value: How do users accept the terms (at sign-up, or at first sign-in for invited and admin-created accounts), and is the version recorded?
+  reason: Wording covers accounts that never pass a sign-up screen.
+- op: set
+  target: rule
+  id: CR-LEG-MOB-002
+  path: when
+  value: {node_type: product, condition: "product.has_accounts = true and product.platforms has 'android'"}
+  reason: Same bug as CR-G1-ACCT-001 (its chain parent); Google Play's web deletion page is required for any app with accounts. Owned by g5; changed here because it chains from the in-app deletion rule.
+# c4: CR-G1-AUTH-037 under the new semantics
+- op: set
+  target: rule
+  id: CR-G1-AUTH-037
+  path: when.condition
+  value: user_role.can_be_impersonated in ['with_user_consent', 'without_consent_audited']
+  reason: Verified (round 1 brief c). Under the old semantics a not-needed value matched != 'never', so every platform_operator_admin (whose can_be_impersonated slot does not apply) fired the rule. Under the new semantics unset never matches, and the default is 'never', so it no longer fires on admin roles; written as an explicit `in` list so it stays correct if the semantics or default change.
+# Other fixes in owned slots
+- op: set
+  target: slot
+  id: feature.password_change_other_sessions
+  path: applies_when
+  value: feature.kind = 'password_change' or feature.kind = 'password_reset'
+  reason: MFA changes now have their own slot feature.mfa_change_other_sessions (Cal.com CVE-2023-37919, CR-G1-AUTH-042 proposal); the password question no longer doubles for MFA.
+- op: set
+  target: slot
+  id: user_role.kind
+  path: enum_values
+  value: [anonymous_visitor, end_user, tenant_member, tenant_admin, tenant_owner, guest_collaborator, platform_operator_admin, support_agent, moderator, billing_contact, parent_guardian, api_client, service_account, system_bot, placeholder_unclaimed, federated_remote_actor, embedded_viewer]
+  reason: 'Vague-slot findings: Discourse (system/AI bot users and staged accounts), Cal.com (booker with no account who later claims one), Mastodon (remote actor authenticated by its own server), Metabase/Svix (viewer whose identity a host app asserts in an embed). Each drives different auth defaults.'
+- op: set
+  target: slot
+  id: user_role.kind
+  path: guidance
+  value: 'Draft the closest kind; kinds drive defaults (MFA for staff, no sign-in for visitors, credentials for API clients). system_bot = an account the app itself posts as; placeholder_unclaimed = created without the person signing up (import, inbound email, guest booking) until claimed; federated_remote_actor = a user of another server authenticated by that server; embedded_viewer = identity asserted by a host app through a signed embed token. Paid tiers are entitlements, not roles.'
+  reason: New kinds explained; Ghost test asked whether paid members are a role (they are an entitlement, area_billing).
+- op: set
+  target: slot
+  id: feature.signup_activation_rule
+  path: enum_values
+  value: [nothing_until_verified, limited_until_verified, full_access_verify_later, not_applicable_oauth_verified, pending_admin_approval]
+  reason: Mastodon and Open WebUI hold new accounts until an admin approves them; approval_workflow (second person approves an action) was an awkward fit (rebuild gap).
+- op: set
+  target: slot
+  id: user_role.credential_type
+  path: enum_values
+  value: [api_key, personal_access_token, oauth_client_credentials, oauth_authorization_code_on_behalf_of_user, oauth_device_authorization, signed_request_hmac, mtls]
+  reason: gh-cli test - CI uses a pre-issued user token passed by env var, and CLIs sign in with the device grant (RFC 8628); neither fitted.
+- op: set
+  target: slot
+  id: product.user_content_visibility
+  path: guidance
+  value: The widest audience any user content can reach; per-item choices (public, unlisted, followers-only, direct) go in feature.ugc_visibility_levels. TRIGGER - public dissemination makes you a DSA 'online platform' (Art. 19-28) unless micro/small.
+  reason: Mastodon test - visibility is chosen per post; one product value can only be the ceiling.
+- op: set
+  target: slot
+  id: product.tenancy_model
+  path: enum_values
+  value: [single_user_accounts, shared_teams_or_orgs, nested_tenants, separate_deployment_per_customer, no_accounts]
+  reason: Svix test - org -> application -> endpoint nesting (your customer's customers) fitted no value; Discourse multisite maps to separate_deployment_per_customer.
+- op: set
+  target: slot
+  id: product.platforms
+  path: enum_values
+  value: [web, ios, android, desktop, cli, api_only, browser_extension, embedded_widget]
+  reason: Ghost and Cal.com ship scripts that run on customers' own sites (Portal, booking embed); no platform value covered them. Pairs with the new embeddable_widget kind.
+- op: set
+  target: slot
+  id: product.platforms
+  path: guidance
+  value: List every client surface. api_only = no UI of your own (headless products such as Medusa, where the customer builds the storefront). embedded_widget = script or iframe that runs inside customers' sites. TRIGGER - store rules, mobile release, CLI output rules.
+  reason: Medusa (headless) and Ghost (embedded scripts) vague-slot findings.
+- op: set
+  target: slot
+  id: feature.oauth_flow_security
+  path: guidance
+  value: Authorization code + PKCE, state, nonce check, audience check, signed ID token validation. For the device authorization grant (RFC 8628, CLIs and TVs) instead state user-code length and expiry, polling interval and slow_down handling, and that the verification page shows which client is asking.
+  reason: gh-cli test - the slot was written for redirect flows only.
+- op: set
+  target: slot
+  id: feature.sso_protocols
+  path: guidance
+  value: List protocols; per-tenant IdP config; SSO-enforced tenants disable password sign-in. LDAP/Active Directory is its own kind (sign_in_ldap); a header set by an auth proxy is sign_in_trusted_header.
+  reason: Zulip and Mastodon asked for LDAP/PAM/CAS values; LDAP and trusted-header sign-in became kinds with their own slots in r1_g1.yaml.
+- op: set
+  target: slot
+  id: feature.custom_roles
+  path: guidance
+  value: No / yes with a fixed permission list; custom roles cannot exceed the creator's permissions. If individual permissions can be granted to arbitrary user groups (Zulip-style per-permission settings), say so and how permissions from several groups combine (feature.acl_permission_combination).
+  reason: Zulip and Metabase/Open WebUI tests - permission-by-group and additive combination were unexpressed.
+# feature.kind enum: fill the drift and add round 1 kinds
+- op: set
+  target: slot
+  id: feature.kind
+  path: enum_values
+  value:
+  - sign_up
+  - sign_in_password
+  - sign_in_magic_link
+  - sign_in_oauth
+  - sign_in_passkey
+  - mfa
+  - password_reset
+  - email_verification
+  - sign_out
+  - session_management
+  - account_settings
+  - email_change
+  - account_deletion
+  - data_export
+  - profile
+  - teams_orgs
+  - invitations
+  - roles_permissions
+  - user_generated_content
+  - comments
+  - content_moderation
+  - reporting_abuse
+  - blocking_users
+  - search
+  - file_upload
+  - media_processing
+  - notifications_center
+  - messaging_chat
+  - realtime_updates
+  - payments_one_time
+  - subscriptions
+  - refunds
+  - invoicing
+  - marketplace_payouts
+  - checkout_cart
+  - inventory
+  - shipping
+  - scheduling_booking
+  - calendar_sync
+  - maps_location
+  - public_api
+  - api_keys
+  - outbound_webhooks
+  - inbound_webhooks
+  - import_csv
+  - export_reports
+  - dashboard_analytics
+  - audit_log
+  - admin_console
+  - feature_flags
+  - onboarding
+  - help_support
+  - email_campaigns
+  - sms_messaging
+  - push_notifications
+  - ai_chat_assistant
+  - ai_generation
+  - ai_agent_tools
+  - federation
+  - offline_sync
+  - cli_tool
+  - password_change
+  - mfa_recovery
+  - phone_verification
+  - step_up_reauth
+  - account_linking
+  - sign_in_enterprise_sso
+  - age_gate
+  - parental_consent
+  - terms_acceptance
+  - approval_workflow
+  - impersonation
+  - waitlist
+  - in_app_feedback
+  - trash_restore
+  - data_migration
+  - bulk_actions
+  - ai_retrieval
+  - ai_classification
+  - automated_voice_calls
+  - connected_accounts
+  - cookie_consent
+  - privacy_requests
+  - appeals
+  - in_app_purchase
+  - language_switcher
+  - sign_in_ldap
+  - sign_in_trusted_header
+  - account_switching
+  - oauth_authorization_server
+  - mcp_server
+  - activity_feed
+  - social_graph_follow
+  - reactions
+  - polls_voting
+  - reputation_trust_levels
+  - badges_achievements
+  - anonymous_posting
+  - scheduled_publishing
+  - content_publishing
+  - content_paywall
+  - content_filters
+  - trending_recommendations
+  - account_migration
+  - public_share_links
+  - resource_sharing_acl
+  - embeddable_widget
+  - custom_domains
+  - plugin_extensions
+  - inbound_email
+  - scheduled_send
+  - newsletter
+  - routing_forms
+  - user_automations
+  - video_conferencing
+  - product_catalog
+  - promotions
+  - price_lists
+  - returns_exchanges
+  - order_management
+  - stored_value
+  - gift_purchases
+  - usage_credits
+  - agent_payments
+  - email_digest
+  - custom
+  reason: 'The enum is a static copy of feature_kinds and had drifted: 12 kinds defined in the round 0 fragments (trash_restore, data_migration, bulk_actions, ai_retrieval, ai_classification, automated_voice_calls,
+    connected_accounts, cookie_consent, privacy_requests, appeals, in_app_purchase, language_switcher) were missing, so a planner could not pick them. Added those plus every round 1 kind present at write
+    time (r1_g1, r1_g3, r1_g5). Any kind added later must be appended, or merge.py should generate this enum from feature_kinds.'
+# Applicability for the new role kinds (accounts that never sign in here)
+- op: set
+  target: slot
+  id: user_role.home_screen
+  path: applies_when
+  value: not user_role.kind in ['api_client', 'service_account', 'system_bot', 'federated_remote_actor', 'placeholder_unclaimed']
+  reason: New user_role kinds (system_bot, federated_remote_actor, placeholder_unclaimed) have no screen to land on, like API clients.
+- op: set
+  target: slot
+  id: user_role.mfa_required
+  path: applies_when
+  value: user_role.authenticated = true and not user_role.kind in ['api_client', 'service_account', 'system_bot', 'federated_remote_actor', 'placeholder_unclaimed', 'embedded_viewer']
+  reason: New kinds either never sign in here (bot, remote actor, unclaimed placeholder) or are authenticated by the host app's signed token (embedded_viewer); MFA does not apply to them.

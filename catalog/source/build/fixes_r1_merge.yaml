@@ -1,0 +1,6 @@
+round: r1-merge
+fixes:
+  - {op: drop, target: rule, id: R1-G3-049, reason: "Duplicate of R1-G2-039 (embedding re-index job)."}
+  - {op: drop, target: rule, id: R1-G5-038, reason: "Duplicate of R1-G3-033 (newsletter one-click unsubscribe)."}
+distinct_pairs:
+  - [R1-G3-023, CR-FK-014]

@@ -1,0 +1,3940 @@
+# onplan requirements fragment r1_g1 (round 1, group g1): auth/account, social/community/content kinds, sharing/embedding, OAuth AS and MCP server, search, onboarding, screens, journey slots
+author: r1_g1
+sources:
+- id: RFC4513
+  name: 'Lightweight Directory Access Protocol (LDAP): Authentication Methods and Security Mechanisms (RFC 4513)'
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc4513
+  note: URL from prior knowledge; not re-fetched in round 1 (network limited).
+- id: CS-LDAP
+  name: OWASP LDAP Injection Prevention Cheat Sheet
+  publisher: OWASP
+  kind: practice_guide
+  url: https://cheatsheetseries.owasp.org/cheatsheets/LDAP_Injection_Prevention_Cheat_Sheet.html
+  license: CC BY-SA 4.0
+  note: URL from prior knowledge; not re-fetched in round 1 (network limited).
+- id: CS-REDIRECT
+  name: OWASP Unvalidated Redirects and Forwards Cheat Sheet
+  publisher: OWASP
+  kind: practice_guide
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html
+  license: CC BY-SA 4.0
+  note: URL from prior knowledge; not re-fetched in round 1 (network limited).
+- id: CS-XSS
+  name: OWASP Cross Site Scripting Prevention Cheat Sheet
+  publisher: OWASP
+  kind: practice_guide
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
+  license: CC BY-SA 4.0
+  note: URL from prior knowledge; not re-fetched in round 1 (network limited).
+- id: CS-CLICKJACK
+  name: OWASP Clickjacking Defense Cheat Sheet
+  publisher: OWASP
+  kind: practice_guide
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Clickjacking_Defense_Cheat_Sheet.html
+  license: CC BY-SA 4.0
+  note: URL from prior knowledge; not re-fetched in round 1 (network limited).
+- id: RFC8628
+  name: OAuth 2.0 Device Authorization Grant (RFC 8628)
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc8628
+  note: URL from prior knowledge; not re-fetched in round 1 (network limited).
+- id: RFC7591
+  name: OAuth 2.0 Dynamic Client Registration Protocol (RFC 7591)
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc7591
+  note: URL from prior knowledge; not re-fetched in round 1 (network limited).
+- id: RFC8414
+  name: OAuth 2.0 Authorization Server Metadata (RFC 8414)
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc8414
+  note: URL from prior knowledge; not re-fetched in round 1 (network limited).
+- id: RFC9728
+  name: OAuth 2.0 Protected Resource Metadata (RFC 9728)
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc9728
+  note: URL from prior knowledge; not re-fetched in round 1 (network limited).
+- id: RFC8707
+  name: Resource Indicators for OAuth 2.0 (RFC 8707)
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc8707
+  note: URL from prior knowledge; not re-fetched in round 1 (network limited).
+- id: MCP-AUTH
+  name: 'Model Context Protocol specification: Authorization'
+  version: '2025-06-18'
+  publisher: Model Context Protocol (Anthropic-originated open spec)
+  kind: spec
+  url: https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization
+  note: URL from prior knowledge; not re-fetched in round 1 (network limited).
+- id: MCP-SEC
+  name: 'Model Context Protocol specification: Security Best Practices'
+  version: '2025-06-18'
+  publisher: Model Context Protocol
+  kind: spec
+  url: https://modelcontextprotocol.io/specification/2025-06-18/basic/security_best_practices
+  note: URL from prior knowledge; not re-fetched in round 1 (network limited).
+- id: CAPURL
+  name: Good Practices for Capability URLs (W3C TAG First Public Working Draft)
+  version: '2014-02-18'
+  publisher: W3C
+  kind: practice_guide
+  url: https://www.w3.org/TR/capability-urls/
+  note: URL from prior knowledge; not re-fetched in round 1 (network limited).
+- id: CWE-150
+  name: 'CWE-150: Improper Neutralization of Escape, Meta, or Control Sequences'
+  publisher: MITRE
+  kind: dataset
+  url: https://cwe.mitre.org/data/definitions/150.html
+  note: URL from prior knowledge; not re-fetched in round 1 (network limited).
+- id: CWE-1333
+  name: 'CWE-1333: Inefficient Regular Expression Complexity'
+  publisher: MITRE
+  kind: dataset
+  url: https://cwe.mitre.org/data/definitions/1333.html
+  note: URL from prior knowledge; not re-fetched in round 1 (network limited).
+- id: ADV-IMMICH-8244
+  name: 'Immich GHSA-8244-8vpr-vp9c: one-click account takeover via XSS in login page continue redirect'
+  publisher: Immich
+  kind: advisory
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-8244-8vpr-vp9c
+  note: From build/apptests/immich.yaml.
+- id: ADV-IMMICH-GJJ9
+  name: 'Immich GHSA-gjj9-fvfp-jw63: shared link metadata setting not applied to metadata search'
+  publisher: Immich
+  kind: advisory
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-gjj9-fvfp-jw63
+  note: From build/apptests/immich.yaml.
+- id: ADV-IMMICH-RQ4J
+  name: 'Immich GHSA-rq4j-mp2m-85qp: shared-link archive downloads include original files'
+  publisher: Immich
+  kind: advisory
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-rq4j-mp2m-85qp
+  note: From build/apptests/immich.yaml.
+- id: ADV-MASTODON-32F6
+  name: 'Mastodon GHSA-32f6-v6fv-7vfh: LDAP/PAM/SSO sign-in bypassed WebAuthn/2FA'
+  publisher: Mastodon
+  kind: advisory
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-32f6-v6fv-7vfh
+  note: From build/apptests/mastodon.yaml.
+- id: ADV-MASTODON-CCPR
+  name: 'Mastodon GHSA-ccpr-m53r-mfwr: cached ActivityPub collections ignored blocks'
+  publisher: Mastodon
+  kind: advisory
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-ccpr-m53r-mfwr
+  note: From build/apptests/mastodon.yaml.
+- id: ADV-MASTODON-Q4G8
+  name: 'Mastodon GHSA-q4g8-82c5-9h33: quote authorization bypass'
+  publisher: Mastodon
+  kind: advisory
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-q4g8-82c5-9h33
+  note: From build/apptests/mastodon.yaml.
+- id: ADV-MASTODON-38FC
+  name: 'Mastodon GHSA-38fc-4fgh-83hr: open redirect'
+  publisher: Mastodon
+  kind: advisory
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-38fc-4fgh-83hr
+  note: From build/apptests/mastodon.yaml.
+- id: ADV-METABASE-39360
+  name: 'CVE-2022-39360 Metabase: SSO users could reset passwords and bypass the IdP'
+  publisher: NIST NVD
+  kind: advisory
+  url: https://nvd.nist.gov/vuln/detail/CVE-2022-39360
+  note: From build/apptests/metabase.yaml.
+- id: ADV-METABASE-39358
+  name: 'CVE-2022-39358 Metabase: locked embedding parameters bypassed'
+  publisher: NIST NVD
+  kind: advisory
+  url: https://nvd.nist.gov/vuln/detail/CVE-2022-39358
+  note: From build/apptests/metabase.yaml.
+- id: ADV-CALCOM-23478
+  name: 'CVE-2026-23478 Cal.com: JWT callback trusted a client-supplied email via session update'
+  publisher: NIST NVD
+  kind: advisory
+  url: https://nvd.nist.gov/vuln/detail/CVE-2026-23478
+  note: From build/apptests/calcom.yaml.
+- id: ADV-GHCLI-45803
+  name: 'CVE-2026-45803 GitHub CLI: terminal escape injection via run view --log'
+  publisher: GitLab Advisory Database
+  kind: advisory
+  url: https://advisories.gitlab.com/golang/github.com/cli/cli/v2/CVE-2026-45803/
+  note: From build/apptests/gh-cli.yaml.
+- id: ADV-DISCOURSE-X8MP
+  name: 'Discourse GHSA-x8mp-chx3-6x2p: HTML injection when inviting to topic via email'
+  publisher: Discourse
+  kind: advisory
+  url: https://github.com/discourse/discourse/security/advisories/GHSA-x8mp-chx3-6x2p
+  note: From build/apptests/discourse.yaml.
+feature_kinds:
+- id: sign_in_ldap
+  name: Sign in with LDAP / Active Directory
+  description: Users sign in with directory credentials checked by an LDAP bind; attributes and groups may be mapped to app roles.
+  basis: source
+  citations:
+  - source: RFC4513
+    section: 5 Bind operation; 6 Security considerations
+  - source: CS-LDAP
+    section: 'Defense option 1: escape all variables'
+- id: sign_in_trusted_header
+  name: Sign in from a trusted proxy header
+  description: A reverse proxy or access gateway authenticates the user and passes the identity in a request header the app trusts.
+  basis: practice
+  note: 'Practice; evidence: Open WebUI WEBUI_AUTH_TRUSTED_EMAIL_HEADER (build/apptests/open-webui.yaml).'
+- id: account_switching
+  name: Account switching
+  description: One client keeps several signed-in accounts with one active at a time; switch and per-account sign-out.
+  basis: practice
+  note: 'Practice; evidence: gh auth switch (build/apptests/gh-cli.yaml).'
+- id: oauth_authorization_server
+  name: App is an OAuth authorization server / identity provider
+  description: The app issues OAuth tokens or identity assertions to third-party apps (API clients, mobile apps, connectors, SSO into other sites).
+  basis: source
+  citations:
+  - source: RFC6749
+    section: 1.1 Roles
+  - source: ASVS5
+    section: V10.4 OAuth Authorization Server
+  - source: RFC9700
+    section: 2 Best practices
+- id: mcp_server
+  name: MCP server for outside AI agents
+  description: The app exposes a Model Context Protocol server so external AI agents can read data and call actions on a user's behalf.
+  basis: source
+  citations:
+  - source: MCP-AUTH
+    section: Authorization
+  - source: MCP-SEC
+    section: Security Best Practices
+  - source: OWASP-ASI26
+    section: ASI02 Tool misuse
+- id: activity_feed
+  name: Activity feed / timeline
+  description: A stream of other people's content or activity assembled per viewer (home, following, local, tag, list).
+  basis: practice
+  note: 'Practice; evidence: Mastodon timelines, Discourse latest (build/apptests).'
+- id: social_graph_follow
+  name: Follow relationships
+  description: Users follow other users or things; follow requests for private accounts; follower and following lists.
+  basis: practice
+  note: 'Practice; evidence: Mastodon follows and follow requests.'
+- id: reactions
+  name: Likes and reactions
+  description: Likes, emoji reactions, reposts and bookmarks on content, with counts and who-reacted lists.
+  basis: practice
+  note: 'Practice; evidence: Discourse likes/reactions, Mastodon favourites/boosts.'
+- id: polls_voting
+  name: Polls and voting
+  description: 'Polls attached to content: options, one vote per account, closing time, results visibility, voter privacy.'
+  basis: practice
+  note: 'Practice; evidence: Discourse and Mastodon polls.'
+- id: reputation_trust_levels
+  name: Trust levels earned by activity
+  description: Capabilities unlocked automatically by activity (posts read, days visited, flags received), with demotion and manual override.
+  basis: practice
+  note: 'Practice; evidence: Discourse trust levels 0-4.'
+- id: badges_achievements
+  name: Badges and achievements
+  description: Badges granted by rules or staff, shown on profiles, with revocation.
+  basis: practice
+  note: 'Practice; evidence: Discourse badges.'
+- id: anonymous_posting
+  name: Anonymous or pseudonymous posting
+  description: Signed-in users post under a pseudonym that other users cannot link to them, while staff keep accountability.
+  basis: practice
+  note: 'Practice; evidence: Discourse anonymous mode.'
+- id: scheduled_publishing
+  name: Scheduled publishing
+  description: 'Authors schedule content to be published to an audience at a future time; edit or cancel before it goes out. (Scheduled personal messages and reminders: scheduled_send.)'
+  basis: practice
+  note: 'Practice; evidence: Mastodon scheduled posts, Ghost scheduled posts.'
+- id: content_publishing
+  name: Editorial publishing workflow
+  description: Staff-authored content with a status lifecycle (draft, in review, scheduled, published, unpublished), previews and per-role publish rights.
+  basis: practice
+  note: 'Practice; evidence: Ghost posts and pages.'
+- id: content_paywall
+  name: Content paywall
+  description: Per-item access level (public, members, paid, specific tiers) with a public preview cut point; gated content must not leak through other channels.
+  basis: practice
+  note: 'Practice; evidence: Ghost member tiers.'
+- id: content_filters
+  name: User content filters
+  description: Users hide or warn on content matching their own keywords or categories, per context, optionally for a set time.
+  basis: practice
+  note: 'Practice; evidence: Mastodon filters.'
+- id: trending_recommendations
+  name: Trending and recommendations
+  description: Algorithmic trends, recommended content or people, and directories built from user activity.
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 27 Recommender system transparency
+- id: account_migration
+  name: Account migration
+  description: Users move their account (identity, followers, content) to another server or handle, or import one from elsewhere.
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 20 Right to data portability
+- id: public_share_links
+  name: Public share links
+  description: A record or collection is shared through an unguessable link that needs no sign-in, with expiry, optional password and revocation.
+  basis: source
+  citations:
+  - source: CAPURL
+    section: Recommendations
+  - source: ASVS5
+    section: V8.2.2
+- id: resource_sharing_acl
+  name: Per-record sharing with people and groups
+  description: Individual records (documents, folders, models, channels) carry their own access list granting view, edit or manage to users or groups.
+  basis: source
+  citations:
+  - source: CS-AUTHZ
+    section: Enforce Least Privileges
+  - source: ASVS5
+    section: V8.2.2
+- id: embeddable_widget
+  name: Embeddable widget or embed
+  description: 'The product runs inside other sites: a script widget (booking, comments, sign-up form) or a signed iframe embed of app content.'
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V3.4.6
+  - source: CS-CLICKJACK
+    section: 'Content-Security-Policy: frame-ancestors'
+- id: custom_domains
+  name: Custom domains for tenants
+  description: Tenants get their own subdomain or connect a domain they own; the app serves their pages there with TLS.
+  basis: practice
+  note: 'Practice; evidence: Cal.com org domains, Ghost custom domains, Zulip subdomains.'
+- id: plugin_extensions
+  name: Plugins, themes and extensions
+  description: Admins or users install third-party code that runs in or beside the product (server plugins, themes, scripts, CLI extensions, tenant-uploaded transformation code).
+  basis: source
+  citations:
+  - source: OWASP-LLM26
+    section: LLM03 Supply chain
+    note: closest supply-chain guidance
+  - source: SSDF-1.1
+    section: PW.4 Reuse existing, well-secured software
+  note: 'Evidence: Discourse plugins/themes, Ghost themes, gh extensions, Metabase drivers, Open WebUI tools, Svix transformations.'
+slots:
+- id: feature.reset_method
+  node_type: feature
+  name: How a forgotten password is reset
+  question: 'When someone forgets their password, how do they get back in: a reset email, a text code, or only an admin resetting it?'
+  guidance: Default self-service email link. Choose admin_reset_only for internal or self-hosted tools without email; the admin path issues a one-time temporary password the user must change at first sign-in.
+    Email-based companions (reset email, provider, sender domain) fire only for email methods.
+  value_type: enum
+  enum_values:
+  - self_service_email
+  - self_service_sms
+  - admin_reset_only
+  - admin_reset_and_self_service_email
+  applies_when: feature.kind = 'password_reset'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: self_service_email
+  check_hint: Forgot-password flow matches the method; with admin_reset_only, no public reset form exists and the admin-issued password is single-use.
+  basis: source
+  citations:
+  - source: CS-FORGOT
+    section: Forgot Password Request; Methods
+  - source: ASVS5
+    section: V6.4.1
+- id: feature.reset_admin_procedure
+  node_type: feature
+  name: Admin password reset procedure
+  question: When an admin resets someone's password, how is identity confirmed and what does the user receive?
+  guidance: Admin confirms identity out of band, issues a random single-use temporary password (or set-password link) that expires within 24 hours and forces a change at next sign-in; the action is audit-logged
+    and the user is notified.
+  value_type: text
+  applies_when: feature.kind = 'password_reset' and feature.reset_method in ['admin_reset_only', 'admin_reset_and_self_service_email']
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Admin verifies identity out of band; random single-use temporary password valid 24 h, change forced at first sign-in; audit-logged; user notified
+  check_hint: Temporary password works once, expires, forces a change; audit log has the admin and target.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V6.4.1
+  - source: NIST63B
+    section: 4.2 Authenticator binding (account recovery)
+    note: section title from prior knowledge
+- id: feature.reset_blocked_for_sso_only
+  node_type: feature
+  name: SSO-only accounts cannot reset a local password
+  question: Can accounts that must sign in through SSO or the company directory use the app's own password reset?
+  guidance: 'No. Accounts that sign in only through enterprise SSO, LDAP or a trusted proxy have no local password: the reset form gives the same neutral response and never sets one; password sign-in is
+    refused for them.'
+  value_type: bool
+  applies_when: feature.kind = 'password_reset' and (exists feature.kind = 'sign_in_enterprise_sso' or exists feature.kind = 'sign_in_ldap' or exists feature.kind = 'sign_in_trusted_header')
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: true
+  check_hint: 'Request a reset for an SSO-only account: no email sets a password, and password sign-in for it fails.'
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V6.8 Authentication with an Identity Provider
+  - source: ADV-METABASE-39360
+    section: advisory
+- id: feature.mfa_change_other_sessions
+  node_type: feature
+  name: MFA change ends other sessions
+  question: When someone turns on two-step sign-in or changes a factor, are their other signed-in devices signed out?
+  guidance: 'Yes: enabling MFA, adding or removing a factor, or regenerating recovery codes ends every other session and token, and sends a security notice.'
+  value_type: enum
+  enum_values:
+  - end_all_other_sessions
+  - offer_with_default_on
+  - keep
+  applies_when: feature.kind = 'mfa'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: end_all_other_sessions
+  check_hint: 'Sign in on two browsers, enable MFA on one: the other is signed out on its next request.'
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V7.4.3
+  - source: CS-SESSION
+    section: Renew the Session ID After Any Privilege Level Change
+  note: 'Evidence: Cal.com CVE-2023-37919 (build/apptests/calcom.yaml).'
+- id: feature.mfa_all_auth_paths
+  node_type: feature
+  name: MFA applies to every way of signing in
+  question: Does two-step sign-in apply to every sign-in path (password, LDAP, magic link, API password grant, app passwords)?
+  guidance: List each sign-in path and how MFA is enforced on it; paths that rely on an outside IdP state that the IdP enforces MFA. No path may skip an enrolled factor.
+  value_type: text
+  applies_when: feature.kind = 'mfa'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Every local sign-in path (password, LDAP, magic link, recovery) asks for the enrolled factor; SSO paths rely on the IdP MFA claim; no password-grant or app-password bypass
+  check_hint: For each sign-in path, an MFA-enrolled test account cannot finish signing in without the second factor.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V6.3.3
+  - source: ADV-MASTODON-32F6
+    section: advisory
+- id: feature.mfa_is_additive
+  node_type: feature
+  name: A second factor never replaces the password
+  question: Is the second factor checked only after the password (it can never be used instead of it)?
+  guidance: 'Yes: a valid one-time code with a wrong or missing password is rejected; the factor is checked after the first factor succeeds, in the same flow.'
+  value_type: bool
+  applies_when: feature.kind = 'mfa'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: true
+  check_hint: 'Send a valid TOTP with a wrong password: sign-in fails with the same generic error.'
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V6.3.3
+  - source: CS-MFA
+    section: Implementing MFA
+  note: 'Evidence: Cal.com CVE-2025-66489 (TOTP code bypassed password check).'
+- id: feature.session_client_mutable_fields
+  node_type: feature
+  name: Session fields the client may change
+  question: Which session fields may the client change after sign-in (e.g. theme, active workspace), and which are fixed by the server?
+  guidance: Identity fields (user id, email, role, tenant, MFA state) are set only by the server at sign-in or on a verified server-side change; client update calls may change only listed preference fields,
+    each validated against what the user is allowed.
+  value_type: text
+  applies_when: feature.kind = 'session_management'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: None of identity, email, role, tenant or MFA state; only UI preferences (theme, locale); active workspace only after a membership check
+  check_hint: 'Send a session-update request that sets another email or role: the session identity is unchanged.'
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V7.2.1
+  - source: ADV-CALCOM-23478
+    section: advisory
+- id: feature.signin_return_url_validation
+  node_type: feature
+  name: Return address after sign-in
+  question: After signing in, users are sent back to where they were. How is that return address checked?
+  guidance: Only relative paths on the app's own origin (or an allowlist of exact origins) are accepted; reject scheme-relative (//), javascript:, data:, backslash and encoded variants; fall back to the
+    home screen.
+  value_type: text
+  applies_when: feature.kind = 'sign_in_password' or feature.kind = 'sign_in_magic_link' or feature.kind = 'sign_in_oauth' or feature.kind = 'sign_in_passkey' or feature.kind = 'sign_in_enterprise_sso'
+    or feature.kind = 'sign_in_ldap' or feature.kind = 'account_switching'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: 'Same-origin relative paths only; reject //, \\, javascript:, data: and encoded forms; otherwise go to the role home screen'
+  check_hint: 'Sign in with continue=//evil.example and continue=javascript:alert(1): user lands on the home screen.'
+  basis: source
+  citations:
+  - source: CS-REDIRECT
+    section: Preventing Unvalidated Redirects and Forwards
+  - source: ADV-IMMICH-8244
+    section: advisory
+  - source: ADV-MASTODON-38FC
+    section: advisory
+- id: feature.sso_enforcement_disables_password
+  node_type: feature
+  name: Directory/SSO accounts cannot use a local password
+  question: When a tenant enforces SSO (or a user is directory-only), is password sign-in refused for those accounts?
+  guidance: 'Yes: password sign-in, password reset and API password grants are refused for SSO-enforced tenants and directory-only accounts; only the IdP path works (with a break-glass owner account if
+    the plan names one).'
+  value_type: bool
+  applies_when: feature.kind = 'sign_in_enterprise_sso' or feature.kind = 'sign_in_ldap' or feature.kind = 'sign_in_trusted_header'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: true
+  check_hint: An SSO-enforced user cannot sign in with a password or request a reset.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V6.8 Authentication with an Identity Provider
+  - source: ADV-METABASE-39360
+    section: advisory
+- id: feature.directory_group_mapping
+  node_type: feature
+  name: Directory group mapping
+  question: How do groups from the identity provider or directory map to app roles, and what happens when someone is removed from a group?
+  guidance: List IdP/LDAP/SCIM group -> app role pairs; mapping is re-applied at every sign-in (or by SCIM push), removal from a group removes the role and ends sessions; unmapped users get the lowest role
+    or are refused.
+  value_type: json
+  applies_when: feature.kind = 'sign_in_enterprise_sso' or feature.kind = 'sign_in_ldap' or feature.kind = 'sign_in_trusted_header'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: 'Remove a test user from the admin group in the IdP: next sign-in (or SCIM sync) drops the admin role.'
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1
+  - source: CS-AUTHZ
+    section: Enforce Least Privileges
+- id: feature.ldap_transport
+  node_type: feature
+  name: LDAP connection security
+  question: How does the app connect to the directory server?
+  guidance: LDAPS or StartTLS with certificate validation; never a plain simple bind over the network.
+  value_type: enum
+  enum_values:
+  - ldaps_or_starttls_verified
+  - plain_on_isolated_network
+  applies_when: feature.kind = 'sign_in_ldap'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: ldaps_or_starttls_verified
+  check_hint: Connection to the directory fails if its certificate is invalid.
+  basis: source
+  citations:
+  - source: RFC4513
+    section: 6.3 Simple authentication security considerations
+    note: section from prior knowledge
+- id: feature.ldap_bind_account
+  node_type: feature
+  name: LDAP lookup account
+  question: Which account does the app use to look users up in the directory?
+  guidance: A dedicated read-only service account limited to the user and group subtrees; its secret kept in the secret store; empty-password (unauthenticated) binds rejected.
+  value_type: text
+  applies_when: feature.kind = 'sign_in_ldap'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Dedicated read-only bind account scoped to user and group OUs; secret in the secret store; empty passwords rejected before bind
+  check_hint: Sign-in with an empty password fails; the bind account cannot write.
+  basis: source
+  citations:
+  - source: RFC4513
+    section: 5.1.2 Unauthenticated bind
+    note: section from prior knowledge
+- id: feature.ldap_input_escaping
+  node_type: feature
+  name: LDAP filter escaping
+  question: How are user names put into LDAP search filters safely?
+  guidance: Every user-supplied value in a filter or DN is escaped per RFC 4515 / DN rules by the library; no string concatenation.
+  value_type: bool
+  applies_when: feature.kind = 'sign_in_ldap'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: true
+  check_hint: Sign in as `*)(uid=*` fails and logs no directory error.
+  basis: source
+  citations:
+  - source: CS-LDAP
+    section: 'Defense option 1: escape all variables using the right LDAP encoding function'
+- id: feature.trusted_header_source
+  node_type: feature
+  name: Trusted identity header source
+  question: Which proxy may set the identity header, and how are copies sent by clients removed?
+  guidance: Name the header; the app accepts it only from the proxy's network address (or a signed header such as a JWT assertion), the proxy strips any client-sent copy, and the app port is not reachable
+    directly.
+  value_type: text
+  applies_when: feature.kind = 'sign_in_trusted_header'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Header accepted only from the reverse proxy address; proxy strips client-sent copies; app port bound to the private network only
+  check_hint: A request sent straight to the app with the header set is not signed in.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V6.8.2
+  - source: CS-AUTH
+    section: Authentication and Error Messages
+    note: closest general guidance
+  note: 'Evidence: Open WebUI trusted-header auth (build/apptests/open-webui.yaml).'
+- id: feature.trusted_header_provisioning
+  node_type: feature
+  name: Accounts created from the header
+  question: When the header names someone without an account, is one created, and with which role?
+  guidance: 'Default: create with the lowest role (or refuse) and never assign admin from the header alone; domain or group allowlist applies.'
+  value_type: enum
+  enum_values:
+  - create_lowest_role
+  - refuse_unknown
+  - map_from_group_header
+  applies_when: feature.kind = 'sign_in_trusted_header'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: create_lowest_role
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.account_switch_credential_storage
+  node_type: feature
+  name: Where switched accounts' credentials are kept
+  question: Where are the tokens for each signed-in account kept on the device?
+  guidance: Each account's token in the OS keychain/credential store (or Secure HttpOnly cookies per account on web); never plaintext files; one account's token is never sent with another account's requests.
+  value_type: text
+  applies_when: feature.kind = 'account_switching'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: OS keychain per account; plaintext fallback only with a visible warning; tokens never mixed across accounts
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: MASVS2
+    section: MASVS-STORAGE-1
+    note: closest storage requirement
+- id: feature.account_switch_logout_fallback
+  node_type: feature
+  name: Signing out one of several accounts
+  question: When one of several accounts signs out, what becomes active?
+  guidance: Only that account's tokens are revoked; the client switches to another signed-in account only if the user picks it, and always shows which account is active.
+  value_type: text
+  applies_when: feature.kind = 'account_switching'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Revoke only that account; show an account picker; active account always visible
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.code_session_binding
+  node_type: feature
+  name: Emailed codes tied to the requesting browser
+  question: Is an emailed one-time sign-in code or link tied to the browser session that asked for it?
+  guidance: 'Yes for codes: a code works only in the session that requested it (so a phisher cannot relay it); links opened on another device ask the original device to confirm or show a code there.'
+  value_type: bool
+  applies_when: feature.kind = 'sign_in_magic_link' or feature.kind = 'email_verification'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: true
+  check_hint: 'Request a code in browser A, submit it in browser B: rejected.'
+  basis: source
+  citations:
+  - source: NIST63B
+    section: 5.1.3 Out-of-band devices (binding to the session)
+    note: section title from prior knowledge
+  note: 'Evidence: Ghost members sign-in code (build/apptests/ghost.yaml).'
+- id: feature.signup_ban_evasion
+  node_type: feature
+  name: Stopping banned people from signing up again
+  question: How are suspended or banned people stopped from creating a new account?
+  guidance: Block by verified email and email domain (with MX lookup for disposable domains), and by device or IP signals rate-limited, without collecting more than the block needs; state retention of ban
+    records.
+  value_type: text
+  applies_when: feature.kind = 'sign_up' and product.hosts_user_content = true
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Blocked email addresses and domains kept as hashes; disposable-domain list with MX check; IP/device rate limits; ban records kept for the ban period
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 23 Measures and protection against misuse
+- id: user_role.rank_order
+  node_type: user_role
+  name: Staff rank
+  question: Where does this role sit in the staff ranking (higher ranks can act on lower ones only)?
+  guidance: Number staff roles from 1 (top) down; a role can suspend, edit or change roles only of users whose highest role ranks below its own, and can grant only roles below its own.
+  value_type: number
+  applies_when: user_role.privileged = true
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: A moderator cannot suspend an admin or grant moderator to someone else.
+  basis: source
+  citations:
+  - source: CS-AUTHZ
+    section: Enforce Least Privileges
+  - source: ASVS5
+    section: V8.2.1
+  note: 'Evidence: Mastodon role positions; Ghost editor granting editor (build/apptests).'
+- id: user_role.privileged_grant_confirmation
+  node_type: user_role
+  name: Confirming a grant of this privileged role
+  question: When someone is given this role, is the grant confirmed out of band before it takes effect?
+  guidance: Grants of platform admin or owner take effect only after the granter re-authenticates and the grant is confirmed by email to an existing admin (or the grantee); every grant is audit-logged and
+    existing admins are notified.
+  value_type: text
+  applies_when: user_role.kind in ['platform_operator_admin', 'tenant_owner']
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Granter re-authenticates; confirmation email to the granter; all admins notified; audit-logged
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V7.5.3
+  - source: OSCAL-80053
+    section: AC-02(07) Privileged User Accounts
+  note: 'Evidence: Discourse admin_confirmation (build/apptests/discourse.yaml).'
+- id: user_role.claim_flow
+  node_type: user_role
+  name: Claiming an account someone else created
+  question: For placeholder accounts made without the person signing up (imports, inbound email, guest bookings), how does the real person claim it?
+  guidance: Claim only by proving control of the address on record (emailed single-use link), then set a sign-in method; until claimed the account cannot sign in, and claiming never merges into an existing
+    account without the user signing in to both.
+  value_type: text
+  applies_when: user_role.kind = 'placeholder_unclaimed'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Emailed single-use claim link to the address on record; no sign-in before claim; no silent merge
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: CS-EMAIL
+    section: Email Verification
+- id: journey.name
+  node_type: journey
+  name: Journey name
+  question: What is this journey called?
+  guidance: Draft a short goal phrase in the role's words (e.g. 'Add a task and mark it done').
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ISO-29148
+    section: 9.4.17 Operational scenarios
+- id: journey.role
+  node_type: journey
+  name: Who takes this journey
+  question: Which role takes this journey?
+  guidance: Derived from the performed_by link (journey -> user_role); exactly one role.
+  value_type: ref
+  ref_type: user_role
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: derive
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: SK-SPEC
+    section: User Scenarios & Testing
+- id: journey.goal
+  node_type: journey
+  name: Journey goal
+  question: What does the user want to have achieved at the end?
+  guidance: Draft one sentence of the outcome from the user's side, no screens or tech.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ISO-29148
+    section: 9.4.17 Operational scenarios
+- id: journey.trigger
+  node_type: journey
+  name: What starts the journey
+  question: What makes the user start this journey (a need, an email, a reminder, a link)?
+  guidance: Draft one line naming the trigger and where the user arrives (matches the first step's entry point).
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: EARS
+    section: Event-driven requirements (WHEN)
+- id: journey.preconditions
+  node_type: journey
+  name: Starting state
+  question: What must already be true before the journey starts (signed in, has a workspace, has data)?
+  guidance: Draft a short list; each item is set up by a test fixture.
+  value_type: json
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: SK-SPEC
+    section: User Scenarios & Testing (Given)
+- id: journey.path_type
+  node_type: journey
+  name: Happy or unhappy path
+  question: Is this the main success path or an alternative / failure path?
+  guidance: happy = main success path; unhappy = a failure or alternative path of a happy journey (wrong input, no permission, service down); each happy journey that writes data has at least one unhappy
+    sibling (XL-178).
+  value_type: enum
+  enum_values:
+  - happy
+  - unhappy
+  - alternative
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ISO-29148
+    section: 9.4.17 Operational scenarios
+- id: journey.variant_of
+  node_type: journey
+  name: Main journey this varies
+  question: Which happy journey is this an alternative or failure path of?
+  guidance: One journey ref; required for unhappy and alternative paths.
+  value_type: ref
+  ref_type: journey
+  applies_when: journey.path_type in ['unhappy', 'alternative']
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: journey.priority
+  node_type: journey
+  name: Journey priority
+  question: 'How important is this journey: must work at launch (P1), important (P2) or nice to have (P3)?'
+  guidance: 'Draft from feature priorities: P1 if any step belongs to a Must feature on the core path; P1 journeys ship in the first slice (XL-181).'
+  value_type: enum
+  enum_values:
+  - p1
+  - p2
+  - p3
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: SK-SPEC
+    section: User Scenarios & Testing (priorities P1, P2, P3)
+  - source: MOSCOW
+    section: MoSCoW categories
+- id: journey.steps_summary
+  node_type: journey
+  name: Steps in plain words
+  question: What are the steps, in order, in plain words?
+  guidance: Derived from the ordered step links (journey -> screen|action|notification) rendered as one line each; edit the links, not this text.
+  value_type: json
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: derive
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: SK-SPEC
+    section: User Scenarios & Testing
+- id: journey.success_outcome
+  node_type: journey
+  name: How success is seen
+  question: What does the user see, and what is stored, when the journey succeeds?
+  guidance: Draft one observable outcome (screen state plus stored record) a test can assert; XL-174 requires it.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: The journey's e2e check asserts this outcome.
+  basis: source
+  citations:
+  - source: SK-SPEC
+    section: Acceptance Scenarios (Then)
+- id: journey.failure_outcome
+  node_type: journey
+  name: What the user sees on failure
+  question: For an unhappy path, what does the user see and what is left unchanged?
+  guidance: Draft the message shown, the recovery offered, and the data that must stay unchanged.
+  value_type: text
+  applies_when: journey.path_type = 'unhappy'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ISO-29148
+    section: 9.4.17 Operational scenarios
+- id: journey.time_budget
+  node_type: journey
+  name: Time to complete
+  question: How long should a typical user take to finish this journey?
+  guidance: Draft a target in seconds or minutes for P1 journeys (e.g. under 60 s for a first task); feeds usability checks.
+  value_type: duration
+  applies_when: journey.priority = 'p1'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ISO25010
+    section: 3.4 Interaction capability (efficiency)
+    note: closest characteristic
+- id: journey.frequency
+  node_type: journey
+  name: How often it is taken
+  question: How often does a typical user take this journey (several times a day, weekly, once)?
+  guidance: Draft from user_role.usage_frequency; one-time journeys (onboarding) favour guidance, frequent ones favour speed and shortcuts.
+  value_type: enum
+  enum_values:
+  - many_times_daily
+  - daily
+  - weekly
+  - monthly
+  - once
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.ugc_content_types
+  node_type: feature
+  name: What users can post
+  question: What kinds of content can users post (text, rich text, images, video, files, links)?
+  guidance: Draft the list from the idea; each type maps to a data_field with its sanitizer or file rules.
+  value_type: enum_list
+  enum_values:
+  - plain_text
+  - rich_text_or_markdown
+  - images
+  - video
+  - audio
+  - files
+  - links_with_previews
+  - embeds
+  applies_when: feature.kind = 'user_generated_content'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V1.3.1
+  - source: APPLE-ARG
+    section: 1.2 User-Generated Content
+- id: feature.ugc_visibility_levels
+  node_type: feature
+  name: Audience choices per item
+  question: Which audiences can an author choose for each item (public, unlisted, followers only, mentioned people, a group)?
+  guidance: Draft from product.user_content_visibility (that is the ceiling); every read path (feeds, search, API, embeds, notifications, caches) honours the chosen level.
+  value_type: enum_list
+  enum_values:
+  - public
+  - unlisted
+  - signed_in_only
+  - followers_only
+  - group_or_channel_members
+  - mentioned_only
+  - private_draft
+  applies_when: feature.kind = 'user_generated_content' or feature.kind = 'comments' or feature.kind = 'messaging_chat'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Post at each level; a viewer outside the audience cannot see it via feed, search, API or direct link.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  note: 'Evidence: Mastodon visibility levels.'
+- id: feature.ugc_interaction_policy
+  node_type: feature
+  name: Who may reply, quote or repost
+  question: Who may reply to, quote or repost an item (everyone, followers, mentioned people, nobody)?
+  guidance: 'Default: everyone who can see it may reply; quoting and reposting follow the item''s visibility; enforced on the server for every path.'
+  value_type: text
+  applies_when: feature.kind = 'user_generated_content' or feature.kind = 'comments'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Anyone who can see the item may reply; repost and quote only for public items; author can turn replies off; enforced server-side
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1
+  - source: ADV-MASTODON-Q4G8
+    section: advisory
+- id: feature.ugc_edit_policy
+  node_type: feature
+  name: Editing posted content
+  question: Can authors edit what they posted, for how long, and is the edit history visible?
+  guidance: 'Default: authors edit anytime; edits after a short grace period are marked edited with history visible to those who saw the original; people who reposted or quoted are told.'
+  value_type: text
+  applies_when: feature.kind = 'user_generated_content' or feature.kind = 'comments' or feature.kind = 'messaging_chat'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Edit anytime; marked edited after 5 minutes; history visible to viewers; reposters notified
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: NNG
+    section: Visibility of system status
+    note: heuristic 1
+  note: 'Evidence: Discourse post_edit_time_limit, Mastodon edit notifications.'
+- id: feature.ugc_delete_policy
+  node_type: feature
+  name: Deleting posted content
+  question: Can authors delete what they posted, and what happens to replies and copies?
+  guidance: 'Default: authors delete anytime; replies stay with a placeholder; derived copies (search index, caches, thumbnails, notifications) are purged within a stated time.'
+  value_type: text
+  applies_when: feature.kind = 'user_generated_content' or feature.kind = 'comments' or feature.kind = 'messaging_chat'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Author deletes anytime; replies kept under a "deleted" placeholder; search index, caches and media copies purged within 24 h
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 17 Right to erasure
+- id: feature.ugc_content_warning
+  node_type: feature
+  name: Sensitive-content marking
+  question: How do authors mark content as sensitive (content warning, blurred media), and can viewers change how it shows?
+  guidance: 'Default: optional content-warning text and blur-media toggle; viewers choose always show, blur, or hide in settings; moderators can apply the mark.'
+  value_type: text
+  applies_when: feature.kind = 'user_generated_content'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Optional content warning and media blur set by author or moderator; viewer setting show/blur/hide
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.ugc_alt_text_prompt
+  node_type: feature
+  name: Alt text for posted images
+  question: Does the posting flow ask authors for a text description of images and video?
+  guidance: 'Default: alt-text field on every image upload with a gentle reminder when empty; descriptions are shown to screen readers.'
+  value_type: bool
+  applies_when: feature.kind = 'user_generated_content'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: true
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: WCAG22
+    section: 1.1.1 Non-text Content
+  - source: EN301549
+    section: 11.8.2 Accessible content creation
+    note: authoring tools must support accessible content
+- id: feature.ugc_new_account_limits
+  node_type: feature
+  name: Limits on brand-new accounts
+  question: What can a brand-new account not do yet (post links, images, many posts per day, message strangers)?
+  guidance: 'Default limits for the first day or until trust is earned: few links and images per post, low post and reply rate, no direct messages to non-followers; lifted by trust level or age.'
+  value_type: text
+  applies_when: feature.kind = 'user_generated_content' or feature.kind = 'comments' or feature.kind = 'messaging_chat'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: 'First 24 h: max 2 links and 1 image per post, 10 posts, no DMs to people who do not follow you; lifted after 24 h or by trust level'
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 23 Measures and protection against misuse
+  note: 'Evidence: Discourse newuser_max_links, max_replies_in_first_day.'
+- id: feature.ugc_mention_limits
+  node_type: feature
+  name: Mention limits
+  question: How many people can one post mention, and who may mention a whole group (@everyone, @channel)?
+  guidance: 'Default: per-post mention cap, group mentions only by group owners or staff, confirmation above a member count, notification fan-out capped.'
+  value_type: text
+  applies_when: feature.kind = 'user_generated_content' or feature.kind = 'comments' or feature.kind = 'messaging_chat'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Max 10 user mentions per post; @group and @everyone only for group owners and staff; confirm when more than 50 people would be notified
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+  note: 'Evidence: Discourse max_mentions_per_post, Zulip wildcard mention policy.'
+- id: feature.ugc_author_auto_delete
+  node_type: feature
+  name: Automatic deletion of old posts
+  question: Can authors have their old posts deleted automatically?
+  guidance: 'Optional per-user setting: age threshold with exceptions (pinned, bookmarked); runs as a background job.'
+  value_type: text
+  applies_when: feature.kind = 'user_generated_content'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Not offered
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+  note: 'Evidence: Mastodon automatic post deletion.'
+- id: feature.comment_who_can_comment
+  node_type: feature
+  name: Who can comment
+  question: 'Who can comment on an item: any signed-in user, followers, members of the space, or only people the author allows?'
+  guidance: 'Default: any signed-in user who can see the item; authors can turn comments off per item.'
+  value_type: text
+  applies_when: feature.kind = 'comments'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Signed-in users who can see the item; author can close comments per item
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1
+- id: feature.comment_threading
+  node_type: feature
+  name: Comment threading
+  question: Are comments flat or threaded, and how deep?
+  guidance: 'Default: one level of replies (flat thread under each top comment); deeper nesting harms readability on small screens.'
+  value_type: enum
+  enum_values:
+  - flat
+  - one_level_replies
+  - nested_max_depth
+  applies_when: feature.kind = 'comments'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: one_level_replies
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.comment_owner_moderation
+  node_type: feature
+  name: Item owner moderates comments
+  question: Can the owner of an item hide or delete comments on it, and is that logged?
+  guidance: 'Default: owner can hide (not delete) comments on their own item; hidden comments stay visible to their author and moderators; action logged.'
+  value_type: text
+  applies_when: feature.kind = 'comments'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Owner can hide comments on own items; hidden from others, visible to comment author and moderators; logged
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.moderation_mode
+  node_type: feature
+  name: When content is checked
+  question: Is content checked before it appears (pre-moderation), after it appears, or only when someone reports it?
+  guidance: 'A real trade-off: pre-moderation is safest but slow and costly; reactive is cheap but harmful content is visible until reported. Common answer: reactive plus pre-moderation for new accounts
+    and flagged words.'
+  value_type: enum
+  enum_values:
+  - pre_moderation_all
+  - pre_moderation_new_accounts
+  - post_moderation_sampled
+  - reactive_reports_only
+  - automated_filter_plus_reports
+  applies_when: feature.kind = 'content_moderation'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 16 Notice and action mechanisms
+  - source: APPLE-ARG
+    section: 1.2 User-Generated Content
+- id: feature.moderation_action_ladder
+  node_type: feature
+  name: Moderation actions
+  question: Which actions can moderators take on content and accounts, from mildest to strongest?
+  guidance: Draft an ordered list (e.g. warn, mark sensitive, hide item, remove item, limit/silence account, suspend for a time, ban) with who may take each; each sends a statement of reasons where the
+    DSA applies.
+  value_type: json
+  applies_when: feature.kind = 'content_moderation'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 17 Statement of reasons
+  note: 'Evidence: Mastodon and Discourse moderator actions.'
+- id: feature.moderation_auto_hide_threshold
+  node_type: feature
+  name: Automatic hiding after reports
+  question: Is content hidden automatically when enough people report it, before a moderator looks?
+  guidance: 'Default: hide after reports from 3 distinct established users (weighted by reporter trust), pending review; the author is told and can appeal.'
+  value_type: text
+  applies_when: feature.kind = 'content_moderation' or feature.kind = 'reporting_abuse'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Hidden pending review after reports from 3 distinct established users; author notified
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+  note: 'Evidence: Discourse score_to_hide_post.'
+- id: feature.moderation_strikes
+  node_type: feature
+  name: Moderation record and strikes
+  question: Are moderation decisions kept as a record the user can see, do they expire, and do repeated ones escalate?
+  guidance: 'Default: each decision recorded and visible to the user with reasons; strikes expire after a stated time; repeated strikes escalate per the repeat-abuser policy.'
+  value_type: text
+  applies_when: feature.kind = 'content_moderation'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Decisions visible to the user with reasons; strikes expire after 90 days; 3 active strikes escalate to suspension
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 23 Measures and protection against misuse
+- id: feature.moderation_word_filters
+  node_type: feature
+  name: Operator word filters
+  question: Which word or pattern lists can staff set, and what does each do (block, require approval, censor, flag)?
+  guidance: 'Default: staff-managed lists with actions block / require approval / flag; patterns run with a linear-time engine or timeout and a length cap.'
+  value_type: text
+  applies_when: feature.kind = 'content_moderation'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Staff lists with block, require-approval and flag actions; literal words or linear-time regex with a 100 ms timeout
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: CWE-1333
+    section: Potential Mitigations
+  note: 'Evidence: Discourse watched words.'
+- id: feature.moderator_scope
+  node_type: feature
+  name: What moderators can see
+  question: Which private data can moderators see (private messages, email addresses, IP addresses), and is each access logged?
+  guidance: 'Default: moderators see reported content and the minimum account data; private messages only when reported; every access to private data logged.'
+  value_type: text
+  applies_when: feature.kind = 'content_moderation'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Reported content and username/history only; private messages only when one is reported; email/IP hidden; access logged
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 5(1)(c) Data minimisation
+  - source: CS-LOGGING
+    section: Which events to log
+- id: feature.report_categories
+  node_type: feature
+  name: Report reasons
+  question: Which reasons can people choose when reporting (spam, illegal content, harassment, breaks rule X, other)?
+  guidance: Draft from the community rules; include illegal content (DSA notice) and other with free text; each reason routes to a queue.
+  value_type: enum_list
+  enum_values:
+  - spam
+  - harassment_or_hate
+  - illegal_content
+  - sexual_content
+  - violence_or_self_harm
+  - misinformation
+  - impersonation
+  - intellectual_property
+  - breaks_community_rule
+  - other
+  applies_when: feature.kind = 'reporting_abuse'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 16 Notice and action mechanisms
+- id: feature.reporter_outcome_notice
+  node_type: feature
+  name: Telling the reporter the outcome
+  question: Is the person who reported told what was decided?
+  guidance: 'Yes: the reporter gets a confirmation on receipt and a notice of the decision (without private details of the other user).'
+  value_type: bool
+  applies_when: feature.kind = 'reporting_abuse'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: true
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 16(4)-(5) confirmation and decision notice
+- id: feature.report_forwarding
+  node_type: feature
+  name: Forwarding reports elsewhere
+  question: Can a report be forwarded to another moderation team (another server, a vendor), and what data goes with it?
+  guidance: 'Default: not forwarded; if federation or a moderation vendor exists, forward only the reported content and reason, never the reporter''s identity unless they opt in.'
+  value_type: text
+  applies_when: feature.kind = 'reporting_abuse'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Not forwarded
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+  note: 'Evidence: Mastodon report forwarding to remote servers.'
+- id: feature.report_misuse_handling
+  node_type: feature
+  name: Handling abusive reporting
+  question: What happens to people who file many baseless reports?
+  guidance: Rate-limit reports per user; after a warning, reports from repeat baseless reporters are deprioritised or suspended for a time.
+  value_type: text
+  applies_when: feature.kind = 'reporting_abuse'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Max 20 reports per user per day; repeat baseless reporters warned, then their reports processed last for 30 days
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 23(2) manifestly unfounded notices
+- id: feature.block_effects
+  node_type: feature
+  name: What a block does
+  question: Exactly what does blocking someone hide in each direction (posts, replies, mentions, messages, follows, profile)?
+  guidance: 'Default: neither sees the other''s content in feeds, search or notifications; the blocked person cannot reply, mention, message or follow; existing follows removed; the blocked person is not
+    told.'
+  value_type: text
+  applies_when: feature.kind = 'blocking_users'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Both directions hidden in feeds, search and notifications; blocked user cannot reply, mention, message or follow; follows removed; no notice sent
+  check_hint: After a block, the blocked user gets not-found for the blocker's posts via feed, search, API and direct link.
+  basis: source
+  citations:
+  - source: APPLE-ARG
+    section: 1.2 User-Generated Content
+- id: feature.mute_options
+  node_type: feature
+  name: Muting
+  question: Is there a softer mute (hide someone without blocking), for how long, and does it hide notifications?
+  guidance: 'Default: mute hides their posts and notifications from you only, optional duration; they are not told and can still see you.'
+  value_type: text
+  applies_when: feature.kind = 'blocking_users'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Mute hides their posts and notifications for you; durations 1 day, 7 days, forever; not disclosed
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.unsolicited_contact_filter
+  node_type: feature
+  name: Filtering contact from strangers
+  question: Can users filter notifications or messages from people they do not follow or from new accounts?
+  guidance: 'Default: settings to filter notifications and message requests from accounts you do not follow, accounts younger than N days, and accounts without a verified email.'
+  value_type: text
+  applies_when: feature.kind = 'blocking_users' or feature.kind = 'messaging_chat'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Toggles to filter people you do not follow, accounts under 7 days old, and unverified accounts; filtered items go to a requests folder
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+  note: 'Evidence: Mastodon notification filters.'
+- id: feature.content_filter_contexts
+  node_type: feature
+  name: Where user filters apply
+  question: In which places do a user's keyword filters apply (home feed, notifications, public feeds, threads, profiles)?
+  guidance: Default all contexts the user picks per filter.
+  value_type: enum_list
+  enum_values:
+  - home
+  - notifications
+  - public
+  - threads
+  - profiles
+  - search
+  applies_when: feature.kind = 'content_filters'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value:
+  - home
+  - notifications
+  - public
+  - threads
+  - profiles
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.content_filter_action
+  node_type: feature
+  name: What a filter does
+  question: Does a matching item get hidden or shown behind a warning?
+  guidance: Default warn with the filter name; hide is optional; filters can expire.
+  value_type: enum
+  enum_values:
+  - warn_with_reason
+  - hide_completely
+  applies_when: feature.kind = 'content_filters'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: warn_with_reason
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.content_filter_limits
+  node_type: feature
+  name: Filter limits
+  question: How many filters and keywords can a user have, and are patterns allowed?
+  guidance: 'Default: up to 100 filters of literal words or phrases (no user regex) so matching stays fast.'
+  value_type: text
+  applies_when: feature.kind = 'content_filters'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: 100 filters, literal words or phrases only, whole-word option
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: CWE-1333
+    section: Potential Mitigations
+- id: feature.feed_sources
+  node_type: feature
+  name: What goes into each feed
+  question: Which feeds exist and what enters each one (people you follow, everyone on the server, a tag, a list)?
+  guidance: 'Draft one line per feed: its inclusion rule and who may open it.'
+  value_type: json
+  applies_when: feature.kind = 'activity_feed'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.feed_ordering
+  node_type: feature
+  name: Feed order
+  question: Is each feed in time order or ranked by an algorithm?
+  guidance: 'Default: newest first. If ranked, state the main signals and offer a time-ordered option (required for very large platforms under DSA Art. 38).'
+  value_type: enum
+  enum_values:
+  - chronological
+  - ranked_with_chronological_option
+  - ranked_only
+  applies_when: feature.kind = 'activity_feed'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: chronological
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 27 Recommender system transparency
+- id: feature.feed_fanout
+  node_type: feature
+  name: How feeds are built
+  question: Are feeds built when content is posted (pushed to each follower) or when the feed is opened?
+  guidance: 'Default: on read for small audiences; push to follower inboxes with a cap for large ones; state the cut-over.'
+  value_type: enum
+  enum_values:
+  - assemble_on_read
+  - fan_out_on_write
+  - hybrid_by_audience_size
+  applies_when: feature.kind = 'activity_feed'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: assemble_on_read
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.feed_access_recheck
+  node_type: feature
+  name: Feeds recheck visibility at read time
+  question: Are visibility, blocks and deletions re-checked when a feed is served, including from caches?
+  guidance: 'Yes: blocks, mutes, visibility level, deletions and suspensions are applied when the feed is read; caches are keyed or purged so a cached feed never shows content the viewer may no longer see.'
+  value_type: bool
+  applies_when: feature.kind = 'activity_feed'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: true
+  check_hint: 'Block a user after their post is in your cached feed: the post disappears on the next load.'
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: ADV-MASTODON-CCPR
+    section: advisory
+- id: feature.follow_approval
+  node_type: feature
+  name: Follow requests
+  question: Can users make their account private so follows need approval?
+  guidance: 'Default: optional locked accounts; follow requests listed for approve/reject; followers can be removed.'
+  value_type: bool
+  applies_when: feature.kind = 'social_graph_follow'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: true
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.follower_list_visibility
+  node_type: feature
+  name: Who can see follower lists
+  question: Who can see a user's followers and following lists?
+  guidance: 'Default: user chooses public or hidden; hidden lists show counts only (or nothing).'
+  value_type: text
+  applies_when: feature.kind = 'social_graph_follow'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: 'User setting: public or hidden (counts only)'
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 25 Data protection by design and by default
+- id: feature.follow_limits
+  node_type: feature
+  name: Follow limits
+  question: How many follows can one account make, and how fast?
+  guidance: 'Default: rate limit (e.g. 400 follows per day) and a total cap to stop follow-spam.'
+  value_type: text
+  applies_when: feature.kind = 'social_graph_follow'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: 400 follows per day, 7500 total
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.reaction_types
+  node_type: feature
+  name: Reaction types
+  question: Which reactions are offered (like, emoji set, repost, bookmark)?
+  guidance: Draft from the idea; bookmarks are private to the user.
+  value_type: enum_list
+  enum_values:
+  - like
+  - emoji_set
+  - custom_emoji
+  - repost_boost
+  - quote
+  - bookmark_private
+  applies_when: feature.kind = 'reactions'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.reaction_visibility
+  node_type: feature
+  name: Who sees reactions
+  question: Are counts shown, and who can see who reacted?
+  guidance: 'Default: counts shown; who-reacted list visible to people who can see the item; hidden reactions of blocked users.'
+  value_type: text
+  applies_when: feature.kind = 'reactions'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Counts shown; who-reacted list visible to anyone who can see the item; blocked users excluded
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.reaction_rate_limit
+  node_type: feature
+  name: Reaction limits
+  question: Is there a daily cap on reactions per user?
+  guidance: Default cap per day to limit vote rings and spam (e.g. 500), lower for new accounts.
+  value_type: text
+  applies_when: feature.kind = 'reactions'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: 500 per day; 50 for accounts under 24 h
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+  note: 'Evidence: Discourse max_likes_per_day.'
+- id: feature.poll_vote_privacy
+  node_type: feature
+  name: Poll voter privacy
+  question: Can others see who voted for what?
+  guidance: 'Default: anonymous to everyone, totals only; public voting must be stated on the poll before anyone votes.'
+  value_type: enum
+  enum_values:
+  - anonymous_totals_only
+  - public_voters_disclosed_upfront
+  applies_when: feature.kind = 'polls_voting'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: anonymous_totals_only
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.poll_results_timing
+  node_type: feature
+  name: When poll results show
+  question: 'When can people see results: after voting, after the poll closes, or always?'
+  guidance: 'Default: after voting or after close.'
+  value_type: enum
+  enum_values:
+  - always
+  - after_vote_or_close
+  - after_close_only
+  applies_when: feature.kind = 'polls_voting'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: after_vote_or_close
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.poll_one_vote_rule
+  node_type: feature
+  name: One vote per account
+  question: How is one vote per account enforced, and can votes be changed?
+  guidance: Unique constraint on (poll, account) on the server; votes changeable until close; closed polls reject votes.
+  value_type: text
+  applies_when: feature.kind = 'polls_voting'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Unique (poll, account) in the database; change allowed until close; server rejects after close
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.trust_promotion_criteria
+  node_type: feature
+  name: How trust is earned
+  question: What activity moves a user up a trust level?
+  guidance: 'Draft per level: measurable criteria (days visited, posts read, time, no recent flags); promotion is automatic and logged.'
+  value_type: json
+  applies_when: feature.kind = 'reputation_trust_levels'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.trust_level_unlocks
+  node_type: feature
+  name: What each level unlocks
+  question: What can each trust level do that the one below cannot?
+  guidance: Draft per level; level 0 gets the new-account limits; staff-only powers never come from trust levels.
+  value_type: json
+  applies_when: feature.kind = 'reputation_trust_levels'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.trust_demotion_rule
+  node_type: feature
+  name: Losing trust
+  question: How can a user lose a level (inactivity, flags) and can staff lock a level?
+  guidance: 'Default: demotion on sustained flags or long inactivity at top levels; staff can lock a level; user told on change.'
+  value_type: text
+  applies_when: feature.kind = 'reputation_trust_levels'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Demoted when accepted flags exceed a threshold in 90 days; staff can lock; user notified
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.trust_anti_gaming
+  node_type: feature
+  name: Stopping trust gaming
+  question: How is gaming the criteria stopped (sock-puppet likes, scripted reading)?
+  guidance: Count only distinct, established accounts; cap counts per day; exclude activity between accounts sharing signals.
+  value_type: text
+  applies_when: feature.kind = 'reputation_trust_levels' or feature.kind = 'badges_achievements'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Only distinct established accounts count; daily caps; same-IP/device interactions excluded
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.badge_grant_rule
+  node_type: feature
+  name: How badges are granted
+  question: How is each badge granted (automatic rule, staff), and is it backfilled?
+  guidance: Draft per badge; automatic rules run as a background job with read-only queries and a time limit.
+  value_type: json
+  applies_when: feature.kind = 'badges_achievements'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.badge_revocation
+  node_type: feature
+  name: Taking badges back
+  question: When is a badge revoked, and is the user told?
+  guidance: 'Default: revoked when the rule no longer holds for revocable badges or by staff; user notified.'
+  value_type: text
+  applies_when: feature.kind = 'badges_achievements'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Revocable badges removed when the rule stops matching or by staff; user notified
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.anon_who_may
+  node_type: feature
+  name: Who may post anonymously
+  question: Who may post anonymously, and where?
+  guidance: 'Default: established users only, in places the community allows; not for new accounts.'
+  value_type: text
+  applies_when: feature.kind = 'anonymous_posting'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Users above the first trust level, in allowed categories only
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.anon_staff_accountability
+  node_type: feature
+  name: Staff link to the real account
+  question: Can staff see who is behind an anonymous post, and is that access logged?
+  guidance: Yes for moderators handling reports, every lookup logged; moderation actions on the pseudonym also apply to the real account.
+  value_type: text
+  applies_when: feature.kind = 'anonymous_posting'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Moderators can reveal for reported posts only; every reveal logged; sanctions apply to the real account
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 23 Measures and protection against misuse
+- id: feature.anon_linkability
+  node_type: feature
+  name: Hiding the link between accounts
+  question: How is the pseudonym kept unlinkable to the real account in public data (profiles, timestamps, API, exports)?
+  guidance: Separate shadow account with no shared public fields; API and exports never return the real id; activity timing not shown to the second.
+  value_type: text
+  applies_when: feature.kind = 'anonymous_posting'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Shadow account with no shared fields; real id never in API, notifications or exports
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.schedule_timezone
+  node_type: feature
+  name: Time zone for scheduled items
+  question: In which time zone is a scheduled time chosen and shown?
+  guidance: The author's time zone shown next to the picker; stored in UTC; DST handled.
+  value_type: text
+  applies_when: feature.kind = 'scheduled_publishing'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Picked and shown in the author's time zone, stored as UTC
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: AWS-SCHED-TZ
+    section: Time zones and daylight saving time
+- id: feature.schedule_edit_cancel
+  node_type: feature
+  name: Changing scheduled items
+  question: Can scheduled items be edited, rescheduled or cancelled before they go out, and where are they listed?
+  guidance: 'Default: a scheduled list where items can be edited, rescheduled or cancelled until the publish job starts.'
+  value_type: text
+  applies_when: feature.kind = 'scheduled_publishing'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Scheduled list; edit, reschedule, cancel until publish starts
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.schedule_publish_recheck
+  node_type: feature
+  name: Rechecks at publish time
+  question: When a scheduled item publishes, is the author's current permission and account status checked again?
+  guidance: 'Yes: the publish job re-checks that the author is active, not suspended, and still allowed to publish there; otherwise it cancels and tells them.'
+  value_type: bool
+  applies_when: feature.kind = 'scheduled_publishing'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: true
+  check_hint: 'Suspend an author with a scheduled post: it does not publish.'
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1
+  note: 'Evidence: Open WebUI CVE-2026-59226 (deactivated users kept running scheduled executions).'
+- id: feature.schedule_per_user_cap
+  node_type: feature
+  name: Scheduled items per user
+  question: How many items can one user have scheduled?
+  guidance: Default cap (e.g. 300 pending, 25 per day) to bound the publish queue.
+  value_type: text
+  applies_when: feature.kind = 'scheduled_publishing'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: 300 pending, 25 per day
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+  note: 'Evidence: Mastodon scheduled status limits.'
+- id: feature.publishing_statuses
+  node_type: feature
+  name: Publishing statuses
+  question: Which statuses does a piece of content go through (draft, in review, scheduled, published, unpublished, archived)?
+  guidance: Draft the status list and allowed transitions; maps to data_entity.statuses.
+  value_type: enum_list
+  enum_values:
+  - draft
+  - in_review
+  - scheduled
+  - published
+  - email_only
+  - unpublished
+  - archived
+  applies_when: feature.kind = 'content_publishing'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.publish_rights
+  node_type: feature
+  name: Who can publish
+  question: Which roles may publish, and which can only write drafts for review?
+  guidance: Draft from staff roles (e.g. contributor drafts only, author publishes own, editor publishes any); enforced server-side on every publish path.
+  value_type: json
+  applies_when: feature.kind = 'content_publishing'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1
+- id: feature.preview_access
+  node_type: feature
+  name: Previews of unpublished content
+  question: How can unpublished content be previewed and shared for review?
+  guidance: 'Default: preview link with an unguessable token, expiring, noindex, revoked on publish or delete; preview headers never change cached public pages.'
+  value_type: text
+  applies_when: feature.kind = 'content_publishing'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Unguessable preview token, expires in 7 days, noindex, revoked on publish; preview responses are not cached publicly
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: CAPURL
+    section: Recommendations
+- id: feature.unpublish_effect
+  node_type: feature
+  name: What unpublishing does
+  question: When content is unpublished, what happens to its links, feeds, search entries and emails already sent?
+  guidance: 'Default: page returns not-found (or a stated redirect), removed from feeds, sitemap and search index; sent emails cannot be recalled (state this).'
+  value_type: text
+  applies_when: feature.kind = 'content_publishing'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Not found; removed from feeds, sitemap, search index and caches; sent emails unaffected
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.paywall_access_levels
+  node_type: feature
+  name: Access levels for content
+  question: Which access levels can an item have (public, signed-in members, paid, specific tiers)?
+  guidance: Draft from area_billing plans; each item has exactly one level.
+  value_type: enum_list
+  enum_values:
+  - public
+  - members_free
+  - paid_any_tier
+  - specific_tiers
+  applies_when: feature.kind = 'content_paywall'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.paywall_preview_cut
+  node_type: feature
+  name: Free preview
+  question: Does gated content show a free preview, and where is it cut?
+  guidance: 'Default: author-placed cut marker, else first paragraph; the server sends only the preview to people without access.'
+  value_type: text
+  applies_when: feature.kind = 'content_paywall'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Author-placed marker, else first paragraph; server sends only the preview
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.paywall_leak_surfaces
+  node_type: feature
+  name: Every place gated content could leak
+  question: Which other outputs must also hide gated content (API, RSS feeds, email newsletters, search index, social preview tags, AMP, sitemaps)?
+  guidance: List each output and how it applies the access level; full text only to entitled viewers or recipients.
+  value_type: text
+  applies_when: feature.kind = 'content_paywall'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Content API, RSS, newsletters, search index, Open Graph tags and sitemaps all serve preview-only to non-entitled viewers
+  check_hint: 'As a free member, fetch a paid post via API, RSS and search: only the preview comes back.'
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+- id: feature.trend_signals
+  node_type: feature
+  name: What drives trends and recommendations
+  question: Which signals decide what trends or is recommended (reactions, reposts, follows, views, recency)?
+  guidance: Draft the main parameters in plain words; they are published in the terms (DSA Art. 27).
+  value_type: text
+  applies_when: feature.kind = 'trending_recommendations'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 27 Recommender system transparency
+- id: feature.trend_human_review
+  node_type: feature
+  name: Review before trending
+  question: Is trending content reviewed by a person before it is shown widely?
+  guidance: 'Default: new links, tags and accounts need moderator approval before they can trend; approved items can trend automatically after that.'
+  value_type: text
+  applies_when: feature.kind = 'trending_recommendations'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Moderator approval for first-time links, tags and accounts; approved sources trend automatically
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+  note: 'Evidence: Mastodon trends review (CR-UGC-021 proposal).'
+- id: feature.trend_opt_in
+  node_type: feature
+  name: Opting in to be recommended
+  question: Do users choose whether their content or profile can be recommended or listed in a directory?
+  guidance: 'Default: opt-in for discovery and directory listing; posts from accounts that opted out never trend.'
+  value_type: bool
+  applies_when: feature.kind = 'trending_recommendations'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: true
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 25 Data protection by design and by default
+- id: feature.recommender_non_profiling_option
+  node_type: feature
+  name: Option without profiling
+  question: Can users choose a feed or recommendation option not based on profiling?
+  guidance: 'Required for very large online platforms (DSA Art. 38); good practice for others: a chronological option.'
+  value_type: bool
+  applies_when: feature.kind = 'trending_recommendations' or feature.kind = 'activity_feed'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: true
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 38 Recommender systems (VLOPs)
+- id: feature.migration_direction
+  node_type: feature
+  name: Which way accounts can move
+  question: Can accounts move out of the app, into it, or both?
+  guidance: Draft from the idea; moving out uses the data_export feature plus a redirect; moving in imports follows/content.
+  value_type: enum_list
+  enum_values:
+  - move_out
+  - move_in
+  - import_follows_only
+  - import_content
+  applies_when: feature.kind = 'account_migration'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 20 Right to data portability
+- id: feature.migration_old_account_state
+  node_type: feature
+  name: What happens to the old account
+  question: After moving, what does the old account show and keep?
+  guidance: 'Default: old profile shows a moved-to notice and redirect, stops accepting new follows and posts, keeps content until the user deletes it.'
+  value_type: text
+  applies_when: feature.kind = 'account_migration'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Moved notice with redirect; read-only; content kept until the user deletes it
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.migration_safeguards
+  node_type: feature
+  name: Migration safeguards
+  question: How is a migration confirmed and abuse prevented?
+  guidance: Re-authentication; the target account must list the old one as an alias; cooldown between moves (e.g. 30 days); followers are notified.
+  value_type: text
+  applies_when: feature.kind = 'account_migration'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Re-auth; alias on the target account required; 30-day cooldown; followers notified
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V7.5.3
+- id: feature.profile_discoverability
+  node_type: feature
+  name: Being found
+  question: Can users choose whether their profile appears in directories and whether search engines and in-app search index it?
+  guidance: 'Default: off for directory listing and search-engine indexing until the user opts in; in-app search of public posts follows the post visibility.'
+  value_type: text
+  applies_when: feature.kind = 'profile'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Directory listing and search-engine indexing off until the user opts in
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 25 Data protection by design and by default
+- id: feature.profile_automated_flag
+  node_type: feature
+  name: Labelling automated accounts
+  question: Can an account be marked as automated (a bot), and is the label shown wherever its posts appear?
+  guidance: 'Default: yes; system_bot role accounts are always labelled; users can self-label scripted accounts.'
+  value_type: bool
+  applies_when: feature.kind = 'profile' and product.hosts_user_content = true
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: true
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: EU-AIA-50
+    section: Art. 50(1) disclosure when interacting with an AI system
+    note: applies to AI-run accounts
+- id: feature.profile_link_verification
+  node_type: feature
+  name: Verified profile links
+  question: Are links on a profile shown as verified only when the linked page links back (rel=me) or the domain is proven?
+  guidance: 'Default: links shown unverified; a verified mark only after a rel=me back-link check, re-checked periodically; the check fetch uses SSRF protection.'
+  value_type: text
+  applies_when: feature.kind = 'profile' and product.hosts_user_content = true
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Unverified by default; verified mark after rel=me back-link check through the SSRF-safe fetcher
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V1.3.6
+    note: SSRF protection for the verification fetch
+- id: feature.share_link_creators
+  node_type: feature
+  name: Who can create share links
+  question: Which roles can create public links, and for which records?
+  guidance: 'Default: owners of a record (and admins) only; tenant admins can turn public links off for their tenant.'
+  value_type: text
+  applies_when: feature.kind = 'public_share_links'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Record owners and tenant admins; tenant admin can disable public links
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1
+- id: feature.share_link_token
+  node_type: feature
+  name: Share link token
+  question: How is the link made unguessable?
+  guidance: At least 128 bits from a secure random generator, in the path (not a guessable id); stored hashed or compared in constant time; never sequential.
+  value_type: text
+  applies_when: feature.kind = 'public_share_links'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: 128-bit random token, stored hashed, constant-time compare
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: CAPURL
+    section: Recommendations
+  - source: ASVS5
+    section: V7.2.3
+    note: same entropy bar as session tokens
+- id: feature.share_link_expiry
+  node_type: feature
+  name: Share link expiry and password
+  question: Do links expire, and can they need a password?
+  guidance: 'Default: optional expiry (owner picks, default 30 days for sensitive records) and optional password; expired links show not-found.'
+  value_type: text
+  applies_when: feature.kind = 'public_share_links'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Optional expiry (default none for public posts, 30 days for files) and optional password
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.share_link_revocation
+  node_type: feature
+  name: Turning a share link off
+  question: How does the owner see and revoke links, and what happens to copies already downloaded?
+  guidance: List of active links per record with revoke; revocation takes effect immediately everywhere (including CDN/cache); downloads already made cannot be recalled (say so).
+  value_type: text
+  applies_when: feature.kind = 'public_share_links'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Per-record list with revoke; immediate, cache purged
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.share_link_scope_enforcement
+  node_type: feature
+  name: Share link limits apply everywhere
+  question: When a link limits what can be seen (no metadata, no download, no originals), is that enforced on every endpoint the shared page uses?
+  guidance: 'Yes: the link''s options are checked in every action reached with the link token (view, search, download, archive, thumbnails, metadata), not just hidden in the UI.'
+  value_type: bool
+  applies_when: feature.kind = 'public_share_links'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: true
+  check_hint: 'With a no-metadata link, call the search and download endpoints directly: metadata and originals are refused.'
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: ADV-IMMICH-GJJ9
+    section: advisory
+  - source: ADV-IMMICH-RQ4J
+    section: advisory
+- id: feature.share_link_metadata_stripping
+  node_type: feature
+  name: Hidden data in shared files
+  question: Is hidden data (location, camera details, author names) removed from files reached through a share link?
+  guidance: 'Default: location and device metadata stripped from shared copies unless the owner opts in.'
+  value_type: bool
+  applies_when: feature.kind = 'public_share_links'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: true
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 25 Data protection by design and by default
+- id: feature.share_link_indexing
+  node_type: feature
+  name: Search engines and share links
+  question: Are shared pages kept out of search engines and referrer headers?
+  guidance: 'Yes: noindex, Referrer-Policy no-referrer, no third-party scripts on shared pages.'
+  value_type: bool
+  applies_when: feature.kind = 'public_share_links'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: true
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: CAPURL
+    section: Recommendations
+  - source: ASVS5
+    section: V3.4.5
+- id: feature.acl_permission_levels
+  node_type: feature
+  name: Sharing permission levels
+  question: Which levels can be granted on a record (view, comment, edit, manage sharing, owner)?
+  guidance: Draft from the idea; each level is a superset of the one before; only manage can change the access list.
+  value_type: enum_list
+  enum_values:
+  - view
+  - comment
+  - edit
+  - manage_sharing
+  - owner
+  applies_when: feature.kind = 'resource_sharing_acl'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.acl_who_can_grant
+  node_type: feature
+  name: Who can change sharing
+  question: Who can grant or change access on a record, and up to which level?
+  guidance: 'Default: owner and people with manage; nobody can grant a level above their own; edit never implies manage.'
+  value_type: text
+  applies_when: feature.kind = 'resource_sharing_acl'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Owner and manage holders; never above own level; edit does not imply manage
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1
+  note: 'Evidence: Open WebUI CVE-2026-59212 (read upgraded to write), 45345 (change access on others'' models).'
+- id: feature.acl_inheritance
+  node_type: feature
+  name: Access inherited from folders
+  question: Do records inherit access from their folder or parent, and what happens when a record is moved?
+  guidance: State inheritance; on move, access is recomputed from the new parent; explicit grants beyond the parent are listed for the owner to keep or drop.
+  value_type: text
+  applies_when: feature.kind = 'resource_sharing_acl'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Inherit from parent; recomputed on move; explicit extra grants shown for review
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: CS-AUTHZ
+    section: Enforce Least Privileges
+- id: feature.acl_permission_combination
+  node_type: feature
+  name: How permissions from several groups combine
+  question: When a user gets access from several groups or grants, how are they combined (most permissive wins, or an explicit deny wins)?
+  guidance: State the rule; default most-permissive with no deny concept, or deny-wins if denies exist; the UI shows the effective access and where it comes from.
+  value_type: enum
+  enum_values:
+  - most_permissive_wins
+  - explicit_deny_wins
+  - owner_set_precedence
+  applies_when: feature.kind = 'resource_sharing_acl' or feature.kind = 'roles_permissions'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: most_permissive_wins
+  check_hint: A user in an allowed group and a blocked group gets the documented result.
+  basis: source
+  citations:
+  - source: CS-AUTHZ
+    section: Deny by Default
+  note: 'Evidence: Metabase and Open WebUI additive permissions.'
+- id: feature.acl_revocation_effect
+  node_type: feature
+  name: Removing someone's access
+  question: When access is removed, what stops working (open pages, live connections, cached copies, edit rights on their own past items)?
+  guidance: Removal ends read, edit, delete, metadata, file and live-event access at once, including on the person's own earlier items inside the shared space.
+  value_type: text
+  applies_when: feature.kind = 'resource_sharing_acl'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: All access ends immediately, including edit/delete of own past items, file links and live updates
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  note: Zulip CVE-2023-32678, CVE-2023-47642 (CR-ACL-001 proposal).
+- id: feature.embed_auth_mode
+  node_type: feature
+  name: How embeds identify viewers
+  question: 'How does an embed decide what the viewer may see: public only, a token signed by the host site, or the viewer''s own sign-in?'
+  guidance: A real choice per product; signed embeds use short-lived tokens signed with a per-tenant secret kept on the host's server.
+  value_type: enum
+  enum_values:
+  - public_content_only
+  - host_signed_token
+  - viewer_sign_in_popup
+  - sso_session
+  applies_when: feature.kind = 'embeddable_widget'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V3.4.6
+- id: feature.embed_allowed_origins
+  node_type: feature
+  name: Sites allowed to embed
+  question: Which sites may embed it, and how is that enforced?
+  guidance: Per-tenant allowlist of origins enforced with CSP frame-ancestors (iframes) and origin checks on widget API calls; everything else gets frame-ancestors 'none'.
+  value_type: text
+  applies_when: feature.kind = 'embeddable_widget'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Per-tenant origin allowlist; CSP frame-ancestors; API origin check
+  check_hint: Embedding from an unlisted origin is refused by the browser.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V3.4.6
+  - source: CS-CLICKJACK
+    section: 'Content-Security-Policy: frame-ancestors'
+- id: feature.embed_token_rules
+  node_type: feature
+  name: Signed embed token rules
+  question: 'For signed embeds: lifetime, signing algorithm, which parameters are locked by the signature?'
+  guidance: Short expiry (minutes), fixed algorithm, every filter or record id that limits data is inside the signed payload and cannot be changed by request parameters.
+  value_type: text
+  applies_when: feature.kind = 'embeddable_widget' and feature.embed_auth_mode = 'host_signed_token'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Expires in 10 minutes; HS256 with a per-tenant secret; all data-limiting parameters locked in the payload
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V6.8.2
+  - source: ADV-METABASE-39358
+    section: advisory
+- id: feature.embed_script_isolation
+  node_type: feature
+  name: Isolation of the embed script
+  question: Does the embed script avoid reading or writing the host page, and does it run your UI in an iframe?
+  guidance: Load UI in an iframe on your origin; the host script only creates the frame and passes postMessage with origin checks; no secrets in the host page.
+  value_type: text
+  applies_when: feature.kind = 'embeddable_widget'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: UI in an iframe on own origin; postMessage with strict origin checks; no secrets in host page
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: CS-XSS
+    section: Output Encoding Rules Summary
+    note: closest; postMessage origin checks
+- id: feature.domain_verification
+  node_type: feature
+  name: Proving domain ownership
+  question: How does a tenant prove they own a domain before it is served?
+  guidance: DNS TXT or CNAME challenge re-checked periodically; unverified domains never serve tenant content.
+  value_type: text
+  applies_when: feature.kind = 'custom_domains'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: DNS TXT challenge; re-verified daily
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.domain_tls
+  node_type: feature
+  name: Certificates for custom domains
+  question: How are TLS certificates issued and renewed for tenant domains?
+  guidance: Automatic ACME issuance after verification, renewed before expiry, with rate-limit handling and expiry alerts.
+  value_type: text
+  applies_when: feature.kind = 'custom_domains'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Automatic ACME certificates after verification; renewal 30 days before expiry; alert on failure
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V12.1.1
+    note: TLS on all connections
+- id: feature.domain_dangling_cleanup
+  node_type: feature
+  name: Removed domains and takeover
+  question: When a tenant leaves or removes a domain, how is it unrouted so nobody else can claim it?
+  guidance: Unroute and delete certificates on removal; a domain can be re-added only by a new verification; reserved names protected.
+  value_type: text
+  applies_when: feature.kind = 'custom_domains'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Unrouted on removal; re-adding needs new verification; reserved subdomains blocked
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.subdomain_rules
+  node_type: feature
+  name: Tenant subdomain names
+  question: If tenants get subdomains, which names are reserved and what happens on rename?
+  guidance: Reserved list (www, api, admin, mail, status...), lowercase only, no look-alikes; old name redirects for a stated time after rename and cannot be claimed during it.
+  value_type: text
+  applies_when: feature.kind = 'custom_domains' or feature.kind = 'teams_orgs'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Reserved names list; old subdomain redirects 90 days and is locked
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+  note: 'Evidence: Zulip deactivated_redirect, Cal.com org slugs.'
+- id: feature.extension_install_source
+  node_type: feature
+  name: Where extensions come from
+  question: Where can extensions be installed from (a curated directory, any git URL, uploaded files)?
+  guidance: 'Default: curated directory only; arbitrary URLs or uploads only for platform admins, fetched with SSRF protection.'
+  value_type: enum
+  enum_values:
+  - curated_directory
+  - curated_plus_admin_upload
+  - any_url_or_upload
+  applies_when: feature.kind = 'plugin_extensions'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: curated_directory
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: SSDF-1.1
+    section: PW.4
+- id: feature.extension_who_may_install
+  node_type: feature
+  name: Who can install extensions
+  question: Which roles can install, enable or update extensions?
+  guidance: Default platform admins only; installing code is equivalent to admin rights on the server (say so in the UI).
+  value_type: text
+  applies_when: feature.kind = 'plugin_extensions'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Platform admins only; UI warns that extensions run with full server rights
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1
+  note: 'Evidence: Ghost CVE-2026-29053 (RCE via themes), Open WebUI CVE-2026-0766 (tools run on server).'
+- id: feature.extension_isolation
+  node_type: feature
+  name: How extension code is contained
+  question: Does extension code run in a sandbox (separate process, limited permissions, CSP for theme scripts) or with full rights?
+  guidance: 'State the boundary: in-process with full rights (admin-only install), separate process/container with declared permissions, or browser-only with CSP.'
+  value_type: enum
+  enum_values:
+  - in_process_full_rights
+  - sandboxed_process_declared_permissions
+  - browser_only_csp_restricted
+  - wasm_or_js_sandbox
+  applies_when: feature.kind = 'plugin_extensions'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: OWASP-LLM26
+    section: LLM03 Supply chain
+- id: feature.extension_integrity
+  node_type: feature
+  name: Checking extension integrity
+  question: Are extensions pinned to a version and checked (signature or checksum) before running?
+  guidance: Pin version and checksum at install; verify signature where the directory signs; updates shown with a diff or changelog before applying.
+  value_type: text
+  applies_when: feature.kind = 'plugin_extensions'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Pinned version + checksum; signature checked when available; updates need admin approval
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: SSDF-1.1
+    section: PW.4
+- id: feature.extension_safe_mode
+  node_type: feature
+  name: Starting without extensions
+  question: Can the product start with all extensions disabled to recover from a broken or malicious one?
+  guidance: 'Yes: a safe-mode flag or URL parameter for admins disables extensions and themes.'
+  value_type: bool
+  applies_when: feature.kind = 'plugin_extensions'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: true
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+  note: 'Evidence: Discourse safe mode.'
+- id: feature.waitlist_admission_rule
+  node_type: feature
+  name: Who is let in from the waitlist
+  question: 'How are people admitted: in signup order, by invite code, by referral, or hand-picked?'
+  guidance: Default signup order in batches; referral jumps capped to stop fake-signup gaming.
+  value_type: enum
+  enum_values:
+  - signup_order_batches
+  - hand_picked
+  - referral_boosted_capped
+  - invite_codes
+  applies_when: feature.kind = 'waitlist'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: signup_order_batches
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+- id: feature.waitlist_data_retention
+  node_type: feature
+  name: Waitlist data retention
+  question: How long are waitlist sign-ups kept if someone is never admitted or does not accept?
+  guidance: 'Default: deleted 12 months after joining or 30 days after an unaccepted invite; consent to the invite email recorded.'
+  value_type: text
+  applies_when: feature.kind = 'waitlist'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Deleted 12 months after joining, or 30 days after an unaccepted invite
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 5(1)(e) Storage limitation
+- id: feature.oauth_as_grant_types
+  node_type: feature
+  name: Grants the app issues
+  question: Which OAuth grants does the app support for outside clients?
+  guidance: 'Draft from client types: authorization code with PKCE for web/mobile/desktop, device grant for CLIs/TVs, client credentials for server clients; never implicit or password grants.'
+  value_type: enum_list
+  enum_values:
+  - authorization_code_pkce
+  - device_authorization
+  - client_credentials
+  - refresh_token
+  - token_exchange
+  applies_when: feature.kind = 'oauth_authorization_server'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V10.4.4
+  - source: RFC9700
+    section: 2.1.2 Implicit grant
+  - source: RFC8628
+    section: 3 Protocol
+- id: feature.oauth_as_client_registration
+  node_type: feature
+  name: How client apps register
+  question: 'How do third-party apps get a client id: manual approval, self-service in a developer console, or dynamic registration?'
+  guidance: Default developer console with admin approval for confidential clients; dynamic registration (RFC 7591) only if required (e.g. MCP), rate-limited, with registered clients shown to users as unverified.
+  value_type: enum
+  enum_values:
+  - developer_console_reviewed
+  - developer_console_self_service
+  - dynamic_registration_rate_limited
+  - fixed_first_party_only
+  applies_when: feature.kind = 'oauth_authorization_server'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: developer_console_reviewed
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: RFC7591
+    section: 3 Client registration endpoint
+  - source: MCP-AUTH
+    section: Dynamic Client Registration
+- id: feature.oauth_as_redirect_uri_matching
+  node_type: feature
+  name: Redirect address matching
+  question: How are redirect addresses checked?
+  guidance: Exact string match against the client's pre-registered list (loopback with any port allowed for native apps only).
+  value_type: text
+  applies_when: feature.kind = 'oauth_authorization_server'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Exact match to registered list; loopback port wildcard for native clients only
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V10.4.1
+  - source: RFC9700
+    section: 2.1 Protecting redirect-based flows
+- id: feature.oauth_as_scopes
+  node_type: feature
+  name: Scope catalog
+  question: Which scopes can clients ask for, and what does each allow?
+  guidance: Draft scopes from the plan's actions (read/write split, per resource); tokens never exceed the user's own permissions.
+  value_type: json
+  applies_when: feature.kind = 'oauth_authorization_server'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V10.4 OAuth Authorization Server
+  - source: ASVS5
+    section: V10.2.3
+- id: feature.oauth_as_consent
+  node_type: feature
+  name: Consent screen
+  question: What does the user see before granting access to an app?
+  guidance: Consent screen with the client name, verified/unverified badge, requested scopes in plain words and the redirect host; shown every time for unverified clients.
+  value_type: text
+  applies_when: feature.kind = 'oauth_authorization_server'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Client name, verification badge, scopes in plain words, redirect host; always shown for unverified clients
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V10.7.1
+- id: feature.oauth_as_token_lifetimes
+  node_type: feature
+  name: Token lifetimes
+  question: How long do codes, access tokens and refresh tokens last?
+  guidance: Codes 10 minutes single use; access tokens short (e.g. 1 hour), audience-bound; refresh tokens rotate on use with an absolute expiry and reuse detection.
+  value_type: text
+  applies_when: feature.kind = 'oauth_authorization_server'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Code 10 min single-use; access 1 h audience-bound; refresh rotating, 90-day absolute expiry, reuse revokes the family
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V10.4.3
+  - source: ASVS5
+    section: V10.4.8
+  - source: RFC9700
+    section: 2.2.2 Refresh tokens
+- id: feature.oauth_as_grant_management
+  node_type: feature
+  name: Users seeing and revoking app access
+  question: Where can users see which apps have access and revoke them?
+  guidance: Connected-apps page listing client, scopes, last used; revoke ends all its tokens at once; admins can revoke tenant-wide.
+  value_type: text
+  applies_when: feature.kind = 'oauth_authorization_server'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Connected apps page with scopes and last use; revoke kills all tokens; tenant admin revoke
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V10.4.9
+  - source: ASVS5
+    section: V10.7.3
+  - source: RFC7009
+    section: 2 Token revocation
+- id: feature.oauth_as_metadata
+  node_type: feature
+  name: Published server metadata
+  question: Does the app publish authorization server metadata so clients can discover endpoints?
+  guidance: 'Yes: /.well-known/oauth-authorization-server (RFC 8414) and, for protected APIs, resource metadata (RFC 9728).'
+  value_type: bool
+  applies_when: feature.kind = 'oauth_authorization_server'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: true
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: RFC8414
+    section: 3 Obtaining authorization server metadata
+  - source: RFC9728
+    section: 3 Obtaining protected resource metadata
+- id: feature.mcp_tools_exposed
+  node_type: feature
+  name: What the MCP server exposes
+  question: Which tools and resources does the MCP server offer outside AI agents?
+  guidance: Draft from existing actions; each MCP tool maps to one action (exposes_tool/calls link) and is read-only unless listed as writing.
+  value_type: json
+  applies_when: feature.kind = 'mcp_server'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: MCP-SEC
+    section: Security Best Practices
+- id: feature.mcp_auth
+  node_type: feature
+  name: How agents authenticate to the MCP server
+  question: 'How do agents authenticate: OAuth on behalf of a signed-in user (per the MCP spec), API keys, or none?'
+  guidance: Default OAuth 2.1 with PKCE per the MCP authorization spec; tokens audience-bound to this server (RFC 8707); no token passthrough to other APIs.
+  value_type: enum
+  enum_values:
+  - oauth_per_mcp_spec
+  - api_key_per_user
+  - local_stdio_only_no_network
+  applies_when: feature.kind = 'mcp_server'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: oauth_per_mcp_spec
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: MCP-AUTH
+    section: Authorization
+  - source: RFC8707
+    section: 2 Resource parameter
+  - source: MCP-SEC
+    section: Token passthrough
+- id: feature.mcp_permission_parity
+  node_type: feature
+  name: MCP tools obey normal permissions
+  question: Do MCP tools enforce exactly the same permission and visibility checks as the app's own screens and API?
+  guidance: 'Yes: each tool calls the same action with the user''s identity; no MCP-only shortcuts; agent scopes can only narrow the user''s rights.'
+  value_type: bool
+  applies_when: feature.kind = 'mcp_server'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: true
+  check_hint: A viewer-role token cannot call a write tool or read a record the viewer cannot open in the UI.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.3.1
+  - source: OWASP-ASI26
+    section: ASI03 Identity and privilege abuse
+- id: feature.mcp_enabled_by_default
+  node_type: feature
+  name: MCP server on by default
+  question: Is the MCP server on by default, or does an admin turn it on?
+  guidance: Default off until a tenant or platform admin enables it; per-user connections listed on the connected-apps page.
+  value_type: enum
+  enum_values:
+  - off_until_admin_enables
+  - on_for_all_users
+  - on_per_user_opt_in
+  applies_when: feature.kind = 'mcp_server'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: off_until_admin_enables
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: practice
+  note: 'Evidence: Metabase MCP server on by default (build/apptests/metabase.yaml).'
+- id: feature.mcp_write_confirmation
+  node_type: feature
+  name: Agent writes need care
+  question: For tools that change or delete data, is there a confirmation, a dry-run option or an undo window?
+  guidance: Destructive tools require an explicit confirm parameter or return a preview first; bulk tools capped; every agent write audit-logged with the client id.
+  value_type: text
+  applies_when: feature.kind = 'mcp_server'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Destructive tools need confirm=true after a preview; bulk capped at 100 items; audit log records client id
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: OWASP-ASI26
+    section: ASI02 Tool misuse
+- id: feature.mcp_rate_limits
+  node_type: feature
+  name: MCP rate limits
+  question: What rate and cost limits apply to agent calls?
+  guidance: Per-token and per-user limits stricter than the human UI; expensive tools have their own quota.
+  value_type: text
+  applies_when: feature.kind = 'mcp_server'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: 60 calls/min per token; expensive tools 10/min; daily quota per user
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: OWASP-API10
+    section: API4:2023 Unrestricted Resource Consumption
+- id: feature.search_index_permission_sync
+  node_type: feature
+  name: Search index follows permission changes
+  question: When a record's visibility changes or it is deleted, how fast does search stop returning it?
+  guidance: Permission filtering happens at query time against current access; index entries for deleted or restricted records are removed within a stated time.
+  value_type: text
+  applies_when: feature.kind = 'search'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Query-time permission filter on current access; deletions removed from the index within 1 minute
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  note: 'Evidence: Zulip and Discourse leaks after visibility changes.'
+- id: feature.search_hidden_fields
+  node_type: feature
+  name: Hidden fields are not searchable
+  question: Are fields a searcher cannot read excluded from filtering, sorting and highlighting?
+  guidance: 'Yes: a field hidden from a role cannot be used by that role to filter, sort, facet or highlight (which would leak it one guess at a time).'
+  value_type: bool
+  applies_when: feature.kind = 'search'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: true
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.3
+  note: Ghost test proposal CR-DATA-HIDDEN-NOFILTER.
+- id: screen.untrusted_text_rendering
+  node_type: screen
+  name: How other people's text is shown
+  question: Which text on this screen comes from other users, files or outside systems (names, titles, file names, metadata, model output), and how is it rendered safely?
+  guidance: List the untrusted strings; each is rendered as text through the framework's auto-escaping (no raw HTML injection); rich text goes through the sanitizer named in its data_field; URLs only http(s);
+    the same escaping applies in emails, page titles and JSON-LD.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: All user-, file- and integration-supplied strings rendered via framework auto-escaping; rich text via the allowlist sanitizer; links limited to http/https; no raw-HTML insertion
+  check_hint: 'Seed records with <img src=x onerror=alert(1)> in every text field: nothing executes on this screen.'
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V1.2.1
+  - source: CS-XSS
+    section: Output Encoding Rules Summary
+  - source: ADV-DISCOURSE-X8MP
+    section: advisory
+  note: 'Evidence: Immich EXIF/OCR/file-name rendering.'
+- id: screen.cli_untrusted_output_sanitization
+  node_type: screen
+  name: Escape sequences in CLI output
+  question: When this command prints text controlled by others (titles, bodies, logs, server messages), are terminal control sequences removed?
+  guidance: Strip or visibly escape ANSI/OSC control sequences and other C0/C1 control characters from untrusted text before printing (keep the tool's own colours); applies to pager output and --json is
+    left untouched but documented.
+  value_type: bool
+  applies_when: screen.platforms has 'cli'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: true
+  check_hint: 'Print a record whose title contains ESC]52 and ESC[2J sequences: the terminal shows escaped text, the clipboard and screen are untouched.'
+  basis: source
+  citations:
+  - source: CWE-150
+    section: Potential Mitigations
+  - source: ADV-GHCLI-45803
+    section: advisory
+- id: screen.cli_secret_masking
+  node_type: screen
+  name: Secrets in CLI output
+  question: Does any output of this command include tokens or keys, and are they masked?
+  guidance: 'Tokens and keys are never printed in full: show a fixed-length prefix and mask the rest for every token type; full values only with an explicit --show-token flag to stdout, never in logs.'
+  value_type: text
+  applies_when: screen.platforms has 'cli'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Masked to a fixed 4-character prefix for every token type; full value only with an explicit flag
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: CS-SECRETS
+    section: Secrets in logs
+    note: closest section
+  note: gh-cli proposal CR-CLI-TOKEN-OUTPUT-001.
+- id: screen.cli_accessibility
+  node_type: screen
+  name: CLI output accessibility
+  question: Can this command's output be used with a screen reader and without colour?
+  guidance: Meaning never only in colour or symbols; spinners and progress bars disabled when not a TTY or when an accessibility/NO_COLOR setting is on; prompts have a non-interactive flag equivalent; tables
+    have a plain or JSON alternative.
+  value_type: text
+  applies_when: screen.platforms has 'cli'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Honours NO_COLOR and a no-animation setting; status shown as words; every prompt has a flag; --json alternative for tables
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: WCAG22
+    section: 1.4.1 Use of Color
+  - source: CLIG
+    section: Output
+  - source: EN301549
+    section: 11.5.2 Accessibility services (applied to non-web software)
+    note: closest clause
+  note: 'Evidence: gh accessibility settings (build/apptests/gh-cli.yaml).'
+- id: screen.deep_link_param_handling
+  node_type: screen
+  name: Deep link parameters are untrusted
+  question: When this screen is opened from a link (email, push, shared URL, app link), how are the link's parameters checked?
+  guidance: Parameters are validated like any input; ids are checked against the viewer's access on the server; links never carry tokens that sign the user in without a check, and a link that needs sign-in
+    returns here only through the validated return address.
+  value_type: text
+  applies_when: screen.deep_link = true
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Parameters validated; access checked server-side; no auth tokens in links except single-use ones; return via validated return URL
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: MASVS2
+    section: MASVS-PLATFORM-1
+    note: closest platform-interaction control
+  - source: CS-REDIRECT
+    section: Preventing Unvalidated Redirects and Forwards
+- id: feature.cli_open_url_policy
+  node_type: feature
+  name: URLs the CLI opens
+  question: When the CLI opens links received from a server in the user's browser, which links does it allow?
+  guidance: Only http and https URLs (optionally only the configured hosts) are opened; other schemes (file:, custom app schemes) are printed, not opened; the URL is passed as one argument, never through
+    a shell.
+  value_type: text
+  applies_when: feature.kind = 'cli_tool'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: http/https only, passed as a single argument without a shell; other schemes printed instead
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V1.2.5
+  note: gh-cli proposal CR-CLI-OPENURL-001 (CVE-2025-48938).
+- id: feature.onboarding_variants
+  node_type: feature
+  name: Onboarding for different arrivals
+  question: Do people who create a workspace and people who are invited into one get different first-run steps?
+  guidance: Draft one path per arrival kind (creator, invited member, admin-provisioned user); invited users skip setup steps and land in the shared space.
+  value_type: json
+  applies_when: feature.kind = 'onboarding'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  basis: source
+  citations:
+  - source: NNG
+    section: Onboarding tutorials
+    note: closest NNG guidance
+companion_rules:
+- id: R1-G1-001
+  name: Admin-only password reset needs an admin procedure
+  when:
+    node_type: feature
+    kind: password_reset
+    condition: feature.reset_method in ['admin_reset_only', 'admin_reset_and_self_service_email']
+  requires:
+    slot: feature.reset_admin_procedure
+  question: An admin resets passwords here. How do they confirm identity, and what single-use temporary password does the user get?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V6.4.1
+- id: R1-G1-002
+  name: SSO-only accounts never get a local password
+  when:
+    node_type: feature
+    kind: password_reset
+    condition: exists feature.kind = 'sign_in_enterprise_sso' or exists feature.kind = 'sign_in_ldap' or exists feature.kind = 'sign_in_trusted_header'
+  requires:
+    slot: feature.reset_blocked_for_sso_only
+  question: Some accounts sign in only through SSO or the directory. Confirm the password reset can never set a local password for them.
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V6.8 Authentication with an Identity Provider
+  - source: ADV-METABASE-39360
+    section: advisory
+- id: R1-G1-003
+  name: MFA change ends other sessions
+  when:
+    node_type: feature
+    kind: mfa
+  requires:
+    slot: feature.mfa_change_other_sessions
+  question: When two-step sign-in is turned on or a factor changes, are the other signed-in devices signed out?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V7.4.3
+  note: Proposed as CR-G1-AUTH-042 by the Cal.com test (CVE-2023-37919).
+- id: R1-G1-004
+  name: MFA covers every sign-in path
+  when:
+    node_type: feature
+    kind: mfa
+  requires:
+    slot: feature.mfa_all_auth_paths
+  question: Does two-step sign-in apply on every way in (password, LDAP, magic link, recovery, API)?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V6.3.3
+  - source: ADV-MASTODON-32F6
+    section: advisory
+- id: R1-G1-005
+  name: A second factor never replaces the password
+  when:
+    node_type: feature
+    kind: mfa
+  requires:
+    slot: feature.mfa_is_additive
+  question: Confirm a valid one-time code with a wrong password is rejected.
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V6.3.3
+  note: Proposed as CR-G1-AUTH-041 by the Cal.com test (CVE-2025-66489).
+- id: R1-G1-006
+  name: Sessions say which fields the client may change
+  when:
+    node_type: feature
+    kind: session_management
+  requires:
+    slot: feature.session_client_mutable_fields
+  question: Which session fields may the browser change after sign-in? Identity, role and tenant must be server-set only.
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V7.2.1
+  - source: ADV-CALCOM-23478
+    section: advisory
+  note: Proposed as CR-G1-AUTH-043 by the Cal.com test.
+- id: R1-G1-007
+  name: Sign-in return addresses are validated
+  when:
+    node_type: feature
+    condition: feature.kind = 'sign_in_password' or feature.kind = 'sign_in_magic_link' or feature.kind = 'sign_in_oauth' or feature.kind = 'sign_in_passkey' or feature.kind = 'sign_in_enterprise_sso' or
+      feature.kind = 'sign_in_ldap' or feature.kind = 'sign_in_trusted_header'
+  requires:
+    slot: feature.signin_return_url_validation
+  question: After sign-in users go back where they were. How is that return address checked so it cannot send them to another site or run script?
+  severity: must
+  basis: source
+  citations:
+  - source: CS-REDIRECT
+    section: Preventing Unvalidated Redirects and Forwards
+  - source: ADV-IMMICH-8244
+    section: advisory
+- id: R1-G1-008
+  name: Directory and SSO accounts cannot fall back to a password
+  when:
+    node_type: feature
+    condition: feature.kind = 'sign_in_enterprise_sso' or feature.kind = 'sign_in_ldap' or feature.kind = 'sign_in_trusted_header'
+  requires:
+    slot: feature.sso_enforcement_disables_password
+  question: Confirm accounts that must use SSO or the directory cannot sign in with, or reset, a local password.
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V6.8 Authentication with an Identity Provider
+  - source: ADV-METABASE-39360
+    section: advisory
+  note: Proposed as CR-G1-AUTH-041 by the Metabase test.
+- id: R1-G1-009
+  name: LDAP sign-in needs a directory integration
+  when:
+    node_type: feature
+    kind: sign_in_ldap
+  requires:
+    node_type: integration
+  question: Which directory server (host, base DN, bind account) does LDAP sign-in use?
+  severity: must
+  basis: source
+  citations:
+  - source: RFC4513
+    section: 5 Bind operation
+- id: R1-G1-010
+  name: LDAP sign-in escapes user input
+  when:
+    node_type: feature
+    kind: sign_in_ldap
+  requires:
+    slot: feature.ldap_input_escaping
+  question: Confirm user names are escaped before they go into directory searches.
+  severity: must
+  basis: source
+  citations:
+  - source: CS-LDAP
+    section: 'Defense option 1: escape all variables using the right LDAP encoding function'
+- id: R1-G1-011
+  name: LDAP sign-in rejects empty passwords and uses TLS
+  when:
+    node_type: feature
+    kind: sign_in_ldap
+  requires:
+    slot: feature.ldap_bind_account
+  question: Which read-only account looks users up, and are empty-password binds rejected?
+  severity: must
+  basis: source
+  citations:
+  - source: RFC4513
+    section: 5.1.2 Unauthenticated bind
+    note: section from prior knowledge
+- id: R1-G1-012
+  name: Trusted-header sign-in names its only trusted source
+  when:
+    node_type: feature
+    kind: sign_in_trusted_header
+  requires:
+    slot: feature.trusted_header_source
+  question: Which proxy may set the identity header, and how is a client-sent copy stripped?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V6.8.2
+- id: R1-G1-013
+  name: Directory sign-in needs group mapping
+  when:
+    node_type: feature
+    condition: feature.kind = 'sign_in_ldap' or feature.kind = 'sign_in_enterprise_sso'
+  requires:
+    slot: feature.directory_group_mapping
+  question: How do directory groups map to app roles, and what happens when someone leaves a group?
+  severity: should
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1
+- id: R1-G1-014
+  name: Account switching keeps tokens apart
+  when:
+    node_type: feature
+    kind: account_switching
+  requires:
+    slot: feature.account_switch_credential_storage
+  question: Where is each signed-in account's token kept, and how is it never sent with another account's requests?
+  severity: should
+  basis: source
+  citations:
+  - source: MASVS2
+    section: MASVS-STORAGE-1
+- id: R1-G1-015
+  name: Placeholder accounts need a claim flow
+  when:
+    node_type: user_role
+    condition: user_role.kind = 'placeholder_unclaimed'
+  requires:
+    slot: user_role.claim_flow
+  question: Accounts created for people who never signed up need a safe way for the real person to claim them. How?
+  severity: must
+  basis: source
+  citations:
+  - source: CS-EMAIL
+    section: Email Verification
+  note: Proposed as CR-AUTH-STAGED-CLAIM by the Discourse test.
+- id: R1-G1-016
+  name: Top-level admin grants are confirmed out of band
+  when:
+    node_type: user_role
+    condition: user_role.kind in ['platform_operator_admin', 'tenant_owner']
+  requires:
+    slot: user_role.privileged_grant_confirmation
+  question: Making someone an admin or owner should need re-authentication and a confirmation others see. How?
+  severity: should
+  basis: source
+  citations:
+  - source: OSCAL-80053
+    section: AC-02(07) Privileged User Accounts
+  note: Proposed as CR-SEC-PRIV-GRANT by the Discourse test.
+- id: R1-G1-017
+  name: Staff roles that act on users need a rank
+  when:
+    node_type: user_role
+    condition: user_role.kind in ['moderator', 'support_agent', 'tenant_admin', 'platform_operator_admin']
+  requires:
+    slot: user_role.rank_order
+  question: Staff can only act on people ranked below them. Where does this role rank?
+  severity: should
+  basis: source
+  citations:
+  - source: CS-AUTHZ
+    section: Enforce Least Privileges
+- id: R1-G1-018
+  name: Admin-approved sign-up needs an approval queue notice
+  when:
+    node_type: feature
+    kind: sign_up
+    condition: feature.signup_activation_rule = 'pending_admin_approval'
+  requires:
+    node_type: notification
+  question: New accounts wait for approval. Who is told about pending accounts, and how is the applicant told the outcome?
+  severity: should
+  basis: practice
+  note: 'Practice; evidence: Mastodon approval-mode sign-up, Open WebUI pending users (CR-UGC-020 proposal).'
+- id: R1-G1-019
+  name: Community sign-up needs ban-evasion limits
+  when:
+    node_type: feature
+    kind: sign_up
+    condition: product.hosts_user_content = true
+  requires:
+    slot: feature.signup_ban_evasion
+  question: How are people you banned stopped from signing up again?
+  severity: should
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 23 Measures and protection against misuse
+- id: R1-G1-020
+  name: Emailed sign-in codes are bound to the requesting session
+  when:
+    node_type: feature
+    kind: sign_in_magic_link
+  requires:
+    slot: feature.code_session_binding
+  question: Is the emailed code tied to the browser that asked for it, so a phishing page cannot relay it?
+  severity: should
+  basis: source
+  citations:
+  - source: NIST63B
+    section: 5.1.3 Out-of-band devices
+    note: section title from prior knowledge
+- id: R1-G1-030
+  name: Moderation needs a moderator role
+  when:
+    node_type: feature
+    kind: content_moderation
+  requires:
+    node_type: user_role
+    condition: user_role.kind in ['moderator', 'platform_operator_admin', 'tenant_admin']
+  question: Someone has to review reports and act. Which role moderates content?
+  severity: must
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 16 Notice and action mechanisms
+  note: 'Discourse rebuild gap: no rule linked content_moderation to a moderator role.'
+- id: R1-G1-031
+  name: Moderation needs a review queue screen
+  when:
+    node_type: feature
+    kind: content_moderation
+  requires:
+    node_type: screen
+    condition: screen.kind in ['list', 'dashboard']
+  question: Where do moderators see reported and held content, oldest first, with the actions they can take?
+  severity: must
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 16 Notice and action mechanisms
+  note: Discourse rebuild gap (area_admin.moderation_queue is only a slot).
+- id: R1-G1-032
+  name: Moderation needs a mode decision
+  when:
+    node_type: feature
+    kind: content_moderation
+  requires:
+    slot: feature.moderation_mode
+  question: Is content checked before it appears, after, or only when reported?
+  severity: must
+  basis: source
+  citations:
+  - source: APPLE-ARG
+    section: 1.2 User-Generated Content
+- id: R1-G1-033
+  name: Moderation needs an action ladder
+  when:
+    node_type: feature
+    kind: content_moderation
+  requires:
+    slot: feature.moderation_action_ladder
+  question: Which actions, mildest to strongest, can moderators take?
+  severity: should
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 17 Statement of reasons
+- id: R1-G1-034
+  name: Reports get an outcome notice
+  when:
+    node_type: feature
+    kind: reporting_abuse
+  requires:
+    slot: feature.reporter_outcome_notice
+  question: Is the person who reported told that the report arrived and what was decided?
+  severity: legal_conditional
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 16(4)-(5)
+- id: R1-G1-035
+  name: Reporting needs report reasons
+  when:
+    node_type: feature
+    kind: reporting_abuse
+  requires:
+    slot: feature.report_categories
+  question: Which reasons can people pick when they report something?
+  severity: should
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 16 Notice and action mechanisms
+- id: R1-G1-036
+  name: Blocking defines its effects
+  when:
+    node_type: feature
+    kind: blocking_users
+  requires:
+    slot: feature.block_effects
+  question: Exactly what does a block hide, in each direction?
+  severity: must
+  basis: source
+  citations:
+  - source: APPLE-ARG
+    section: 1.2 User-Generated Content
+- id: R1-G1-039
+  name: Feeds recheck visibility at read time
+  when:
+    node_type: feature
+    kind: activity_feed
+  requires:
+    slot: feature.feed_access_recheck
+  question: Confirm feeds apply blocks, visibility and deletions when served, including from caches.
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: ADV-MASTODON-CCPR
+    section: advisory
+- id: R1-G1-040
+  name: Trends need human review
+  when:
+    node_type: feature
+    kind: trending_recommendations
+  requires:
+    slot: feature.trend_human_review
+  question: Is trending content checked by a person before it is shown widely?
+  severity: should
+  basis: practice
+  note: Practice; Mastodon proposal CR-UGC-021.
+- id: R1-G1-041
+  name: Recommendations need published main parameters
+  when:
+    node_type: feature
+    kind: trending_recommendations
+    condition: area_privacy_legal.laws_that_apply has 'dsa'
+  requires:
+    slot: feature.trend_signals
+  question: Where the DSA applies, your terms must explain the main signals behind recommendations. What are they? (Not legal advice.)
+  severity: legal_conditional
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 27 Recommender system transparency
+- id: R1-G1-042
+  name: Scheduled publishing rechecks the author
+  when:
+    node_type: feature
+    kind: scheduled_publishing
+  requires:
+    slot: feature.schedule_publish_recheck
+  question: When a scheduled item goes out, is the author's account and permission checked again?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1
+- id: R1-G1-043
+  name: Scheduled publishing needs a publish job
+  when:
+    node_type: feature
+    kind: scheduled_publishing
+  requires:
+    node_type: background_job
+  question: Which job publishes scheduled items, and what happens if it runs late?
+  severity: must
+  basis: practice
+  note: Practice; Ghost and Mastodon scheduled posts.
+- id: R1-G1-044
+  name: Paywalls cover every output
+  when:
+    node_type: feature
+    kind: content_paywall
+  requires:
+    slot: feature.paywall_leak_surfaces
+  question: Gated content can leak through feeds, API, email and preview tags. How is each one gated?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+- id: R1-G1-045
+  name: Paywalls need billing entitlements
+  when:
+    node_type: feature
+    kind: content_paywall
+  requires:
+    slot: area_billing.entitlements
+  question: Which plan or tier unlocks each access level, and where is entitlement checked?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1
+- id: R1-G1-046
+  name: Editorial publishing needs publish rights
+  when:
+    node_type: feature
+    kind: content_publishing
+  requires:
+    slot: feature.publish_rights
+  question: Which roles can publish and which can only draft?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1
+- id: R1-G1-047
+  name: Anonymous posting keeps staff accountability
+  when:
+    node_type: feature
+    kind: anonymous_posting
+  requires:
+    slot: feature.anon_staff_accountability
+  question: Can moderators find the real account behind an anonymous post, and is it logged?
+  severity: must
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 23 Measures and protection against misuse
+- id: R1-G1-048
+  name: Trust levels need anti-gaming rules
+  when:
+    node_type: feature
+    kind: reputation_trust_levels
+  requires:
+    slot: feature.trust_anti_gaming
+  question: How do you stop people gaming the activity counts?
+  severity: should
+  basis: practice
+- id: R1-G1-049
+  name: Polls enforce one vote per account
+  when:
+    node_type: feature
+    kind: polls_voting
+  requires:
+    slot: feature.poll_one_vote_rule
+  question: How is one vote per account enforced on the server?
+  severity: must
+  basis: practice
+- id: R1-G1-050
+  name: User content needs per-item visibility levels where users choose
+  when:
+    node_type: feature
+    kind: user_generated_content
+    condition: product.user_content_visibility in ['all_signed_in_users', 'public_internet']
+  requires:
+    slot: feature.ugc_visibility_levels
+  question: Can authors choose a narrower audience per item? Which levels?
+  severity: should
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+- id: R1-G1-051
+  name: Images in posts ask for alt text
+  when:
+    node_type: feature
+    kind: user_generated_content
+  requires:
+    slot: feature.ugc_alt_text_prompt
+  question: Does posting an image ask for a text description?
+  severity: should
+  basis: source
+  citations:
+  - source: WCAG22
+    section: 1.1.1 Non-text Content
+  - source: EN301549
+    section: 11.8.2 Accessible content creation
+- id: R1-G1-052
+  name: Open sign-up communities limit new accounts
+  when:
+    node_type: feature
+    kind: user_generated_content
+  requires:
+    slot: feature.ugc_new_account_limits
+  question: What can a brand-new account not do yet?
+  severity: should
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 23 Measures and protection against misuse
+- id: R1-G1-053
+  name: Mentions need limits
+  when:
+    node_type: feature
+    condition: feature.kind = 'user_generated_content' or feature.kind = 'comments' or feature.kind = 'messaging_chat'
+  requires:
+    slot: feature.ugc_mention_limits
+  question: How many people can one post notify, and who can mention a whole group?
+  severity: should
+  basis: practice
+  note: Discourse proposal CR-UGC-019; Zulip mass-mention policy.
+- id: R1-G1-054
+  name: Account migration needs safeguards
+  when:
+    node_type: feature
+    kind: account_migration
+  requires:
+    slot: feature.migration_safeguards
+  question: How is an account move confirmed and abuse prevented?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V7.5.3
+- id: R1-G1-055
+  name: Account migration out needs data export
+  when:
+    node_type: feature
+    kind: account_migration
+    condition: feature.migration_direction has 'move_out'
+  requires:
+    node_type: feature
+    kind: data_export
+  question: Moving out needs a full export of the user's data. How?
+  severity: must
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 20 Right to data portability
+- id: R1-G1-060
+  name: Share links enforce their limits on every endpoint
+  when:
+    node_type: feature
+    kind: public_share_links
+  requires:
+    slot: feature.share_link_scope_enforcement
+  question: A share link can limit what is visible. Confirm every endpoint the shared page calls checks those limits.
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: ADV-IMMICH-GJJ9
+    section: advisory
+- id: R1-G1-061
+  name: Share links need unguessable tokens
+  when:
+    node_type: feature
+    kind: public_share_links
+  requires:
+    slot: feature.share_link_token
+  question: How is each share link made impossible to guess?
+  severity: must
+  basis: source
+  citations:
+  - source: CAPURL
+    section: Recommendations
+- id: R1-G1-062
+  name: Share links need revocation
+  when:
+    node_type: feature
+    kind: public_share_links
+  requires:
+    slot: feature.share_link_revocation
+  question: How does the owner see and turn off links they made?
+  severity: must
+  basis: source
+  citations:
+  - source: CAPURL
+    section: Recommendations
+- id: R1-G1-063
+  name: Shared pages stay out of search engines
+  when:
+    node_type: feature
+    kind: public_share_links
+  requires:
+    slot: feature.share_link_indexing
+  question: Are shared pages noindex and stripped of referrers?
+  severity: should
+  basis: source
+  citations:
+  - source: CAPURL
+    section: Recommendations
+- id: R1-G1-064
+  name: Per-record sharing needs a grant ceiling
+  when:
+    node_type: feature
+    kind: resource_sharing_acl
+  requires:
+    slot: feature.acl_who_can_grant
+  question: Who can change who has access, and can they grant more than they have?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1
+- id: R1-G1-065
+  name: Per-record sharing states how grants combine
+  when:
+    node_type: feature
+    condition: feature.kind = 'resource_sharing_acl' or feature.kind = 'roles_permissions'
+  requires:
+    slot: feature.acl_permission_combination
+  question: When someone gets access through several groups, which wins?
+  severity: must
+  basis: source
+  citations:
+  - source: CS-AUTHZ
+    section: Deny by Default
+- id: R1-G1-066
+  name: Removing access removes all of it
+  when:
+    node_type: feature
+    kind: resource_sharing_acl
+  requires:
+    slot: feature.acl_revocation_effect
+  question: When someone loses access, what else stops working (edits of their old items, files, live updates)?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  note: Zulip proposal CR-ACL-001.
+- id: R1-G1-067
+  name: Embeds need an origin allowlist
+  when:
+    node_type: feature
+    kind: embeddable_widget
+  requires:
+    slot: feature.embed_allowed_origins
+  question: Which sites may embed it, and how is that enforced?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V3.4.6
+- id: R1-G1-068
+  name: Embeds need an auth mode
+  when:
+    node_type: feature
+    kind: embeddable_widget
+  requires:
+    slot: feature.embed_auth_mode
+  question: How does the embed decide what a viewer may see?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V3.4.6
+- id: R1-G1-069
+  name: Signed embeds lock their parameters
+  when:
+    node_type: feature
+    kind: embeddable_widget
+    condition: feature.embed_auth_mode = 'host_signed_token'
+  requires:
+    slot: feature.embed_token_rules
+  question: Which parameters are locked inside the signed embed token, and how long does it last?
+  severity: must
+  basis: source
+  citations:
+  - source: ADV-METABASE-39358
+    section: advisory
+- id: R1-G1-070
+  name: Embeds need the embedded_widget platform
+  when:
+    node_type: feature
+    kind: embeddable_widget
+  requires:
+    slot: product.platforms
+  question: The product runs inside other sites. Add embedded_widget to the platforms so browser support and CSP checks cover it.
+  severity: should
+  basis: practice
+- id: R1-G1-071
+  name: Custom domains need ownership checks
+  when:
+    node_type: feature
+    kind: custom_domains
+  requires:
+    slot: feature.domain_verification
+  question: How does a tenant prove they own the domain?
+  severity: must
+  basis: practice
+- id: R1-G1-072
+  name: Custom domains need takeover protection
+  when:
+    node_type: feature
+    kind: custom_domains
+  requires:
+    slot: feature.domain_dangling_cleanup
+  question: When a domain is removed, how is it unrouted so nobody else can claim it?
+  severity: must
+  basis: practice
+- id: R1-G1-073
+  name: Extensions need an install-rights decision
+  when:
+    node_type: feature
+    kind: plugin_extensions
+  requires:
+    slot: feature.extension_who_may_install
+  question: Installing code is like giving admin rights. Who may do it?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1
+- id: R1-G1-074
+  name: Extensions need an isolation decision
+  when:
+    node_type: feature
+    kind: plugin_extensions
+  requires:
+    slot: feature.extension_isolation
+  question: Does extension code run with full rights or in a sandbox?
+  severity: must
+  basis: source
+  citations:
+  - source: OWASP-LLM26
+    section: LLM03 Supply chain
+- id: R1-G1-075
+  name: Extensions need integrity checks
+  when:
+    node_type: feature
+    kind: plugin_extensions
+  requires:
+    slot: feature.extension_integrity
+  question: Are extensions pinned and checked before they run?
+  severity: should
+  basis: source
+  citations:
+  - source: SSDF-1.1
+    section: PW.4
+- id: R1-G1-076
+  name: Extensions need an audit log
+  when:
+    node_type: feature
+    kind: plugin_extensions
+  requires:
+    node_type: feature
+    kind: audit_log
+  question: Installing, enabling and updating extensions must be logged. Where?
+  severity: should
+  basis: source
+  citations:
+  - source: CS-LOGGING
+    section: Which events to log
+- id: R1-G1-077
+  name: OAuth server needs exact redirect matching
+  when:
+    node_type: feature
+    kind: oauth_authorization_server
+  requires:
+    slot: feature.oauth_as_redirect_uri_matching
+  question: How are redirect addresses matched?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V10.4.1
+- id: R1-G1-078
+  name: OAuth server needs a consent screen
+  when:
+    node_type: feature
+    kind: oauth_authorization_server
+  requires:
+    slot: feature.oauth_as_consent
+  question: What does the user see before giving an app access?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V10.7.1
+- id: R1-G1-079
+  name: OAuth server lets users revoke apps
+  when:
+    node_type: feature
+    kind: oauth_authorization_server
+  requires:
+    slot: feature.oauth_as_grant_management
+  question: Where can users see and revoke app access?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V10.4.9
+- id: R1-G1-080
+  name: OAuth server needs token lifetimes
+  when:
+    node_type: feature
+    kind: oauth_authorization_server
+  requires:
+    slot: feature.oauth_as_token_lifetimes
+  question: How long do codes, access tokens and refresh tokens last, and do refresh tokens rotate?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V10.4.3
+  - source: ASVS5
+    section: V10.4.8
+- id: R1-G1-081
+  name: OAuth server issues scoped tokens
+  when:
+    node_type: feature
+    kind: oauth_authorization_server
+  requires:
+    slot: feature.oauth_as_scopes
+  question: Which scopes can apps request?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V10.2.3
+- id: R1-G1-082
+  name: MCP server tools keep normal permissions
+  when:
+    node_type: feature
+    kind: mcp_server
+  requires:
+    slot: feature.mcp_permission_parity
+  question: Confirm MCP tools run the same permission checks as the app.
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.3.1
+  - source: OWASP-ASI26
+    section: ASI03 Identity and privilege abuse
+- id: R1-G1-083
+  name: MCP server needs an auth decision
+  when:
+    node_type: feature
+    kind: mcp_server
+  requires:
+    slot: feature.mcp_auth
+  question: How do outside agents authenticate to the MCP server?
+  severity: must
+  basis: source
+  citations:
+  - source: MCP-AUTH
+    section: Authorization
+- id: R1-G1-084
+  name: MCP over OAuth needs the app to be an authorization server
+  when:
+    node_type: feature
+    kind: mcp_server
+    condition: not feature.mcp_auth in ['api_key_per_user', 'local_stdio_only_no_network']
+  requires:
+    node_type: feature
+    kind: oauth_authorization_server
+  question: Agents sign in with OAuth, so the app issues tokens. Plan the authorization server.
+  severity: must
+  basis: source
+  citations:
+  - source: MCP-AUTH
+    section: Authorization
+- id: R1-G1-085
+  name: MCP server writes need confirmation and audit
+  when:
+    node_type: feature
+    kind: mcp_server
+  requires:
+    slot: feature.mcp_write_confirmation
+  question: For tools that change data, is there a preview or confirm step, and are agent writes logged?
+  severity: should
+  basis: source
+  citations:
+  - source: OWASP-ASI26
+    section: ASI02 Tool misuse
+- id: R1-G1-086
+  name: Search follows permission changes
+  when:
+    node_type: feature
+    kind: search
+  requires:
+    slot: feature.search_index_permission_sync
+  question: When access to a record changes, how fast does search stop showing it?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+- id: R1-G1-087
+  name: Waitlists need a retention period
+  when:
+    node_type: feature
+    kind: waitlist
+  requires:
+    slot: feature.waitlist_data_retention
+  question: How long do you keep waitlist sign-ups?
+  severity: should
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 5(1)(e) Storage limitation
+- id: R1-G1-090
+  name: Screens with other people's text state how it is rendered
+  when:
+    node_type: screen
+    condition: product.hosts_user_content = true or exists node_type = 'integration'
+  requires:
+    slot: screen.untrusted_text_rendering
+  question: This screen shows text other people or systems control. How is it rendered so it can never run as code?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V1.2.1
+- id: R1-G1-091
+  name: CLI output of remote text strips control sequences
+  when:
+    node_type: screen
+    condition: screen.platforms has 'cli'
+  requires:
+    slot: screen.cli_untrusted_output_sanitization
+  question: This command prints text others control. Are terminal escape sequences removed?
+  severity: must
+  basis: source
+  citations:
+  - source: CWE-150
+    section: Potential Mitigations
+  - source: ADV-GHCLI-45803
+    section: advisory
+- id: R1-G1-092
+  name: CLI commands state accessibility
+  when:
+    node_type: screen
+    condition: screen.platforms has 'cli'
+  requires:
+    slot: screen.cli_accessibility
+  question: Can the command be used without colour, animation or interactive prompts?
+  severity: should
+  basis: source
+  citations:
+  - source: WCAG22
+    section: 1.4.1 Use of Color
+- id: R1-G1-093
+  name: CLI tools that open links limit schemes
+  when:
+    node_type: feature
+    kind: cli_tool
+  requires:
+    slot: feature.cli_open_url_policy
+  question: Which links will the CLI open in a browser?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V1.2.5
+- id: R1-G1-094
+  name: Deep-linkable screens validate link parameters
+  when:
+    node_type: screen
+    condition: screen.deep_link = true
+  requires:
+    slot: screen.deep_link_param_handling
+  question: This screen opens from links. How are the link's parameters checked?
+  severity: should
+  basis: source
+  citations:
+  - source: CS-REDIRECT
+    section: Preventing Unvalidated Redirects and Forwards
+crosslink_rules:
+- id: XL-R1-G1-001
+  name: Every sign-in path applies the same checks
+  description: 'Every action that creates a session (password, OAuth callback, OAuth token exchange, magic link, passkey, LDAP, trusted header, API token exchange) applies the same MFA, suspension, allowlist
+    and role-mapping checks: each such action has gated_by or calls links to the same check actions, or its acceptance criteria name them.'
+  applies_to: action
+  query_hint: actions whose writes include the session entity; compare their gating set (MFA check, suspended check, domain allowlist, role mapping) and flag any action missing one present on another
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V6.3.3
+  - source: ADV-MASTODON-32F6
+    section: advisory
+  note: Proposed as XL-AUTH-001 (Open WebUI CVE-2026-88005/88006) and by the Mastodon test.
+- id: XL-R1-G1-002
+  name: Every credential-change path ends other sessions
+  description: Every action that writes a password hash, MFA factor or recovery code (settings change, reset, admin reset, recovery, MFA enrol) also ends other sessions per feature.password_change_other_sessions
+    or feature.mfa_change_other_sessions.
+  applies_to: action
+  query_hint: actions writing data_fields of type secret_token/password_hash on the user entity without a writes link to the session entity
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V7.4.3
+  note: Proposed as XL-CRED by the Mastodon test.
+- id: XL-R1-G1-003
+  name: Sign-in-required mode leaves only auth and legal screens public
+  description: When product.account_required_for_core = required_for_everything, every screen with auth_requirement public is of kind auth, legal_page, error_page or help_page, or is reached only by a capability
+    link.
+  applies_to: screen
+  query_hint: screens with auth_requirement = public and kind not in (auth, legal_page, error_page, help_page) while product.account_required_for_core = required_for_everything
+  severity: error
+  uses_slots:
+  - product.account_required_for_core
+  - screen.auth_requirement
+  - screen.kind
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1
+  note: Proposed as CR-AUTH-LOGIN-REQUIRED-MODE by the Discourse test.
+- id: XL-R1-G1-010
+  name: Blocks and visibility are enforced on every read path
+  description: When blocking_users or ugc visibility levels exist, every action, screen, notification and background job that reads user content has an enforces link to the content entity (feeds, search,
+    API lists, exports, notifications, embeds, cached collections).
+  applies_to: action
+  query_hint: actions/screens/notifications/background_jobs with reads/shows of a UGC entity and no enforces link to it, when feature.kind blocking_users exists or ugc_visibility_levels is filled
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: ADV-MASTODON-CCPR
+    section: advisory
+  note: Proposed as CR-UGC-022 by the Mastodon test.
+- id: XL-R1-G1-011
+  name: Every MCP tool maps to a planned action
+  description: Each tool listed for an mcp_server feature corresponds to an action via an exposes_tool or calls link, and that action has allowed_for links; no tool exists without a matching action.
+  applies_to: feature
+  query_hint: mcp_server features whose mcp_tools_exposed entries have no matching action linked by calls/exposes_tool
+  severity: error
+  uses_slots:
+  - feature.mcp_tools_exposed
+  basis: source
+  citations:
+  - source: MCP-SEC
+    section: Security Best Practices
+- id: XL-R1-G1-012
+  name: Share-link reachable actions enforce link options
+  description: Every action reachable with a share-link token (allowed_for an anonymous_visitor role and gated_by a public_share_links feature) has an enforces link to the shared entity.
+  applies_to: action
+  query_hint: actions gated_by a public_share_links feature without an enforces link to the shared entity
+  severity: error
+  basis: source
+  citations:
+  - source: ADV-IMMICH-GJJ9
+    section: advisory
+  - source: ASVS5
+    section: V8.2.2

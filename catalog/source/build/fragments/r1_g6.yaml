@@ -1,0 +1,1194 @@
+author: r1_g6
+sources:
+- id: ASVS5
+  name: OWASP Application Security Verification Standard
+  version: 5.0.0
+  publisher: OWASP
+  kind: standard
+  url: https://github.com/OWASP/ASVS/tree/v5.0.0/5.0/en
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: OWASP-API10
+  name: OWASP API Security Top 10
+  version: '2023'
+  publisher: OWASP
+  kind: standard
+  url: https://github.com/OWASP/API-Security/blob/master/editions/2023/en/0x11-t10.md
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: CS-SSRF
+  name: OWASP Server Side Request Forgery Prevention Cheat Sheet
+  publisher: OWASP
+  kind: practice_guide
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: CS-AUTHZ
+  name: OWASP Authorization Cheat Sheet
+  publisher: OWASP
+  kind: practice_guide
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: CS-MFA
+  name: OWASP Multifactor Authentication Cheat Sheet
+  publisher: OWASP
+  kind: practice_guide
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: CS-SESSION
+  name: OWASP Session Management Cheat Sheet
+  publisher: OWASP
+  kind: practice_guide
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: NASA-SWE052
+  name: NASA Software Engineering Handbook, SWE-052 Bidirectional Traceability (NPR 7150.2D para 3.12.1)
+  version: NPR 7150.2D
+  publisher: NASA
+  kind: standard
+  url: https://swehb.nasa.gov/x/moHeB
+  license: US government work
+  retrieved: '2026-12-22'
+- id: MASVS2
+  name: OWASP Mobile Application Security Verification Standard v2
+  version: 2.x
+  publisher: OWASP
+  kind: standard
+  url: https://mas.owasp.org/MASVS/
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: GDPR
+  name: Regulation (EU) 2016/679 (General Data Protection Regulation), read via gdpr-info.eu
+  publisher: European Union
+  kind: law
+  url: https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng
+  retrieved: '2026-12-22'
+- id: CS-SECRETS
+  name: OWASP Secrets Management Cheat Sheet
+  publisher: OWASP
+  kind: practice_guide
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: CS-WEBHOOK
+  name: OWASP Webhook Security Cheat Sheet
+  publisher: OWASP
+  kind: practice_guide
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Webhook_Security_Cheat_Sheet.html
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: OSPS
+  name: OpenSSF Open Source Project Security (OSPS) Baseline
+  version: main
+  publisher: OpenSSF
+  kind: standard
+  url: https://github.com/ossf/security-baseline
+  license: Apache-2.0
+  retrieved: '2026-12-22'
+- id: STDWEBHOOKS
+  name: Standard Webhooks specification
+  publisher: Standard Webhooks
+  kind: spec
+  url: https://raw.githubusercontent.com/standard-webhooks/standard-webhooks/main/spec/standard-webhooks.md
+  retrieved: '2026-12-22'
+- id: AZ-COMPTXN
+  name: Compensating Transaction pattern (Azure Architecture Center)
+  publisher: Microsoft
+  kind: practice_guide
+  url: https://learn.microsoft.com/en-us/azure/architecture/patterns/compensating-transaction
+  retrieved: '2026-12-23'
+  note: URL not re-fetched this round; pattern is the standard saga/compensation write-up.
+- id: MEDUSA-COMP
+  name: 'Medusa docs: Compensation function in workflows'
+  publisher: Medusa
+  kind: vendor_doc
+  url: https://docs.medusajs.com/learn/fundamentals/workflows/compensation-function
+  retrieved: '2026-12-23'
+  note: Cited as evidence URL in build/apptests/medusa.yaml.
+- id: ADV-CALCOM-GECKO
+  name: Cal.com broken access controls write-up (API v1 underscore handler files served as routes without middleware)
+  publisher: Gecko Security
+  kind: advisory
+  url: https://www.gecko.security/resources/caldotcom-broken-access-controls
+  retrieved: '2026-12-23'
+- id: ADV-CVE-2025-66489
+  name: CVE-2025-66489 Cal.com credentials provider skipped the password check when a TOTP code was supplied
+  publisher: AhnLab ASEC (secondary write-up)
+  kind: advisory
+  url: https://asec.ahnlab.com/en/91500/
+  retrieved: '2026-12-23'
+- id: ADV-SVIXSEC-2026-0001
+  name: SVIXSEC-2026-0001 SSRF filter bypass via bracketed IPv6 literals in endpoint URLs
+  publisher: Svix
+  kind: advisory
+  url: https://www.svix.com/blog/svixsec-2026-001/
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-h3mq-9r6w-h33j
+  name: Discourse GHSA-h3mq-9r6w-h33j GroupPostSerializer leaks hidden full names via a related association
+  publisher: Discourse
+  kind: advisory
+  url: https://github.com/discourse/discourse/security/advisories/GHSA-h3mq-9r6w-h33j
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-mwp7-572g-6qpx
+  name: Discourse GHSA-mwp7-572g-6qpx hidden tag names leaked via category serializers
+  publisher: Discourse
+  kind: advisory
+  url: https://github.com/discourse/discourse/security/advisories/GHSA-mwp7-572g-6qpx
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-q456-4f8q-42vx
+  name: Discourse GHSA-q456-4f8q-42vx hidden post revisions leak through adjacent visible diffs
+  publisher: Discourse
+  kind: advisory
+  url: https://github.com/discourse/discourse/security/advisories/GHSA-q456-4f8q-42vx
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-gjj9-fvfp-jw63
+  name: Immich GHSA-gjj9-fvfp-jw63 share link 'show metadata' off not applied to the search endpoint (EXIF/GPS leak)
+  publisher: Immich
+  kind: advisory
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-gjj9-fvfp-jw63
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-rq4j-mp2m-85qp
+  name: Immich GHSA-rq4j-mp2m-85qp shared-link archive download served originals instead of the edited renditions
+  publisher: Immich
+  kind: advisory
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-rq4j-mp2m-85qp
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-72rm-x7xr-v679
+  name: Immich GHSA-72rm-x7xr-v679 unauthenticated path injection in the internal machine-learning service
+  publisher: Immich
+  kind: advisory
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-72rm-x7xr-v679
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-p632-vh57-j6x4
+  name: Immich GHSA-p632-vh57-j6x4 CLI trusted server-supplied paths and acted on local files
+  publisher: Immich
+  kind: advisory
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-p632-vh57-j6x4
+  retrieved: '2026-12-23'
+- id: ADV-CVE-2026-157898
+  name: Medusa CVE-2026-157898 store routes expand products without sales-channel scoping
+  publisher: vulnpocalypse.ch (aggregator)
+  kind: advisory
+  url: https://vulnpocalypse.ch/cve/CVE-2026-157898
+  retrieved: '2026-12-23'
+- id: ADV-MEDUSA-16825
+  name: 'Medusa issue #16825 orphaned order when a parallel step failed and compensation never ran'
+  publisher: Medusa (GitHub issue)
+  kind: advisory
+  url: https://github.com/medusajs/medusa/issues/16825
+  retrieved: '2026-12-23'
+  note: Bug report, not a security advisory.
+- id: ADV-CVE-2022-31017
+  name: Zulip CVE-2022-31017 message-edit events sent to subscribers who may not read the protected history
+  publisher: Zulip (changelog)
+  kind: advisory
+  url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  retrieved: '2026-12-23'
+- id: ADV-OWUI-GATES
+  name: Open WebUI CVE-2026-70484, 59227, 45672, 45350 capability switch checked on one endpoint but not on alternate endpoints
+  publisher: Feedly CVE index (aggregator)
+  kind: advisory
+  url: https://feedly.com/cve/vendors/openwebui
+  retrieved: '2026-12-23'
+- id: ADV-OWUI-88005
+  name: Open WebUI CVE-2026-88005 / 88006 OAuth token exchange path skipped the sign-up domain allowlist and role management
+  publisher: Feedly CVE index (aggregator)
+  kind: advisory
+  url: https://feedly.com/cve/vendors/openwebui
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-32f6-v6fv-7vfh
+  name: Mastodon GHSA-32f6-v6fv-7vfh (and GHSA-vx32-x96w-qq65) LDAP/PAM/SSO sign-in bypassed two-factor
+  publisher: Mastodon
+  kind: advisory
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-32f6-v6fv-7vfh
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-f3q3-rmf7-9655
+  name: Mastodon GHSA-f3q3-rmf7-9655 admin CLI password change did not end sessions or tokens
+  publisher: Mastodon
+  kind: advisory
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-f3q3-rmf7-9655
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-ccpr-m53r-mfwr
+  name: Mastodon GHSA-ccpr-m53r-mfwr cached ActivityPub collections served to blocked accounts
+  publisher: Mastodon
+  kind: advisory
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-ccpr-m53r-mfwr
+  retrieved: '2026-12-23'
+- id: ADV-CVE-2023-38646
+  name: Metabase CVE-2023-38646 pre-auth RCE via leftover setup token and an H2 connection string
+  publisher: NIST NVD
+  kind: advisory
+  url: https://nvd.nist.gov/vuln/detail/CVE-2023-38646
+  retrieved: '2026-12-23'
+- id: ADV-CVE-2024-21491
+  name: Svix CVE-2024-21491 / GHSA-747x-5m58-mq97 Rust SDK webhook verify accepted truncated signatures
+  publisher: GitLab advisory database
+  kind: advisory
+  url: https://advisories.gitlab.com/pkg/cargo/svix/CVE-2024-21491/
+  retrieved: '2026-12-23'
+- id: ADV-CVE-2026-23478
+  name: Cal.com CVE-2026-23478 JWT callback trusted an email sent from the client through session.update
+  publisher: NIST NVD
+  kind: advisory
+  url: https://nvd.nist.gov/vuln/detail/CVE-2026-23478
+  retrieved: '2026-12-23'
+- id: ADV-CVE-2026-33725
+  name: Metabase CVE-2026-33725 serialization import accepted a dangerous connection property the UI path refused
+  publisher: Feedly CVE index (aggregator)
+  kind: advisory
+  url: https://feedly.com/cve/vendors/metabase
+  retrieved: '2026-12-23'
+slots:
+- id: check.setting_matrix
+  node_type: check
+  name: Setting values exercised
+  question: Which runtime settings does this check run under, and with which values?
+  guidance: 'Derived from the configured_by and gated_by links of the nodes this check verifies: list each config_setting and every value the check runs with (at
+    least the default and the value that loosens access); empty when the verified nodes have no such links.'
+  value_type: json
+  applies_when: exists node_type = 'config_setting'
+  not_needed_allowed: true
+  default_policy: derive
+  check_hint: For every config_setting reached through configured_by/gated_by from a verified node, the check's run log shows one pass per listed value.
+  basis: practice
+  citations:
+  - source: ASVS5
+    section: V13.1 Configuration Documentation
+    note: settings that change security behaviour are documented and testable
+companion_rules:
+- id: R1-G6-001
+  name: Built routes are compared with planned actions (route inventory)
+  when:
+    node_type: product
+    condition: exists node_type = 'action'
+  requires:
+    node_type: check
+    condition: check.kind = 'security' and check.security_scope has 'route_inventory'
+  question: The plan lists every action, but the built app can expose more (helper files served as routes, debug endpoints, framework defaults). Which check lists
+    the built app's real route table and fails on any reachable route that has no planned action?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1
+    note: function-level access only with explicit permission; an unplanned route has none
+  - source: ASVS5
+    section: V13.4.5
+    note: internal endpoints not exposed unless intended
+  - source: OWASP-API10
+    section: API9:2023 Improper Inventory Management
+  - source: ADV-CALCOM-GECKO
+    section: API v1 booking endpoints IDOR
+    note: underscore handler files reachable as routes; plan graph was fine (CR-TRACE-029 in round1_inputs)
+- id: R1-G6-002
+  name: 'MFA has a negative check: a valid second factor never replaces the password'
+  when:
+    node_type: feature
+    kind: mfa
+  requires:
+    node_type: check
+    condition: check.kind = 'security' and check.security_scope has 'mfa_bypass_negative'
+    link: verifies
+    direction: incoming
+  question: Two-factor sign-in must add to the password, never replace it. Which check signs in with a valid code but a wrong or missing password (and with a right
+    password but a wrong, reused or missing code) and expects both to fail?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V6.3.3
+    note: MFA required; each factor verified
+  - source: CS-MFA
+    section: Quick Recommendations
+  - source: ADV-CVE-2025-66489
+    section: summary
+    note: TOTP code present made the provider skip the password check
+- id: R1-G6-003
+  name: Every sign-in path passes the MFA step (check)
+  when:
+    node_type: feature
+    kind: mfa
+    condition: exists feature.kind = 'sign_in_oauth' or exists feature.kind = 'sign_in_enterprise_sso' or exists feature.kind = 'sign_in_magic_link'
+  requires:
+    node_type: check
+    condition: check.kind = 'security' and check.security_scope has 'auth_path_consistency'
+    link: verifies
+    direction: incoming
+  question: With more than one way to sign in, each path must apply the same second factor, sign-up domain rules and role assignment. Which check signs in through
+    every path (password, social, SSO, magic link, token exchange, CLI/device flow) for an MFA-enrolled user and expects the MFA step each time?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V6.3.3
+  - source: ADV-GHSA-32f6-v6fv-7vfh
+    section: summary
+    note: external auth paths skipped 2FA
+  - source: ADV-OWUI-88005
+    section: summary
+    note: token exchange skipped domain allowlist and role rules
+- id: R1-G6-004
+  name: Server-fetched URL fields have an SSRF bypass test
+  when:
+    node_type: data_field
+    condition: data_field.url_fetched_by_server = true
+  requires:
+    node_type: check
+    condition: check.kind = 'security' and check.security_scope has 'ssrf_bypass'
+    link: verifies
+    direction: incoming
+  question: The server fetches this URL, so the internal-address filter needs a test with known bypasses. Which check tries IPv6 literals in brackets, IPv4-mapped
+    IPv6 (::ffff:), decimal and octal IPv4, 0.0.0.0, link-local and cloud metadata addresses, DNS rebinding and a redirect to an internal address, and expects every
+    one refused (filter on the resolved socket address, not the host string)?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V1.3.6
+  - source: ASVS5
+    section: V15.3.2
+  - source: CS-SSRF
+    section: 'Case 2: Application can send requests to ANY external IP address or domain name'
+  - source: ADV-SVIXSEC-2026-0001
+    section: summary
+    note: bracketed IPv6 host not recognised by the IP filter
+- id: R1-G6-005
+  name: Integrations that fetch user-supplied URLs have an SSRF bypass test
+  when:
+    node_type: integration
+    condition: integration.user_supplied_urls = true
+  requires:
+    node_type: check
+    condition: check.kind = 'security' and check.security_scope has 'ssrf_bypass'
+    link: verifies
+    direction: incoming
+  question: This integration fetches URLs that users supply (webhook endpoints, link previews, imports). Which check runs the SSRF bypass list (bracketed IPv6, IPv4-mapped
+    IPv6, decimal/octal IPv4, rebinding, redirects) against it and expects every internal target refused?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V1.3.6
+  - source: CS-SSRF
+    section: 'Case 2: Application can send requests to ANY external IP address or domain name'
+  - source: ADV-SVIXSEC-2026-0001
+    section: summary
+- id: R1-G6-006
+  name: Restricted records have a read-path consistency check
+  when:
+    node_type: data_entity
+    condition: filled(data_entity.read_rule) and data_entity.ownership_model in ['user_owned', 'tenant_owned', 'shared_between_users']
+  requires:
+    node_type: check
+    condition: check.kind = 'security' and check.security_scope has 'read_path_consistency'
+    link: verifies
+    direction: incoming
+  question: Records with a read rule leak most often through a second path (search, export, related-record payloads, revision diffs, realtime events, emails, AI prompts,
+    caches). Which check calls every path that reads or returns this record (every node with an enforces link to it) as a user who may not see it, and expects nothing
+    back? One security check may carry this and the object-level scope together.
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: ASVS5
+    section: V8.3.1
+  - source: OWASP-API10
+    section: API3:2023 Broken Object Property Level Authorization
+  - source: ADV-GHSA-h3mq-9r6w-h33j
+    section: summary
+  - source: ADV-GHSA-gjj9-fvfp-jw63
+    section: summary
+  - source: ADV-GHSA-ccpr-m53r-mfwr
+    section: summary
+- id: R1-G6-007
+  name: Runtime settings are tested under each value
+  when:
+    node_type: config_setting
+  requires:
+    node_type: check
+    condition: check.kind = 'integration' or check.kind = 'e2e' or check.kind = 'security'
+    link: verifies
+    direction: incoming
+  question: An operator can flip this setting at run time, so behaviour that depends on it must be tested both ways. Which check runs the nodes it configures or gates
+    with the default value and with the value that loosens access (check.setting_matrix lists both)?
+  severity: should
+  basis: practice
+  citations:
+  - source: ASVS5
+    section: V13.1 Configuration Documentation
+    note: closest standard; round1_inputs Discourse config_setting misfit
+- id: R1-G6-008
+  name: Shipped client apps have an end-to-end or manual check on the shipped build
+  when:
+    node_type: client_app
+  requires:
+    node_type: check
+    condition: check.kind = 'e2e' or check.kind = 'manual' or check.kind = 'smoke'
+    link: verifies
+    direction: incoming
+  question: This client is installed on other people's devices or servers. Which check installs the built artifact (not the dev build) and runs its main path against
+    a server, including sign-in and credential storage?
+  severity: should
+  basis: source
+  citations:
+  - source: MASVS2
+    section: MASVS-STORAGE-1
+    note: credential storage is verified on the shipped app
+  - source: ADV-GHSA-p632-vh57-j6x4
+    section: summary
+    note: client trust boundary bug found only in the shipped CLI
+- id: R1-G6-009
+  name: Connected data sources have a least-privilege check
+  when:
+    node_type: data_source
+  requires:
+    node_type: check
+    condition: check.kind = 'security' and check.security_scope has 'data_source_least_privilege'
+    link: verifies
+    direction: incoming
+  question: The app queries a database someone else connected. Which check proves the stored connection user cannot write or change schema (unless write-back is a
+    planned feature), that blocked driver properties and connection strings are refused on every path that saves a connection (UI, API, import), and that each role
+    only reaches the schemas it is allowed?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.2 Backend Communication Configuration
+    note: backend connections use least-privilege accounts
+  - source: ADV-CVE-2023-38646
+    section: summary
+  - source: ADV-CVE-2026-33725
+    section: summary
+- id: R1-G6-010
+  name: Event types have an audience check
+  when:
+    node_type: event_type
+  requires:
+    node_type: check
+    condition: check.kind = 'integration' or check.kind = 'security'
+    link: verifies
+    direction: incoming
+  question: Events fan out to users, subscribers or plugins. Which check subscribes as a user who may not read the record behind the event (non-member, guest, removed
+    member, other tenant) and expects not to receive it?
+  severity: should
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+    note: authorization applies to every data path
+  - source: ADV-CVE-2022-31017
+    section: summary
+- id: R1-G6-011
+  name: Every event type is built by some milestone
+  when:
+    node_type: event_type
+  requires: &id001
+    node_type: milestone
+    link: delivers
+    direction: incoming
+  question: Which build step defines this event (name, payload, who receives it) and the code that emits it?
+  severity: must
+  basis: source
+  citations:
+  - source: NASA-SWE052
+    section: SWE-052 (NPR 7150.2D 3.12.1)
+- id: R1-G6-012
+  name: Every data source connection is built by some milestone
+  when:
+    node_type: data_source
+  requires: *id001
+  question: Which build step builds the connection flow, credential storage and permission model for this data source?
+  severity: must
+  basis: source
+  citations:
+  - source: NASA-SWE052
+    section: SWE-052 (NPR 7150.2D 3.12.1)
+- id: R1-G6-013
+  name: Every runtime setting is built by some milestone
+  when:
+    node_type: config_setting
+  requires: *id001
+  question: Which build step adds this setting, its default, its validation and who may change it?
+  severity: must
+  basis: source
+  citations:
+  - source: NASA-SWE052
+    section: SWE-052 (NPR 7150.2D 3.12.1)
+- id: R1-G6-014
+  name: Every client app is built by some milestone
+  when:
+    node_type: client_app
+  requires: *id001
+  question: Which build step produces this client (mobile app, desktop app, CLI, SDK, extension) and its release artifact?
+  severity: must
+  basis: source
+  citations:
+  - source: NASA-SWE052
+    section: SWE-052 (NPR 7150.2D 3.12.1)
+- id: R1-G6-015
+  name: Every service component is built by some milestone
+  when:
+    node_type: service_component
+  requires: *id001
+  question: Which build step stands up this component (its deploy unit, network exposure and caller authentication)?
+  severity: must
+  basis: source
+  citations:
+  - source: NASA-SWE052
+    section: SWE-052 (NPR 7150.2D 3.12.1)
+- id: R1-G6-016
+  name: Distribution and releases are set up by some milestone
+  when:
+    node_type: area_distribution
+    condition: not area_distribution.not_needed
+  requires: *id001
+  question: Which build step sets up release channels, versioning, signing and the update path for software others install?
+  severity: must
+  basis: source
+  citations:
+  - source: NASA-SWE052
+    section: SWE-052 (NPR 7150.2D 3.12.1)
+  - source: OSPS
+    section: BR-02
+    note: releases carry a unique version identifier
+- id: R1-G6-017
+  name: Outbound webhook signing has a test-vector check
+  when:
+    node_type: feature
+    kind: outbound_webhooks
+  requires:
+    node_type: check
+    condition: check.kind = 'security' and check.security_scope has 'webhook_signature'
+    link: verifies
+    direction: incoming
+  question: Receivers verify your webhook signatures, often with helpers you ship. Which check signs fixed test vectors (known secret, message id, timestamp, body
+    with non-ASCII text) and asserts the expected signature, and asserts that verification rejects a truncated or empty signature, an empty secret and a stale timestamp?
+  severity: should
+  basis: source
+  citations:
+  - source: STDWEBHOOKS
+    section: 2.2 Verifying Webhook Authenticity
+  - source: ADV-CVE-2024-21491
+    section: summary
+- id: R1-G6-018
+  name: Inbound webhook receivers have a signature check
+  when:
+    node_type: feature
+    kind: inbound_webhooks
+  requires:
+    node_type: check
+    condition: check.kind = 'security' and check.security_scope has 'webhook_signature'
+    link: verifies
+    direction: incoming
+  question: Which check posts to the webhook receiver with a bad signature, a truncated signature, a stale timestamp and a replayed message id, and expects each rejected
+    before any write?
+  severity: must
+  basis: source
+  citations:
+  - source: STDWEBHOOKS
+    section: 2.2 Verifying Webhook Authenticity
+  - source: CS-WEBHOOK
+    section: Signature verification; Replay, Duplicates, and Abuse
+- id: R1-G6-019
+  name: Invitation acceptance has a takeover negative check
+  when:
+    node_type: feature
+    kind: invitations
+  requires:
+    node_type: check
+    condition: check.kind = 'security' and check.security_scope has 'invite_acceptance_negative'
+    link: verifies
+    direction: incoming
+  question: Accepting an invitation must never change an existing account. Which check accepts an invite addressed to an email that already has an account (and one
+    addressed to someone else) and expects the existing password, sign-in methods and memberships unchanged, and an expired or revoked invite refused?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V6.4.1
+    note: activation codes are single-use and short-lived
+  - source: ADV-CALCOM-GECKO
+    section: account takeover via org invite-token signup
+- id: R1-G6-020
+  name: Session identity cannot be changed by the client (check)
+  when:
+    node_type: feature
+    kind: session_management
+  requires:
+    node_type: check
+    condition: check.kind = 'security' and check.security_scope has 'session_integrity'
+    link: verifies
+    direction: incoming
+  question: Which check tries to change who the session belongs to from the client (session update calls, edited token claims, a different user id or email in the
+    request) and expects the server to keep the original identity or end the session?
+  severity: should
+  basis: practice
+  citations:
+  - source: ADV-CVE-2026-23478
+    section: summary
+  - source: CS-SESSION
+    section: Renew the Session ID After Any Privilege Level Change
+crosslink_rules:
+- id: R1-G6-101
+  name: Every read path of a restricted record enforces its read rule
+  description: For every reads (action, background_job, ai_feature), shows (screen) and exports (action, background_job) link to a restricted data_entity or to a
+    field of one, the same reader node has an enforces link to that entity. Restricted = ownership_model in (user_owned, tenant_owned, shared_between_users), or read_rule
+    filled and not public, or scoped_by another entity, or any field with output_exposure other than all_readers. Catches the 'checked on one path but not another'
+    class.
+  applies_to:
+  - action
+  - background_job
+  - ai_feature
+  - screen
+  query_hint: 'for (r,t) in L(reads) union L(shows) union L(exports) with e = entity(t) and restricted(e): require (r,e) in L(enforces). exports from a feature pass
+    when every action/job the feature contains that exports e enforces e.'
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: ASVS5
+    section: V8.3.1
+  - source: OWASP-API10
+    section: API1:2023 Broken Object Level Authorization
+  - source: ADV-GHSA-gjj9-fvfp-jw63
+    section: summary
+  - source: ADV-GHSA-ccpr-m53r-mfwr
+    section: summary
+  - source: ADV-GHSA-q456-4f8q-42vx
+    section: summary
+  uses_slots:
+  - data_entity.ownership_model
+  - data_entity.read_rule
+  - data_field.output_exposure
+- id: R1-G6-102
+  name: If one path enforces a record's rule, every path does
+  description: When at least one node has an enforces link to entity e, every other node that reads, shows or exports e (or a field of e), or returns a field of e,
+    also has an enforces link to e. Works even where the slots do not mark e as restricted.
+  applies_to:
+  - data_entity
+  query_hint: 'for e with in(e, enforces) != empty: readers(e) = sources of L(reads)/L(shows)/L(exports) to e or fields(e), plus actions with returns to fields(e);
+    require readers(e) subset_of in(e, enforces).'
+  severity: error
+  basis: source
+  citations:
+  - source: CS-AUTHZ
+    section: Deny by Default / Validate the Permissions on Every Request
+  - source: ADV-OWUI-GATES
+    section: summary
+    note: same class for capability checks
+  - source: ADV-GHSA-h3mq-9r6w-h33j
+    section: summary
+- id: R1-G6-103
+  name: Notifications and AI prompts carrying restricted data go only to readers
+  description: 'For every notification n sent (sends) by an action or job that reads a restricted entity e and whose content includes e (notification.personal_data_in_content
+    filled, or e is the notification''s subject), n has an enforces link to e or every role in addressed_to(n) may read e. Same for ai_feature reading e on behalf
+    of a user: it enforces e.'
+  applies_to:
+  - notification
+  - ai_feature
+  query_hint: 'for n with a in in(n, sends), e in out(a, reads), restricted(e): require (n,e) in L(enforces) or out(n, addressed_to) subset_of readers_roles(e). for
+    x in N(ai_feature) with e in out(x, reads), restricted(e): require (x,e) in L(enforces).'
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: OWASP-API10
+    section: API3:2023 Broken Object Property Level Authorization
+  uses_slots:
+  - notification.personal_data_in_content
+  - data_entity.ownership_model
+- id: R1-G6-104
+  name: Derived copies are at least as restricted as their source
+  description: For every derived_from link d -> s between entities (thumbnail, rendition, embedding, search index, cache, export file), d's ownership_model and tenant_scope
+    equal s's (unless s is public_reference or system_owned); if s is restricted, d counts as restricted for R1-G6-101, so every reader of d enforces d; a share scope
+    that names a rendition serves only that rendition, never the source.
+  applies_to:
+  - data_entity
+  query_hint: 'for (d,s) in L(derived_from) on entities: slot(d,ownership_model) = slot(s,ownership_model) and slot(d,tenant_scope) = slot(s,tenant_scope) unless
+    slot(s,ownership_model) in (public_reference, system_owned); restricted(s) implies restricted(d).'
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: ADV-GHSA-rq4j-mp2m-85qp
+    section: summary
+    note: share link served originals instead of the edited rendition
+  uses_slots:
+  - data_entity.ownership_model
+  - data_entity.tenant_scope
+- id: R1-G6-105
+  name: Derived copies follow their source's deletion and retention
+  description: 'For every derived_from link d -> s: if s''s erasure_on_account_deletion is delete or anonymize, d''s is delete or anonymize too; d''s retention_period
+    is not longer than s''s; every action or job with an erases link to s also erases d, or a references field from d to s has on_delete cascade or soft_delete_cascade.'
+  applies_to:
+  - data_entity
+  query_hint: 'for (d,s) in L(derived_from): erasure(s) in (delete, anonymize) implies erasure(d) in (delete, anonymize); retention(d) <= retention(s); for j in in(s,
+    erases): (j,d) in L(erases) or exists f in fields(d) with (f,s) in L(references) and slot(f,on_delete) in (cascade, soft_delete_cascade).'
+  severity: error
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 17
+    note: erasure reaches copies
+  - source: ASVS5
+    section: V14.2 General Data Protection
+  uses_slots:
+  - data_entity.erasure_on_account_deletion
+  - data_entity.retention_period
+  - data_field.on_delete
+- id: R1-G6-106
+  name: Derived fields keep the source field's personal-data class
+  description: For every derived_from link between data_fields f -> g (embedding of a message, OCR text of an image, summary of a note), if g's personal_data is not
+    none then f's personal_data is not none, and f's read_roles are a subset of g's.
+  applies_to:
+  - data_field
+  query_hint: 'for (f,g) in L(derived_from) on fields: slot(g,personal_data) != none implies slot(f,personal_data) != none; slot(f,read_roles) subset_of slot(g,read_roles).'
+  severity: error
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 4(1)
+    note: derived data about a person is personal data
+  - source: ASVS5
+    section: V8.2.3
+  uses_slots:
+  - data_field.personal_data
+  - data_field.read_roles
+- id: R1-G6-107
+  name: Returned fields are readable by every role allowed to call the action
+  description: 'For every returns link a -> f: every role in allowed_for(a) is in f''s read_roles; a field with output_exposure never_returned has no incoming returns;
+    owner_only fields are returned only by actions with an object_authz_rule; admins_only fields only by actions whose roles are all privileged.'
+  applies_to:
+  - action
+  - data_field
+  query_hint: 'for (a,f) in L(returns): out(a, allowed_for) subset_of slot(f,read_roles); slot(f,output_exposure) != never_returned; slot(f,output_exposure) = owner_only
+    implies filled(a, action.object_authz_rule); slot(f,output_exposure) = admins_only implies all r in out(a, allowed_for) have slot(r, user_role.privileged) = true.'
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.3
+  - source: ASVS5
+    section: V15.3.1
+  - source: OWASP-API10
+    section: API3:2023 Broken Object Property Level Authorization
+  - source: ADV-GHSA-h3mq-9r6w-h33j
+    section: summary
+  - source: ADV-GHSA-mwp7-572g-6qpx
+    section: summary
+  uses_slots:
+  - data_field.read_roles
+  - data_field.output_exposure
+  - action.object_authz_rule
+  - user_role.privileged
+- id: R1-G6-108
+  name: Read actions on records with restricted fields say what they return
+  description: 'Every action whose operation is read_one, list, search, export or download and that reads an entity having any field with read_roles narrower than
+    the entity''s readers, or output_exposure other than all_readers, has at least one returns link, so R1-G6-107 can run. Relation expansion counts: fields of referenced
+    entities the action embeds are listed too.'
+  applies_to:
+  - action
+  query_hint: 'for a with slot(a,operation) in (read_one, list, search, export, download), e in out(a, reads), exists f in fields(e) with restricted_field(f): require
+    out(a, returns) != empty.'
+  severity: warning
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.1.2
+  - source: OWASP-API10
+    section: API3:2023 Broken Object Property Level Authorization
+  uses_slots:
+  - action.operation
+  - data_field.read_roles
+  - data_field.output_exposure
+- id: R1-G6-109
+  name: Every path to the same capability shares the same gate
+  description: Nodes reach the same capability when they are contained in the same feature, invoke the same ai_feature, write the same entity with the same operation,
+    use the same integration for the same purpose, or are exposed to an AI feature as a tool (exposes_tool). If any of them has a gated_by link to a feature or config_setting
+    g, all of them have it (directly or inherited from their containing feature).
+  applies_to:
+  - action
+  - screen
+  - feature
+  - ai_feature
+  query_hint: gates(x) = out(x, gated_by) union gates(parent feature of x). Group nodes by capability key (containing feature; invoked ai_feature; (written entity,
+    operation); used integration; exposes_tool target). Within each group, require gates equal across members.
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1
+  - source: CS-AUTHZ
+    section: Deny by Default / Validate the Permissions on Every Request
+  - source: ADV-OWUI-GATES
+    section: summary
+    note: image generation, image edit, code execution, tool permissions gated on one endpoint only
+- id: R1-G6-110
+  name: Every gate has a check with the gate off
+  description: For every gated_by link x -> g, some check verifies x and covers the case where g is off or not granted (security_scope has capability_gate, or setting_matrix
+    lists g's off value).
+  applies_to:
+  - action
+  - screen
+  - feature
+  query_hint: 'for (x,g) in L(gated_by): exists c in in(x, verifies) with slot(c,security_scope) has capability_gate or g in keys(slot(c, check.setting_matrix)).'
+  severity: warning
+  basis: practice
+  citations:
+  - source: ADV-OWUI-GATES
+    section: summary
+  uses_slots:
+  - check.security_scope
+  - check.setting_matrix
+- id: R1-G6-111
+  name: Every sign-in path is gated by the same MFA and sign-up rules
+  description: When an mfa feature exists, every action that issues a session (contained in a sign_in_* feature, sign_in_enterprise_sso, account_linking, or an OAuth/token
+    exchange or CLI device flow) has a gated_by link to the mfa feature, except the MFA verify action itself; every action that creates an account (writes the user
+    entity with operation create, including SSO just-in-time creation and invite acceptance) shares the same gated_by set (sign-up policy, domain allowlist, approval).
+  applies_to:
+  - action
+  query_hint: 'S = actions contained in features with kind in (sign_in_password, sign_in_magic_link, sign_in_oauth, sign_in_passkey, sign_in_enterprise_sso, account_linking)
+    that write a session entity; if exists feature kind mfa then for a in S minus mfa_verify: (a, mfa) in L(gated_by). U = actions with operation create writing the
+    user entity; gates(a) equal for all a in U.'
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V6.3.3
+  - source: ADV-GHSA-32f6-v6fv-7vfh
+    section: summary
+  - source: ADV-OWUI-88005
+    section: summary
+  uses_slots:
+  - feature.kind
+  - action.operation
+- id: R1-G6-112
+  name: Event audiences may read what the event carries
+  description: 'For every delivered_to link ev -> r: r may read every entity the event carries. Carried entities are those named in the event''s payload slot (event_type
+    group) or, until that exists, the entities written by every action/job that emits ev. r may read e when r is in allowed_for of some read action on e that enforces
+    e, or in read_roles of every carried field.'
+  applies_to:
+  - event_type
+  query_hint: 'for (ev,r) in L(delivered_to): for e in payload(ev) (else intersect over a in in(ev, emits) of out(a, writes)): require exists a2 with (a2,e) in L(reads)
+    and (a2,e) in L(enforces) and r in out(a2, allowed_for).'
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: ADV-CVE-2022-31017
+    section: summary
+    note: edit events reached subscribers who could not read the history
+  pending_slots:
+  - event_type.payload_entities (or carries link) owned by the event_type group; rule falls back to emitters' writes
+- id: R1-G6-113
+  name: Realtime listeners are inside the event's audience
+  description: 'For every listens_to link from a screen or client_app to event ev: every role allowed on that screen (or using that client) is in delivered_to(ev),
+    or the listener enforces each carried entity. A screen that listens_to ev also shows at least one entity ev carries (otherwise the listen is unused).'
+  applies_to:
+  - screen
+  - client_app
+  query_hint: 'for (s,ev) in L(listens_to) with s screen: out(s, allowed_for) subset_of out(ev, delivered_to) or all e in payload(ev): (s,e) in L(enforces); out(s,
+    shows) intersect payload(ev) != empty (warning part).'
+  severity: error
+  basis: practice
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: ADV-CVE-2022-31017
+    section: summary
+- id: R1-G6-114
+  name: Events that reach people say who receives them
+  description: Every event_type with an incoming listens_to from a screen or client_app, or that triggers a notification, has at least one delivered_to link; every
+    event_type that is emitted has at least one consumer (listens_to, subscribes_to or triggers), and every event listened to is emitted by something.
+  applies_to:
+  - event_type
+  query_hint: 'for ev: (in(ev, listens_to) from screen/client_app != empty or out(ev, triggers) to notification != empty) implies out(ev, delivered_to) != empty;
+    in(ev, emits) != empty iff (in(ev, listens_to) union in(ev, subscribes_to) union out(ev, triggers)) != empty.'
+  severity: warning
+  basis: practice
+  citations:
+  - source: ASVS5
+    section: V8.1.1
+    note: access rules documented per resource, events included
+- id: R1-G6-115
+  name: Network-reachable service components authenticate their callers
+  description: Every service_component reachable over any network (including a private container network) states how callers authenticate and that value is not none;
+    'internal only' is not a trust boundary. Every action that runs_on a component reachable from the internet has action.authentication other than none_public unless
+    public_reason is filled.
+  applies_to:
+  - service_component
+  - action
+  query_hint: 'for c in N(service_component) with reachable(c) != loopback_only: require caller_auth(c) filled and != none. for (a,c) in L(runs_on) with internet_facing(c):
+    slot(a, action.authentication) != none_public or filled(a, action.public_reason).'
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.2 Backend Communication Configuration
+    note: backend components authenticate each other with individual service credentials
+  - source: ADV-GHSA-72rm-x7xr-v679
+    section: summary
+    note: unauthenticated internal ML service
+  uses_slots:
+  - action.authentication
+  - action.public_reason
+  pending_slots:
+  - service_component network exposure slot (reachable_from) and caller authentication slot, owned by the service_component group; rule reads them by meaning until
+    ids are fixed
+- id: R1-G6-116
+  name: Work is placed on a component when there is more than one
+  description: When the plan has two or more service_component nodes, every action, background_job and ai_feature has exactly one runs_on link to a service_component
+    (screens may run on a client_app); actions with exposure public_api, partner_api or webhook_receiver run on an internet-facing component; background jobs do not
+    run on a client_app unless the job is client-side by design.
+  applies_to:
+  - action
+  - background_job
+  - ai_feature
+  query_hint: 'if count(N(service_component)) >= 2: for x in N(action) union N(background_job) union N(ai_feature): count(out(x, runs_on) to service_component) =
+    1; slot(a,exposure) in (public_api, partner_api, webhook_receiver) implies internet_facing(target).'
+  severity: warning
+  basis: practice
+  citations:
+  - source: ASVS5
+    section: V13.2 Backend Communication Configuration
+  uses_slots:
+  - action.exposure
+- id: R1-G6-117
+  name: Every client app has a credential storage decision
+  description: 'Every client_app that signs a user in or holds an API token states where the token is kept on the device (OS keychain / keystore / credential manager,
+    encrypted file, or plaintext with a stated reason) and what happens when no keychain is available; plaintext is allowed only with a reason. Every client_app is
+    reached: some screen runs_on it, or it is the deliverable of a cli_tool feature or an SDK.'
+  applies_to:
+  - client_app
+  query_hint: 'for c in N(client_app): require credential_storage(c) filled (not_needed only when the client holds no credential); value = plaintext implies reason
+    filled. in(c, runs_on) != empty or c is contained in a feature with kind cli_tool or is an SDK.'
+  severity: error
+  basis: source
+  citations:
+  - source: MASVS2
+    section: MASVS-STORAGE-1
+  - source: CS-SECRETS
+    section: 2.7 Secret Lifecycle
+    note: secrets kept in a protected store, not plain config
+  pending_slots:
+  - client_app credential storage slot owned by the client_app group (proposed in gh-cli test as feature.cli_credential_storage)
+- id: R1-G6-118
+  name: Multi-step writes have a compensating step
+  description: A multi-step write is an action or background_job that writes app data and also either uses an integration of category payments, shipping, email, sms_voice,
+    accounting_tax or crm_marketing, calls or triggers another node that writes, or writes a limited counter. Every such step except the last one in its flow has
+    an incoming compensates link from an action or background_job that undoes it.
+  applies_to:
+  - action
+  - background_job
+  query_hint: 'multi(x) = out(x, writes) != empty and (exists i in out(x, uses) with slot(i,category) in (payments, shipping, email, sms_voice, accounting_tax, crm_marketing)
+    or exists y in out(x, calls) union out(x, triggers) with out(y, writes) != empty). for x with multi(x) and x not final step: require in(x, compensates) != empty.'
+  severity: error
+  basis: source
+  citations:
+  - source: AZ-COMPTXN
+    section: Solution
+    note: each step that changes state has a compensating step run on later failure
+  - source: MEDUSA-COMP
+    section: Compensation function
+  - source: ADV-MEDUSA-16825
+    section: summary
+  uses_slots:
+  - integration.category
+- id: R1-G6-119
+  name: Compensating steps are sound
+  description: 'For every compensates link u -> f: u writes at least one entity that f writes (or calls an integration f uses); u is idempotent (background_job.idempotency
+    filled or action.idempotency not not_idempotent_documented); compensates links form no cycle; u is not callable by end-user roles unless f is.'
+  applies_to:
+  - action
+  - background_job
+  query_hint: 'for (u,f) in L(compensates): out(u, writes) intersect out(f, writes) != empty or out(u, uses) intersect out(f, uses) != empty; idempotent(u); acyclic(L(compensates));
+    out(u, allowed_for) subset_of out(f, allowed_for) union system roles.'
+  severity: error
+  basis: source
+  citations:
+  - source: AZ-COMPTXN
+    section: Issues and considerations
+    note: compensating steps must be idempotent and may themselves fail
+  uses_slots:
+  - background_job.idempotency
+  - action.idempotency
+- id: R1-G6-120
+  name: Every compensation has a failure-injection check
+  description: For every compensates link u -> f, some check verifies f or u, fails a later step of the flow (including a parallel sibling step finishing first),
+    and asserts u ran and no orphan record remains (security_scope or statement names compensation).
+  applies_to:
+  - action
+  - background_job
+  query_hint: 'for (u,f) in L(compensates): exists c in in(f, verifies) union in(u, verifies) with slot(c, check.kind) in (integration, e2e) and (slot(c, check.negative_cases)
+    has ''compensat'' or slot(c, check.statement) has ''compensat'').'
+  severity: warning
+  basis: source
+  citations:
+  - source: ADV-MEDUSA-16825
+    section: summary
+    note: compensation skipped when a parallel step had already finished
+  uses_slots:
+  - check.kind
+  - check.negative_cases
+  - check.statement
+- id: R1-G6-121
+  name: Data sources are reached through an authorized feature with read-only credentials
+  description: Every data_source has at least one incoming connects_to link; every node with connects_to is, or is contained in, a feature and has allowed_for roles
+    (or is a job whose trigger is owned by such a feature); the data source's credential access is read-only unless a feature that connects_to it states write-back
+    as its purpose; credentials are stored as secrets, never returned by any action.
+  applies_to:
+  - data_source
+  - feature
+  - action
+  - background_job
+  - ai_feature
+  query_hint: 'for d in N(data_source): in(d, connects_to) != empty; for x in in(d, connects_to): roles(x) != empty or x is background_job with owning feature; access_mode(d)
+    = read_only unless some feature in in(d, connects_to) has write_back purpose; no action has returns to a credential field of d.'
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.2 Backend Communication Configuration
+    note: least-privilege accounts for backend connections
+  - source: ASVS5
+    section: V13.3.1
+  - source: ADV-CVE-2023-38646
+    section: summary
+  pending_slots:
+  - 'data_source access mode / credential slots owned by the data_source group (proposed in Metabase test: least_privilege_db_user, credential_storage, write_back_allowed)'
+- id: R1-G6-122
+  name: Data sources used by several roles have per-role rules on every path
+  description: When connects_to callers of a data_source are allowed for two or more roles, the data_source states per-role row and column rules, and every connects_to
+    caller enforces them (same reader-consistency logic as R1-G6-102, applied to the data source); query caches over the source are keyed by the caller's role or
+    impersonation context.
+  applies_to:
+  - data_source
+  query_hint: 'for d with |union roles(x) for x in in(d, connects_to)| >= 2: row_column_policies(d) filled; caching keyed per access context.'
+  severity: error
+  basis: practice
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: ADV-CVE-2023-38646
+    section: summary
+  pending_slots:
+  - data_source row/column policy and cache-key slots owned by the data_source group
+- id: R1-G6-123
+  name: Partitioned records are filtered on every path
+  description: 'For every scoped_by link e -> p (sales channel, region, workspace, project inside a tenant): every action that reads e, returns a field of e, or reads
+    an entity with a references field to e and expands it, has an enforces link to e; no action allowed for a partition-bound role lists e''s partition field in writable_fields.'
+  applies_to:
+  - data_entity
+  - action
+  query_hint: 'for (e,p) in L(scoped_by): for a with (a,e) in L(reads) or exists f in fields(e) with (a,f) in L(returns) or (a,e2) in L(reads) with (f2,e) in L(references),
+    f2 in fields(e2), and expanded: require (a,e) in L(enforces); partition field of e not in slot(a, action.writable_fields) when a is allowed for a partition-bound
+    role.'
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.4.1
+  - source: OWASP-API10
+    section: API1:2023 Broken Object Level Authorization
+  - source: ADV-CVE-2026-157898
+    section: summary
+    note: relation expansion on non-product routes skipped sales-channel scoping
+  uses_slots:
+  - action.writable_fields
+- id: R1-G6-124
+  name: Settings that change access have checks under each value
+  description: For every configured_by or gated_by link x -> s where s is a config_setting and x is a screen or action (or a feature containing them) whose auth_requirement,
+    public_reason, allowed roles or sign-up policy depend on s, some check verifies x with check.setting_matrix listing s with both its default and its access-loosening
+    value.
+  applies_to:
+  - screen
+  - action
+  - feature
+  query_hint: 'for (x,s) in L(configured_by) union L(gated_by) with s in N(config_setting): exists c in in(x, verifies) with s in keys(slot(c, check.setting_matrix))
+    and |values| >= 2.'
+  severity: warning
+  basis: practice
+  citations:
+  - source: ASVS5
+    section: V13.1 Configuration Documentation
+    note: closest standard; Discourse login_required / must_approve_users misfit
+  uses_slots:
+  - check.setting_matrix
+  - screen.auth_requirement
+  - action.public_reason
+- id: R1-G6-125
+  name: Every runtime setting is used
+  description: Every config_setting has at least one incoming configured_by or gated_by link, so the plan says what it changes.
+  applies_to:
+  - config_setting
+  query_hint: 'for s in N(config_setting): in(s, configured_by) union in(s, gated_by) != empty.'
+  severity: warning
+  basis: practice
+  citations:
+  - source: ASVS5
+    section: V13.1 Configuration Documentation
+- id: R1-G6-126
+  name: Every path that changes a credential ends other sessions
+  description: Every action or background_job that writes a field with personal_data = authenticating or type password_hash / secret_token belonging to a user (settings
+    change, reset, admin console, CLI, SCIM, import) also writes the session entity (or calls the action that revokes sessions and tokens), except the sign-in action
+    that creates the session.
+  applies_to:
+  - action
+  - background_job
+  query_hint: 'for x with f in out(x, writes), (slot(f,personal_data) = authenticating or slot(f,type) in (password_hash, secret_token)), owner(entity(f)) is a user
+    role: require x writes the session entity or exists y in out(x, calls) that does.'
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V7.4.3
+  - source: CS-SESSION
+    section: Renew the Session ID After Any Privilege Level Change
+  - source: ADV-GHSA-f3q3-rmf7-9655
+    section: summary
+    note: CLI password change left sessions alive
+  uses_slots:
+  - data_field.personal_data
+  - data_field.type
+- id: R1-G6-127
+  name: Every path that creates the same record runs the same validation
+  description: When two or more actions or jobs create the same entity (UI form, public API, bulk import, serialization import, sync), they share the same gated_by
+    set and either all call one shared validating action or none of them lists a field in writable_fields that another path validates more strictly; import operations
+    are not exempt.
+  applies_to:
+  - action
+  - background_job
+  query_hint: 'for e: P = {x : (x,e) in L(writes) and slot(x,operation) in (create, import)}; |P| >= 2 implies gates(x) equal over P and validation(x) equal over
+    P (shared callee or identical allowlist).'
+  severity: warning
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V2.2.2
+    note: validation at a trusted service layer, on every path
+  - source: ADV-CVE-2026-33725
+    section: summary
+    note: import path accepted what the UI path refused
+  uses_slots:
+  - action.operation
+  - action.writable_fields
+proposals:
+- what: Teach check_plan.py to honour requires.link/direction/condition on companion rules (today any node of the required type satisfies a rule).
+  why: R1 fixes add link+direction to CR-TRACE-014/015/016/018/019/021/026/028 and R1-G6-002..020 rely on it; without engine support a single unrelated check satisfies
+    them.
+  basis: practice
+  citations: []
+- what: Add link type `carries` (event_type -> data_entity|data_field) or a fixed event_type payload slot.
+  why: R1-G6-112/013 need the event's payload entities; the fallback (emitters' writes) over-approximates.
+  basis: practice
+  citations:
+  - source: ADV-CVE-2022-31017
+    section: summary

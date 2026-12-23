@@ -1,0 +1,2893 @@
+author: r1_g2
+sources:
+- id: ASVS5
+  name: OWASP Application Security Verification Standard
+  version: 5.0.0
+  publisher: OWASP
+  kind: standard
+  url: https://github.com/OWASP/ASVS/tree/v5.0.0/5.0/en
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: OWASP-API10
+  name: OWASP API Security Top 10
+  version: '2023'
+  publisher: OWASP
+  kind: standard
+  url: https://github.com/OWASP/API-Security/blob/master/editions/2023/en/0x11-t10.md
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: CS-UPLOAD
+  name: OWASP File Upload Cheat Sheet
+  publisher: OWASP
+  kind: practice_guide
+  url: https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: CS-SSRF
+  name: OWASP Server Side Request Forgery Prevention Cheat Sheet
+  publisher: OWASP
+  kind: practice_guide
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: CS-SECRETS
+  name: OWASP Secrets Management Cheat Sheet
+  publisher: OWASP
+  kind: practice_guide
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: GDPR
+  name: Regulation (EU) 2016/679 (General Data Protection Regulation), read via gdpr-info.eu
+  publisher: European Union
+  kind: law
+  url: https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng
+  retrieved: '2026-12-22'
+- id: STDWEBHOOKS
+  name: Standard Webhooks specification
+  publisher: Standard Webhooks
+  kind: spec
+  url: https://raw.githubusercontent.com/standard-webhooks/standard-webhooks/main/spec/standard-webhooks.md
+  retrieved: '2026-12-22'
+- id: 12FACTOR
+  name: The Twelve-Factor App
+  publisher: Heroku (Adam Wiggins)
+  kind: practice_guide
+  url: https://12factor.net/
+  retrieved: '2026-12-22'
+- id: RFC3339
+  name: 'Date and Time on the Internet: Timestamps (RFC 3339)'
+  publisher: IETF
+  kind: spec
+  url: https://datatracker.ietf.org/doc/html/RFC3339
+  retrieved: '2026-12-22'
+- id: RFC9745
+  name: The Deprecation HTTP Response Header Field (RFC 9745)
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc9745.html
+  retrieved: '2026-12-22'
+- id: AIP-185
+  name: Google AIP-185 API Versioning
+  publisher: Google
+  kind: practice_guide
+  url: https://google.aip.dev/185
+  license: CC BY 4.0
+  retrieved: '2026-12-22'
+- id: CLIG
+  name: Command Line Interface Guidelines
+  publisher: cli-guidelines (open source)
+  kind: practice_guide
+  url: https://clig.dev/
+  retrieved: '2026-12-22'
+- id: AWS-SQS-DLQ
+  name: 'Amazon SQS: Using dead-letter queues'
+  publisher: Amazon Web Services
+  kind: vendor_doc
+  url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html
+  retrieved: '2026-12-22'
+- id: AWS-BL-IDEMP
+  name: 'Amazon Builders'' Library: Making retries safe with idempotent APIs'
+  publisher: Amazon Web Services
+  kind: practice_guide
+  url: https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/
+  retrieved: '2026-12-22'
+- id: MITRE-CWE
+  name: MITRE Common Weakness Enumeration (CWE) list
+  publisher: MITRE
+  kind: dataset
+  url: https://cwe.mitre.org/data/index.html
+  license: CWE Terms of Use
+  retrieved: '2026-12-23'
+- id: CLOUDEVENTS1
+  name: CloudEvents specification
+  version: 1.0.2
+  publisher: CNCF
+  kind: spec
+  url: https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md
+  license: Apache-2.0
+  retrieved: '2026-12-23'
+- id: ASYNCAPI3
+  name: AsyncAPI specification
+  version: 3.0.0
+  publisher: AsyncAPI Initiative (Linux Foundation)
+  kind: spec
+  url: https://www.asyncapi.com/docs/reference/specification/v3.0.0
+  license: Apache-2.0
+  retrieved: '2026-12-23'
+- id: RFC6202
+  name: Known Issues and Best Practices for the Use of Long Polling and Streaming in Bidirectional HTTP (RFC 6202)
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc6202
+  retrieved: '2026-12-23'
+- id: RFC9111
+  name: HTTP Caching (RFC 9111, STD 98)
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc9111
+  retrieved: '2026-12-23'
+- id: CS-PROTO
+  name: OWASP Prototype Pollution Prevention Cheat Sheet
+  publisher: OWASP
+  kind: practice_guide
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Prototype_Pollution_Prevention_Cheat_Sheet.html
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-23'
+- id: OWASP-REDOS
+  name: 'OWASP Community: Regular expression Denial of Service (ReDoS)'
+  publisher: OWASP
+  kind: practice_guide
+  url: https://owasp.org/www-community/attacks/Regular_expression_Denial_of_Service_-_ReDoS
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-23'
+- id: CS-DBSEC
+  name: OWASP Database Security Cheat Sheet
+  publisher: OWASP
+  kind: practice_guide
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Database_Security_Cheat_Sheet.html
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-23'
+- id: SNYK-ZIPSLIP
+  name: 'Snyk research: Zip Slip vulnerability'
+  publisher: Snyk
+  kind: practice_guide
+  url: https://security.snyk.io/research/zip-slip-vulnerability
+  retrieved: '2026-12-23'
+- id: PS-CACHEPOISON
+  name: 'PortSwigger Web Security Academy: Web cache poisoning'
+  publisher: PortSwigger
+  kind: practice_guide
+  url: https://portswigger.net/web-security/web-cache-poisoning
+  retrieved: '2026-12-23'
+- id: IM-POLICY
+  name: ImageMagick Security Policy
+  publisher: ImageMagick Studio
+  kind: vendor_doc
+  url: https://imagemagick.org/script/security-policy.php
+  retrieved: '2026-12-23'
+- id: ADV-GHOST-53949
+  name: 'Ghost CVE-2026-53949: Content API filter on a hidden field (password hash) usable as an oracle'
+  publisher: GitLab Advisory Database
+  kind: advisory
+  url: https://advisories.gitlab.com/npm/ghost/CVE-2026-53949/
+  retrieved: '2026-12-23'
+- id: ADV-GHOST-ALL
+  name: Ghost advisories list (CVE-2023-31133 filter oracle, CVE-2026-105652 sort oracle, CVE-2026-105645/105646 ReDoS)
+  publisher: GitLab Advisory Database
+  kind: advisory
+  url: https://advisories.gitlab.com/pkg/npm/ghost/
+  retrieved: '2026-12-23'
+- id: ADV-CVE-2026-53943
+  name: 'Ghost CVE-2026-53943: cache-poisoning XSS via unkeyed x-ghost-preview header'
+  publisher: GitLab Advisory Database
+  kind: advisory
+  url: https://advisories.gitlab.com/npm/ghost/CVE-2026-53943/
+  retrieved: '2026-12-23'
+- id: ADV-CVE-2026-144440
+  name: 'Medusa CVE-2026-144440: prototype pollution through the ''fields'' query parameter'
+  publisher: cvebrief
+  kind: advisory
+  url: https://cvebrief.com/cve/cve-2026-144440/
+  retrieved: '2026-12-23'
+- id: ADV-CVE-2026-157898
+  name: Medusa CVE-2026-157898 store routes expand products without sales-channel scoping
+  publisher: vulnpocalypse
+  kind: advisory
+  url: https://vulnpocalypse.ch/cve/CVE-2026-157898
+  retrieved: '2026-12-22'
+- id: ADV-MEDUSA-16997
+  name: 'Medusa issue #16997: revertUsage updates campaign budget without row locks'
+  publisher: medusajs
+  kind: advisory
+  url: https://github.com/medusajs/medusa/issues/16997
+  retrieved: '2026-12-23'
+- id: ADV-MEDUSA-17598
+  name: 'Medusa issue #17598: spend budget checked per adjustment, summed only at completion'
+  publisher: medusajs
+  kind: advisory
+  url: https://github.com/medusajs/medusa/issues/17598
+  retrieved: '2026-12-23'
+- id: ADV-ZULIP-CVES
+  name: Zulip changelog security fixes (CVE-2023-32678, CVE-2023-47642, CVE-2024-27286, CVE-2026-25742, CVE-2021-41115, CVE-2019-16215, CVE-2022-41914, CVE-2022-31017)
+  publisher: Zulip
+  kind: advisory
+  url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  retrieved: '2026-12-23'
+- id: ADV-CVE-2024-54132
+  name: 'GitHub CLI CVE-2024-54132: path traversal when downloading Actions artifacts'
+  publisher: GitLab Advisory Database
+  kind: advisory
+  url: https://advisories.gitlab.com/golang/github.com/cli/cli/v2/CVE-2024-54132/
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-wp5v-5wj6-j2fh
+  name: 'Immich GHSA-wp5v-5wj6-j2fh: arbitrary file read via symlink following in external library import'
+  publisher: Immich
+  kind: advisory
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-wp5v-5wj6-j2fh
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-wwfq-95jq-3m3c
+  name: 'Immich GHSA-wwfq-95jq-3m3c: path traversal through metadata-derived storage path'
+  publisher: Immich
+  kind: advisory
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-wwfq-95jq-3m3c
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-p632-vh57-j6x4
+  name: Immich GHSA-p632-vh57-j6x4 CLI trusted server-supplied paths and acted on local files
+  publisher: Immich
+  kind: advisory
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-p632-vh57-j6x4
+  retrieved: '2026-12-22'
+- id: ADV-GHSA-298h-xgw6-4pv3
+  name: 'Discourse GHSA-298h-xgw6-4pv3: uploads stay public after category permissions are restricted'
+  publisher: Discourse
+  kind: advisory
+  url: https://github.com/discourse/discourse/security/advisories/GHSA-298h-xgw6-4pv3
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-3876-w96v-8v38
+  name: 'Discourse GHSA-3876-w96v-8v38: secure uploads exposed by hotlinked image copying'
+  publisher: Discourse
+  kind: advisory
+  url: https://github.com/discourse/discourse/security/advisories/GHSA-3876-w96v-8v38
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-94c5-j24g-r99f
+  name: 'Discourse GHSA-94c5-j24g-r99f: group history shows SMTP password in plaintext'
+  publisher: Discourse
+  kind: advisory
+  url: https://github.com/discourse/discourse/security/advisories/GHSA-94c5-j24g-r99f
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-vhm9-85gw-x335
+  name: 'Discourse GHSA-vhm9-85gw-x335: RCE via malformed HEIF upload (also GHSA-7wq5-jgww-5rw3 via PDF)'
+  publisher: Discourse
+  kind: advisory
+  url: https://github.com/discourse/discourse/security/advisories/GHSA-vhm9-85gw-x335
+  retrieved: '2026-12-23'
+- id: ADV-CVE-2023-38646
+  name: Metabase CVE-2023-38646 pre-auth RCE via leftover setup token and an H2 connection string
+  publisher: NIST NVD
+  kind: advisory
+  url: https://nvd.nist.gov/vuln/detail/CVE-2023-38646
+  retrieved: '2026-12-22'
+- id: ADV-CVE-2023-37470
+  name: 'Metabase CVE-2023-37470: H2 connection string code execution'
+  publisher: NIST NVD
+  kind: advisory
+  url: https://nvd.nist.gov/vuln/detail/CVE-2023-37470
+  retrieved: '2026-12-23'
+- id: ADV-CVE-2025-27141
+  name: 'Metabase CVE-2025-27141: cached results exposed to impersonated users'
+  publisher: NIST NVD
+  kind: advisory
+  url: https://nvd.nist.gov/vuln/detail/CVE-2025-27141
+  retrieved: '2026-12-23'
+- id: ADV-METABASE-CVES
+  name: Metabase CVE list (CVE-2022-24854 SQLite ATTACH, CVE-2026-27464 credentials via template evaluation, CVE-2026-50147 MySQL JDBC file read, CVE-2024-55951 field values
+    across sandboxes, CVE-2025-5895 ReDoS)
+  publisher: Feedly
+  kind: advisory
+  url: https://feedly.com/cve/vendors/metabase
+  retrieved: '2026-12-23'
+- id: ADV-OWUI-CVES
+  name: Open WebUI CVE list (CVE-2026-87013/88000/88002 cyclic trees, CVE-2026-70493/59220 ReDoS, CVE-2026-59213 static cache key, CVE-2026-87014/59219 realtime not revalidated)
+  publisher: Feedly
+  kind: advisory
+  url: https://feedly.com/cve/vendors/openwebui
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-r2fh-jr9c-9pxh
+  name: 'Mastodon GHSA-r2fh-jr9c-9pxh: streaming connection not closed on suspension'
+  publisher: Mastodon
+  kind: advisory
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-r2fh-jr9c-9pxh
+  retrieved: '2026-12-23'
+- id: ADV-CALCOM-CVES
+  name: Cal.com CVE list (webhook and credential actions trusting caller-supplied parent ids)
+  publisher: Feedly
+  kind: advisory
+  url: https://feedly.com/cve/vendors/cal
+  retrieved: '2026-12-23'
+- id: STRIPE-KEYS
+  name: 'Stripe: API keys'
+  publisher: Stripe
+  kind: vendor_doc
+  url: https://docs.stripe.com/keys
+  retrieved: '2026-12-22'
+- id: ADV-GHSA-ccpr-m53r-mfwr
+  name: Mastodon GHSA-ccpr-m53r-mfwr cached ActivityPub collections served to blocked accounts
+  publisher: Mastodon
+  kind: advisory
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-ccpr-m53r-mfwr
+  retrieved: '2026-12-22'
+- id: ZULIP-SECURING
+  name: 'Zulip docs: Securing your Zulip server (go-camo image proxy)'
+  publisher: Zulip
+  kind: vendor_doc
+  url: https://github.com/zulip/zulip/blob/main/docs/production/securing-your-zulip-server.md
+  retrieved: '2026-12-23'
+slots:
+- id: action.execution_side
+  node_type: action
+  name: Runs on server or device
+  question: Does this run on your server, or on the user's own device (a CLI, desktop or mobile command that may call a remote API)?
+  guidance: Derived from runs_on links (client_app -> client_local, otherwise server). Client-local commands get device-side questions (local file writes, untrusted server
+    responses, which host receives the token) instead of server rate limits and object authorization.
+  value_type: enum
+  enum_values:
+  - server
+  - client_local
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: derive
+  check_hint: Matches the runs_on target type.
+  basis: source
+  citations:
+  - source: CLIG
+    section: The Basics
+    note: CLI commands run on the user's machine
+- id: action.local_file_writes
+  node_type: action
+  name: Files written on the device
+  question: When this command writes files on the user's machine, which folder is the root, and how are names coming from the server or an archive kept inside it?
+  guidance: Resolve every server- or archive-supplied name against the chosen root and refuse absolute paths, .., drive letters and symlink escapes after resolution; never
+    overwrite without --force; write to a temp file and rename.
+  value_type: text
+  applies_when: action.execution_side = 'client_local'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: root = current or --dir folder; names from server/archives resolved and refused if they escape the root (.., absolute, drive letter, symlink); no overwrite
+    without --force; temp file then rename
+  check_hint: Test server returns an artifact named ../../evil and a symlink entry; nothing is written outside the root.
+  basis: source
+  citations:
+  - source: MITRE-CWE
+    section: CWE-22, CWE-59
+  - source: SNYK-ZIPSLIP
+    section: summary
+  - source: ADV-CVE-2024-54132
+    section: summary
+- id: action.untrusted_server_response
+  node_type: action
+  name: Server responses treated as untrusted
+  question: What does the command refuse to do with values the server sends back (paths, URLs, command arguments, text with terminal control codes)?
+  guidance: A compromised or spoofed server must not drive the device - local paths only inside the root, URLs opened only when http/https, values never passed to a shell or
+    as process arguments without validation, terminal escape sequences stripped before printing.
+  value_type: text
+  applies_when: action.execution_side = 'client_local'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: 'server values are untrusted: paths confined to the root, only http/https URLs opened, never interpolated into shell or process arguments, control/escape sequences
+    stripped before display'
+  check_hint: A fake server returns file:// URLs, ../ paths, '--option' style arguments and ANSI escapes; the command refuses or neutralises each.
+  basis: source
+  citations:
+  - source: MITRE-CWE
+    section: CWE-88, CWE-150
+  - source: ADV-GHSA-p632-vh57-j6x4
+    section: summary
+- id: action.credential_host_binding
+  node_type: action
+  name: Which host gets the token
+  question: Which hosts may receive the user's token from this command, and how is it kept from others (redirects, mirrors, links in responses)?
+  guidance: Send the credential only to the configured API host(s) over https; drop it on redirects to another host and on any URL taken from a response; per-host tokens when
+    several servers are supported.
+  value_type: text
+  applies_when: action.execution_side = 'client_local'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: token attached only to the configured API host over https; removed on cross-host redirects and for URLs taken from responses; separate token per host
+  check_hint: Test server redirects to another host and links a mirror; the second host receives no Authorization header.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V9.2.4
+    note: credentials bound to their intended audience
+  - source: ASVS5
+    section: V14.2.3
+- id: action.field_selection
+  node_type: action
+  name: Caller-chosen fields and expansions
+  question: Can callers choose which fields and related records come back (fields=, expand=, include=), and how is that limited?
+  guidance: Only fields and relations on a per-action allowlist; keys matched against the allowlist before any object lookup (so __proto__, constructor and prototype are rejected);
+    expansion depth capped; every expanded relation applies that entity's read rule and partition and is listed as a reads link; unknown keys are an error.
+  value_type: text
+  applies_when: action.operation = 'read_one' or action.operation = 'list' or action.operation = 'search' or action.operation = 'export'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: per-action allowlist of selectable fields and relations; keys checked against it before use (no __proto__/constructor/prototype); max expansion depth 2; expanded
+    relations apply their own read rule and partition; unknown keys -> 400
+  check_hint: Requests with fields=__proto__.x, an unlisted relation, depth 5 and a relation outside the caller's partition are all refused or return nothing extra.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V15.3.6
+  - source: ASVS5
+    section: V8.2.3
+  - source: ASVS5
+    section: V4.3.1
+    note: depth and amount limits for data layer expressions
+  - source: CS-PROTO
+    section: Suggested protection mechanisms
+  - source: ADV-CVE-2026-144440
+    section: summary
+  - source: ADV-CVE-2026-157898
+    section: summary
+- id: action.filter_sort_fields
+  node_type: action
+  name: Fields callers can filter or sort by
+  question: Which fields can callers filter or sort this list by?
+  guidance: Draft from the screen and API filters; only fields every allowed role may read; never hashes, secrets, tokens or never_returned fields (a filter or sort on a hidden
+    field leaks it one character or one comparison at a time).
+  value_type: ref_list
+  ref_type: data_field
+  applies_when: action.operation = 'list' or action.operation = 'search'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Crosslink R1-G2-XL-005; a test filters and sorts by a hidden field and gets 400.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.3
+  - source: MITRE-CWE
+    section: CWE-203
+    note: observable discrepancy
+  - source: ADV-GHOST-53949
+    section: summary
+  - source: ADV-GHOST-ALL
+    section: CVE-2023-31133, CVE-2026-105652
+- id: action.response_varies_on
+  node_type: action
+  name: Inputs that change the response
+  question: Which request headers, cookies or parameters change this response, and is each one part of any shared-cache key?
+  guidance: List them; each is in the cache key (Vary) or stripped at the edge; preview or debug headers never change cacheable output; personalised or authenticated responses
+    are never stored in shared caches.
+  value_type: text
+  applies_when: (action.kind = 'http_endpoint' or action.kind = 'server_action') and (action.operation = 'read_one' or action.operation = 'list' or action.operation = 'search'
+    or action.operation = 'download')
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: only documented inputs change output; each is in the shared-cache key (Vary) or stripped at the CDN; authenticated or personalised responses are private/no-store
+  check_hint: Cache-poisoning test sends an unkeyed header with a payload, then fetches without it; the cached response is clean.
+  basis: source
+  citations:
+  - source: RFC9111
+    section: 4.1 Calculating Cache Keys with the Vary Header Field
+  - source: ASVS5
+    section: V14.2.5
+  - source: PS-CACHEPOISON
+    section: 'Constructing a web cache poisoning attack: identify and evaluate unkeyed inputs'
+  - source: ADV-CVE-2026-53943
+    section: summary
+- id: action.filesystem_path_inputs
+  node_type: action
+  name: Request values in file paths
+  question: Does any request value (locale, theme name, file name, backup name, image path) become part of a path on the server, and how is it confined?
+  guidance: Prefer none - map values through an allowlist or generated ids; where unavoidable, resolve the real path (after symlinks) and check it stays inside the base directory
+    with a segment-aware prefix check.
+  value_type: text
+  applies_when: not (action.execution_side = 'client_local')
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: no request value is used in a filesystem path; unavoidable cases map through an allowlist or id, then the resolved real path must stay inside the base directory
+    (segment-aware, after symlink resolution)
+  check_hint: Path traversal fuzz (../, encoded, absolute, symlinked dir) against every parameter that reaches the filesystem.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V5.3.2
+  - source: MITRE-CWE
+    section: CWE-22, CWE-59
+  - source: ADV-GHSA-wp5v-5wj6-j2fh
+    section: summary
+  - source: ADV-GHSA-wwfq-95jq-3m3c
+    section: summary
+    note: metadata-derived storage path
+- id: action.referenced_record_authz
+  node_type: action
+  name: Checks on records named in the input
+  question: When the input names another record (team, project, owner, credential, webhook target, parent), how does the action confirm the caller may use that record?
+  guidance: Load each referenced id inside the caller's tenant and partition, check the caller's role on it (not just on the record being written), and answer foreign or missing
+    ids with the same not-found error.
+  value_type: text
+  applies_when: action.operation = 'create' or action.operation = 'update' or action.operation = 'command' or action.operation = 'import'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: every referenced id is loaded within the caller's tenant/partition and the caller's role on it is checked before the write; foreign and missing ids give the
+    same 404
+  check_hint: Cross-tenant negative test passes another tenant's team/credential/parent id on create and update; nothing is written.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: OWASP-API10
+    section: API1:2023 Broken Object Level Authorization
+  - source: ADV-CALCOM-CVES
+    section: webhook and credential actions
+    note: caller-supplied parent ids trusted
+- id: action.input_complexity_limits
+  node_type: action
+  name: Structure limits on input
+  question: Beyond body size, what limits apply to nesting, list lengths and expansion in structured input (JSON, JSON-LD, XML, Markdown)?
+  guidance: Nesting depth, array length and string length caps checked before processing; no remote context or entity fetches (JSON-LD contexts, XML external entities); expansion
+    and compaction capped.
+  value_type: text
+  applies_when: action.operation = 'create' or action.operation = 'update' or action.operation = 'command' or action.operation = 'import' or action.operation = 'upload' or
+    action.kind = 'inbound_webhook'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: JSON depth <= 32, arrays <= 1,000 items, strings per schema; no remote JSON-LD contexts or XML external entities; expansion/compaction capped
+  check_hint: Deeply nested and very wide payloads are rejected quickly with 400/413.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V15.2.2
+  - source: ASVS5
+    section: V1.5.1
+  - source: OWASP-API10
+    section: API4:2023 Unrestricted Resource Consumption
+- id: action.redirect_target_validation
+  node_type: action
+  name: Redirect targets
+  question: If this action redirects to a URL taken from the request (return_to, next, continue), which targets are allowed?
+  guidance: 'Relative paths on the same origin, or an allowlist of exact origins; javascript:, data: and protocol-relative //host values rejected; not needed when the action
+    never redirects to request input.'
+  value_type: text
+  applies_when: action.kind = 'http_endpoint' or action.kind = 'server_action'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: 'same-origin relative paths only (or an exact-origin allowlist); javascript:, data: and //host rejected'
+  check_hint: Open-redirect test with //evil.example, https://evil.example and javascript:alert(1) lands on the default page.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V3.7.2
+  - source: ASVS5
+    section: V1.2.2
+  - source: MITRE-CWE
+    section: CWE-601
+- id: action.realtime_revalidation
+  node_type: action
+  name: Live connections re-checked
+  question: When a user signs out, is suspended, loses a role or leaves a channel, what happens to their open live connection or pending long-poll?
+  guidance: Connections are tied to the session; logout, token revocation, suspension, role change or membership loss closes or re-authorises them within seconds; each event
+    is checked against the recipient's current access when sent.
+  value_type: text
+  applies_when: action.kind = 'websocket_channel' or action.kind = 'sse_stream' or action.kind = 'long_poll'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: connection bound to the session; revocation, suspension, role or membership change closes or re-authorises it within 30 s; every event re-checked against current
+    access at send time
+  check_hint: Test demotes or suspends a user with an open connection and asserts it is closed and receives no further restricted events.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V7.4.2
+  - source: ASVS5
+    section: V8.3.2
+  - source: ADV-OWUI-CVES
+    section: CVE-2026-87014, CVE-2026-59219
+  - source: ADV-GHSA-r2fh-jr9c-9pxh
+    section: summary
+- id: action.runs_regex_on_untrusted_input
+  node_type: action
+  name: Runs patterns over untrusted input
+  question: Does this action run regular expressions or pattern matching over user-supplied, imported or fetched content?
+  guidance: Draft true for parsers, importers, linkifiers, search-in-file, data-URI or mention extraction; false for plain CRUD that only validates with schema rules.
+  value_type: bool
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Actions marked true have regex_safety.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V1.3.12
+- id: action.regex_safety
+  node_type: action
+  name: Regex safety
+  question: What stops a crafted input from making these patterns run for a very long time?
+  guidance: Linear-time engine (RE2-style), or patterns reviewed free of nested quantifiers plus an input-length cap and a match timeout; user text inserted into a pattern
+    is escaped.
+  value_type: text
+  applies_when: action.runs_regex_on_untrusted_input = true
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: linear-time regex engine, or reviewed patterns with input length cap and 100 ms match timeout; user text escaped before use in a pattern
+  check_hint: ReDoS test inputs (long repeated characters with a failing suffix) complete within the timeout; static analysis flags super-linear patterns.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V1.3.12
+  - source: ASVS5
+    section: V1.2.9
+  - source: MITRE-CWE
+    section: CWE-1333
+  - source: OWASP-REDOS
+    section: Evil Regexes
+  - source: ADV-GHOST-ALL
+    section: CVE-2026-105645, CVE-2026-105646
+  - source: ADV-METABASE-CVES
+    section: CVE-2025-5895
+  - source: ADV-OWUI-CVES
+    section: CVE-2026-70493, CVE-2026-59220
+- id: config_setting.key
+  node_type: config_setting
+  name: Setting key
+  question: What is the setting called in code and config?
+  guidance: Draft a stable snake_case key (login_required, must_approve_users); renaming later needs a migration of stored values.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: The settings registry, admin screen and docs use the same key.
+  basis: source
+  citations:
+  - source: 12FACTOR
+    section: III Config
+- id: config_setting.description
+  node_type: config_setting
+  name: What it changes
+  question: What does this setting change, in one sentence an admin reads?
+  guidance: Draft from the nodes linked by configured_by and gated_by; say plainly when turning it on or off loosens access.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Admin screen shows this text next to the control.
+  basis: practice
+  citations: []
+- id: config_setting.value_type
+  node_type: config_setting
+  name: Value type
+  question: What kind of value does it hold?
+  guidance: Draft from the description; secret values (API keys, SMTP passwords) are type secret and follow secret storage rules.
+  value_type: enum
+  enum_values:
+  - bool
+  - enum
+  - number
+  - string
+  - list
+  - secret
+  - json
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: The settings registry declares this type and rejects other values.
+  basis: practice
+  citations: []
+- id: config_setting.default_value
+  node_type: config_setting
+  name: Default
+  question: What is the value when nobody has changed it?
+  guidance: Draft the secure-by-default value (the one that grants less access or exposes less data); flag for the user only when the secure default would block the core use
+    of the product.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Fresh install / new tenant has this value; a test asserts it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.4.2
+    note: production defaults do not expose debug or extra functionality
+  - source: ASVS5
+    section: V15.2.3
+- id: config_setting.validation
+  node_type: config_setting
+  name: Allowed values
+  question: Which values are allowed?
+  guidance: Draft the enum, range or pattern; values that are URLs, hosts, regexes or templates get the same SSRF, ReDoS and template rules as user input.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Saving an out-of-range or malformed value is refused on every path (admin UI, API, env, import).
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V2.2.1
+- id: config_setting.scope
+  node_type: config_setting
+  name: Scope
+  question: Is it set once per deployment, by the operator for the whole app, per tenant, or per user?
+  guidance: Draft from who needs to change it; a per-tenant setting is read inside the tenant scope and never leaks across tenants.
+  value_type: enum
+  enum_values:
+  - deployment_env
+  - operator_global
+  - tenant
+  - user
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Changing it for tenant A does not change tenant B (test).
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.4.1
+- id: config_setting.source
+  node_type: config_setting
+  name: Where the value comes from
+  question: Is the value read from an environment variable, a config file, the admin screen, or seeded from the environment and then edited in the admin screen?
+  guidance: Draft from scope; when an environment value seeds a database copy, say which wins afterwards (app-wide precedence lives in area_distribution.config_precedence).
+  value_type: enum
+  enum_values:
+  - env_var
+  - config_file
+  - admin_ui_db
+  - env_seed_then_db
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Changing the losing source has no effect; the docs say which source wins.
+  basis: source
+  citations:
+  - source: 12FACTOR
+    section: III Config
+- id: config_setting.changed_by
+  node_type: config_setting
+  name: Who may change it
+  question: Which roles may change this setting?
+  guidance: Draft from scope (operator_global -> platform operator, tenant -> tenant owner or admin); settings that loosen access are owner-level, never delegated to moderators.
+  value_type: ref_list
+  ref_type: user_role
+  applies_when: config_setting.scope = 'operator_global' or config_setting.scope = 'tenant' or config_setting.scope = 'user'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: The settings update action is allowed_for exactly these roles (authz matrix).
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1
+- id: config_setting.security_impact
+  node_type: config_setting
+  name: Security impact
+  question: Does changing it loosen or tighten access, change what data is exposed, or enable code or network access?
+  guidance: Draft from what the setting gates; anything that makes routes public, skips approval, enables uploads/embeds/plugins or outbound fetches is security-relevant.
+  value_type: enum_list
+  enum_values:
+  - none
+  - loosens_access
+  - tightens_access
+  - changes_data_exposure
+  - enables_code_or_network
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Settings marked security-relevant appear in check.setting_matrix of the checks verifying the nodes they change.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.4.2
+  - source: ADV-CVE-2023-38646
+    section: summary
+    note: setup token setting left open after setup
+- id: config_setting.enforced_where
+  node_type: config_setting
+  name: Where it is enforced
+  question: Where does the server check this setting?
+  guidance: Server-side on every path to the gated capability (all endpoints, background jobs, realtime, public API, import, AI tools); the client only hides controls. List
+    the paths with gated_by links.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: server-side on every path to the capability (web, API, jobs, realtime, import, AI tools); UI hiding is cosmetic
+  check_hint: With the setting off, each gated path returns forbidden (setting matrix test).
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.3.1
+  - source: ADV-OWUI-CVES
+    section: capability switches
+    note: setting checked on one endpoint but not others
+- id: config_setting.audited
+  node_type: config_setting
+  name: Changes audited
+  question: Is every change to this setting recorded with who, when, old and new value?
+  guidance: Default yes; secret values are recorded as changed without the value.
+  value_type: bool
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: true
+  check_hint: Changing the setting writes an audit entry; secret settings show [REDACTED].
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V16.2.1
+- id: config_setting.exposed_to_client
+  node_type: config_setting
+  name: Sent to browsers or apps
+  question: Is the value sent to browsers or apps, and to whom?
+  guidance: Default never; public flags (site name, sign-up enabled) may be public_value; secrets are never sent.
+  value_type: enum
+  enum_values:
+  - never
+  - public_value
+  - authenticated_users
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: never
+  check_hint: The client bootstrap payload contains only settings marked public or authenticated.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V14.2.6
+- id: config_setting.change_effect
+  node_type: config_setting
+  name: Effect on existing data
+  question: When the value changes, what happens to existing records, sessions, links and caches?
+  guidance: Draft what is recomputed or revoked - e.g. turning on login required revokes public share links and purges public caches; turning on approval leaves existing users
+    approved; a backfill job if needed.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Test flips the value and asserts the stated effect on pre-existing records, open sessions and cached pages.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.3.2
+  - source: ADV-ZULIP-CVES
+    section: CVE-2026-25742
+    note: attachments stayed readable after web-public access was disabled
+- id: data_entity.access_inherited_from
+  node_type: data_entity
+  name: Access follows parent
+  question: Does this record's visibility come from a parent record (an attachment from its post, a message from its channel, a task from its project)?
+  guidance: Draft the parent entity whose read rule this record follows; the record is then readable exactly when the parent is, now (not when it was created), including after
+    moves and permission changes.
+  value_type: ref
+  ref_type: data_entity
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Crosslink R1-G2-XL-004 checks every reader of this record enforces the parent; a test restricts the parent and the child becomes unreadable.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.1.1
+    note: data-specific rules based on resource attributes
+  - source: ADV-GHSA-298h-xgw6-4pv3
+    section: summary
+  - source: ADV-ZULIP-CVES
+    section: CVE-2026-25742
+- id: data_entity.access_change_effects
+  node_type: data_entity
+  name: What happens when access changes
+  question: When someone loses access to this record (removed from the team or channel, record moved, made private, parent restricted), what is revoked or recomputed?
+  guidance: Draft per trigger (member removed, role lowered, record moved, visibility changed, parent permission changed) what stops at once - reads, edits and deletes of their
+    old items, metadata, file and thumbnail URLs, search hits, realtime subscriptions and queued events, caches - and which job recomputes derived access.
+  value_type: text
+  applies_when: filled(data_entity.access_inherited_from) or data_entity.kind = 'association' or data_entity.ownership_model = 'shared_between_users' or data_entity.ownership_model
+    = 'tenant_owned'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: For each trigger a test makes the change and then tries edit, delete, metadata read, file download, search and event delivery as the user who lost access; all
+    fail.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.3.2
+  - source: ADV-ZULIP-CVES
+    section: CVE-2023-32678, CVE-2023-47642, CVE-2024-27286
+  - source: ADV-GHSA-298h-xgw6-4pv3
+    section: summary
+- id: data_entity.partitioned
+  node_type: data_entity
+  name: Partitioned inside a tenant
+  question: Is this record visible only within a partition (sales channel, region, workspace, project) inside one tenant?
+  guidance: Derived from scoped_by links (true when the entity has one).
+  value_type: bool
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: derive
+  check_hint: Equals the presence of an outgoing scoped_by link.
+  basis: practice
+  citations: []
+- id: data_entity.partition_carrier
+  node_type: data_entity
+  name: What carries the partition
+  question: How does the app know which partition a caller may see - from their role, their membership, or the API key they use?
+  guidance: Draft the credential or membership that binds a caller to partitions (a publishable key bound to sales channels, workspace membership); every read, including relation
+    expansion from other entities, filters by it, and the partition field is not client-writable after creation.
+  value_type: text
+  applies_when: data_entity.partitioned = true
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: A key or member bound to partition A requests partition B's records directly and through every expanding route and gets none.
+  basis: source
+  citations:
+  - source: OWASP-API10
+    section: API1:2023 Broken Object Level Authorization
+  - source: ADV-CVE-2026-157898
+    section: summary
+- id: data_entity.cache_key_scope
+  node_type: data_entity
+  name: Cache key
+  question: When these records or results built from them are cached, what does the cache key include?
+  guidance: Every input that changes the result - viewer or role/group, tenant, partition, impersonated identity, row-rule attributes, locale; a static key only for data identical
+    for everyone; blocked or restricted viewers never get a cached shared view.
+  value_type: text
+  applies_when: data_entity.caching = 'server_cache_with_ttl' or data_entity.caching = 'cdn_public_cache'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: key includes viewer (or role/group), tenant, partition and any impersonation or row-rule context; static keys only for data identical for every viewer
+  check_hint: Two viewers with different rights request the same view back to back; the second never receives the first's cached result.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V14.2.2
+  - source: ADV-OWUI-CVES
+    section: CVE-2026-59213
+    note: static cache key shared per-user model lists
+  - source: ADV-CVE-2025-27141
+    section: summary
+- id: data_entity.visibility_states
+  node_type: data_entity
+  name: Visibility states
+  question: Besides its status, can a record be archived, hidden, locked or trashed, and who sees each state in each kind of list?
+  guidance: Draft a matrix of visibility states x read surfaces (main list, search, map, stats, export, download, share link) per role; every read action applies the same matrix.
+  value_type: text
+  applies_when: data_entity.ownership_model = 'user_owned' or data_entity.ownership_model = 'shared_between_users'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: A locked/archived record is absent from search, map, statistics and downloads for roles that may not see it, not only from the main list.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.1.2
+    note: rules may depend on state or status
+- id: data_entity.external_id
+  node_type: data_entity
+  name: Caller-supplied id
+  question: Can API clients give their own unique id when creating these records, so retries and their own systems map cleanly?
+  guidance: Draft yes for records API clients create from their own systems; unique per tenant (never global), accepted in lookups, and a repeated create with the same id returns
+    the existing record.
+  value_type: text
+  applies_when: exists feature.kind = 'public_api'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Creating twice with the same external id returns one record; another tenant can use the same id.
+  basis: source
+  citations:
+  - source: AWS-BL-IDEMP
+    section: Making retries safe with idempotent APIs
+- id: data_entity.retention_configurable_by
+  node_type: data_entity
+  name: Who sets retention
+  question: Is the retention period fixed by the plan, or can the operator, tenant admins or users change it?
+  guidance: Default fixed_in_plan; when tenants can set it (message retention per organization or channel), state the minimum and maximum, the archive-then-purge window and
+    whether legal hold pauses it.
+  value_type: enum
+  enum_values:
+  - fixed_in_plan
+  - operator
+  - tenant_admin
+  - user
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: fixed_in_plan
+  check_hint: If configurable, the setting exists as a config_setting with bounds and the purge job reads it.
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 5(1)(e)
+- id: data_entity.possession_token_rules
+  node_type: data_entity
+  name: Possession-based access
+  question: Records reached by whoever holds an unguessable id (guest carts, guest orders, share links) - how is that id made, how long does it work, and how is it attached
+    to an account?
+  guidance: At least 128 bits from a secure random generator (not a UUIDv4 counted as a secret, not sequential), expires, never listed or logged, rotated when attached to an
+    account, and the attach step re-checks the claimant (email proof for orders).
+  value_type: text
+  applies_when: data_entity.ownership_model = 'possession_token'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: 128-bit CSPRNG token separate from the record id; expires after 30 days idle; never in logs or listings; rotated on attach to an account; attach requires proof
+    (sign-in plus email match)
+  check_hint: Guessing or enumerating tokens fails; an expired token returns not found; attaching rotates the token.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V11.5.1
+  - source: OWASP-API10
+    section: API1:2023 Broken Object Level Authorization
+- id: event_type.name
+  node_type: event_type
+  name: Event name
+  question: What is this event called?
+  guidance: Draft a dot-separated, past-tense name from the entity and change (order.placed, message.updated); names are a contract once published, so never reuse a retired
+    name.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: The event catalog and every emitter use exactly this type string.
+  basis: source
+  citations:
+  - source: CLOUDEVENTS1
+    section: 'Context Attributes: REQUIRED Attributes - type'
+    note: reverse-DNS prefixed type names
+  - source: STDWEBHOOKS
+    section: 'Operational considerations: Event types'
+    note: full-stop delimited hierarchical names
+- id: event_type.kind
+  node_type: event_type
+  name: Event kind
+  question: Where does this event go - inside the app only, to customers' webhook endpoints, to open screens, or does it come in from a provider?
+  guidance: Draft from who consumes it; outbound_webhook and federation events are a public contract, realtime_ui events reach browsers or apps, domain_internal stays on the
+    server.
+  value_type: enum
+  enum_values:
+  - domain_internal
+  - outbound_webhook
+  - realtime_ui
+  - inbound_from_provider
+  - federation
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Kind matches the links (outbound_webhook has a subscribes_to from a delivery job, realtime_ui has listens_to from a screen or client app).
+  basis: source
+  citations:
+  - source: ASYNCAPI3
+    section: Channels and operations
+    note: event-driven API description separates channels by consumer
+- id: event_type.payload_schema
+  node_type: event_type
+  name: Payload schema
+  question: What exactly does the event carry?
+  guidance: Draft a JSON Schema of the data part; prefer thin events (ids plus changed fields) for outbound and federated events, and never carry fields the audience may not
+    read.
+  value_type: json
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: A contract test validates every emitted payload against the schema; unknown fields fail the test.
+  basis: source
+  citations:
+  - source: ASYNCAPI3
+    section: Message Object payload
+  - source: CLOUDEVENTS1
+    section: Event Data
+- id: event_type.payload_entities
+  node_type: event_type
+  name: Records carried
+  question: Which stored records does the event carry data from?
+  guidance: Draft from the payload schema - every data_entity whose fields appear in the payload; crosslink R1-G6-112 checks the audience may read each one.
+  value_type: ref_list
+  ref_type: data_entity
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Every field in payload_schema belongs to one of the listed entities.
+  basis: practice
+  citations:
+  - source: ADV-ZULIP-CVES
+    section: CVE-2022-31017
+    note: edit events carried history the recipients could not read
+- id: event_type.example_payload
+  node_type: event_type
+  name: Example payload
+  question: What does one real example of this event look like?
+  guidance: Draft one realistic example that validates against the schema, with fake but plausible values and no real personal data.
+  value_type: json
+  applies_when: event_type.kind = 'outbound_webhook' or event_type.kind = 'federation'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: The example validates against payload_schema and appears in the published event catalog.
+  basis: practice
+  citations:
+  - source: STDWEBHOOKS
+    section: Payload structure
+    note: examples and a formal schema per event type
+- id: event_type.envelope
+  node_type: event_type
+  name: Event envelope
+  question: Which standard attributes wrap every event?
+  guidance: One envelope for all events - id unique per event and identical on every retry, type, timestamp (RFC 3339 UTC), source, and data; CloudEvents attribute names when
+    no house style exists.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: id (unique, same on every retry), type, timestamp in RFC 3339 UTC, source, data; CloudEvents attribute names
+  check_hint: Every emitted event has all envelope attributes; a retried delivery carries the same id.
+  basis: source
+  citations:
+  - source: CLOUDEVENTS1
+    section: REQUIRED Attributes (id, source, specversion, type)
+  - source: STDWEBHOOKS
+    section: Webhook metadata
+  - source: RFC3339
+    section: '5.6'
+- id: event_type.version_scheme
+  node_type: event_type
+  name: Versioning
+  question: How do changes to this event's payload ship without breaking consumers?
+  guidance: Additive changes (new optional fields) within a version; any removal, rename or meaning change is a new version or new type, sent alongside the old one during the
+    deprecation window.
+  value_type: text
+  applies_when: event_type.kind = 'outbound_webhook' or event_type.kind = 'federation' or event_type.kind = 'realtime_ui'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: additive changes only within a version; breaking changes ship as a new versioned type sent alongside the old one until it is retired
+  check_hint: Schema diff in CI fails on a breaking change to a published version.
+  basis: source
+  citations:
+  - source: AIP-185
+    section: Guidance
+  - source: ASYNCAPI3
+    section: Info Object version
+- id: event_type.deprecation_policy
+  node_type: event_type
+  name: Deprecation
+  question: When this event (or a version of it) is retired, how much notice do consumers get?
+  guidance: Mark it deprecated in the catalog, email subscribed tenants, keep sending for the same notice period as the public API, then stop and remove subscriptions.
+  value_type: text
+  applies_when: event_type.kind = 'outbound_webhook' or event_type.kind = 'federation'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: marked deprecated in the event catalog; subscribers notified; still sent for at least 6 months (or the API deprecation period if longer)
+  check_hint: Catalog shows deprecated flag and sunset date; delivery continues until that date.
+  basis: source
+  citations:
+  - source: RFC9745
+    section: 2 The Deprecation HTTP response header field
+    note: same notice principle applied to events
+  - source: AIP-185
+    section: Channel-based versioning / Deprecating
+- id: event_type.visibility
+  node_type: event_type
+  name: Catalog visibility
+  question: Is this event listed for customers, hidden, or only shown to tenants with a feature turned on?
+  guidance: Draft public_documented for outbound webhooks customers may subscribe to, internal_only for domain and UI events, feature_flagged when tied to a gated feature (then
+    name the gate with gated_by on the feature).
+  value_type: enum
+  enum_values:
+  - public_documented
+  - internal_only
+  - feature_flagged
+  - beta
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Event catalog listing and subscription API refuse internal_only and unflagged feature_flagged types.
+  basis: practice
+  citations:
+  - source: STDWEBHOOKS
+    section: 'Operational considerations: Event types'
+- id: event_type.audience_rule
+  node_type: event_type
+  name: Who receives it
+  question: Which users, tenants or endpoints receive this event?
+  guidance: Draft from the read rule of every carried record; the recipient list is computed at delivery time with the same rule as the REST read (membership, history visibility,
+    guest limits), not cached from subscription time.
+  value_type: text
+  applies_when: event_type.kind = 'realtime_ui' or event_type.kind = 'outbound_webhook' or event_type.kind = 'federation'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: A test removes a member, then emits the event and asserts the former member's queue/connection receives nothing; delivered_to links match this rule.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: ASVS5
+    section: V8.3.2
+    note: changes to authorization data apply immediately
+  - source: ADV-ZULIP-CVES
+    section: CVE-2022-31017
+- id: event_type.subscribe_roles
+  node_type: event_type
+  name: Roles that receive it
+  question: Which roles receive this event?
+  guidance: Derived from delivered_to links.
+  value_type: ref_list
+  ref_type: user_role
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: derive
+  check_hint: Equals the set of delivered_to targets.
+  basis: practice
+  citations: []
+- id: event_type.delivery_guarantee
+  node_type: event_type
+  name: Delivery guarantee
+  question: Can this event be lost, delivered more than once, or neither?
+  guidance: Outbound webhooks and domain events are at least once (consumers dedupe on the event id); ephemeral UI signals (typing, presence) may be at most once.
+  value_type: enum
+  enum_values:
+  - at_most_once
+  - at_least_once
+  - effectively_once_with_dedupe
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: at_least_once
+  check_hint: Failure-injection test kills the sender after send and before ack; the event is re-sent with the same id and processed once.
+  basis: source
+  citations:
+  - source: STDWEBHOOKS
+    section: Webhook metadata
+    note: id unchanged across retries is the idempotency key
+  - source: AWS-BL-IDEMP
+    section: Making retries safe
+- id: event_type.ordering
+  node_type: event_type
+  name: Ordering
+  question: Do consumers get these events in order?
+  guidance: Default no ordering guarantee (consumers re-read state or compare a version); realtime queues that clients resume from use per-consumer increasing sequence ids.
+  value_type: enum
+  enum_values:
+  - no_ordering_guarantee
+  - per_entity_ordered
+  - per_consumer_sequence_ids
+  - total_order
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Consumers handle a later version arriving before an earlier one (test with shuffled delivery) or the sequence id gap triggers a resync.
+  basis: source
+  citations:
+  - source: RFC6202
+    section: 2.2 HTTP Long Polling Issues
+    note: message ordering and loss across reconnects
+- id: event_type.dedupe_id
+  node_type: event_type
+  name: Dedupe id
+  question: Which id lets a consumer recognise a repeated delivery?
+  guidance: The envelope id is unique per event, identical across retries and replays; consumers keep processed ids at least as long as the retry window.
+  value_type: text
+  applies_when: event_type.delivery_guarantee = 'at_least_once' or event_type.delivery_guarantee = 'effectively_once_with_dedupe'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: envelope id, identical on every retry and replay; consumers keep seen ids for at least the retry window
+  check_hint: Replaying an event delivers the same id; the app's own consumers ignore the second copy.
+  basis: source
+  citations:
+  - source: STDWEBHOOKS
+    section: Webhook metadata
+  - source: CLOUDEVENTS1
+    section: REQUIRED Attributes - id
+    note: source + id unique per distinct event
+- id: event_type.persistence
+  node_type: event_type
+  name: Stored or ephemeral
+  question: Is the event stored (so it can be replayed or caught up on), stored only until delivered, or never stored?
+  guidance: Draft ephemeral_not_stored for typing and presence signals, stored_until_delivered for realtime queues, stored_replayable for outbound webhooks customers may replay.
+  value_type: enum
+  enum_values:
+  - stored_replayable
+  - stored_until_delivered
+  - ephemeral_not_stored
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Ephemeral events never appear in any table or log beyond metrics; replayable events can be fetched by id within retention.
+  basis: practice
+  citations:
+  - source: ASYNCAPI3
+    section: Operation bindings
+    note: persistence is a per-channel property
+- id: event_type.retention
+  node_type: event_type
+  name: Event retention
+  question: How long are stored events kept?
+  guidance: Long enough for retries and customer replay, no longer; events carrying personal data follow the carried records' erasure.
+  value_type: duration
+  applies_when: event_type.persistence = 'stored_replayable' or event_type.persistence = 'stored_until_delivered'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: P30D
+  check_hint: A cleanup job deletes events older than the retention; erasure of a user removes their events' personal fields.
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 5(1)(e)
+    note: storage limitation
+  - source: ASVS5
+    section: V14.2.7
+- id: event_type.personal_data_in_payload
+  node_type: event_type
+  name: Personal data in payload
+  question: Does the event carry personal data, only ids, or none?
+  guidance: Prefer ids_only for outbound and federated events so subscribers fetch what they may read; personal_data in a third-party-bound event makes each subscriber a recipient
+    to list in the privacy notice.
+  value_type: enum
+  enum_values:
+  - none
+  - ids_only
+  - personal_data
+  - special_category
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Payload schema fields match the declared class; special_category never goes to outbound_webhook endpoints without encryption and a stated basis.
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 5(1)(c)
+    note: data minimisation
+  - source: ASVS5
+    section: V14.2.6
+- id: event_type.emit_rate_limit
+  node_type: event_type
+  name: Client send rate
+  question: How often may a client send this signal (typing, presence, cursor)?
+  guidance: Throttle ephemeral client signals at the sender and the server; e.g. typing start at most every 10 s and stop after 5 s idle, presence heartbeat every 60 s.
+  value_type: text
+  applies_when: event_type.kind = 'realtime_ui' and event_type.persistence = 'ephemeral_not_stored'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: 'typing: start at most every 10 s, stop after 5 s idle; presence: heartbeat every 60 s; server drops faster sends'
+  check_hint: Load test with a client sending 50 signals per second; server forwards at most the stated rate.
+  basis: source
+  citations:
+  - source: OWASP-API10
+    section: API4:2023 Unrestricted Resource Consumption
+- id: event_type.retry_policy
+  node_type: event_type
+  name: Retry and dead letter
+  question: When delivery fails, how often is it retried, and what happens when retries run out?
+  guidance: Exponential backoff with jitter over about 3 days, honour Retry-After up to a cap, then dead-letter, notify the sending tenant, and allow replay; never retry forever.
+  value_type: text
+  applies_when: event_type.kind = 'outbound_webhook' or event_type.kind = 'federation' or event_type.kind = 'domain_internal'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: exponential backoff with jitter for about 3 days, Retry-After honoured up to 1 h; then dead-letter, tenant notified, manual replay available
+  check_hint: A test endpoint returning 500 sees the documented retry schedule, then a dead-letter entry and a tenant notification.
+  basis: source
+  citations:
+  - source: STDWEBHOOKS
+    section: Deliverability and reliability
+  - source: AWS-SQS-DLQ
+    section: Dead-letter queues
+- id: data_field.secret_exposure_class
+  node_type: data_field
+  name: Secret or publishable
+  question: Is this key a real secret kept on servers, or a publishable key meant to sit in browser or app code?
+  guidance: Default secret_server_only; publishable_client_embeddable only for keys designed to be public (storefront or client SDK keys) that unlock nothing private on their
+    own.
+  value_type: enum
+  enum_values:
+  - secret_server_only
+  - publishable_client_embeddable
+  applies_when: data_field.type = 'secret_token'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: secret_server_only
+  check_hint: Publishable keys appear in client bundles by design; secret keys never do (secret scan of the built client).
+  basis: source
+  citations:
+  - source: STRIPE-KEYS
+    section: (intro table)
+    note: publishable keys are public by design; secret keys stay on servers
+  - source: ASVS5
+    section: V13.3.1
+- id: data_field.publishable_key_scope
+  node_type: data_field
+  name: What a publishable key unlocks
+  question: What may someone do with only the publishable key?
+  guidance: Draft the read-only public endpoints it opens, the partitions it is bound to (sales channels, project), allowed origins, its own rate limits, and that it can never
+    read another customer's data or write anything beyond guest-owned records.
+  value_type: text
+  applies_when: data_field.secret_exposure_class = 'publishable_client_embeddable'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: A request with only the publishable key to any write or admin route is refused; reads outside its bound partitions return nothing.
+  basis: source
+  citations:
+  - source: OWASP-API10
+    section: API2:2023 Broken Authentication
+  - source: ADV-CVE-2026-157898
+    section: summary
+- id: data_field.secret_compare
+  node_type: data_field
+  name: Constant-time comparison
+  question: When a request presents this secret, how is it compared with the stored value?
+  guidance: Look the record up by a non-secret id or prefix, then compare the secret (or its hash) with a constant-time function; never ==, never a database WHERE on the raw
+    secret.
+  value_type: text
+  applies_when: data_field.type = 'secret_token'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: lookup by non-secret prefix or id, then constant-time comparison of hashes (hmac.compare_digest / crypto.timingSafeEqual)
+  check_hint: Code review / static rule flags ==, startsWith or SQL equality on secret values; unit test uses the constant-time helper.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V11.2.4
+  - source: MITRE-CWE
+    section: CWE-208
+    note: observable timing discrepancy
+  - source: ADV-ZULIP-CVES
+    section: CVE-2022-41914
+- id: data_field.audit_redaction
+  node_type: data_field
+  name: Redacted in history
+  question: How is this value shown in audit logs, change history and before/after records?
+  guidance: Secrets, password hashes and authenticating values are recorded as changed without the value ([REDACTED] or a short fingerprint), in audit tables, history screens
+    and event payloads alike.
+  value_type: text
+  applies_when: data_field.type = 'secret_token' or data_field.type = 'password_hash' or data_field.personal_data = 'authenticating'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: recorded as changed with [REDACTED]; never stored in before/after values, history screens or event payloads
+  check_hint: Change the secret, then read the audit/history API as an admin; no value appears.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V16.2.5
+  - source: ADV-GHSA-94c5-j24g-r99f
+    section: summary
+- id: data_field.limited_counter
+  node_type: data_field
+  name: Limited counter or balance
+  question: Is this a number that must never go past a limit when many people act at once (stock left, seats, budget used, coupon uses, credit balance)?
+  guidance: Draft true for any count or balance that is checked against a cap or must not go negative.
+  value_type: bool
+  applies_when: data_field.type = 'integer' or data_field.type = 'decimal' or data_field.type = 'money'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Every field marked true has a counter_update_rule and a concurrency test.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V2.3.4
+- id: data_field.counter_update_rule
+  node_type: data_field
+  name: Safe counter updates
+  question: How is this counter changed so concurrent requests cannot push it past its limit?
+  guidance: One atomic conditional write (UPDATE ... SET used = used + n WHERE used + n <= cap) or a row lock; the check sums every line in the request that draws on the same
+    counter; reversals (cancel, return, revert usage, compensation) take the same lock; never write an absolute value computed from an earlier read.
+  value_type: text
+  applies_when: data_field.limited_counter = true
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: atomic conditional increment/decrement (or row lock) in the same transaction as the business write; check sums all lines drawing on the counter; reversals
+    use the same lock; no absolute writes from stale reads
+  check_hint: Concurrency test fires 50 parallel requests for the last unit (and parallel reversals) and the counter never passes the cap or drifts.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V2.3.4
+  - source: ASVS5
+    section: V15.4.2
+  - source: ADV-MEDUSA-16997
+    section: summary
+  - source: ADV-MEDUSA-17598
+    section: summary
+- id: data_field.references_own_entity
+  node_type: data_field
+  name: Points to its own kind
+  question: Does this field point to another record of the same kind (parent folder, reply-to message, manager)?
+  guidance: Derived from references links (true when the field references its own entity).
+  value_type: bool
+  applies_when: data_field.type = 'reference'
+  not_needed_allowed: false
+  default_policy: derive
+  check_hint: Equals references target = containing entity.
+  basis: practice
+  citations: []
+- id: data_field.tree_limits
+  node_type: data_field
+  name: Cycles and depth
+  question: How are loops (a folder inside itself) and very deep chains prevented?
+  guidance: Every write that sets the parent walks the ancestors in the same transaction and refuses cycles; a maximum depth; every recursive read, delete or permission walk
+    uses a depth cap and a visited set.
+  value_type: text
+  applies_when: data_field.references_own_entity = true
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: write refuses a parent that is the record or its descendant (checked in the same transaction); max depth 20; recursive reads, deletes and permission walks
+    cap depth and track visited ids
+  check_hint: Tests set A's parent to A, and to A's grandchild, and expect refusal; a 1,000-deep chain import is refused.
+  basis: source
+  citations:
+  - source: MITRE-CWE
+    section: CWE-835
+    note: loop with unreachable exit
+  - source: ADV-OWUI-CVES
+    section: CVE-2026-87013, CVE-2026-88000, CVE-2026-88002
+- id: data_field.render_limits
+  node_type: data_field
+  name: Rendering limits
+  question: What stops one crafted message from making the formatter run for seconds or produce huge output?
+  guidance: Input size cap, a render time budget with plain-text fallback, max nesting depth and max links, mentions and embeds per value; renderer regexes are linear-time.
+  value_type: text
+  applies_when: data_field.type = 'markdown' or data_field.type = 'rich_text'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: input capped at max_size_bytes; render budget 1 s then plain-text fallback; nesting depth 20; at most 50 links/mentions/embeds per value; linear-time regexes
+    in the renderer
+  check_hint: Fuzz corpus of pathological Markdown renders within the budget or falls back.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V15.1.3
+  - source: ASVS5
+    section: V1.3.5
+  - source: ADV-ZULIP-CVES
+    section: CVE-2019-16215
+- id: data_field.is_user_pattern
+  node_type: data_field
+  name: Holds a pattern applied to other input
+  question: Is this value a regular expression, wildcard, URL template or word list that the app later applies to other people's input?
+  guidance: Draft true for linkifier patterns, watched-word lists, filter rules and URL templates entered by admins or tenants.
+  value_type: bool
+  applies_when: data_field.type = 'string' or data_field.type = 'text_long' or data_field.type = 'json'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Fields marked true have pattern_limits.
+  basis: practice
+  citations: []
+- id: data_field.pattern_limits
+  node_type: data_field
+  name: Pattern safety
+  question: What stops an entered pattern from hanging the server or building unsafe links?
+  guidance: Linear-time regex engine (RE2-style) or a per-match timeout; pattern length and count caps; patterns compiled and validated on save; URL templates may only insert
+    encoded values into fixed http/https URLs.
+  value_type: text
+  applies_when: data_field.is_user_pattern = true
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: linear-time engine or 100 ms match timeout; pattern <= 1,000 chars and <= 100 patterns per tenant; validated on save; URL templates insert only percent-encoded
+    values into fixed https URLs
+  check_hint: Saving (a+)+$ and matching it against a 50 KB string completes within the limit.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V1.3.12
+  - source: OWASP-REDOS
+    section: Evil Regexes
+  - source: ADV-ZULIP-CVES
+    section: CVE-2021-41115
+- id: data_field.file_parser_isolation
+  node_type: data_field
+  name: File parser isolation
+  question: Which libraries open or convert these files on the server, and how are they contained?
+  guidance: Name the decoders (image, video, PDF, HEIF/RAW, office); run them in a separate low-privilege worker or container with CPU, memory, time and pixel limits and no
+    network; disable unneeded formats (ImageMagick policy blocks MVG, MSL, PS, EPS, PDF, SVG, URL coders unless needed). Not needed if the server never decodes the file.
+  value_type: text
+  applies_when: data_field.type = 'image' or data_field.type = 'file'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: decoders run in an isolated low-privilege worker with CPU, memory, time and pixel limits and no network; unneeded coders disabled by policy; decoders kept
+    patched
+  check_hint: A crafted oversized or polyglot file (SVG/MVG/HEIF) is rejected or times out in the worker without affecting the web process.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V15.2.5
+  - source: CS-UPLOAD
+    section: File Content Validation
+  - source: IM-POLICY
+    section: Security policy
+  - source: ADV-GHSA-vhm9-85gw-x335
+    section: summary
+- id: data_field.original_preservation
+  node_type: data_field
+  name: Keep originals
+  question: Must the uploaded original be kept byte for byte (backup, archive, evidence apps), or is a cleaned, re-encoded copy enough?
+  guidance: Draft keep_original_bytes for photo/video backup, archives, legal or evidence products (derivatives are made separately); store_processed_only for avatars and attachments
+    where re-encoding and metadata stripping protect users.
+  value_type: enum
+  enum_values:
+  - keep_original_bytes
+  - store_processed_only
+  applies_when: data_field.type = 'image' or data_field.type = 'file'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: For keep_original_bytes, the downloaded original's hash equals the uploaded file's hash.
+  basis: practice
+  citations:
+  - source: ASVS5
+    section: V14.2.8
+    note: metadata kept only with the user's consent - for backup apps keeping it is the purpose
+- id: data_field.shared_copy_metadata
+  node_type: data_field
+  name: Metadata in shared copies
+  question: When this image is shown or shared to anyone other than its owner, which metadata (GPS location, device serial, camera owner) is removed?
+  guidance: Copies served to others strip GPS and device identifiers unless the owner turns on showing them for that share; the owner's own original is untouched when originals
+    are preserved.
+  value_type: text
+  applies_when: data_field.type = 'image'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: copies served to anyone but the owner strip GPS, device serials and owner names unless the owner opts in per share
+  check_hint: Download through a share link or another member's view; EXIF has no GPS.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V14.2.8
+- id: data_field.controls_visibility
+  node_type: data_field
+  name: Controls who can see the record
+  question: Does changing this value change who may see the record (private flag, visibility level, published state)?
+  guidance: Draft true for private/public flags, visibility levels, publish state and web-public switches; crosslink R1-G2-XL-003 then checks caches, public file URLs and derived
+    copies follow it.
+  value_type: bool
+  applies_when: data_field.type = 'boolean' or data_field.type = 'enum'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Flipping the value to the stricter setting makes the record and its files unreadable to those now excluded (test).
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.3.2
+- id: data_field.held_by_operator
+  node_type: data_field
+  name: Held on the operator's servers
+  question: Is this value stored on servers the product operator controls (not only on the user's device)?
+  guidance: Derived from data_entity.storage_location of the containing entity (false only for client_device_only); lets privacy and backup rules skip values that never leave
+    the device.
+  value_type: bool
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: derive
+  check_hint: Equals containing entity storage_location != client_device_only.
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 4(7)
+    note: obligations fall on whoever determines and carries out the processing
+- id: data_source.engines
+  node_type: data_source
+  name: Database engines
+  question: Which kinds of databases can be connected (Postgres, MySQL, BigQuery, Snowflake, files)?
+  guidance: Draft the supported driver list from the idea; each driver is a risky component whose dangerous features must be listed in data_source.connection_param_allowlist.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Connection form offers only the listed engines; an unlisted driver id is rejected by the API.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V15.1.4
+    note: risky components documented
+- id: data_source.who_connects
+  node_type: data_source
+  name: Who may add connections
+  question: Who may connect a new database - only the operator, tenant admins, or any user?
+  guidance: The real trade-off is reach versus risk; letting tenants or users connect arbitrary hosts turns the app into a network pivot and a driver-exploit surface, so it
+    needs network_reachability limits.
+  value_type: enum
+  enum_values:
+  - operator_only
+  - tenant_admin
+  - any_user
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Connection create/update actions are allowed_for only the chosen roles (authz matrix test).
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.1.1
+    note: user-provided external locations documented
+  - source: ADV-CVE-2023-38646
+    section: summary
+    note: connection validation reachable before auth
+- id: data_source.credential_storage
+  node_type: data_source
+  name: Connection credential storage
+  question: How are the database passwords and keys for each connection stored and shown?
+  guidance: Encrypted at rest with a key held in the secrets manager, write-only in every API (never returned, only replaced), masked in the UI, and excluded from logs, exports,
+    audit diffs and notification templates.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: encrypted at rest with a key from the secrets manager; write-only in the API (never returned, only replaced); masked in the UI; excluded from logs, exports,
+    audit diffs and templates
+  check_hint: GET of a connection returns no secret field; audit/history records show [REDACTED]; template rendering cannot reach the credential object.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.3.1
+  - source: CS-SECRETS
+    section: 2.7 Secret Lifecycle
+  - source: ADV-METABASE-CVES
+    section: CVE-2026-27464
+    note: credentials reached through notification template evaluation
+- id: data_source.least_privilege_account
+  node_type: data_source
+  name: Database account privileges
+  question: Which database user does the app connect as, and what may it do?
+  guidance: A dedicated account per connection limited to the schemas and tables the feature needs, read-only unless write_back_allowed; document the grant script the customer
+    runs.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: dedicated read-only account limited to the needed schemas; documented GRANT script; no superuser, DDL or file privileges
+  check_hint: Connection test warns (or refuses) when the account can write or has admin/file privileges.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.2.2
+  - source: CS-DBSEC
+    section: Creating Secure Permissions
+- id: data_source.read_only_enforcement
+  node_type: data_source
+  name: Read-only enforcement
+  question: How does the app make sure queries against this source cannot change data?
+  guidance: Two layers - the read-only account and a read-only transaction/session per query; native SQL is also checked against a statement allowlist (no DDL, DML, COPY, ATTACH,
+    LOAD).
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: read-only database account plus a read-only transaction per query; native SQL limited to SELECT/WITH by a parser allowlist
+  check_hint: Security test runs INSERT, DROP, ATTACH and COPY through every query path (UI, API, scheduled report) and expects refusal.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V15.2.5
+    note: extra protection around dangerous functionality
+  - source: ADV-METABASE-CVES
+    section: CVE-2022-24854
+    note: SQLite ATTACH DATABASE
+- id: data_source.write_back_allowed
+  node_type: data_source
+  name: Write-back allowed
+  question: May any feature write into this connected database?
+  guidance: Default no; if a feature writes back (model actions, transforms), name that feature (connects_to) and the separate write credential it uses.
+  value_type: bool
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: false
+  check_hint: Only features named here hold the write credential; others use the read-only one.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.2.2
+- id: data_source.connection_param_allowlist
+  node_type: data_source
+  name: Connection property allowlist
+  question: Which connection-string options may users set, and which dangerous driver features are blocked?
+  guidance: Allowlist per driver; reject everything else, including H2 INIT/TRACE/RUNSCRIPT and file URLs, MySQL allowLoadLocalInfile/allowUrlInLocalInfile/autoDeserialize,
+    SQLite ATTACH/load_extension, socketFactory and classpath options; the same validation runs on every path that saves a connection (UI, API, setup wizard, serialization
+    import).
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: 'per-driver allowlist of connection properties; H2 INIT/TRACE/RUNSCRIPT, file: URLs, local-infile, autoDeserialize, socketFactory and extension loading rejected;
+    same validator on UI, API, setup and import paths'
+  check_hint: Fuzz test submits each blocked property through every save path and expects rejection before any connection attempt.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V1.3.2
+    note: no dynamic code execution from user input
+  - source: ADV-CVE-2023-37470
+    section: summary
+  - source: ADV-CVE-2023-38646
+    section: summary
+  - source: ADV-METABASE-CVES
+    section: CVE-2026-50147
+    note: MySQL/MariaDB JDBC file read
+- id: data_source.embedded_engines_allowed
+  node_type: data_source
+  name: Embedded or file-based engines
+  question: May users connect embedded or file-based databases (H2, SQLite, DuckDB files on the server)?
+  guidance: Default no for anyone but the operator; these engines read server files and some execute code from the connection string.
+  value_type: bool
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: false
+  check_hint: Creating an H2/SQLite/DuckDB connection as a tenant admin is refused.
+  basis: source
+  citations:
+  - source: ADV-CVE-2023-37470
+    section: summary
+  - source: ASVS5
+    section: V5.3.2
+- id: data_source.network_reachability
+  node_type: data_source
+  name: Allowed database hosts
+  question: Which hosts and ports may a connection point at?
+  guidance: When tenants or users add connections, block private, loopback, link-local and metadata addresses (checked on the resolved IP) unless the operator allowlists an
+    internal host; this is SSRF through a database driver.
+  value_type: text
+  applies_when: data_source.who_connects = 'tenant_admin' or data_source.who_connects = 'any_user'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: public addresses only, checked on the resolved IP at connect time; private, loopback, link-local and metadata ranges blocked unless the operator allowlists
+    a host; database ports only
+  check_hint: Connection test to 127.0.0.1, 169.254.169.254 and a private range is refused.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.2.4
+  - source: CS-SSRF
+    section: 'Case 2: Application can send requests to ANY external IP address or domain name'
+- id: data_source.connection_test
+  node_type: data_source
+  name: Connection test
+  question: What does the "test connection" button do, and what does it show when it fails?
+  guidance: Runs the same validation and allowlist as save, with a short timeout, as the least-privilege account; shows a generic error without echoing driver messages that
+    may hold hosts, users or secrets; rate limited.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: same validator as save; 10 s timeout; generic error text (driver detail only in server logs); rate limited per user
+  check_hint: Test endpoint rejects blocked properties exactly like save; error bodies contain no password or stack trace.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V16.5.1
+  - source: ADV-CVE-2023-38646
+    section: summary
+    note: validate endpoint ran the H2 string
+- id: data_source.query_timeout
+  node_type: data_source
+  name: Query timeout
+  question: How long may one query against this source run?
+  guidance: A statement timeout set on the database session plus an app-side cancel; scheduled and interactive queries may differ.
+  value_type: duration
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: PT60S
+  check_hint: A deliberately slow query is cancelled on the database at the limit (pg_stat_activity shows no leftover).
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V15.2.2
+  - source: ASVS5
+    section: V13.1.3
+- id: data_source.result_limits
+  node_type: data_source
+  name: Result and download limits
+  question: How many rows may a query show, and how many may be downloaded?
+  guidance: Cap rows shown and rows downloaded separately, and cap concurrent queries per user and per source so one user cannot exhaust the customer's database.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: 2,000 rows shown; 1,000,000 rows per download; 5 concurrent queries per user and 20 per source
+  check_hint: Query returning more rows is truncated with a notice; the 6th concurrent query queues or is refused.
+  basis: source
+  citations:
+  - source: OWASP-API10
+    section: API4:2023 Unrestricted Resource Consumption
+  - source: ASVS5
+    section: V13.1.2
+- id: data_source.access_model
+  node_type: data_source
+  name: Whose permissions run queries
+  question: Do all users query through one shared account, through per-user database roles, or through a connection per tenant?
+  guidance: Draft single_service_account with app-side row and column rules for most products; per-user impersonation when the customer's database already holds the permissions.
+  value_type: enum
+  enum_values:
+  - single_service_account
+  - per_user_db_role_impersonation
+  - per_tenant_connection
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Query logs on the source show the expected database role for two users with different rights.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.3.3
+    note: access based on the originating subject, not the intermediary
+- id: data_source.row_column_rules
+  node_type: data_source
+  name: Row and column rules
+  question: Which rows and columns of this source may each role or group see?
+  guidance: Draft per role (or per user attribute) which tables, rows and columns are visible; state that native SQL bypasses app-side row rules, so users with row rules cannot
+    run native SQL on this source.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Two users with different row rules run the same saved question and see only their rows; a row-restricted user cannot open the native SQL editor for this source.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.3
+  - source: ADV-METABASE-CVES
+    section: CVE-2024-55951
+    note: field values shared across sandboxed users
+- id: data_source.native_query_roles
+  node_type: data_source
+  name: Who may write raw SQL
+  question: Which roles may write their own SQL against this source?
+  guidance: Draft the smallest set (analysts or admins); raw SQL ignores app-side row and column rules and needs the read-only enforcement above.
+  value_type: ref_list
+  ref_type: user_role
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Native query action is allowed_for only these roles.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.1
+- id: data_source.result_cache
+  node_type: data_source
+  name: Query result cache
+  question: Are query results or field values cached, and what is the cache keyed by?
+  guidance: Either no cache, or a cache whose key includes the query, the source and the caller's full permission context (user or group, impersonated role, row-rule attributes,
+    tenant); precomputed field-value lists follow the same key.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: cache key = query + source + caller's permission context (user/group, impersonated role, row-rule attributes, tenant); TTL 1 h; cleared when permissions change
+  check_hint: User B with fewer rights runs user A's cached question and gets B's rows, not A's cached result.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V14.2.2
+  - source: ADV-CVE-2025-27141
+    section: summary
+- id: data_source.metadata_sync
+  node_type: data_source
+  name: Schema sync
+  question: How often does the app read table and column lists (and sample values) from this source?
+  guidance: A scheduled background job with its own timeout, off-peak, using the same least-privilege account; sample field values are personal data and follow the source's
+    row and column rules.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: schema hourly, sampled field values daily off-peak; same account and timeout; samples obey row and column rules
+  check_hint: Sync job appears in background_job with the stated schedule; sampled values are hidden from users without column access.
+  basis: practice
+  citations:
+  - source: ADV-METABASE-CVES
+    section: CVE-2024-55951
+- id: data_source.personal_data_role
+  node_type: data_source
+  name: Personal data in connected data
+  question: Who is responsible for personal data inside the connected database, and which copies does the app keep?
+  guidance: The customer is usually controller and the app processor; personal data is unknown at plan time, so every copy the app keeps (cached results, sampled values, exports,
+    scheduled report attachments) is treated as personal data with a retention limit and is deleted when the connection is removed.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: app acts as processor; every kept copy (cache, samples, exports, report attachments) treated as personal data, retained at most 30 days and deleted with the
+    connection
+  check_hint: Removing a connection deletes its caches, samples and stored exports (verified by a job test).
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 28(3)
+  - source: GDPR
+    section: Art. 5(1)(e)
+- id: data_field.external_media_proxy
+  node_type: data_field
+  name: Remote images proxied
+  question: When user content shows images or previews from other websites, are they loaded through your own image proxy?
+  guidance: Remote images and link previews in user content are fetched by an image proxy (camo-style, signed URLs, size and type limits) so viewers' IP addresses and cookies
+    are not exposed to third parties and mixed content is avoided; not needed when remote images are never displayed.
+  value_type: text
+  applies_when: data_field.type = 'rich_text' or data_field.type = 'markdown' or data_field.url_fetched_by_server = true
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: remote images and previews served through a signed image proxy with size, type and time limits; originals' hosts never see viewers' IPs or cookies
+  check_hint: Rendered HTML contains only proxy URLs for remote images; the proxy refuses non-image types and private addresses.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V14.2.3
+    note: sensitive data not sent to untrusted parties
+  - source: ZULIP-SECURING
+    section: 5. Understand security for user-uploaded content and user-generated requests (go-camo)
+    note: clients make no requests to external servers for inline previews
+- id: data_entity.draft_storage
+  node_type: data_entity
+  name: Server-side drafts
+  question: If forms autosave drafts on the server, how many drafts may a user keep, how big may they be, and when are old ones deleted?
+  guidance: Draft a per-user cap and size cap, a sequence or version number so two open tabs do not overwrite each other, and a cleanup job for drafts untouched for N days;
+    drafts follow the parent record's read rule.
+  value_type: text
+  applies_when: exists screen.unsaved_changes = 'autosave_draft'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Saving draft N+1 over the cap fails or evicts the oldest; a stale tab's save returns a conflict; the cleanup job deletes old drafts.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V5.2.4
+    note: per-user quotas
+  - source: ASVS5
+    section: V2.1.3
+companion_rules:
+- id: R1-G2-001
+  name: Limited counters need atomic updates
+  when:
+    node_type: data_field
+    condition: data_field.limited_counter = true
+  requires:
+    slot: data_field.counter_update_rule
+  question: Many people can draw on this counter at once. How is it updated so it never passes its limit, including when an order is cancelled or a usage is reverted?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V2.3.4
+  - source: ASVS5
+    section: V15.4.2
+  - source: ADV-MEDUSA-16997
+    section: summary
+    note: reversal path skipped the row lock
+  - source: ADV-MEDUSA-17598
+    section: summary
+    note: budget checked per line, summed only at completion
+- id: R1-G2-002
+  name: Secrets are compared in constant time
+  when:
+    node_type: data_field
+    condition: data_field.type = 'secret_token' and not (data_field.secret_exposure_class = 'publishable_client_embeddable')
+  requires:
+    slot: data_field.secret_compare
+  question: When a request presents this secret, how is it compared without leaking timing?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V11.2.4
+  - source: MITRE-CWE
+    section: CWE-208
+  - source: ADV-ZULIP-CVES
+    section: CVE-2022-41914
+- id: R1-G2-003
+  name: Publishable keys need a stated scope
+  when:
+    node_type: data_field
+    condition: data_field.secret_exposure_class = 'publishable_client_embeddable'
+  requires:
+    slot: data_field.publishable_key_scope
+  question: This key is meant to be public. What exactly can someone do with only this key, and which partitions is it bound to?
+  severity: must
+  basis: source
+  citations:
+  - source: OWASP-API10
+    section: API2:2023 Broken Authentication
+  - source: STRIPE-KEYS
+    section: (intro table)
+    note: publishable keys are public by design; secret keys stay on servers
+  - source: ADV-CVE-2026-157898
+    section: summary
+- id: R1-G2-004
+  name: Secrets are redacted in audit and history
+  when:
+    node_type: data_field
+    condition: data_field.type = 'secret_token' or data_field.type = 'password_hash'
+  requires:
+    slot: data_field.audit_redaction
+  question: How is this secret kept out of audit before/after records and change-history screens?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V16.2.5
+  - source: ADV-GHSA-94c5-j24g-r99f
+    section: summary
+- id: R1-G2-005
+  name: Self-references need cycle and depth limits
+  when:
+    node_type: data_field
+    condition: data_field.references_own_entity = true
+  requires:
+    slot: data_field.tree_limits
+  question: This field points to a record of the same kind. How are loops and very deep chains refused on write and survived on read?
+  severity: must
+  basis: source
+  citations:
+  - source: MITRE-CWE
+    section: CWE-835
+  - source: ADV-OWUI-CVES
+    section: CVE-2026-87013, CVE-2026-88000, CVE-2026-88002
+- id: R1-G2-006
+  name: Formatted text needs rendering limits
+  when:
+    node_type: data_field
+    condition: data_field.type = 'markdown' or data_field.type = 'rich_text'
+  requires:
+    slot: data_field.render_limits
+  question: What stops one crafted message from making the formatter run for seconds?
+  severity: should
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V15.1.3
+  - source: ADV-ZULIP-CVES
+    section: CVE-2019-16215
+- id: R1-G2-007
+  name: Entered patterns need ReDoS limits
+  when:
+    node_type: data_field
+    condition: data_field.is_user_pattern = true
+  requires:
+    slot: data_field.pattern_limits
+  question: Admins or tenants enter patterns the server runs on other people's input. What limits keep a bad pattern from hanging the server?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V1.3.12
+  - source: ADV-ZULIP-CVES
+    section: CVE-2021-41115
+- id: R1-G2-008
+  name: Regex over untrusted input needs a ReDoS decision
+  when:
+    node_type: action
+    condition: action.runs_regex_on_untrusted_input = true
+  requires:
+    slot: action.regex_safety
+  question: This action runs patterns over content it does not control. Which engine, timeout or input cap stops catastrophic backtracking?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V1.3.12
+  - source: MITRE-CWE
+    section: CWE-1333
+  - source: ADV-GHOST-ALL
+    section: CVE-2026-105645, CVE-2026-105646
+  - source: ADV-METABASE-CVES
+    section: CVE-2025-5895
+  - source: ADV-OWUI-CVES
+    section: CVE-2026-70493, CVE-2026-59220
+- id: R1-G2-009
+  name: Server-decoded uploads need parser isolation
+  when:
+    node_type: data_field
+    condition: data_field.type = 'image' or (data_field.type = 'file' and exists feature.kind = 'media_processing')
+  requires:
+    slot: data_field.file_parser_isolation
+  question: Image, video or document libraries will open these uploads on the server. Which decoders run, and in what sandbox with what limits?
+  severity: should
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V15.2.5
+  - source: IM-POLICY
+    section: Security policy
+  - source: ADV-GHSA-vhm9-85gw-x335
+    section: summary
+- id: R1-G2-010
+  name: Shared images drop location metadata
+  when:
+    node_type: data_field
+    condition: data_field.type = 'image'
+  requires:
+    slot: data_field.shared_copy_metadata
+  question: When this image is shown to people other than its owner, which metadata (GPS, device serial) is removed?
+  severity: should
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V14.2.8
+- id: R1-G2-011
+  name: Shared or inherited access says what happens when access changes
+  when:
+    node_type: data_entity
+    condition: filled(data_entity.access_inherited_from) or data_entity.kind = 'association'
+  requires:
+    slot: data_entity.access_change_effects
+  question: When someone is removed, a record is moved, or a parent becomes private, what stops at once (edits, deletes, metadata, files, search, live events, caches) and what
+    is recomputed?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.3.2
+  - source: ADV-ZULIP-CVES
+    section: CVE-2023-32678, CVE-2023-47642, CVE-2024-27286, CVE-2026-25742
+  - source: ADV-GHSA-298h-xgw6-4pv3
+    section: summary
+- id: R1-G2-012
+  name: Possession-token records need token rules
+  when:
+    node_type: data_entity
+    condition: data_entity.ownership_model = 'possession_token'
+  requires:
+    slot: data_entity.possession_token_rules
+  question: Whoever holds this record's link or id can use it. How is that token made unguessable, expired, and handed over to an account?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V11.5.1
+  - source: OWASP-API10
+    section: API1:2023 Broken Object Level Authorization
+- id: R1-G2-013
+  name: Caches of records need a permission-aware key
+  when:
+    node_type: data_entity
+    condition: data_entity.caching = 'server_cache_with_ttl' or data_entity.caching = 'cdn_public_cache'
+  requires:
+    slot: data_entity.cache_key_scope
+  question: These records (or results built from them) are cached. What goes into the cache key so one viewer never gets another viewer's result?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V14.2.2
+  - source: ADV-OWUI-CVES
+    section: CVE-2026-59213
+  - source: ADV-CVE-2025-27141
+    section: summary
+  - source: ADV-GHSA-ccpr-m53r-mfwr
+    section: summary
+    note: cached collections ignored blocks
+- id: R1-G2-014
+  name: Partitioned records name what carries the partition
+  when:
+    node_type: data_entity
+    condition: data_entity.partitioned = true
+  requires:
+    slot: data_entity.partition_carrier
+  question: These records are split into partitions inside a tenant. What tells the app which partitions a caller may see, and how is that applied to related-record expansions?
+  severity: must
+  basis: source
+  citations:
+  - source: OWASP-API10
+    section: API1:2023 Broken Object Level Authorization
+  - source: ADV-CVE-2026-157898
+    section: summary
+- id: R1-G2-015
+  name: Live updates and chat need event types
+  when:
+    node_type: feature
+    condition: feature.kind = 'realtime_updates' or feature.kind = 'messaging_chat'
+  requires:
+    node_type: event_type
+    condition: event_type.kind = 'realtime_ui'
+  question: Which events reach open screens (new message, edit, delete, typing, presence), and who receives each?
+  severity: should
+  basis: source
+  citations:
+  - source: ASYNCAPI3
+    section: Channels and operations
+  - source: ADV-ZULIP-CVES
+    section: CVE-2022-31017
+- id: R1-G2-016
+  name: Outbound webhooks need an event catalog
+  when:
+    node_type: feature
+    kind: outbound_webhooks
+  requires:
+    node_type: event_type
+    condition: event_type.kind = 'outbound_webhook'
+  question: Which event types can customers subscribe to, and what does each one carry?
+  severity: must
+  basis: source
+  citations:
+  - source: STDWEBHOOKS
+    section: 'Operational considerations: Event types'
+  - source: STDWEBHOOKS
+    section: Payload structure
+- id: R1-G2-017
+  name: Events that reach people need an audience rule
+  when:
+    node_type: event_type
+    condition: event_type.kind = 'realtime_ui' or event_type.kind = 'outbound_webhook' or event_type.kind = 'federation'
+  requires:
+    slot: event_type.audience_rule
+  question: Who receives this event, and is that list worked out at delivery time with the same rule as reading the record?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: ADV-ZULIP-CVES
+    section: CVE-2022-31017
+- id: R1-G2-018
+  name: Published events need a payload schema
+  when:
+    node_type: event_type
+    condition: event_type.kind = 'outbound_webhook' or event_type.kind = 'federation'
+  requires:
+    slot: event_type.payload_schema
+  question: Customers will build on this event. What is its exact payload schema?
+  severity: must
+  basis: source
+  citations:
+  - source: STDWEBHOOKS
+    section: Payload structure
+  - source: ASYNCAPI3
+    section: Message Object payload
+- id: R1-G2-019
+  name: Published events need versioning
+  when:
+    node_type: event_type
+    condition: event_type.kind = 'outbound_webhook' or event_type.kind = 'federation'
+  requires:
+    slot: event_type.version_scheme
+  question: How will this event's payload change over time without breaking customers' code?
+  severity: should
+  basis: source
+  citations:
+  - source: AIP-185
+    section: Guidance
+- id: R1-G2-020
+  name: Published events need a deprecation policy
+  when:
+    node_type: event_type
+    condition: event_type.kind = 'outbound_webhook' or event_type.kind = 'federation'
+  requires:
+    slot: event_type.deprecation_policy
+  question: When this event is retired, how much notice do subscribers get?
+  severity: should
+  basis: source
+  citations:
+  - source: RFC9745
+    section: 2 The Deprecation HTTP response header field
+- id: R1-G2-021
+  name: Live connections are re-checked when access changes
+  when:
+    node_type: action
+    condition: action.kind = 'websocket_channel' or action.kind = 'sse_stream' or action.kind = 'long_poll'
+  requires:
+    slot: action.realtime_revalidation
+  question: When a user signs out, is suspended or loses access, what happens to their open live connection?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V7.4.2
+  - source: ASVS5
+    section: V8.3.2
+  - source: ADV-OWUI-CVES
+    section: CVE-2026-87014, CVE-2026-59219
+  - source: ADV-GHSA-r2fh-jr9c-9pxh
+    section: summary
+- id: R1-G2-022
+  name: Long-poll endpoints need per-channel authorization
+  when:
+    node_type: action
+    condition: action.kind = 'long_poll'
+  requires:
+    slot: action.realtime_channel_authz
+  question: This long-poll queue delivers events. How is each queued event checked against what the caller may read?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: RFC6202
+    section: 2.1 Definition
+    note: long polling holds a request open until an event is available
+- id: R1-G2-023
+  name: Device-local commands treat server responses as untrusted
+  when:
+    node_type: action
+    condition: action.execution_side = 'client_local'
+  requires:
+    slot: action.untrusted_server_response
+  question: This command runs on the user's machine. What will it refuse to do with paths, URLs, arguments or control characters a server sends back?
+  severity: must
+  basis: source
+  citations:
+  - source: MITRE-CWE
+    section: CWE-88, CWE-150
+  - source: ADV-GHSA-p632-vh57-j6x4
+    section: summary
+- id: R1-G2-024
+  name: Device-local commands confine the files they write
+  when:
+    node_type: action
+    condition: action.execution_side = 'client_local'
+  requires:
+    slot: action.local_file_writes
+  question: If this command writes files, which folder do they go in and how are server- or archive-supplied names kept inside it?
+  severity: should
+  basis: source
+  citations:
+  - source: MITRE-CWE
+    section: CWE-22, CWE-59
+  - source: ADV-CVE-2024-54132
+    section: summary
+- id: R1-G2-025
+  name: Device-local commands send tokens only to their host
+  when:
+    node_type: action
+    condition: action.execution_side = 'client_local' and filled(action.authentication)
+  requires:
+    slot: action.credential_host_binding
+  question: Which hosts may receive the user's token from this command, and how is it kept off redirects and mirrors?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V9.2.4
+  - source: ASVS5
+    section: V14.2.3
+- id: R1-G2-026
+  name: Data sources need a connection property allowlist
+  when:
+    node_type: data_source
+  requires:
+    slot: data_source.connection_param_allowlist
+  question: Which connection options may be set for this database, and which dangerous driver features are blocked on every path that saves a connection?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V1.3.2
+  - source: ADV-CVE-2023-38646
+    section: summary
+  - source: ADV-CVE-2023-37470
+    section: summary
+- id: R1-G2-027
+  name: Read-only data sources are enforced read-only
+  when:
+    node_type: data_source
+    condition: not (data_source.write_back_allowed = true)
+  requires:
+    slot: data_source.read_only_enforcement
+  question: How does the app make sure no query path can change data in this connected database?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.2.2
+  - source: ADV-METABASE-CVES
+    section: CVE-2022-24854
+- id: R1-G2-028
+  name: Data source queries need a timeout
+  when:
+    node_type: data_source
+  requires:
+    slot: data_source.query_timeout
+  question: How long may one query against this database run before it is cancelled?
+  severity: should
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V15.2.2
+- id: R1-G2-029
+  name: Data source queries need result and concurrency limits
+  when:
+    node_type: data_source
+  requires:
+    slot: data_source.result_limits
+  question: How many rows may be shown or downloaded, and how many queries may run at once?
+  severity: should
+  basis: source
+  citations:
+  - source: OWASP-API10
+    section: API4:2023 Unrestricted Resource Consumption
+- id: R1-G2-030
+  name: User-added connections need network limits
+  when:
+    node_type: data_source
+    condition: data_source.who_connects = 'tenant_admin' or data_source.who_connects = 'any_user'
+  requires:
+    slot: data_source.network_reachability
+  question: People other than the operator add connections. Which hosts may they point at, so the app cannot be used to reach internal systems?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.2.4
+  - source: CS-SSRF
+    section: 'Case 2: Application can send requests to ANY external IP address or domain name'
+- id: R1-G2-031
+  name: Data source result caches are keyed by permission context
+  when:
+    node_type: data_source
+  requires:
+    slot: data_source.result_cache
+  question: If query results or field values are cached, what is the cache keyed by so users with fewer rights never see another user's results?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V14.2.2
+  - source: ADV-CVE-2025-27141
+    section: summary
+  - source: ADV-METABASE-CVES
+    section: CVE-2024-55951
+- id: R1-G2-032
+  name: Data sources state row and column rules
+  when:
+    node_type: data_source
+  requires:
+    slot: data_source.row_column_rules
+  question: Which rows and columns of this database may each role see, and who may bypass that with raw SQL?
+  severity: should
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.3
+- id: R1-G2-033
+  name: Security-relevant settings are enforced server-side on every path
+  when:
+    node_type: config_setting
+    condition: config_setting.security_impact has 'loosens_access' or config_setting.security_impact has 'tightens_access' or config_setting.security_impact has 'changes_data_exposure'
+      or config_setting.security_impact has 'enables_code_or_network'
+  requires:
+    slot: config_setting.enforced_where
+  question: This setting changes access or exposure. Where does the server check it, and does every path to the same capability check it?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.3.1
+  - source: ADV-OWUI-CVES
+    section: capability switches
+- id: R1-G2-034
+  name: Security-relevant settings are audited
+  when:
+    node_type: config_setting
+    condition: config_setting.security_impact has 'loosens_access' or config_setting.security_impact has 'changes_data_exposure' or config_setting.security_impact has 'enables_code_or_network'
+  requires:
+    slot: config_setting.audited
+  question: Is every change to this setting recorded with who changed it, when, and the old and new value?
+  severity: should
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V16.2.1
+- id: R1-G2-035
+  name: Access-changing settings say what happens to existing data
+  when:
+    node_type: config_setting
+    condition: config_setting.security_impact has 'tightens_access' or config_setting.security_impact has 'changes_data_exposure'
+  requires:
+    slot: config_setting.change_effect
+  question: When this setting is switched, what happens to existing public links, files, caches and open sessions?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.3.2
+  - source: ADV-ZULIP-CVES
+    section: CVE-2026-25742
+- id: R1-G2-036
+  name: Writes that name other records check the caller's rights on them
+  when:
+    node_type: action
+    condition: action.operation = 'create' or action.operation = 'update' or action.operation = 'import'
+  requires:
+    slot: action.referenced_record_authz
+  question: The input may name a team, owner, parent or credential. How does the action confirm the caller may use each of those records?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: OWASP-API10
+    section: API1:2023 Broken Object Level Authorization
+  - source: ADV-CALCOM-CVES
+    section: webhook and credential actions
+- id: R1-G2-037
+  name: Caller-chosen fields and expansions are allowlisted
+  when:
+    node_type: action
+    condition: action.operation = 'read_one' or action.operation = 'list' or action.operation = 'search'
+  requires:
+    slot: action.field_selection
+  question: Can callers pick fields or expand related records here, and if so what is allowed and how deep?
+  severity: should
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V15.3.6
+  - source: ADV-CVE-2026-144440
+    section: summary
+  - source: ADV-CVE-2026-157898
+    section: summary
+- id: R1-G2-038
+  name: Autosaved drafts need a draft record with caps and cleanup
+  when:
+    node_type: screen
+    condition: screen.unsaved_changes = 'autosave_draft'
+  requires:
+    node_type: data_entity
+  question: This form autosaves drafts. Which record stores them, how many and how large may they be per user, how are two open tabs kept from overwriting each other, and which
+    job deletes old drafts (data_entity.draft_storage)?
+  severity: should
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V5.2.4
+  - source: ASVS5
+    section: V2.1.3
+- id: R1-G2-039
+  name: Vector embeddings need a reindex job
+  when:
+    node_type: data_field
+    condition: data_field.type = 'vector_embedding'
+  requires:
+    node_type: background_job
+  question: When the embedding model or dimension changes, which background job re-embeds existing records, and how are vectors from two models kept from being mixed in one
+    search?
+  severity: should
+  basis: practice
+  citations: []
+crosslink_rules:
+- id: R1-G2-XL-001
+  name: Membership removal reaches edits, deletes and metadata, not only reads
+  description: 'For every association entity M (kind association) with references fields to a container entity C and to a user or member entity: every action that writes an
+    entity E contained by C (E has a references field to C, or E scoped_by C, or E.access_inherited_from = C) with operation update, delete or command, and every action that
+    reads C itself (container name, description, member list), has an enforces link to E (resp. C). Membership is checked at call time, so a removed member''s old items stop
+    being editable or deletable and the container''s metadata stops being readable.'
+  applies_to:
+  - data_entity
+  - action
+  query_hint: 'for M in entities with slot(M,kind)=association: C in targets of references fields of M that are not the user entity; for E with (field f of E references C)
+    or (E,C) in L(scoped_by) or slot(E,access_inherited_from)=C: for a with (a,E) in L(writes) and slot(a,operation) in {update,delete,command}: require (a,E) in L(enforces);
+    for a with (a,C) in L(reads): require (a,C) in L(enforces).'
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: ASVS5
+    section: V8.3.2
+  - source: ADV-ZULIP-CVES
+    section: CVE-2023-32678 (removed users kept edit/delete), CVE-2023-47642 (former subscribers kept metadata access)
+- id: R1-G2-XL-002
+  name: Removing a member is followed through to every derived access
+  description: For every action or job that erases an association entity M or writes M with operation delete (member removal, leave, kick), the same node (or a job it triggers)
+    also writes or erases every entity that caches membership-derived access for that container (per-user read state, subscription rows, notification preferences, search ACL
+    documents, event queues), or the entity containing M states in data_entity.access_change_effects that such access is computed at read time. Every event_type whose payload_entities
+    include an entity contained by the container has audience_rule filled.
+  applies_to:
+  - action
+  - background_job
+  query_hint: 'for a with ((a,M) in L(erases) or ((a,M) in L(writes) and slot(a,operation)=delete)) and slot(M,kind)=association: D = entities with a references field to M''s
+    container C and to the user entity (other than M); require for each D: (a,D) in L(writes) or (a,D) in L(erases) or exists j in out(a,triggers) with (j,D) in L(writes)|L(erases),
+    else filled(C, data_entity.access_change_effects); for ev with payload(ev) intersect contained(C) != empty: require filled(ev, event_type.audience_rule).'
+  severity: warning
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.3.2
+  - source: ADV-ZULIP-CVES
+    section: CVE-2023-32678, CVE-2022-31017
+- id: R1-G2-XL-003
+  name: Moving a record re-checks both places and carries its dependents
+  description: A move is an action whose writable_fields include a references field f of entity E pointing to a container C (moving a message between channels, a file between
+    folders, a task between projects) with operation update or command. The move action has an enforces link to C (caller may write to source and destination) and to E; and
+    every entity D with access_inherited_from = E, or derived_from E (attachments, thumbnails, read state, search documents), is either written by the move action or a job
+    it triggers (access recomputed for the destination), or has all its readers enforcing E so access is evaluated at read time.
+  applies_to:
+  - action
+  query_hint: 'for a, f in slot(a,writable_fields) with slot(f,type)=reference and references(f)=C and C is a container of E=entity(f) and slot(a,operation) in {update,command}:
+    require (a,C) in L(enforces) and (a,E) in L(enforces); for D with slot(D,access_inherited_from)=E or (D,E) in L(derived_from): require (a,D) in L(writes) or exists j in
+    out(a,triggers) with (j,D) in L(writes) or all r in readers(D): (r,E) in L(enforces).'
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.3.2
+  - source: ADV-ZULIP-CVES
+    section: CVE-2024-27286 (moved messages kept access for viewers of the old stream)
+- id: R1-G2-XL-004
+  name: Visibility changes reach files, caches and derived copies
+  description: 'For every entity E that has a field with controls_visibility = true, or whose readers are gated_by or configured_by a config_setting with security_impact tightens_access
+    or changes_data_exposure: (a) no file or image field of E, or of an entity with access_inherited_from = E or derived_from E, has file_serving = public_cdn_url unless E''s
+    read rule is public for every value of that field or setting; (b) if E or any such dependent has caching = cdn_public_cache, the action that writes the visibility field
+    (or the setting change) triggers a background_job that purges those cache entries; (c) the visibility field''s writer or the setting''s change_effect names the revocation
+    of share links for E.'
+  applies_to:
+  - data_entity
+  - data_field
+  - config_setting
+  query_hint: 'V = entities E with exists f in fields(E): slot(f,controls_visibility)=true, plus E whose readers have gated_by/configured_by s with slot(s,security_impact)
+    has tightens_access|changes_data_exposure; Deps(E) = {E} + {D: slot(D,access_inherited_from)=E or (D,E) in L(derived_from)}; for D in Deps(E), g in fields(D) with type
+    in {file,image}: require slot(g,file_serving) != public_cdn_url; for D with slot(D,caching)=cdn_public_cache: require writer w of the visibility field (or s) has out(w,triggers)
+    containing a job writing/erasing D''s cache.'
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.3.2
+  - source: ASVS5
+    section: V14.2.2
+  - source: ADV-GHSA-298h-xgw6-4pv3
+    section: summary
+  - source: ADV-GHSA-3876-w96v-8v38
+    section: summary
+    note: derived local copies bypassed secure-upload rules
+  - source: ADV-ZULIP-CVES
+    section: CVE-2026-25742
+- id: R1-G2-XL-005
+  name: Attachments and children follow their parent's permissions
+  description: 'For every entity A with access_inherited_from = P: every action, screen, background_job, ai_feature or notification that reads, shows, exports or returns a
+    field of A has an enforces link to P (not only to A); every file or image field of A has file_serving signed_url_short_ttl or proxied_with_authz_check unless P is public_reference;
+    every entity derived_from A inherits P the same way (its readers enforce P); A''s erasure follows P (A''s referencing field to P has on_delete cascade or soft_delete_cascade,
+    or a job that erases P also erases A).'
+  applies_to:
+  - data_entity
+  query_hint: 'for A with filled(A,access_inherited_from)=P: for n with (n,A) or (n,field of A) in L(reads)|L(shows)|L(exports)|L(returns): require (n,P) in L(enforces); for
+    g in fields(A) with type in {file,image} and slot(P,ownership_model) != public_reference: require slot(g,file_serving) in {signed_url_short_ttl, proxied_with_authz_check};
+    for D with (D,A) in L(derived_from): apply same with P; require exists f in fields(A) references P with slot(f,on_delete) in {cascade, soft_delete_cascade} or every erases(P)
+    node also erases(A).'
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: ASVS5
+    section: V5.4.1
+  - source: ADV-GHSA-298h-xgw6-4pv3
+    section: summary
+  - source: ADV-ZULIP-CVES
+    section: CVE-2026-25742
+- id: R1-G2-XL-006
+  name: Hidden fields are not filter or sort oracles
+  description: 'For every action a and every field f in a''s filter_sort_fields: every role in allowed_for(a) is in f''s read_roles; f''s output_exposure is not never_returned
+    or masked; f''s type is not password_hash or secret_token. A data_field with filterable = true or sortable = true and output_exposure never_returned is an error in itself.'
+  applies_to:
+  - action
+  - data_field
+  query_hint: 'for a, f in slot(a,filter_sort_fields): require out(a,allowed_for) subset_of slot(f,read_roles) and slot(f,output_exposure) not in {never_returned, masked} and
+    slot(f,type) not in {password_hash, secret_token}; for f with (slot(f,filterable)=true or slot(f,sortable)=true) and slot(f,output_exposure)=never_returned: error.'
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.3
+  - source: MITRE-CWE
+    section: CWE-203
+  - source: ADV-GHOST-53949
+    section: summary
+  - source: ADV-GHOST-ALL
+    section: CVE-2023-31133 (filter), CVE-2026-105652 (sort)
+- id: R1-G2-XL-007
+  name: Caller-supplied parent ids are authorized
+  description: 'For every action a with operation create, update, command or import, and every field f in a''s writable_fields with type reference to an entity P whose ownership_model
+    is user_owned, tenant_owned, shared_between_users or possession_token: a has referenced_record_authz filled (not ''not needed''), a reads P, and a has an enforces link
+    to P; some security check verifying a covers a cross-tenant or foreign-owner id for f.'
+  applies_to:
+  - action
+  query_hint: 'for a with slot(a,operation) in {create,update,command,import}, f in slot(a,writable_fields) with slot(f,type)=reference, P=references(f), slot(P,ownership_model)
+    in {user_owned,tenant_owned,shared_between_users,possession_token}: require filled(a,action.referenced_record_authz) and (a,P) in L(reads) and (a,P) in L(enforces).'
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: OWASP-API10
+    section: API1:2023 Broken Object Level Authorization
+  - source: ADV-CALCOM-CVES
+    section: webhook and credential actions
+- id: R1-G2-XL-008
+  name: Expanded relations are declared as reads
+  description: 'For every action whose field_selection allows relation expansion and that reads entity E: every entity R reachable from E through a references field within
+    the stated expansion depth that the action may embed has a reads link from the action, so the enforcement crosslinks (R1-G6-101, R1-G6-123) see it. An action that may expand
+    to a partitioned entity (partitioned = true) enforces it.'
+  applies_to:
+  - action
+  query_hint: 'for a with filled(a,action.field_selection) and expansion allowed: for E in out(a,reads), R in refs^depth(E) listed as expandable: require (a,R) in L(reads);
+    if slot(R,partitioned)=true require (a,R) in L(enforces).'
+  severity: warning
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.3
+  - source: ADV-CVE-2026-157898
+    section: summary
+- id: R1-G2-XL-009
+  name: Every writer of a limited counter uses the same safe update
+  description: 'For every field f with limited_counter = true: every action that writes f has concurrency row_lock_or_atomic_update, unique_constraint_or_exclusion or timed_hold_then_confirm
+    (not not_applicable); every background_job that writes f, and every node with a compensates link whose target writes f (reversals, cancellations, usage reverts), writes
+    f too (no other path restores the counter) and is covered by f''s counter_update_rule.'
+  applies_to:
+  - data_field
+  query_hint: 'for f with slot(f,limited_counter)=true: for a in writers(f) of type action: require slot(a,action.concurrency) in {row_lock_or_atomic_update, unique_constraint_or_exclusion,
+    timed_hold_then_confirm}; for (u,t) in L(compensates) with (t,f) in L(writes): require (u,f) in L(writes).'
+  severity: error
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V2.3.4
+  - source: ASVS5
+    section: V15.4.3
+    note: locks used consistently
+  - source: ADV-MEDUSA-16997
+    section: summary
+- id: R1-G2-XL-010
+  name: Device-local commands reach server data only through server actions
+  description: An action with execution_side client_local has no reads or writes link to an entity whose storage_location is anything other than client_device_only; it reaches
+    server data only by a calls link to a server action (or by using an integration for a third-party API). It is not counted for server-only rules (rate limits, object authorization)
+    and is not allowed a runs_on link to a service_component.
+  applies_to:
+  - action
+  query_hint: 'for a with slot(a,execution_side)=client_local: for E in out(a,reads)|out(a,writes): require slot(E,storage_location)=client_device_only; require no (a,s) in
+    L(runs_on) with s a service_component.'
+  severity: warning
+  basis: practice
+  citations:
+  - source: ADV-GHSA-p632-vh57-j6x4
+    section: summary
+    note: CLI and server trust boundary
+- id: R1-G2-XL-011
+  name: Device-only records are not read on the server
+  description: An entity with storage_location client_device_only has no reads, writes, exports or erases link from any server-side node (an action with execution_side server,
+    a background_job not running on a client_app, an ai_feature calling a hosted model) and no integration receives its fields. If one does, the entity is not device-only and
+    the personal-data rules (CR-DATA-001 and friends) must apply.
+  applies_to:
+  - data_entity
+  query_hint: 'for E with slot(E,storage_location)=client_device_only: for n in in(E, reads|writes|exports|erases): require (n is action and slot(n,execution_side)=client_local)
+    or (n is background_job and exists (n,c) in L(runs_on) with c client_app); for f in fields(E): require slot(f,shared_with_integrations) empty.'
+  severity: error
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 4(2)
+    note: processing includes any operation on the data
+- id: R1-G2-XL-012
+  name: Events carry only what their emitters touch
+  description: 'For every event_type ev with payload_entities filled: each entity in payload_entities is read or written by at least one node that emits ev; an event with personal_data_in_payload
+    none carries no entity with contains_personal_data = true except as ids.'
+  applies_to:
+  - event_type
+  query_hint: 'for ev, e in slot(ev,payload_entities): require exists a in in(ev,emits) with (a,e) in L(reads)|L(writes); if slot(ev,personal_data_in_payload)=none: require
+    all e in payload_entities: slot(e,contains_personal_data) != true or payload holds only id fields of e.'
+  severity: warning
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 5(1)(c)
+  - source: ASYNCAPI3
+    section: Message Object payload
+proposals:
+- what: Add check.security_scope values access_revocation (member removal, move, visibility change), counter_concurrency and redos (check slot is owned by g6).
+  why: R1-G2-XL-001..005 and R1-G2-001/007/008 want a check that tries edit, delete, metadata, file and event access as a user who just lost access, parallel draws on a limited
+    counter, and pathological regex inputs; today only free text can say so.
+  citations:
+  - source: ADV-ZULIP-CVES
+    section: CVE-2023-32678, CVE-2023-47642
+  - source: ADV-MEDUSA-16997
+    section: summary
+- what: 'g4: add `and data_field.held_by_operator = true` to CR-OPS-001..008 (backup encryption, restore tests, log exclusions, test data, support access, encryption at rest,
+    log retention), which fire on data_field.personal_data alone.'
+  why: 'Same bug as CR-DATA-001/002 (fixed here): personal data that never leaves the user''s device needs none of the operator-side controls. data_field.held_by_operator (derive)
+    is added in this fragment for that condition.'
+  citations:
+  - source: GDPR
+    section: Art. 4(7)
+- what: 'g3: integration.credential_audience (which hosts may receive each credential) to mirror action.credential_host_binding on the integration side; g1: user_role.credential_type
+    value publishable_key.'
+  why: gh-cli advisories (token sent to TUF mirrors and submodule hosts) are integration-level too; a role that authenticates only with a publishable key must be recognisable
+    so checks can require it is read-only (R1-G2-003).
+  citations:
+  - source: ASVS5
+    section: V9.2.4
+- what: 'Engine: honour `not (...)` and `filled(...)` in when.condition and applies_when, and allow companion-rule conditions on a data_field to read its containing data_entity''s
+    slots (entity.storage_location, entity.audit_trail).'
+  why: CR-DATA-032, CR-DATA-049, R1-G2-002/027 and the device-only privacy fix depend on `not (x = v)` firing when x is unset; R1-G2-004 would ideally fire only when the containing
+    entity's audit_trail stores before/after values.
+  citations: []

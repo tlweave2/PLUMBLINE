@@ -1,0 +1,654 @@
+author: r2_a
+sources:
+- id: RFC8725
+  name: JSON Web Token Best Current Practices (RFC 8725, BCP 225)
+  publisher: IETF
+  kind: standard
+  url: https://www.rfc-editor.org/rfc/rfc8725
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-7229-q9pv-j6p4
+  name: 'Formbricks GHSA-7229-q9pv-j6p4 (CVE-2025-59934): missing JWT signature verification'
+  publisher: Formbricks / GitHub
+  kind: advisory
+  url: https://github.com/formbricks/formbricks/security/advisories
+  retrieved: '2026-12-23'
+- id: ADV-PLANE-SECFIX
+  name: Plane advisories that were incomplete fixes of earlier ones (GHSA-hhj8-7hv6-m74r after CVE-2026-27706; GHSA-whh3-5g95-4qhc after CVE-2026-30242)
+  publisher: makeplane / GitHub
+  kind: advisory
+  url: https://github.com/makeplane/plane/security/advisories
+  retrieved: '2026-12-23'
+- id: ADV-CHATWOOT-SQLI
+  name: Chatwoot filter API SQL injection fixed twice (CVE-2025-21628 / GHSA-g8f9-hh83-rcq9, then CVE-2026-44706 / GHSA-9pgm-75gg-6948)
+  publisher: Chatwoot / GitHub
+  kind: advisory
+  url: https://github.com/chatwoot/chatwoot/security/advisories
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-wwgj-929g-42cm
+  name: 'Plane GHSA-wwgj-929g-42cm: ORM field-name injection via group_by parameters on public boards'
+  publisher: makeplane / GitHub
+  kind: advisory
+  url: https://github.com/makeplane/plane/security/advisories
+  retrieved: '2026-12-23'
+- id: PLANE-MODELS
+  name: 'Plane source: work item models (IssueRelation, IssueSequence, Project identifier)'
+  publisher: makeplane
+  kind: practice_guide
+  url: https://raw.githubusercontent.com/makeplane/plane/preview/apps/api/plane/db/models/issue.py
+  retrieved: '2026-12-23'
+slots:
+- name: Minimum password length
+  question: 'How short can a password be (whole app: sign-up, change, reset, admin-set)?'
+  guidance: 15 when a password can be the only factor; 8 is allowed only when every account must also use MFA (feature.mfa_enforcement = required_all_users). Applies to every path that
+    sets a password.
+  value_type: number
+  default_value: 15
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  citations:
+  - source: NIST63B
+    section: 3.1.1.2 Password Verifiers
+  - source: ASVS5
+    section: V6.2.1
+  - source: CS-AUTH
+    section: Implement Proper Password Strength Controls
+  id: area_security.password_min_length
+  applies_when: exists feature.kind = 'sign_in_password' or exists feature.kind = 'password_change' or exists feature.kind = 'password_reset' or exists feature.signup_methods has 'email_password'
+    or exists data_field.type = 'password_hash'
+  not_needed_allowed: false
+  defaults:
+  - when: exists feature.mfa_enforcement = 'required_all_users'
+    value: 8
+  - value: 15
+  default_policy: default_accept
+  node_type: area_security
+  note: 'Moved from feature.password_min_length (round 2, findings 14/15): asked once for the whole app.'
+  basis: source
+- name: Maximum password length
+  question: How long can a password be (whole app)?
+  guidance: At least 64 characters; never truncated; all characters (incl. spaces, emoji) allowed.
+  value_type: number
+  default_value: 128
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  citations:
+  - source: ASVS5
+    section: V6.2.9
+  - source: ASVS5
+    section: V6.2.8
+  - source: NIST63B
+    section: 3.1.1.2 Password Verifiers
+  id: area_security.password_max_length
+  applies_when: exists feature.kind = 'sign_in_password' or exists feature.kind = 'password_change' or exists feature.kind = 'password_reset' or exists feature.signup_methods has 'email_password'
+    or exists data_field.type = 'password_hash'
+  not_needed_allowed: false
+  default_policy: default_accept
+  node_type: area_security
+  note: 'Moved from feature.password_max_length (round 2, findings 14/15): asked once for the whole app.'
+  basis: source
+- name: Block common and breached passwords
+  question: Are new passwords checked against common and breached password lists, on every path that sets one?
+  guidance: 'Yes: top common passwords plus a breached-password set (e.g. k-anonymity range API); show why it was refused.'
+  value_type: bool
+  default_value: true
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  citations:
+  - source: NIST63B
+    section: 3.1.1.2 Password Verifiers
+  - source: ASVS5
+    section: V6.2.4
+  - source: ASVS5
+    section: V6.2.12
+  - source: OSCAL-80053
+    section: IA-05(01) Password-based Authentication
+  id: area_security.password_blocklist
+  applies_when: exists feature.kind = 'sign_in_password' or exists feature.kind = 'password_change' or exists feature.kind = 'password_reset' or exists feature.signup_methods has 'email_password'
+    or exists data_field.type = 'password_hash'
+  not_needed_allowed: false
+  default_policy: default_accept
+  node_type: area_security
+  note: 'Moved from feature.password_blocklist (round 2, findings 14/15): asked once for the whole app.'
+  basis: source
+- name: Character-type rules
+  question: Do you force mixes of upper/lower/digits/symbols?
+  guidance: No composition rules (NIST 800-63B-4 and ASVS 5.0 forbid them); show a strength meter. Pick customer_mandated_rules only when a customer contract imposes them, and record
+    the contract clause in area_security.customer_mandated_auth_rules.
+  value_type: enum
+  enum_values:
+  - none_with_strength_meter
+  - none
+  - customer_mandated_rules
+  default_value: none_with_strength_meter
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  citations:
+  - source: ASVS5
+    section: V6.2.5
+  - source: NIST63B
+    section: 3.1.1.2 Password Verifiers
+  - source: CS-AUTH
+    section: Implement Proper Password Strength Controls
+  id: area_security.password_composition_rules
+  applies_when: exists feature.kind = 'sign_in_password' or exists feature.kind = 'password_change' or exists feature.kind = 'password_reset' or exists feature.signup_methods has 'email_password'
+    or exists data_field.type = 'password_hash'
+  not_needed_allowed: false
+  default_policy: default_accept
+  node_type: area_security
+  note: 'Moved from feature.password_composition_rules (round 2, findings 14/15): asked once for the whole app.'
+  basis: source
+- name: Forced password changes
+  question: Are users forced to change passwords on a schedule?
+  guidance: No periodic rotation; force a change only on evidence of compromise. Pick customer_mandated_schedule only when a customer contract imposes it, and record it in area_security.customer_mandated_auth_rules.
+  value_type: enum
+  enum_values:
+  - only_on_compromise
+  - customer_mandated_schedule
+  default_value: only_on_compromise
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  citations:
+  - source: ASVS5
+    section: V6.2.10
+  - source: NIST63B
+    section: 3.1.1.2 Password Verifiers
+  id: area_security.password_rotation
+  applies_when: exists feature.kind = 'sign_in_password' or exists feature.kind = 'password_change' or exists feature.kind = 'password_reset' or exists feature.signup_methods has 'email_password'
+    or exists data_field.type = 'password_hash'
+  not_needed_allowed: false
+  default_policy: default_accept
+  node_type: area_security
+  note: 'Moved from feature.password_rotation (round 2, findings 14/15): asked once for the whole app.'
+  basis: source
+- name: Show password option
+  question: Can users reveal what they typed in password boxes?
+  guidance: 'Yes: a show/hide toggle, hidden by default.'
+  value_type: bool
+  default_value: true
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  citations:
+  - source: OSCAL-80053
+    section: IA-06 Authentication Feedback
+  id: area_security.password_show_toggle
+  applies_when: exists feature.kind = 'sign_in_password' or exists feature.kind = 'password_change' or exists feature.kind = 'password_reset' or exists feature.signup_methods has 'email_password'
+    or exists data_field.type = 'password_hash'
+  default_policy: default_accept
+  node_type: area_security
+  note: 'Moved from feature.password_show_toggle (round 2, findings 14/15): asked once for the whole app.'
+  not_needed_allowed: true
+  basis: source
+- id: area_security.password_storage
+  node_type: area_security
+  name: Password storage
+  question: How are passwords stored?
+  guidance: 'Never plain or reversibly encrypted: Argon2id (m >= 19 MiB, t=2, p=1) or scrypt; bcrypt cost >= 10 only for legacy; rehash on login when parameters rise.'
+  value_type: text
+  applies_when: exists feature.kind = 'sign_in_password' or exists feature.kind = 'password_change' or exists feature.kind = 'password_reset' or exists feature.signup_methods has 'email_password'
+    or exists data_field.type = 'password_hash'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Argon2id m=19 MiB t=2 p=1 with a unique salt via a maintained library; rehash on sign-in when parameters rise
+  check_hint: 'Inspect a stored hash: Argon2id prefix and parameters match; no reversible encryption.'
+  citations:
+  - source: ASVS5
+    section: V11.4.2
+  - source: CS-PWSTORE
+    section: Introduction (summary bullets)
+  - source: CS-PWSTORE
+    section: Upgrading the Work Factor
+  note: Merged from feature.password_storage and data_field.password_hashing (round 2, finding 14).
+  basis: source
+- id: area_security.customer_mandated_auth_rules
+  node_type: area_security
+  name: Customer-mandated password rules
+  question: Which customer contract imposes password composition or rotation rules, and what exactly does it require?
+  guidance: Name the customer, the contract clause and the exact rule; the app applies it only to that customer's tenant where possible, and keeps the recommended rule elsewhere.
+  value_type: text
+  applies_when: area_security.password_composition_rules = 'customer_mandated_rules' or area_security.password_rotation = 'customer_mandated_schedule'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Reviewer confirms the clause exists and the rule is scoped as stated.
+  basis: practice
+  citations: []
+  note: 'Finding 30: a contract can impose rules the standards advise against; the plan records it instead of breaking the enum.'
+- name: Too many wrong attempts
+  question: What happens after repeated failed sign-ins or code entries (how many, in what window, then what)?
+  guidance: 'One policy for password, magic-link code, MFA and passkey attempts: threshold, window and response (delay, challenge, temporary lock); count per account, not only per IP;
+    never more than 100 consecutive failures; never let attackers lock real users out. Per-flow differences go in that feature''s acceptance criteria.'
+  value_type: json
+  default_value:
+    threshold: 10
+    window: PT15M
+    response: exponential delay then 15-minute soft lock with email notice
+    counter: per account and per IP
+  check_hint: Reviewer confirms the plan value is present and the built app matches it.
+  citations:
+  - source: ASVS5
+    section: V6.1.1
+  - source: ASVS5
+    section: V6.3.1
+  - source: NIST63B
+    section: 3.2.2 Rate Limiting (Throttling)
+  - source: OSCAL-80053
+    section: AC-07 Unsuccessful Logon Attempts
+  - source: CS-AUTH
+    section: Protect Against Automated Attacks
+  id: area_security.signin_throttling
+  applies_when: exists feature.kind in ['sign_in_password', 'sign_in_magic_link', 'sign_in_oauth', 'sign_in_passkey', 'sign_in_enterprise_sso', 'mfa']
+  not_needed_allowed: false
+  default_policy: default_accept
+  node_type: area_security
+  note: 'Moved from feature.signin_throttling (round 2, findings 14/15): asked once for the whole app.'
+  basis: source
+- id: area_security.session_idle_timeout
+  node_type: area_security
+  name: Session idle timeout
+  question: How long can a signed-in user be inactive before being signed out?
+  guidance: 'App-wide value; a role may set a shorter one in user_role.session_idle_timeout. NIST 800-63B-4: AAL2 inactivity SHOULD be <= 1 h, AAL3 <= 15 min; OWASP: 15-30 min for low-risk
+    apps.'
+  value_type: duration
+  applies_when: product.has_accounts = true or exists user_role.authenticated = true
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: PT30M
+  defaults:
+  - when: area_security.assurance_level = 'L3'
+    value: PT15M
+  - value: PT30M
+  check_hint: 'Idle a test session past the value: the next request is refused and the user is sent to sign in.'
+  citations:
+  - source: ASVS5
+    section: V7.3.1
+  - source: ASVS5
+    section: V7.1.1
+  - source: NIST63B
+    section: 2.2.3 Reauthentication (AAL2)
+  - source: CS-SESSION
+    section: Session Expiration
+  note: Moved from feature.session_idle_timeout (which applied only when a session_management feature existed).
+  basis: source
+- id: area_security.session_absolute_timeout
+  node_type: area_security
+  name: Session absolute timeout
+  question: What is the longest a normal sign-in lasts before the user must sign in again, even if active?
+  guidance: 'App-wide value; a role may set a shorter one in user_role.session_absolute_timeout. NIST 800-63B-4: AAL2 SHOULD be <= 24 h, AAL3 <= 12 h. "Keep me signed in" sessions follow
+    area_security.remember_me_duration instead.'
+  value_type: duration
+  applies_when: product.has_accounts = true or exists user_role.authenticated = true
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: PT24H
+  defaults:
+  - when: area_security.assurance_level = 'L3'
+    value: PT12H
+  - value: PT24H
+  check_hint: A session older than the value is refused even with recent activity.
+  citations:
+  - source: ASVS5
+    section: V7.3.2
+  - source: NIST63B
+    section: 2.1.3 Reauthentication (AAL1)
+  - source: NIST63B
+    section: 5.2 Reauthentication
+  note: Moved from feature.session_absolute_timeout.
+  basis: source
+- id: area_security.remember_me_duration
+  node_type: area_security
+  name: Keep-me-signed-in duration
+  question: If users tick "keep me signed in", how long can that sign-in last on the device?
+  guidance: 'At most 30 days (NIST AAL1 limit); off by default on shared devices. Not exempt from role limits: a role with a stricter user_role.session_absolute_timeout (privileged roles)
+    never gets a longer session from this option. Answer not needed if the option is not offered.'
+  value_type: duration
+  applies_when: exists feature.kind in ['sign_in_password', 'sign_in_magic_link', 'sign_in_oauth', 'sign_in_passkey', 'sign_in_enterprise_sso', 'mfa']
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: P30D
+  check_hint: With the box ticked the session survives a browser restart and ends after the value; a privileged role session still ends at its own absolute timeout.
+  citations:
+  - source: NIST63B
+    section: 2.1.3 Reauthentication (AAL1)
+  - source: ASVS5
+    section: V7.1.1
+  note: Moved from feature.signin_remember_me; answers finding 29 (remember-me vs admin absolute timeout).
+  basis: source
+- id: data_field.personal_data_classes
+  node_type: data_field
+  name: All personal-data classes in this field
+  question: This field can hold free text or structured answers. Which kinds of personal data can end up in it?
+  guidance: List every class the field can hold (a notes box or a JSON of tenant-defined answers can hold contact, health-adjacent and financial data at once). data_field.personal_data
+    holds the most sensitive one; export, erasure and log masking go by this full list.
+  value_type: enum_list
+  enum_values:
+  - identifying
+  - contact
+  - location
+  - financial
+  - authenticating
+  - behavioural
+  - demographic
+  - communication
+  - device_or_tracking_identifier
+  - preference
+  - professional
+  - profile
+  - household_or_family
+  - personal_document
+  applies_when: data_field.type in ['json', 'text_long', 'rich_text', 'markdown', 'array', 'file'] and data_field.personal_data != 'none'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Export and erasure tests include a value of each listed class; logs mask the field.
+  citations:
+  - source: GDPR
+    section: Art. 4(1)
+  - source: OSCAL-80053
+    section: PM-05(01)
+  note: Finding 68 (round 2). Kept data_field.personal_data single-valued so existing conditions keep working.
+  basis: source
+- id: milestone.variant_sweep
+  node_type: milestone
+  name: Variant sweep for a security fix
+  question: This step fixes a security weakness. Which other endpoints, jobs, client paths and inputs share the same pattern or touch the same records, and are they fixed too?
+  guidance: 'List every sibling path: same endpoint family and every input of it, other actions writing or reading the same entity, background jobs and webhooks doing the same fetch
+    or parse, CLI and mobile paths, and re-validation after redirects or DNS changes. Each listed path gets its own negative check (R2-A-004). "None found" must say what was searched.'
+  value_type: ref_list
+  ref_type:
+  - action
+  - background_job
+  - screen
+  - client_app
+  - integration
+  - data_field
+  applies_when: milestone.change_type = 'security_fix'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Every listed path has a security check that verifies it with a negative case.
+  basis: source
+  citations:
+  - source: ADV-PLANE-SECFIX
+    section: summary
+    note: SSRF and DNS-rebinding bypasses of earlier fixes
+  - source: ADV-CHATWOOT-SQLI
+    section: summary
+    note: second injection in another input of the same filter API
+- id: area_security.signed_token_verification
+  node_type: area_security
+  name: Signed token verification
+  question: Where the app issues or accepts self-contained signed tokens (JWTs, signed links, signed cookies), how are they verified?
+  guidance: Signature or MAC checked before any claim is read; algorithm allowlist (never none, no algorithm taken from the token header); keys from configuration, not from the token;
+    expiry and not-before enforced; audience and a purpose/type claim checked so an email-verification token cannot be replayed as a reset or session token; separate keys per purpose.
+    Answer "opaque random tokens stored server-side only" when no self-contained tokens are used.
+  value_type: text
+  applies_when: product.has_accounts = true or exists action.authentication in ['bearer_token', 'oauth_access_token'] or exists feature.kind = 'public_api'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: 'Verified with a maintained library: signature first, allowlisted algorithm (no none), key from config, exp/nbf enforced, aud and typ/purpose checked, one key per purpose;
+    or opaque server-side tokens only.'
+  check_hint: 'Tests send a token with a bad signature, alg none, an expired exp, the wrong audience, and a token of another purpose: each is refused before any claim is used.'
+  citations:
+  - source: ASVS5
+    section: V9.1.1
+  - source: ASVS5
+    section: V9.1.2
+  - source: ASVS5
+    section: V9.2.1
+  - source: ASVS5
+    section: V9.2.3
+  - source: RFC8725
+    section: 3.1 Perform Algorithm Verification
+  - source: RFC8725
+    section: 3.12 Use Mutually Exclusive Validation Rules for Different Kinds of JWTs
+  - source: ADV-GHSA-7229-q9pv-j6p4
+    section: summary
+    note: forged tokens authenticated as any user and reset passwords
+  basis: source
+- id: data_entity.self_relation
+  node_type: data_entity
+  name: Links records of the same type
+  question: Does this record link two records of the same type (blocked by, duplicate of, related to, parent of)?
+  guidance: 'Derived: true for an association entity with two reference fields to the same entity, or any entity with a field that references its own entity (data_field.references_own_entity).'
+  value_type: bool
+  applies_when: data_entity.kind = 'association' or exists data_field.references_own_entity = true
+  not_needed_allowed: true
+  default_policy: derive
+  check_hint: 'Plan check: association entities with two references to the same entity have this true.'
+  basis: source
+  citations:
+  - source: PLANE-MODELS
+    section: IssueRelation (blocked_by, relates_to, duplicate, start_before, finish_before)
+  note: Extends R1-G2-005 (self-reference fields) to association entities (Plane test).
+- id: data_entity.relation_types
+  node_type: data_entity
+  name: Relation types and directions
+  question: 'Which relation types exist between these records, and for each: is it symmetric, does it have an inverse name, and does it order the records?'
+  guidance: 'Draft a list of {type, symmetric: yes/no, inverse_name (e.g. blocked_by <-> blocking), ordering: yes/no}. Store each link once and derive the inverse; ordering types (blocks,
+    finish_before, parent) need cycle prevention.'
+  value_type: json
+  applies_when: data_entity.self_relation = true
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Creating A blocked_by B shows B blocking A; a symmetric link created from either side is one link.
+  basis: source
+  citations:
+  - source: PLANE-MODELS
+    section: IssueRelation relation_type values
+- id: data_entity.relation_integrity
+  node_type: data_entity
+  name: Relation integrity rules
+  question: How are self-links, duplicate links and loops refused when linking records of the same type?
+  guidance: Refuse a link from a record to itself; refuse a duplicate pair (in either direction for symmetric types); for ordering types refuse a link that would close a cycle, checked
+    on write in the same transaction; cap depth where reads walk the graph (see data_field.tree_limits).
+  value_type: text
+  applies_when: data_entity.self_relation = true
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Self-links and duplicate pairs refused (both directions for symmetric types); ordering types refuse cycles on write inside the transaction; graph reads capped at depth
+    50.
+  check_hint: 'Tests: link A to A -> 400; duplicate pair -> 409; A blocks B, B blocks A -> 409.'
+  basis: source
+  citations:
+  - source: MITRE-CWE
+    section: CWE-835
+    note: loop with unreachable exit
+  - source: PLANE-MODELS
+    section: IssueRelation
+- id: data_entity.relation_cross_partition
+  node_type: data_entity
+  name: Links across partitions
+  question: Can a link join records in different partitions (projects, workspaces), and what does a viewer who cannot see the far end get?
+  guidance: Say whether cross-partition links are allowed; the far end is shown only when the viewer may read it (otherwise a placeholder without title), and creating a link needs read
+    access to both ends. What deleting either end does follows data_field.on_delete of each reference.
+  value_type: text
+  applies_when: data_entity.self_relation = true
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Links stay inside one tenant; across partitions allowed only when the creator can read both ends; a viewer who cannot read the far end sees a placeholder with no title.
+  check_hint: A member of project A sees no title of a linked item in project B they cannot open.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V8.2.2
+  - source: PLANE-MODELS
+    section: IssueRelation
+- id: data_entity.live_merge_rules
+  node_type: data_entity
+  name: Live co-editing rules
+  question: For records edited live by many people at once, which server rules apply to the shared document?
+  guidance: Server holds the authoritative document state; each update is authorized against the record's access on the collaboration connection (not only at connect); limits on update
+    size and document size; history compaction or snapshot schedule; plain text/HTML derived server-side from the merged state and linked by derived_from so search, export and erasure
+    use it.
+  value_type: text
+  applies_when: data_entity.concurrency_control = 'crdt_merge'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Authoritative state on the collaboration server, persisted to the database; updates authorized per record on the live connection; max update 1 MB and document 10 MB;
+    snapshot and compact history daily; HTML/text derived server-side (derived_from).
+  check_hint: A user removed from the record stops receiving and sending updates within one message; an oversized update is refused.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V4.4.4
+  - source: PLANE-MODELS
+    section: Page / live collaboration server
+- id: data_entity.human_reference_scope
+  node_type: data_entity
+  name: Reference counter scope
+  question: 'Within what does the reference number count up: the whole app, each tenant, each partition (project), or each parent record?'
+  guidance: Pick the scope; numbers are unique within it. Per-partition counters (PROJ-123) need the partition key in every lookup.
+  value_type: enum
+  enum_values:
+  - global
+  - per_tenant
+  - per_partition
+  - per_parent_record
+  applies_when: filled(data_entity.human_reference)
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: per_tenant
+  check_hint: 'Two tenants can both have #1; within one tenant numbers never repeat.'
+  basis: source
+  citations:
+  - source: PLANE-MODELS
+    section: IssueSequence (per project)
+- id: data_entity.human_reference_allocation
+  node_type: data_entity
+  name: Reference number allocation
+  question: How are reference numbers allocated when many records are created at once, and may numbers have gaps or be reused?
+  guidance: Allocate atomically per scope (database sequence, or a counter row updated with a lock in the same transaction); gaps allowed; numbers never reused after deletion.
+  value_type: text
+  applies_when: filled(data_entity.human_reference)
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Per-scope counter row incremented under a row lock in the create transaction; gaps allowed; never reused.
+  check_hint: 50 parallel creates in one scope get 50 distinct numbers.
+  basis: source
+  citations:
+  - source: PLANE-MODELS
+    section: IssueSequence
+- id: data_entity.human_reference_prefix_change
+  node_type: data_entity
+  name: Reference prefix rename
+  question: If the prefix in the reference (e.g. a project key) can change, what happens to old references and links?
+  guidance: Old references keep resolving (alias table or redirect) so links in email, chat and other systems keep working; or the prefix is fixed once set.
+  value_type: text
+  applies_when: filled(data_entity.human_reference) and data_entity.human_reference_scope in ['per_partition', 'per_parent_record']
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Old prefixes kept as aliases that redirect to the current reference; links never break.
+  check_hint: After renaming the key, an old reference URL redirects to the item.
+  basis: source
+  citations:
+  - source: PLANE-MODELS
+    section: Project identifier (unique per workspace, changeable)
+companion_rules:
+- id: R2-A-003
+  name: A security fix is verified on every sibling path
+  when:
+    node_type: milestone
+    condition: milestone.change_type = 'security_fix'
+  requires:
+    node_type: check
+    link: verifies
+    direction: incoming
+    condition: check.kind = 'security' and filled(check.negative_cases)
+  question: This step fixes a security weakness. Which security check proves the reported path and every path in the variant sweep now refuse the attack?
+  severity: should
+  basis: source
+  citations:
+  - source: ADV-PLANE-SECFIX
+    section: summary
+  - source: ADV-CHATWOOT-SQLI
+    section: summary
+  note: Extends CR-TRACE-023 (regression check) for change_type security_fix.
+crosslink_rules:
+- id: R2-A-010
+  name: Restricted records protect their sensitive fields
+  description: Every data_entity with classification restricted has at least one field whose data_field.encryption is field_encrypted, hashed_one_way or tokenized_by_provider, or a decision
+    record saying why storage-level encryption is enough.
+  applies_to: data_entity
+  query_hint: 'for e with slot(e, data_entity.classification) = ''restricted'': exists f in contains(e) with slot(f, data_field.encryption) != ''plain_with_storage_encryption'', or a
+    decision for (e, R2-A-010).'
+  severity: warning
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V14.1.2
+  - source: ASVS5
+    section: V14.2.4
+  uses_slots:
+  - data_entity.classification
+  - data_field.encryption
+- id: R2-A-001
+  name: Security overrides are stricter than the app value
+  description: A per-role or per-action override of an app-wide security value (user_role.session_idle_timeout, user_role.session_absolute_timeout, action.rate_limit) is stricter than
+    the area_security value it inherits from, or carries a decision record giving the reason.
+  applies_to:
+  - user_role
+  - action
+  query_hint: 'for each slot s with inherits_from = o and filled(n, s): parse both; value(n, s) <= value(o) for durations and limits, else require a decision for (n, R2-A-001).'
+  severity: warning
+  basis: source
+  citations:
+  - source: NIST63B
+    section: 2.2.3 Reauthentication (AAL2)
+  - source: ASVS5
+    section: V7.3.1
+  uses_slots:
+  - user_role.session_idle_timeout
+  - user_role.session_absolute_timeout
+  - action.rate_limit
+  - area_security.session_idle_timeout
+  - area_security.session_absolute_timeout
+  - area_security.rate_limiting
+- id: R2-A-002
+  name: Backup periods promised to users cover the real backup retention
+  description: data_entity.backup_expiry on every personal-data entity, and any backup period stated in area_privacy_legal.retention_default, are at least area_reliability.backup_retention;
+    otherwise the privacy notice promises deletion sooner than backups actually expire.
+  applies_to:
+  - data_entity
+  - area_privacy_legal
+  query_hint: 'parse durations; for e with filled(e, data_entity.backup_expiry): value >= area_reliability.backup_retention; the rendered retention_default backup clause equals area_reliability.backup_retention.'
+  severity: error
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 5(1)(e)
+  - source: GDPR
+    section: Art. 17(1)
+  uses_slots:
+  - data_entity.backup_expiry
+  - area_reliability.backup_retention
+  - area_privacy_legal.retention_default
+- id: R2-A-004
+  name: Every path in a variant sweep has its own negative check
+  description: For a milestone with change_type security_fix, every node listed in milestone.variant_sweep is the target of a verifies link from a check of kind security whose negative_cases
+    name that path.
+  applies_to: milestone
+  query_hint: 'for m with slot(m, milestone.change_type) = ''security_fix'': for x in slot(m, milestone.variant_sweep): exists c with (c verifies x) and slot(c, check.kind) = ''security''
+    and filled(c, check.negative_cases).'
+  severity: warning
+  basis: source
+  citations:
+  - source: ADV-PLANE-SECFIX
+    section: summary
+  - source: ADV-CHATWOOT-SQLI
+    section: summary
+  uses_slots:
+  - milestone.change_type
+  - milestone.variant_sweep
+  - check.kind
+  - check.negative_cases
+- id: R2-A-005
+  name: Association entities linking the same type declare relation rules
+  description: A data_entity of kind association with two or more reference fields pointing at the same entity has self_relation = true, so relation_types and relation_integrity are
+    asked; ordering relation types have a cycle check.
+  applies_to: data_entity
+  query_hint: 'for e with slot(e, data_entity.kind) = ''association'' and count(f in contains(e) with slot(f, data_field.type) = ''reference'' grouped by out(f, references)) >= 2 for
+    one target: require slot(e, data_entity.self_relation) = true and filled(e, data_entity.relation_types).'
+  severity: warning
+  basis: source
+  citations:
+  - source: MITRE-CWE
+    section: CWE-835
+  - source: PLANE-MODELS
+    section: IssueRelation
+  uses_slots:
+  - data_entity.kind
+  - data_field.type
+  - data_entity.self_relation
+  - data_entity.relation_types
+proposals: []

@@ -1,0 +1,27 @@
+# Merge-time fixes, applied after loading fragments. Each has a reason, so the review trail is clear.
+# ops: set (dotted path on the object), drop, replace_in_conditions (regex over every condition string)
+round: merge-1
+fixes:
+  - {op: replace_in_conditions, pattern: "product\\.regions_served has 'us'(?!_)", replace: "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other']", reason: "No 'us' value; US is split by state in product.regions_served."}
+  - {op: replace_in_conditions, pattern: "'worldwide'", replace: "'global'", reason: "Enum value is 'global'."}
+  - {op: set, target: rule, id: CR-TRACE-013, path: when.condition, value: "milestone.phase = 'story'", reason: "count() is not in the condition language; the rule's requires already checks for a foundation milestone."}
+  - {op: set, target: rule, id: CR-TRACE-014, path: when.condition, value: "exists node_type = 'action'", reason: "Link-existence conditions are not in the language; any plan with actions needs the authorization-matrix check."}
+  - {op: set, target: rule, id: CR-TRACE-015, path: when.condition, value: "exists data_entity.ownership_model in ['user_owned', 'tenant_owned', 'shared_between_users']", reason: "Rewritten from 'exists owned_by link' to the owner slot."}
+  - {op: drop, target: rule, id: CR-DATA-095, reason: "Same trigger and target as CR-G1-ACCT-003 (account deletion needs an erasure job); its per-entity wording is folded into that rule's question."}
+  - {op: set, target: rule, id: CR-G1-ACCT-003, path: question, value: "Deleting an account must actually erase the data (after any grace period). Which job deletes or anonymizes every personal-data entity for the account, following each entity's erasure rule, including search indexes, file storage and backups' expiry?", reason: "Merged CR-DATA-095."}
+  - {op: set, target: rule, id: CR-LEG-MOB-002, path: chain_from, value: CR-G1-ACCT-001, reason: "Chain parent CR-LEG-MOB-001 merged into CR-G1-ACCT-001."}
+  - {op: drop, target: rule, id: CR-LEG-MOB-001, reason: "Duplicate of CR-G1-ACCT-001 (in-app account deletion on mobile); both cite Apple 5.1.1(v) and Google Play."}
+  - {op: set, target: rule, id: CR-NOT-002, path: requires, value: {slot: area_email_delivery.dmarc}, reason: "Point the SPF/DKIM/DMARC rule at a slot so it is checkable (g3 proposal 1)."}
+  - {op: set, target: rule, id: CR-G1-AUTH-004, path: requires, value: {slot: area_email_delivery.sending_domain}, reason: "Chain end pointed at the email area node; now the sender-domain slot (g1 proposal 5)."}
+  - {op: set, target: rule, id: CR-G1-AUTH-013, path: requires, value: {slot: area_email_delivery.sending_domain}, reason: "As above."}
+  - {op: set, target: rule, id: CR-G1-AUTH-014, path: requires, value: {slot: area_email_delivery.provider}, reason: "As above."}
+  - {op: set, target: rule, id: CR-G1-TEAM-003, path: requires, value: {slot: area_email_delivery.sending_domain}, reason: "As above."}
+  - {op: set, target: xl, id: XL-157, path: uses_slots, value: [area_hosting.config_inventory], reason: "area_hosting.env_vars does not exist; the env var list is config_inventory."}
+  - {op: set, target: xl, id: XL-026, path: applies_to, value: plan, reason: "Normalise scope name."}
+  - {op: set, target: xl, id: XL-130, path: applies_to, value: plan, reason: "Normalise scope name."}
+  - {op: set, target: xl, id: XL-154, path: applies_to, value: plan, reason: "Normalise scope name."}
+distinct_pairs:  # same trigger and target type, but different companions (different notifications/checks)
+  - [CR-G1-AUTH-005, CR-G1-AUTH-002]
+  - [CR-G1-AUTH-034, CR-G1-AUTH-033]
+  - [CR-TRACE-028, CR-TRACE-012]
+  - [CR-NOT-002, CR-NOT-001]

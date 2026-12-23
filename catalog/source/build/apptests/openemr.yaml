@@ -1,0 +1,412 @@
+app: OpenEMR
+repo: https://github.com/openemr/openemr
+status: complete
+docs_urls:
+- https://www.open-emr.org/wiki/index.php/OpenEMR_Features
+- https://www.open-emr.org/wiki/index.php/OpenEMR_8.1.0_ONC_Ambulatory_EHR_Certification_Requirements
+- https://raw.githubusercontent.com/openemr/openemr/master/README.md
+- https://raw.githubusercontent.com/openemr/openemr/master/API_README.md
+- https://raw.githubusercontent.com/openemr/openemr/master/FHIR_README.md
+- https://raw.githubusercontent.com/openemr/openemr/master/Documentation/api/AUTHENTICATION.md
+- https://raw.githubusercontent.com/openemr/openemr/master/Documentation/api/AUTHORIZATION.md
+- https://raw.githubusercontent.com/openemr/openemr/master/src/Common/Logging/EventAuditLogger.php
+- https://raw.githubusercontent.com/openemr/openemr/master/src/Common/Logging/Audit/LogTablesSink.php
+- https://raw.githubusercontent.com/openemr/openemr/master/library/globals.inc.php
+- https://open-emr.org/wiki/index.php/Configuring_and_testing_Emergency_access
+- https://github.com/openemr/openemr/security/advisories
+items_mapped: 80
+mapping_sample:
+- 'Breakglass user -> (missing) feature/break_glass_access: activation, notification_on_use, forced_audit_scope, post_use_review'
+- Audit log categories incl. SELECT -> feature/audit_log + config_setting(security_impact=changes_data_exposure) per category
+- 'Patient portal user -> user_role(end_user): record_scope=own_records_only; action.object_authz_rule on every portal endpoint (pid binding)'
+- 'SMART patient token -> user_role(api_client): credential_scopes=patient/*.rs; (missing) health_data_interop.patient_compartment_enforcement'
+- 'OAuth2 server -> feature/oauth_authorization_server: oauth_as_client_registration, oauth_as_scopes, oauth_as_consent, oauth_as_token_lifetimes'
+- 'Bulk $export -> feature/data_export: export_scope, export_delivery; action.execution_mode=async_202_status_url'
+- 'Documents -> feature/file_upload: file_content_check, file_malware_scan; area_security.field_level_encryption'
+- 'Clinical notes (CAMOS, Nation Notes) -> data_field(rich_text): rich_text_sanitizer; screen.untrusted_text_rendering'
+- Idle logout -> user_role.session_idle_timeout + area_privacy_legal.hipaa_automatic_logoff
+- 'LDAP sign-in -> feature/sign_in_ldap: ldap_input_escaping, mfa_all_auth_paths'
+- 'Appointment reminders -> notification(sms): sms_consent_type, notification.personal_data_in_content'
+- Online payments -> feature/payments_one_time + area_billing
+- 'Multisite -> feature/teams_orgs: org_isolation'
+- 'ERA/835 upload -> action(import): import_rules, filesystem_path_inputs'
+- Claims 837 to clearinghouse -> integration + (missing) feature/medical_claims_billing
+misfits:
+- type: missing_kind
+  proposed_id: break_glass_access
+  description: 'A user gets access beyond their normal rights to a record in an emergency, with that use made visible and reviewed (OpenEMR: ''Emergency login'' breakglass ACL group whose accounts stay
+    inactive until an admin activates them, an email to a configured address on activation, and gbl_force_log_breakglass forcing every query of those users into the audit log). area_privacy_legal.hipaa_emergency_access
+    is one text slot that only applies to hosted HIPAA operators, and area_admin.break_glass_access is about getting into production infra. Also needed outside health (finance fraud ops, legal holds). Slots:
+    who_can_invoke (roles), activation_model (pre-provisioned disabled accounts activated by admin vs self-service override in context), reason_capture (required free text/coded reason before access), scope_of_override
+    (which records and actions: read only, write, all patients), time_limit (auto-expiry of the elevated access), notification_on_use (who is told immediately, through which channel), forced_audit_scope
+    (every read incl. list/search, not just changes), post_use_review (who reviews each use, within how long, and what happens on misuse), patient_notice (is the subject told). Companions: CR feature/audit_log
+    with read events; CR notification(security) on activation; CR area_privacy_legal.hipaa_audit_review must cover break-glass entries; XL break-glass path enforces the same audit as normal reads (enforces
+    link).'
+  evidence_url: https://raw.githubusercontent.com/openemr/openemr/master/src/Common/Logging/BreakglassChecker.php
+  suggested_source: 45 CFR 164.312(a)(2)(ii) emergency access procedure; 45 CFR 170.315(d)(6); HL7 Healthcare Privacy and Security Classification (purpose of use ETREAT)
+- type: missing_kind
+  proposed_id: consent_and_disclosures
+  description: 'Patient-level privacy choices and the record of who received their data. OpenEMR demographics store HIPAA preferences (allow mail, voice, SMS, email, immunization registry, health information
+    exchange, portal; NPP received date) and a per-patient Disclosures log; US law adds restriction requests and segmented records. cookie_consent and privacy_requests are about tracking and GDPR-style
+    rights, not care-data sharing. Slots: communication_preferences (channels allowed per patient and what may be said on each; confidential communications 164.522(b)), sharing_consents (HIE, registries,
+    research, third-party apps; opt-in/opt-out by jurisdiction), restriction_requests (patient asks not to share with a health plan when paid out of pocket; how the restriction is enforced in claims), accounting_of_disclosures
+    (which disclosures are logged, what each entry holds: date, recipient, purpose, description; 6-year look-back; report to the patient within 60 days), sensitive_data_segmentation (42 CFR Part 2 substance-use,
+    psychotherapy notes, reproductive health, HIV, adolescent confidential services; labels and redisclosure notice), npp_acknowledgement (notice of privacy practices given and signed when), consent_revocation
+    (effect on data already shared), minor_confidentiality (which data a guardian proxy may not see). Companions: CR notifications and reminders read communication_preferences before sending (the reminder
+    job must check allow_sms/allow_email); CR medical_claims_billing honors restriction_requests; CR health_data_interop outbound exchange honours sharing_consents and segmentation labels; CR legal_conditional
+    42 CFR Part 2 when substance-use treatment records are held.'
+  evidence_url: https://www.open-emr.org/wiki/index.php/OpenEMR_Features
+  suggested_source: 45 CFR 164.522, 164.528, 164.520; 42 CFR Part 2; HL7 DS4P
+- type: missing_kind
+  proposed_id: health_data_interop
+  description: 'Standards-based clinical data exchange: FHIR R4/US Core API, SMART on FHIR app launch and scopes, Bulk Data, C-CDA documents, Direct messaging, HL7 v2 feeds. public_api and oauth_authorization_server
+    hold the plumbing but nothing asks the health-specific facts, and OpenEMR''s advisories cluster exactly here (patient compartment bypasses, SMART patient binding IDOR, C-CDA XSLT XSS). Slots: standards_and_versions
+    (FHIR R4 + US Core version, SMART version, Bulk Data version, C-CDA R2.1, HL7 v2.5.1 profiles), patient_compartment_enforcement (a patient-context token may only reach resources in that patient''s compartment,
+    including Person/Practitioner/Media/QuestionnaireResponse; how this is enforced centrally), launch_context_binding (how the EHR launch patient/encounter is bound to the token and re-checked against
+    the user''s access), app_registration_policy (dynamic registration, manual vs automatic approval; patient-access apps may not be refused except for security, US 48h practice), inbound_document_handling
+    (C-CDA/CCD or FHIR documents from outside are untrusted: XSLT/stylesheet rendering stripped of scripts and event handlers, size limits, validation), patient_generated_data_review (data from patient
+    apps held for clinician review before it enters the chart), bulk_export_controls (who may run system exports, throttling, file expiry, access to output files), endpoint_publication (publish FHIR service
+    base URL and capability statement; ONC endpoint list), conformance_testing (Inferno/ONC test kits in CI), reconciliation_of_imports (merge incoming problems/meds/allergies with existing). Companions:
+    CR oauth_authorization_server; CR XL every FHIR read route enforces the patient compartment (enforces link to each data_entity); CR audit_log records API reads with client id; CR check runs the conformance
+    suite; CR legal_conditional information blocking (45 CFR 171) when the operator is a health care provider or certified developer.'
+  evidence_url: https://raw.githubusercontent.com/openemr/openemr/master/FHIR_README.md
+  suggested_source: HL7 FHIR R4; US Core IG; SMART App Launch v2.2; FHIR Bulk Data; 45 CFR 170.315(g)(10); 45 CFR Part 171
+- type: missing_kind
+  proposed_id: patient_chart
+  description: 'The longitudinal record of a person kept by professionals about them (patients, clients, students, case files): encounters/visits, problems, meds, allergies, immunizations, notes, documents.
+    Unlike user_generated_content the subject is not the author and often not a user; unlike data_entity alone it needs legal-record rules. Slots: chart_data_classes (USCDI or domain list), terminology_bindings
+    (ICD-10-CM, SNOMED CT, LOINC, RxNorm, CVX, UCUM per field), note_signing_and_lock (who may sign, co-sign, when a signed note locks, addenda instead of edits), amendment_process (subject asks for a change;
+    accept/deny within 60 days, denial statement linked to the record, ONC (d)(4)), identity_matching (how a new person is matched to an existing chart; duplicate detection; merge/unmerge with audit), record_sensitivity_levels
+    (restricted encounters/notes and who may see them), misfiled_item_correction (moving a document or result to another chart needs write rights on both and leaves a trail), deceased_handling (stop reminders
+    and portal, retention clock), legal_record_retention (state/national minimum retention incl. minors to age of majority plus N years; deletion only after it; erasure requests limited), record_release_copies
+    (what goes in a copy of the record and how fast; 30 days under HIPAA access right). Companions: CR audit_log with read events on every chart entity; CR retention rules override account_deletion for
+    the subject; CR identity merge requires approval_workflow; XL every chart entity has an owning patient reference and object_authz on it.'
+  evidence_url: https://www.open-emr.org/wiki/index.php/OpenEMR_Features
+  suggested_source: 45 CFR 164.524, 164.526; 45 CFR 170.315(d)(4); USCDI v3; practice
+- type: missing_kind
+  proposed_id: e_prescribing
+  description: 'Prescriber sends prescriptions to pharmacies electronically (OpenEMR: Weno and Ensora eRx partners, print/fax with DEA/NPI/state license, in-house dispensary, pharmacy directory sync). Slots:
+    network_route (Surescripts via certified intermediary; which partner), message_types (NewRx, CancelRx, RxChange, RxRenewal, RxFill), controlled_substances (EPCS: identity proofing, two-factor signing,
+    two-person logical access control, audit and monthly reports per DEA 21 CFR 1311; or not supported), interaction_checking (drug-drug, drug-allergy, dose range; source database; override reasons), formulary_and_benefit
+    (real-time benefit check), pdmp_check (state prescription monitoring lookup before controlled Rx), pharmacy_directory_sync (refresh schedule, who may trigger it, failure handling), medication_history_import
+    (and reconciliation into the chart), prescriber_credentials (DEA, NPI, state license stored per prescriber and checked), printed_rx_security (tamper-resistant paper rules). Companions: CR step_up_reauth
+    for signing controlled prescriptions; CR audit_log entries per Rx event; CR patient_chart medication list updated from sent Rx; CR legal_conditional EPCS/DEA when controlled drugs are prescribed.'
+  evidence_url: https://raw.githubusercontent.com/openemr/openemr/master/library/globals.inc.php
+  suggested_source: 21 CFR Part 1311; NCPDP SCRIPT 2023011; 45 CFR 170.315(b)(3)
+- type: missing_kind
+  proposed_id: orders_and_results
+  description: 'Lab/imaging/procedure orders sent to outside performers and results flowing back (OpenEMR: procedure providers, order compendium install, HL7 2.5.1 orders/results over SFTP, pending orders
+    report, DICOM). Slots: order_catalog_source (compendium per lab, who may install/replace it: GHSA-jh2v), transmission (HL7 v2 ORM/ORU, FHIR ServiceRequest, SFTP/MLLP, requisition PDF), result_matching
+    (how an incoming result is tied to the right patient and order; unsolicited results queue), abnormal_and_critical_routing (who must see abnormal/critical results and within how long; acknowledgement),
+    result_release_to_patient (immediate portal release vs hold; US Cures Act information-blocking limits on delays), specimen_labels (barcodes, specimen tracking), cancellation_and_corrections (corrected
+    results supersede and notify), performing_lab_compliance (CLIA identifiers on reports). Companions: CR notification for critical results with escalation; CR audit_log category lab-order/lab-results;
+    CR integration.reconciliation for missed result files; CR consent_and_disclosures sensitive results (HIV, genetic) segmentation.'
+  evidence_url: https://raw.githubusercontent.com/openemr/openemr/master/src/Common/Logging/EventAuditLogger.php
+  suggested_source: HL7 v2.5.1 ELR/LRI; 42 CFR 493 (CLIA); 45 CFR Part 171; practice
+- type: missing_kind
+  proposed_id: clinical_decision_support
+  description: 'Rules evaluate a person''s record and raise reminders, alerts or suggestions to staff or the subject (OpenEMR Clinical Decision Rules: active popups, passive widgets, patient reminders,
+    rule editor, CDR engine query audit). ai_feature covers model calls but not deterministic rules; user_automations runs workflows, not advice. Slots: rule_sources_and_versions (who authored each rule,
+    evidence/reference, version and review date), intervention_types (active interruptive alert, passive reminder, patient reminder, order set), source_attributes_shown (ONC DSI (b)(11) attributes shown
+    to users, incl. for predictive models), override_and_feedback (can users dismiss, must they give a reason, is it recorded), alert_fatigue_controls (thresholds, snooze, role targeting), authoring_rights
+    (who may create/edit rules, review before go-live), evaluation_timing (on chart open, nightly batch, on data change), performance_monitoring (how rule accuracy and override rates are reviewed). Companions:
+    CR audit_log for rule edits and firings; CR notification for patient reminders honours consent_and_disclosures.communication_preferences; CR ai_feature.high_risk_domain=medical_health if any rule is
+    model-based.'
+  evidence_url: https://raw.githubusercontent.com/openemr/openemr/master/library/globals.inc.php
+  suggested_source: 45 CFR 170.315(b)(11) decision support interventions; practice
+- type: missing_kind
+  proposed_id: medical_claims_billing
+  description: 'Billing third-party payers for services delivered (revenue cycle), distinct from area_billing (the product charging its own customers) and invoicing. OpenEMR: fee sheet with CPT/HCPCS/ICD-10,
+    X12 837P/837I and paper CMS-1500/UB-04, X12 partners with SFTP to clearinghouses, 270/271 eligibility, 835 ERA posting and manual EOB, patient ledger and statements, POS. Slots: code_sets_and_versions
+    (CPT, HCPCS, ICD-10-CM, modifiers; annual update process and licensing of CPT), claim_formats (X12 5010 837P/837I, paper), submission_channel (clearinghouse, direct payer, SFTP credentials custody),
+    eligibility_checks (270/271 when and by whom), remittance_posting (835 auto-posting rules, adjustments, denials, balancing), claim_scrubbing (edits before submission), patient_responsibility (statements,
+    payment plans, collections), payer_restrictions (honour out-of-pocket restriction requests), billing_audit (who changed a charge or adjustment). Companions: CR audit_log for charge edits; CR import
+    rules for ERA files (path safety, duplicates); CR consent_and_disclosures.restriction_requests; CR area_privacy_legal minimum necessary for billing roles.'
+  evidence_url: https://www.open-emr.org/wiki/index.php/OpenEMR_Features
+  suggested_source: '45 CFR Part 162 (HIPAA transaction and code set standards: X12 5010); practice'
+- type: missing_kind
+  proposed_id: mandated_reporting
+  description: 'The app produces reports a regulator, registry or program requires, in a fixed format, for a period, often submitted electronically (OpenEMR: eCQM QRDA I/III, AMC/MIPS measures, immunization
+    registry HL7 VXU, syndromic surveillance ADT). Same shape for tax forms (1099), financial regulators, accessibility conformance reports. export_reports asks format/delivery only. Slots: report_specs_and_versions
+    (which measure set or message spec, yearly versions), reporting_period (calendar, performance period selection), data_completeness_rules (what counts in numerator/denominator; exclusions), submission_channel
+    (portal upload, HL7 interface, API; test vs production endpoints), validation_before_submit (schema/validator; warn on test services that must not receive real data), attestation_owner (who signs off;
+    the software never attests for the user), output_access (who may download report files that contain identifiable data: GHSA-6p9h), recordkeeping (how long submitted files and acknowledgements are kept).
+    Companions: CR audit_log for report generation/download; CR action.allowed_roles on report downloads; CR background_job for long report runs with progress; CR integration per registry.'
+  evidence_url: https://www.open-emr.org/wiki/index.php/OpenEMR_Features
+  suggested_source: 45 CFR 170.315(c)(1)-(3), (f)(1)-(2); CMS QRDA IG; practice
+- type: missing_slot
+  proposed_id: feature.audit_tamper_evidence
+  description: 'OpenEMR stores a SHA3-512 checksum of each audit row (and of API bodies) so altered entries can be detected, as ONC (d)(2) requires tamper-resistance. The catalog has audit store and retention
+    but no slot for integrity of the audit trail itself (checksums, hash chain, write-once store, who can delete). Proposed: feature.audit_tamper_evidence (enum: none, per_row_hash, hash_chain, worm_storage,
+    external_append_only).'
+  evidence_url: https://raw.githubusercontent.com/openemr/openemr/master/src/Common/Logging/Audit/LogTablesSink.php
+  suggested_source: 45 CFR 170.315(d)(2); ASTM E2147-18
+- type: missing_slot
+  proposed_id: feature.audit_external_forwarding
+  description: 'OpenEMR can forward audit events as IHE ATNA messages to an RFC 5425 TLS syslog collector with mutual certificates. No slot asks whether audit events are sent to an outside collector, in
+    which standard format, over what transport and what happens if it is down. Proposed: feature.audit_forwarding (target, format: ATNA/RFC 3881, CEF, JSON; transport security; buffering).'
+  evidence_url: https://raw.githubusercontent.com/openemr/openemr/master/src/Common/Logging/EventAuditLogger.php
+  suggested_source: IHE ITI TF-1 ATNA; RFC 5425
+- type: missing_slot
+  proposed_id: feature.audit_read_event_toggles
+  description: 'OpenEMR lets admins switch off categories, including SELECT (read) logging, and its certification page suggests non-ONC sites turn read logging off for speed. A setting that removes HIPAA
+    read-auditing is a config_setting with security_impact, but no rule ties audit_trail=all_changes_and_reads to ''cannot be disabled'' or ''disabling is itself audited and warned''. Proposed slot feature.audit_categories_configurable
+    (which categories an operator may turn off) + CR: health data -> read logging cannot be turned off silently.'
+  evidence_url: https://www.open-emr.org/wiki/index.php/OpenEMR_8.1.0_ONC_Ambulatory_EHR_Certification_Requirements
+  suggested_source: 45 CFR 164.312(b); 45 CFR 170.315(d)(2)
+- type: missing_slot
+  proposed_id: user_role.proxy_access_rules
+  description: 'Patient portals let guardians or caregivers act for a minor or dependent adult, and that access changes with age (often 12-18 depending on state) and must hide adolescent-confidential data.
+    parent_guardian kind exists, but no slot asks how a proxy is granted, verified, scoped, aged out and revoked. Proposed: user_role.proxy_grant_and_verification, user_role.proxy_scope, user_role.proxy_age_transition.'
+  evidence_url: https://www.open-emr.org/wiki/index.php/OpenEMR_Features
+  suggested_source: 45 CFR 164.502(g) personal representatives; practice
+- type: missing_slot
+  proposed_id: product.standards_compliance=onc_certification
+  description: 'ONC Health IT Certification (45 CFR 170.315) drives large parts of OpenEMR (Inferno test in CI, required globals, certified criteria list, transparency of costs). product.standards_compliance
+    has no value for it and no slot lists certified criteria or user compliance obligations (encrypted client devices, FIPS ciphers, NTP v4, registration of FHIR endpoint). Proposed: enum value onc_health_it_certification
+    + area_distribution.operator_obligations (json list of what each operator must do to stay compliant).'
+  evidence_url: https://www.open-emr.org/wiki/index.php/OpenEMR_8.1.0_ONC_Ambulatory_EHR_Certification_Requirements
+  suggested_source: 45 CFR Part 170
+- type: missing_slot
+  proposed_id: area_security.account_enumeration_resistance
+  description: 'GHSA-rr38: OpenEMR loaded user-specific settings before authentication, revealing which usernames exist. Only feature.signup_existing_email touches enumeration. Proposed slot: which pre-authentication
+    responses (sign-in errors, reset, MFA prompt type, per-user settings, timing) are made identical for existing and unknown accounts.'
+  evidence_url: https://github.com/openemr/openemr/security/advisories?page=3
+  suggested_source: OWASP ASVS 5.0 V6 (authentication), WSTG-IDNT-04
+- type: missing_slot
+  proposed_id: notification.phi_minimised_content
+  description: 'Appointment reminders by SMS/email/voice (MedEx, Twilio) go over channels that are not secure and may be read by others in the household. notification.personal_data_in_content asks what
+    is included, but nothing asks for a health-specific minimum (no diagnosis, provider specialty or reason for visit) or ties it to the patient''s chosen channels. Proposed: notification.health_content_limits
+    applies when product.handles_health_data.'
+  evidence_url: https://raw.githubusercontent.com/openemr/openemr/master/library/globals.inc.php
+  suggested_source: 45 CFR 164.522(b); HHS FAQ on appointment reminders; practice
+- type: missing_rule
+  proposed_id: CR-HEALTH-SELFHOSTED-001
+  description: 'Every HIPAA companion rule (CR-LEG-HIPAA-001..005) is switched off when product.deployment_model = ''self_hosted_by_customer'', so a plan for self-hosted EHR software like OpenEMR gets no
+    prompt for audit logging, emergency access, automatic logoff or encryption, although its operators are covered entities and need those controls in the product. Rule: product.handles_health_data = true
+    and self_hosted_by_customer -> feature/audit_log (with reads), feature/break_glass_access, user_role.session_idle_timeout, area_security.field_level_encryption, area_distribution.operator_compliance_tools
+    listing each HIPAA technical safeguard. Severity should (must for ONC-certified products).'
+  evidence_url: https://www.open-emr.org/wiki/index.php/OpenEMR_8.1.0_ONC_Ambulatory_EHR_Certification_Requirements
+  suggested_source: 45 CFR 164.312; 45 CFR 170.315(d)
+- type: missing_rule
+  proposed_id: CR-HEALTH-INFOBLOCK-001
+  description: 'legal_conditional: when the operator is a US health care provider, HIE or certified health IT developer, information-blocking rules (45 CFR 171) limit refusing or delaying patient access:
+    patient-access apps may only be refused for security reasons (OpenEMR''s setting text: patient standalone apps must be approved within 48 hours), and results/notes should reach the portal without artificial
+    delay. Nothing in laws_that_apply or the API kinds prompts this. Rule: product.handles_health_data and region US -> slots health_data_interop.app_registration_policy and orders_and_results.result_release_to_patient
+    + laws_that_apply value ''us_information_blocking''.'
+  evidence_url: https://raw.githubusercontent.com/openemr/openemr/master/library/globals.inc.php
+  suggested_source: 45 CFR Part 171; 21st Century Cures Act Sec 4004
+- type: missing_rule
+  proposed_id: CR-HEALTH-RETENTION-001
+  description: 'OpenEMR has a global ''Allow Administrators to Delete Patients''. Medical records carry legal minimum retention (state laws, often 7-10 years, minors longer) and HIPAA gives no right to
+    erasure; GDPR Art 17(3)(c) exempts public-health necessity. Catalog retention rules assume deletion on request (account_deletion, privacy_requests erase). Rule: data_entity with data_field.special_category=health
+    and subject not the author -> data_entity.retention_trigger=fixed_legal_period and a check that delete actions on charts are blocked or require approval until retention ends.'
+  evidence_url: https://raw.githubusercontent.com/openemr/openemr/master/library/globals.inc.php
+  suggested_source: 45 CFR 164.530(j) (documentation), state medical record retention statutes; GDPR Art 17(3)(c)
+- type: missing_rule
+  proposed_id: CR-HEALTH-TESTSVC-001
+  description: 'OpenEMR warns that the ONC C-CDA validator (ccda.healthit.gov) is for test data only and must not receive PHI; production sites must run their own. No rule asks, for each integration that
+    receives health data, whether it is a test/public service and therefore barred from PHI. Rule: integration.personal_data_sent = health_phi -> integration.environment (production_with_baa | test_only_no_phi)
+    and check that test-only services get synthetic data.'
+  evidence_url: https://raw.githubusercontent.com/openemr/openemr/master/library/globals.inc.php
+  suggested_source: 45 CFR 164.502(e) business associates
+- type: missing_link
+  proposed_id: about_subject
+  description: Health records are about a person who is usually not the author or owner (owned_by points to the clinic/user who wrote it). Object authorization bugs in OpenEMR are almost all 'patient A
+    reads patient B' (portal pid, encounter forms, prior auth, documents, FHIR compartment). A link data_entity -[about_subject]-> data_entity(Patient) would let the checker require every action reading
+    such an entity to enforce subject binding for subject-role callers (portal, SMART patient tokens) and staff scoping for others. owned_by and scoped_by don't express 'subject of record'.
+  evidence_url: https://github.com/openemr/openemr/security/advisories?page=3
+  suggested_source: HL7 FHIR Patient compartment definition
+- type: vague_slot
+  proposed_id: area_privacy_legal.laws_that_apply (self-hosted)
+  description: 'For software that customers self-host, it is unclear whether laws_that_apply describes the vendor or the operators. OpenEMR''s vendor is not a covered entity, but every operator is. Because
+    HIPAA rules key off this slot and exclude self_hosted, the answer decides whether any health safeguard is prompted. Needs a split: laws_that_apply_to_operator vs laws_that_apply_to_vendor (or an operator_regimes
+    slot under area_distribution).'
+  evidence_url: https://www.open-emr.org/wiki/index.php/OpenEMR_8.1.0_ONC_Ambulatory_EHR_Certification_Requirements
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: data_entity.read_rule
+  description: 'OpenEMR read rules combine role ACLs, encounter sensitivity level, facility, portal patient binding, SMART scopes with granular query filters (Observation.rs?category=vital-signs) and break-glass.
+    A single free-text read_rule can''t be checked; the advisories show each path enforcing a different subset. Suggest structured parts: role_rule, subject_binding, sensitivity_label_rule, scope_filter_rule,
+    override_path.'
+  evidence_url: https://raw.githubusercontent.com/openemr/openemr/master/Documentation/api/AUTHORIZATION.md
+  suggested_source: practice
+bug_history:
+- id_or_title: 'GHSA-xjgw-qjm5-4mq6: SMART on FHIR patient binding IDOR (checkUserHasAccessToPatient always true)'
+  url: https://github.com/openemr/openemr/security/advisories/GHSA-xjgw-qjm5-4mq6
+  summary: Before 8.4.0 the check that a user may access the launch patient was a TODO returning true, so any valid SMART token could bind to any patient UUID and read or modify their FHIR resources (CWE-639).
+  covered_by:
+  - action.object_authz_rule
+  - CR-DATA-020
+  - XL R1-G6-101
+  proposed: Generic object-authz slots exist but nothing makes the plan state how SMART launch context is bound to a user's allowed patients. Proposed health_data_interop.launch_context_binding + link about_subject
+    so the checker demands subject binding on every patient-context path.
+- id_or_title: 'GHSA-ggpx-qgcr-w2gh + GHSA-6g45-38wc-5wg9 + GHSA-fmmr-p679-97fq: FHIR compartment/ACL bypasses on Person, Media, QuestionnaireResponse'
+  url: https://github.com/openemr/openemr/security/advisories/GHSA-ggpx-qgcr-w2gh
+  summary: A patient-scoped SMART token could read any staff member's Person record, and the Media and QuestionnaireResponse read routes skipped both the ACL and the compartment check, so a patient token
+    read other patients' responses.
+  covered_by:
+  - XL R1-G6-101
+  - enforces link
+  - check.security_scope=object_level_authz
+  proposed: Covered by 'every read path enforces its read rule' only if each FHIR route is modelled as an action. Proposed health_data_interop.patient_compartment_enforcement listing every resource type
+    a patient token can reach (incl. Person, Practitioner) and a crosslink that each resource in the capability statement maps to an action with enforces.
+- id_or_title: 'GHSA-xg3m-9pfq-c8r6: OneTimeAuth token replay and PIN brute force (portal invoice links)'
+  url: https://github.com/openemr/openemr/security/advisories/GHSA-xg3m-9pfq-c8r6
+  summary: Portal one-time service_auth tokens were reusable for their whole lifetime (up to 14 days) because enforce_onetime_use and max_access_count were ignored; the 6-digit PIN had no attempt limit
+    and used loose comparison. Critical.
+  covered_by:
+  - feature.share_link_token
+  - feature.share_link_expiry
+  - area_security.signin_throttling
+  proposed: public_share_links lacks single-use enforcement and a PIN/password attempt cap. Proposed feature.share_link_use_limit (single-use, max uses) and feature.share_link_secret_attempt_limit.
+- id_or_title: 'GHSA-hx8r-g8gw-6g2j / GHSA-39jh-r9hg-rwg7 / GHSA-hvp7-q2hp-6j6g / GHSA-x8rm-m66w-qhh5: portal mass assignment to SQL injection and cross-patient IDOR (case-sensitive Pid parameter, Pid_Equals
+    mass assignment, OnsitePortalActivity PUT by id)'
+  url: https://github.com/openemr/openemr/security/advisories/GHSA-39jh-r9hg-rwg7
+  summary: Portal model updates accepted arbitrary property names that reached SQL (High), and several portal endpoints took the patient id from the request (or let a differently-cased parameter override
+    the session's pid), so one patient could read another's documents, demographics change requests and audit data.
+  covered_by:
+  - action.object_authz_rule
+  - action.writable_fields
+  - action.input_schema
+  - CR-DATA-020
+  proposed: 'Covered generically; proposed about_subject link + rule: for subject-role callers the subject id comes only from the session/token, never from request input.'
+- id_or_title: 'GHSA-3mg9-27fw-m9j6: cross-patient IDOR across many encounter-form viewers and save handlers'
+  url: https://github.com/openemr/openemr/security/advisories/GHSA-3mg9-27fw-m9j6
+  summary: Encounter form viewers/savers did not check that the form's encounter belonged to the patient/encounter in session.
+  covered_by:
+  - action.object_authz_rule
+  - action.referenced_record_authz
+  proposed: null
+- id_or_title: 'GHSA-92rh-g949-4mvv: missing write ACL allows unauthorized document reassignment'
+  url: https://github.com/openemr/openemr/security/advisories/GHSA-92rh-g949-4mvv
+  summary: A user without write rights could move a document to another patient's chart. Critical.
+  covered_by:
+  - action.referenced_record_authz
+  - action.allowed_roles
+  proposed: 'Proposed patient_chart.misfiled_item_correction: moving items between charts needs write rights on both and an audit entry.'
+- id_or_title: 'GHSA-rghp-vwvf-c2r9: stored XSS in CCDA/CCD preview via XSLT-preserved event-handler attributes (incomplete fix of CVE-2026-33932)'
+  url: https://github.com/openemr/openemr/security/advisories/GHSA-rghp-vwvf-c2r9
+  summary: Imported clinical documents were rendered through XSLT that kept event-handler attributes, so a crafted C-CDA ran script in the clinician's session.
+  covered_by:
+  - screen.untrusted_text_rendering
+  - area_security.csp
+  proposed: 'Partly: proposed health_data_interop.inbound_document_handling (documents from other organisations are untrusted; stylesheet output sanitised; previews sandboxed).'
+- id_or_title: 'GHSA-x2vr-jgg8-c57c / GHSA-wf4w-mx2w-j4vv / GHSA-m6q6-5j87-3cmp: arbitrary file read/write via file_path in FaxSMS disposeDocument; ERA/EOB eraname path traversal'
+  url: https://github.com/openemr/openemr/security/advisories/GHSA-wf4w-mx2w-j4vv
+  summary: The fax/SMS module took a file path from the request (authenticated arbitrary file read and write, Critical), and the 835 ERA processor built a path from eraname (arbitrary file write, .edi read).
+  covered_by:
+  - action.filesystem_path_inputs
+  - action.import_rules
+  proposed: null
+- id_or_title: 'GHSA-p8j4-vmx9-rfhj / GHSA-xhv3-qr55-56h3: CSRF bypass on POS void/regen; Weno file_download missing ACL/CSRF truncates the pharmacy directory'
+  url: https://github.com/openemr/openemr/security/advisories/GHSA-p8j4-vmx9-rfhj
+  summary: State-changing billing and e-prescribing maintenance requests could be forged or run by any user (one by a GET), wiping the eRx pharmacy directory.
+  covered_by:
+  - action.csrf_protection
+  - XL-070
+  - action.allowed_roles
+  proposed: Covered; e_prescribing.pharmacy_directory_sync would also name who may trigger the refresh.
+- id_or_title: 'GHSA-rr38-hpxq-wwff: username enumeration via pre-authentication user settings loading'
+  url: https://github.com/openemr/openemr/security/advisories?page=3
+  summary: User-specific settings were loaded before sign-in, letting an attacker tell valid usernames from invalid ones.
+  covered_by: null
+  proposed: Proposed area_security.account_enumeration_resistance (pre-auth responses identical for known/unknown accounts).
+verdict: 'OpenEMR''s generic web surface maps well (password/LDAP/Google sign-in, MFA, per-IP throttling, phpGACL roles with explicit deny, OAuth server, public REST API, scheduling, SMS/voice reminders,
+  payments, file upload, multisite isolation, self-hosted distribution) and 9 of 10 bug-history entries (18 advisories) have at least a partial catalog slot or crosslink; only pre-auth username enumeration
+  has none, mostly action.object_authz_rule, writable_fields, filesystem_path_inputs, csrf_protection and XL R1-G6-101 ''every read path enforces its read rule''. The fit breaks on health: nine capabilities
+  have no feature kind and would drop to custom: break_glass_access, consent_and_disclosures (communication preferences, restrictions, accounting of disclosures, Part 2 segmentation), health_data_interop
+  (FHIR/SMART/Bulk/C-CDA, patient-compartment enforcement, launch-context binding, app approval under information blocking, inbound document sanitising), patient_chart (signing and locking, amendments,
+  identity matching, sensitivity levels, legal retention), e_prescribing (EPCS, interactions, PDMP), orders_and_results (critical-result routing, release to patient), clinical_decision_support (DSI source
+  attributes, overrides), medical_claims_billing (X12 837/835/270, code sets) and mandated_reporting (eCQM/QRDA, registries). The largest structural gap is that every HIPAA companion rule is disabled for
+  self_hosted_by_customer, so this self-hosted EHR would get no prompt for read auditing, emergency access or auto logoff; laws_that_apply needs an operator-vs-vendor split. Audit needs tamper-evidence,
+  ATNA forwarding and ''read logging cannot be silently disabled'' slots, and an about_subject link would let the checker catch the dominant advisory class (patient A reading patient B through portal, encounter-form
+  and FHIR paths).'
+mapping_full:
+- 'Clinician (physician, nurse) -> user_role(tenant_member): permissions_summary via phpGACL groups, record_scope=tenant_wide (all patients of the site), mfa_required, session_idle_timeout (default 2h;
+  HIPAA auto logoff)'
+- 'Front office/scheduler and billing staff -> user_role(tenant_member) x2: field_restrictions (no clinical notes for front office; billing gets minimum necessary), explicitly_denied'
+- 'Administrator (Administrators ACL group) -> user_role(tenant_admin/platform_operator_admin): privileged, access_review_cadence, separation_of_duties'
+- Emergency login user (breakglass ACL group, account kept inactive until needed) -> user_role(tenant_member) + NO KIND (break_glass_access); area_admin.break_glass_access is about production infra
+- 'Patient (portal user) -> user_role(end_user): record_scope=own_records_only, provisioning_method=assigned_by_admin|self_sign_up (portal self-register)'
+- 'Patient proxy / guardian accessing a minor''s or dependent''s portal -> user_role(parent_guardian): proxy scope and age switch have no slot'
+- 'SMART app (patient standalone / EHR launch / backend system) -> user_role(api_client): credential_type=oauth_authorization_code_on_behalf_of_user|oauth_client_credentials, credential_scopes (SMART v2
+  .cruds)'
+- API client using password grant (disabled by default) -> user_role(api_client) + config_setting(security_impact=loosens_access)
+- 'Password sign-in with per-user and per-IP failed-login counters, admin reset -> feature/sign_in_password: area_security.signin_throttling'
+- 'MFA (TOTP, U2F/WebAuthn) incl. TOTP on password grant -> feature/mfa + sign_in_passkey: mfa_all_auth_paths'
+- LDAP/Active Directory (with login exclusions) and Google Sign-In -> feature/sign_in_ldap (ldap_input_escaping) + sign_in_oauth
+- Password policy (min/max length, expiration days and grace, history) -> feature/password_change + area_security password slots
+- Idle session timeout -> user_role.session_idle_timeout + area_privacy_legal.hipaa_automatic_logoff; patient portal credential reset -> feature/password_reset for patient role
+- reCAPTCHA v2 on portal -> action.anti_automation; trusted reverse proxy list for per-IP limits -> config_setting(security_impact)
+- 'Access control (phpGACL ARO/ACO groups, per-user fine-grained ACL, explicit deny) -> feature/roles_permissions + resource_sharing_acl: permission_matrix, custom_roles, acl_permission_combination (CVE-2026-33302
+  explicit deny ignored)'
+- Encounter sensitivity level (normal/high) restricting who sees an encounter -> NO SLOT (patient_chart.record_sensitivity_levels); data_entity.read_rule is free text
+- Encryption of DB data and documents on drive/CouchDB (keys per site) -> area_security.field_level_encryption + data_entity.encryption_at_rest + config_setting
+- 'Audit logging (log table) with configurable categories: patient record, scheduling, order, lab order, lab results, security admin, SELECT queries, HTTP requests, CDR queries -> feature/audit_log + area_observability.audit_log_store;
+  read-event toggles are config_settings that loosen HIPAA logging'
+- Per-row SHA3-512 checksums on audit entries (log_comment_encrypt) for tamper detection -> NO SLOT (audit_log.tamper_evidence)
+- ATNA audit export to RFC 5425 TLS syslog with client certs -> NO SLOT (audit_log.external_forwarding_standard); integration(siem)
+- Force logging of all emergency (breakglass) activity + activation email to a configured address -> NO KIND (break_glass_access.forced_audit_scope, notification_on_use)
+- 'Audit log report viewer with filters (ONC (d)(3)) and API log (full request/response option) -> feature/audit_log + screen(report): untrusted_text_rendering; API body logging -> data_field.audit_redaction'
+- E-sign of encounters/forms with lock toggle, e-sign log -> NO SLOT (patient_chart.note_signing_and_lock); action.non_repudiation partially
+- Amendments (patient requests to amend record, ONC (d)(4), HIPAA 164.526) -> NO KIND/SLOT (patient_chart.amendment_process); rights_supported=rectify is GDPR-shaped
+- Disclosures log (record of PHI disclosures per patient) -> NO KIND (consent_and_disclosures.accounting_of_disclosures)
+- Patient demographics incl. HIPAA preferences (allow mail/voice/SMS/email, allow registry, allow HIE, allow portal, NPP received) -> data_entity(living) Patient + NO KIND (consent_and_disclosures.communication_preferences)
+- 'Deceased tracking -> data_field + NO SLOT (patient_chart.deceased_handling: stop reminders, portal access, retention clock)'
+- Customizable demographic fields / layout-based forms (LBF) -> feature/custom_fields + forms_surveys
+- 'Patient duplicate detection and merge -> data_entity.merge_duplicates (person-matching rules for patients need more: NO SLOT patient_chart.identity_matching)'
+- 'Encounters (visit with forms: SOAP, vitals, ROS, eye exam) -> data_entity(transaction) + NO KIND (patient_chart)'
+- Medical issues (problems, allergies, medications, surgeries, dental), immunizations -> data_entity(living) x5 + NO KIND (patient_chart.chart_data_classes, terminology_bindings ICD-10/SNOMED/RxNorm/CVX)
+- Vitals with growth charts, family health history, advance directives warning -> data_entity x3 + screen(chart/alert)
+- 'Clinical notes templates (CAMOS, Nation Notes WYSIWYG) -> data_field(rich_text): rich_text_sanitizer (CAMOS Rx print stored XSS)'
+- Implantable device list (UDI via AccessGUDID) -> data_entity + integration(AccessGUDID)
+- Group therapy -> data_entity(association) patients x session
+- Referrals and Tasks (FHIR ServiceRequest/Task), notify referral recipients -> feature/work_assignment? (closest) + notification
+- 'Clinical messaging between staff (patient notes / pnotes, authorization of notes) -> feature/messaging_chat: chat_conversation_model; messages are part of the medical record (no retention slot)'
+- Dated reminders -> feature/scheduled_send; paper chart tracking -> data_entity(chronicle)
+- 'Document management with categories, encryption, patient assignment, DICOM viewer, photo/ID-card images -> feature/file_upload + media_processing: file_content_check; misfiled-document move between patients
+  has no slot (GHSA-92rh)'
+- Clinical Decision Rules (active/passive reminders, rule editor, CDR engine query audit) -> NO KIND (clinical_decision_support); ai_feature does not fit rule-based CDS
+- Clinical Quality Measures (eCQM), QRDA I/III export, AMC/MIPS measures -> NO KIND (mandated_reporting)
+- Immunization registry export (HL7 v2 VXU), syndromic surveillance (HL7 ADT) -> NO KIND (mandated_reporting) + integration(public_health)
+- Electronic prescribing (Weno, Ensora eRx), print/fax Rx with DEA/NPI/state license, in-house dispensary -> NO KIND (e_prescribing)
+- 'Drug inventory / dispensary lots -> feature/inventory: lot and expiry tracking has no slot'
+- Lab/procedure orders and results (procedure providers, HL7 2.5.1, DORN compendium, pending orders report) -> NO KIND (orders_and_results)
+- Patient-app submitted data (questionnaire responses, vitals, allergies) held for staff review -> NO SLOT (health_data_interop.patient_generated_data_review)
+- 'Random patient drug screening selection on flow board -> feature/custom (business rule: percentage and max per year)'
+- 'Calendar with categories, repeating appointments, multiple facilities, open-slot search, portal self-scheduling -> feature/scheduling_booking: booking_recurrence, booking_host_assignment, booking_confirmation_mode'
+- Patient Flow Board (arrival, room, status) and recall board -> screen(board_kanban) + realtime_updates (polling) + work_assignment
+- 'Appointment reminders by email/SMS/phone (MedEx, Twilio, hours-in-advance settings) -> notification(sms/email/voice) + sms_messaging + automated_voice_calls: sms_consent_type, quiet hours; PHI-minimised
+  content has no slot beyond notification.personal_data_in_content'
+- Fee sheet with CPT/HCPCS/ICD-10 codes, modifiers -> NO KIND (medical_claims_billing.code_sets)
+- Claims generation X12 837P/837I, UB-04/CMS-1500 paper -> NO KIND (medical_claims_billing)
+- X12 partners / clearinghouse submission via SFTP (Office Ally, ClaimRev) -> integration(clearinghouse) + medical_claims_billing.submission_channel
+- Insurance eligibility 270/271 -> integration + NO SLOT (medical_claims_billing.eligibility_checks)
+- ERA/835 posting and manual EOB entry, force claim balancing -> import action + NO SLOT (medical_claims_billing.remittance_posting); filesystem_path_inputs (GHSA-m6q6)
+- Accounts receivable, patient ledger, statements -> feature/invoicing (closest) + medical_claims_billing.patient_responsibility
+- Point of sale (IPPF) with void/regen -> feature/payments_one_time + action.csrf_protection (GHSA-p8j4)
+- 'Patient online payments in portal (Stripe/Sphere) -> feature/payments_one_time: area_billing.payment_methods'
+- Prior authorizations module -> data_entity(transaction) per patient + action.object_authz_rule (GHSA-9cgf)
+- Patient portal (appointments, secure messaging, labs, meds, allergies, documents, CCDA download, payments, registration) -> screens + features; portal API experimental
+- Portal secure messaging and chat -> feature/messaging_chat (patient <-> staff)
+- Portal document upload/download toggles and self-registration -> feature/file_upload + sign_up gated_by config_setting
+- 'Portal one-time (invoice/payment) token with PIN -> feature/public_share_links: share_link_token, share_link_expiry (single-use and PIN attempt cap: GHSA-xg3m)'
+- Portal pending demographic change requests reviewed by staff -> approval_workflow (patient proposes, staff accepts)
+- FHIR R4 API (US Core 8.0) -> feature/public_api + NO KIND (health_data_interop)
+- 'SMART on FHIR v2.2 (EHR launch, standalone, granular scopes, POST authorize, asymmetric client auth, introspection) -> feature/oauth_authorization_server: oauth_as_scopes, oauth_as_consent, oauth_as_token_lifetimes
+  (refresh 3 months)'
+- Dynamic client registration + app approval setting (manual, or automatic for patient standalone apps; 48h approval for US) -> feature.oauth_as_client_registration + NO RULE (information blocking)
+- Bulk FHIR export (system, patient, group $export) -> feature/data_export + health_data_interop.bulk_export_controls
+- 'Standard REST API /api -> feature/public_api: openapi (Swagger UI)'
+- C-CDA generation/import ($docref), CCDA validation service (ONC test service must not get PHI) -> NO KIND (health_data_interop.document_exchange); integration(ccda_validator)
+- Direct secure messaging (EMR Direct phiMail, (b)(1)/(h)(1)) -> integration(health_direct) + health_data_interop
+- 'EHI export ((b)(10), single patient and population) -> feature/data_export: export_scope'
+- Multisite (separate site directory and DB per site, site in API path) -> feature/teams_orgs (hard isolation) + area_hosting
+- Fax/SMS module (RingCentral, Twilio, SignalWire) and Hylafax -> integration(sms_voice/fax) + NO KIND (inbound fax intake) ; action.filesystem_path_inputs (GHSA-x2vr)
+- Telehealth (Comlink module) -> feature/video_conferencing
+- Multilingual UI (34 languages, RTL) -> area_i18n + language_switcher; USPS address verification -> integration(maps_location)
+- Email via SMTP incl. Microsoft 365 OAuth client credentials (secret expiry stops mail) -> area_email_delivery + integration.credential_invalid_notice
+- 'Background services (phiMail polling, email notifications, CDR reports) -> background_job x3: schedule, missed_run_alert'
+- Docker images, upgrade scripts, NTP and device-encryption duties for ONC sites -> area_distribution + NO SLOT (operator obligations list)
+- Administrators may delete patients (global toggle) -> config_setting(security_impact=changes_data_exposure) + NO RULE (medical record retention blocks erasure)

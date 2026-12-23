@@ -1,4 +1,5 @@
 export * from "./db.js";
+export * from "./catalog.js";
 export * from "./hub.js";
 export * from "./mcp-http.js";
 export * from "./drift.js";

@@ -1,0 +1,1144 @@
+# Round 1 fixes by group g3 (services and AI): ask-slot reclassification for integration, notification, background_job, ai_feature;
+# link-duplicate slots to derive; AI rule bugs for self-hosted/local models; enum and condition fixes from the 11 app tests.
+round: r1
+group: g3
+fixes:
+- op: set
+  target: slot
+  id: integration.provider
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.provider
+  path: guidance
+  value: Draft the provider the plan's stack and region suggest (e.g. the email service already chosen in area_email_delivery); the user reviews cost and lock-in in bulk.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: integration.purpose
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.purpose
+  path: guidance
+  value: Draft one sentence from the features and jobs that use this integration.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: integration.category
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.category
+  path: guidance
+  value: Draft from the provider; pick the closest category (database for a customer- or operator-connected database or data store); it decides which other questions apply.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: integration.direction
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.direction
+  path: guidance
+  value: 'Draft from the provider''s role: outbound if the app only calls it, inbound if it only calls the app (webhooks), both if both.'
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: integration.account_scope
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.account_scope
+  path: guidance
+  value: 'Draft from the features: app_account = one platform key; per_user_connected / per_tenant_connected = users link their own account (usually OAuth), which adds token storage,
+    refresh and disconnect; tenant_delegated_per_user = one admin-installed credential acts for each member (domain-wide delegation).'
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: integration.auth_method
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.auth_method
+  path: guidance
+  value: Draft the provider's strongest supported option. User-delegated access uses authorization code with PKCE; sign-in from a device without a browser (CLI, TV) uses the device authorization
+    grant; never the password or implicit grant.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: integration.scopes
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.scopes
+  path: guidance
+  value: Draft the narrowest scopes the planned features need, one line per scope with the feature that needs it.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: integration.oauth_redirect_uris
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.oauth_redirect_uris
+  path: guidance
+  value: Draft exact HTTPS redirect URIs per environment from area_hosting domains; no wildcards.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: integration.token_refresh
+  path: default_policy
+  value: default_accept
+  reason: 'Round 1 policy review (ROUND1.md a): about 90% of apps take the same answer; pre-filled standard value confirmed in bulk.'
+- op: set
+  target: slot
+  id: integration.token_refresh
+  path: default_value
+  value: Access tokens are refreshed shortly before expiry using the stored refresh token (rotated if the provider rotates it); a failed refresh marks the connection invalid and tells
+    the owner to reconnect (integration.credential_invalid_notice).
+  reason: Standard answer for default_accept.
+- op: set
+  target: slot
+  id: integration.token_revocation
+  path: default_policy
+  value: default_accept
+  reason: 'Round 1 policy review (ROUND1.md a): about 90% of apps take the same answer; pre-filled standard value confirmed in bulk.'
+- op: set
+  target: slot
+  id: integration.token_revocation
+  path: default_value
+  value: 'Yes: disconnecting or deleting the account calls the provider''s revocation endpoint and deletes the stored tokens.'
+  reason: Standard answer for default_accept.
+- op: set
+  target: slot
+  id: integration.disconnect_flow
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.disconnect_flow
+  path: guidance
+  value: 'Draft from the feature: where the disconnect button is, and whether synced data is kept, anonymised or deleted on disconnect.'
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: integration.data_sent
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.data_sent
+  path: guidance
+  value: Draft the list of fields sent, from the actions and jobs that use this integration.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: integration.personal_data_sent
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.personal_data_sent
+  path: guidance
+  value: Draft from data_sent and each field's data_field.personal_data classification.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: integration.dpa_status
+  path: default_policy
+  value: default_accept
+  reason: 'Round 1 policy review (ROUND1.md a): about 90% of apps take the same answer; pre-filled standard value confirmed in bulk.'
+- op: set
+  target: slot
+  id: integration.dpa_status
+  path: default_value
+  value: Accept the provider's standard data processing agreement before launch and record the date; use a negotiated DPA only if the standard one is unacceptable.
+  reason: Standard answer for default_accept.
+- op: set
+  target: slot
+  id: integration.data_location_transfer
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.data_location_transfer
+  path: guidance
+  value: Draft from the provider's published processing regions and transfer mechanism (EU-US Data Privacy Framework, SCCs); prefer an EU region when available.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: integration.provider_data_retention
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.provider_data_retention
+  path: guidance
+  value: 'Draft from the provider''s documentation: retention period and deletion method.'
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: integration.deletion_propagation
+  path: default_policy
+  value: default_accept
+  reason: 'Round 1 policy review (ROUND1.md a): about 90% of apps take the same answer; pre-filled standard value confirmed in bulk.'
+- op: set
+  target: slot
+  id: integration.deletion_propagation
+  path: default_value
+  value: 'Yes: the account-deletion job calls the provider''s delete API for that user''s data, or the provider''s own retention (stated in provider_data_retention) removes it within
+    30 days.'
+  reason: Standard answer for default_accept.
+- op: set
+  target: slot
+  id: integration.critical_path
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.critical_path
+  path: guidance
+  value: Draft from which features use this integration and whether they can work without it.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: integration.quotas_rate_limits
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.quotas_rate_limits
+  path: guidance
+  value: Draft from the provider's documentation for the chosen tier.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: integration.failure_behavior
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.failure_behavior
+  path: guidance
+  value: 'Draft per flow: what the app does and what the user sees on failure or timeout (queue and retry, degrade, clear error).'
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: integration.ssrf_protection
+  path: default_policy
+  value: default_accept
+  reason: 'Round 1 policy review (ROUND1.md a): about 90% of apps take the same answer; pre-filled standard value confirmed in bulk.'
+- op: set
+  target: slot
+  id: integration.ssrf_protection
+  path: default_value
+  value: Only http/https; the host is resolved and private, loopback, link-local, cloud-metadata and IPv6-mapped addresses are refused; redirects are re-checked; requests go through
+    an egress proxy with the resolved IP pinned.
+  reason: Standard answer for default_accept.
+- op: set
+  target: slot
+  id: integration.provider_webhooks
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.provider_webhooks
+  path: guidance
+  value: Draft from the provider's capabilities and the features (true if the app needs to hear about provider-side changes).
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: integration.webhook_event_types
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.webhook_event_types
+  path: guidance
+  value: Draft the provider event types the planned features need, and no others.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: integration.cost_per_unit
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.cost_per_unit
+  path: guidance
+  value: Draft from the provider's public pricing for the chosen tier; the user reviews it with the budget.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: integration.terms_constraints
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.terms_constraints
+  path: guidance
+  value: 'Draft from the provider''s terms and usage policy: restrictions that affect this product (prohibited uses, attribution, resale).'
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: integration.regional_availability
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: integration.regional_availability
+  path: guidance
+  value: Draft from the provider's country list against product.regions_served; flag any gap.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: notification.channel
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: notification.channel
+  path: guidance
+  value: 'Draft from the trigger and urgency: email, sms, push_mobile, push_web, browser_notification (raised by an open tab, no push service), in_app, chat_app, voice_call, webhook
+    (machine-readable notice to a customer''s endpoint).'
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: notification.recipient_roles
+  path: default_policy
+  value: derive
+  reason: 'ROUND1.md b: slot duplicates the addressed_to link type; now derived from those links.'
+- op: set
+  target: slot
+  id: notification.recipient_roles
+  path: guidance
+  value: derived from addressed_to links; use recipient_rule for people who are not users yet (invitees, guests).
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: notification.recipient_rule
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: notification.recipient_rule
+  path: guidance
+  value: Draft which specific people get it (the record's owner, the invitee's address, all admins of the tenant).
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: notification.purpose_class
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: notification.purpose_class
+  path: guidance
+  value: Draft from the content. transactional = about a transaction or account the user started; security = account-security notice; marketing = promotes a product or service; relationship_update
+    = product news to customers; editorial_content = content the recipient subscribed to receive (newsletter issue, post by email) whose main purpose is not promotion; digest = batched
+    summary; internal_ops = to staff. Mixed content counts as marketing if its main purpose is promotion. Not legal advice.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: notification.content_summary
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: notification.content_summary
+  path: guidance
+  value: Draft one or two sentences of what the message says.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: notification.mobile_deep_link
+  path: default_policy
+  value: default_accept
+  reason: 'Round 1 policy review (ROUND1.md a): about 90% of apps take the same answer; pre-filled standard value confirmed in bulk.'
+- op: set
+  target: slot
+  id: notification.mobile_deep_link
+  path: default_value
+  value: 'Yes: links are universal links / Android app links that open the matching screen in the app, with the same URL working on the web.'
+  reason: Standard answer for default_accept.
+- op: set
+  target: slot
+  id: notification.user_control
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: notification.user_control
+  path: guidance
+  value: 'Draft from purpose_class: security and transactional are always_sent; digests and updates user_can_turn_off; marketing opt_in_required where consent is needed.'
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: notification.preference_category
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: notification.preference_category
+  path: guidance
+  value: Draft the preference-center category and channel toggle it sits under.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: notification.consent_basis
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: notification.consent_basis
+  path: guidance
+  value: 'Draft from channel and purpose_class: none_needed for transactional email, opt_in or double_opt_in for marketing email, os_permission for push, express consent types for SMS
+    and calls.'
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: notification.email_from
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: notification.email_from
+  path: guidance
+  value: Draft from product.name and the sending domain in area_email_delivery (e.g. "Product <notify@mail.example.com>"), with a monitored Reply-To.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: notification.email_subject
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: notification.email_subject
+  path: guidance
+  value: Draft an honest subject that reflects the content.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: notification.sms_consent_type
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: notification.sms_consent_type
+  path: guidance
+  value: 'Draft from purpose_class: implied_conversational for replies the user started, express_informational for account texts, express_written_marketing for promotions.'
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: notification.sms_opt_in_disclosure
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: notification.sms_opt_in_disclosure
+  path: guidance
+  value: 'Draft the opt-in text: program name, message frequency, ''message and data rates may apply'', STOP and HELP instructions, link to terms and privacy.'
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: notification.do_not_contact
+  path: default_policy
+  value: default_accept
+  reason: 'Round 1 policy review (ROUND1.md a): about 90% of apps take the same answer; pre-filled standard value confirmed in bulk.'
+- op: set
+  target: slot
+  id: notification.do_not_contact
+  path: default_value
+  value: 'Yes: an internal do-not-contact list (all STOP replies and opt-outs) is checked before every marketing text or call; US numbers are scrubbed against the National Do Not Call
+    Registry every 31 days.'
+  reason: Standard answer for default_accept.
+- op: set
+  target: slot
+  id: notification.push_marketing_opt_in
+  path: default_policy
+  value: default_accept
+  reason: 'Round 1 policy review (ROUND1.md a): about 90% of apps take the same answer; pre-filled standard value confirmed in bulk.'
+- op: set
+  target: slot
+  id: notification.push_marketing_opt_in
+  path: default_value
+  value: Promotional pushes go only to users who turned on a separate 'offers and news' toggle in the app's notification settings, where they can turn it off again.
+  reason: Standard answer for default_accept.
+- op: set
+  target: slot
+  id: background_job.purpose
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: background_job.purpose
+  path: guidance
+  value: Draft one sentence from the trigger and the work done.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: background_job.job_kind
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: background_job.job_kind
+  path: guidance
+  value: Draft the closest kind from purpose.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: background_job.trigger_type
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: background_job.trigger_type
+  path: guidance
+  value: Draft from purpose. cron_schedule = runs on a clock; queue_event = an action or webhook enqueues it; delayed_one_time = scheduled for a specific moment (e.g. 24 h before a booking);
+    manual_admin = an operator runs it; filesystem_watch = a change in watched files starts it; client_os_scheduled = the phone or desktop OS runs it in the background (iOS BGTaskScheduler,
+    Android WorkManager); client_on_invocation = a client runs it after a user command (update check, telemetry flush).
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: background_job.schedule
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: background_job.schedule
+  path: guidance
+  value: Draft a cron expression or plain words from purpose (e.g. daily at 03:00 in background_job.time_zone).
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: background_job.retention_rule
+  path: default_policy
+  value: derive
+  reason: 'Round 1 policy review (ROUND1.md a/b): value is computed from other slots or links, not asked.'
+- op: set
+  target: slot
+  id: background_job.retention_rule
+  path: guidance
+  value: derived from erases and writes links and each linked entity's data_entity.retention_period.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: background_job.retention_scope
+  path: default_policy
+  value: default_accept
+  reason: 'Round 1 policy review (ROUND1.md a): about 90% of apps take the same answer; pre-filled standard value confirmed in bulk.'
+- op: set
+  target: slot
+  id: background_job.retention_scope
+  path: default_value
+  value: 'Yes: the job also deletes the records'' files in storage, search index entries, caches, AI embeddings, analytics copies and provider copies; backups age out per data_entity.backup_expiry.'
+  reason: Standard answer for default_accept.
+- op: set
+  target: slot
+  id: background_job.hard_or_soft_delete
+  path: default_policy
+  value: default_accept
+  reason: 'Round 1 policy review (ROUND1.md a): about 90% of apps take the same answer; pre-filled standard value confirmed in bulk.'
+- op: set
+  target: slot
+  id: background_job.hard_or_soft_delete
+  path: default_value
+  value: hard_delete
+  reason: Standard answer for default_accept.
+- op: set
+  target: slot
+  id: ai_feature.purpose_and_limits
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: ai_feature.purpose_and_limits
+  path: guidance
+  value: 'Draft from the feature: the task, for whom, and what it must never be relied on for.'
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: ai_feature.success_criteria
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: ai_feature.success_criteria
+  path: guidance
+  value: Draft measurable ship criteria from the feature (e.g. eval pass rate >= 90% on the eval set, harmful-output rate 0 on the red-team set, p95 latency); the user reviews the bar
+    in bulk.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: ai_feature.pattern
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: ai_feature.pattern
+  path: guidance
+  value: 'Draft the simplest pattern that works: single call, prompt chain, routing, parallel, orchestrator-workers, evaluator-optimizer, or autonomous agent. If runtime choices switch
+    between patterns (e.g. single model vs multi-model vs agent mode), plan one ai_feature per mode.'
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: ai_feature.model_and_provider
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: ai_feature.model_and_provider
+  path: guidance
+  value: Draft the exact pinned model id (not an alias), tier and region for hosted models (the provider is also an integration); for self-hosted or on-device models the model name and
+    pinned revision; for operator_configured, write 'operator-configured' and put the list in ai_feature.allowed_models.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: ai_feature.provider_data_terms
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: ai_feature.provider_data_terms
+  path: guidance
+  value: 'Draft from the provider''s published terms: training use (none / opt-in), provider retention, zero-data-retention yes/no, and objects the app must delete (stored responses,
+    files, vector stores). Free tiers may use data for training: send no personal data there.'
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: ai_feature.prompt_sources
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: ai_feature.prompt_sources
+  path: guidance
+  value: Draft every input to the prompt (system prompt, user text, uploads, retrieved records, tool output, memory), each tagged trusted or untrusted.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: ai_feature.pii_in_prompts
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: ai_feature.pii_in_prompts
+  path: guidance
+  value: 'Draft from prompt_sources and the fields'' personal_data classes: which personal data reaches the model and why it is the minimum.'
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: ai_feature.content_filter
+  path: default_policy
+  value: default_accept
+  reason: 'Round 1 policy review (ROUND1.md a): about 90% of apps take the same answer; pre-filled standard value confirmed in bulk.'
+- op: set
+  target: slot
+  id: ai_feature.content_filter
+  path: default_value
+  value: Inputs and outputs pass the provider's safety filters plus an app-side check for the disallowed categories in the usage policy; every input type in ai_feature.input_types is
+    screened (images and audio via the model's moderation or transcription); blocked requests show a neutral message and are logged.
+  reason: Standard answer for default_accept.
+- op: set
+  target: slot
+  id: ai_feature.output_schema
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: ai_feature.output_schema
+  path: guidance
+  value: Draft the format the code needs (JSON schema, enum, plain text) and the in-code validation done before use.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: ai_feature.tools
+  path: default_policy
+  value: derive
+  reason: 'ROUND1.md b: slot duplicates the exposes_tool link type; now derived from those links.'
+- op: set
+  target: slot
+  id: ai_feature.tools
+  path: guidance
+  value: derived from exposes_tool links (each tool is an action with its own authorization); per tool add version, data scope and network destinations in the action.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: ai_feature.human_confirmation
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: ai_feature.human_confirmation
+  path: guidance
+  value: 'Draft from the tools: every action that sends, publishes, pays, deletes or changes permissions needs approval showing the exact rendered action.'
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: ai_feature.rule_of_two
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: ai_feature.rule_of_two
+  path: guidance
+  value: 'Draft from prompt_sources and tools: name any component that has untrusted input, sensitive data access and the power to change state or communicate, and the human approval
+    that breaks the combination.'
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: ai_feature.code_sandbox
+  path: default_policy
+  value: default_accept
+  reason: 'Round 1 policy review (ROUND1.md a): about 90% of apps take the same answer; pre-filled standard value confirmed in bulk.'
+- op: set
+  target: slot
+  id: ai_feature.code_sandbox
+  path: default_value
+  value: Generated code runs in an isolated sandbox (separate container or microVM) with no network by default, no access to app secrets or the database, CPU, memory and time limits,
+    and a fresh environment per run.
+  reason: Standard answer for default_accept.
+- op: set
+  target: slot
+  id: ai_feature.retrieval_access_control
+  path: default_policy
+  value: default_accept
+  reason: 'Round 1 policy review (ROUND1.md a): about 90% of apps take the same answer; pre-filled standard value confirmed in bulk.'
+- op: set
+  target: slot
+  id: ai_feature.retrieval_access_control
+  path: default_value
+  value: The viewer's identity and tenant are applied as filters inside the index query (server-side), with a per-tenant namespace; results are re-checked against the source record's
+    read rule before entering the prompt.
+  reason: Standard answer for default_accept.
+- op: set
+  target: slot
+  id: ai_feature.retrieval_ingest_trust
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: ai_feature.retrieval_ingest_trust
+  path: guidance
+  value: Draft which sources are indexed, who can add to them, and how untrusted or poisoned content is labelled or kept out.
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: ai_feature.memory_controls
+  path: default_policy
+  value: default_accept
+  reason: 'Round 1 policy review (ROUND1.md a): about 90% of apps take the same answer; pre-filled standard value confirmed in bulk.'
+- op: set
+  target: slot
+  id: ai_feature.memory_controls
+  path: default_value
+  value: Memory stores only facts the user confirms; users can view, edit and delete each memory; memories expire after 12 months without use; writes are logged with the causing prompt
+    so they can be rolled back.
+  reason: Standard answer for default_accept.
+- op: set
+  target: slot
+  id: ai_feature.output_types
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review (ROUND1.md a): the AI drafts this from the idea and the existing plan and the user reviews it in bulk; not a question. Keeps a simple app under the 30-40
+    question target.'
+- op: set
+  target: slot
+  id: ai_feature.output_types
+  path: guidance
+  value: 'Draft from the feature: text, structured data, code, image, audio, video.'
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: ai_feature.eu_exposure
+  path: default_policy
+  value: derive
+  reason: 'Round 1 policy review (ROUND1.md a/b): value is computed from other slots or links, not asked.'
+- op: set
+  target: slot
+  id: ai_feature.eu_exposure
+  path: guidance
+  value: derived from product.regions_served (true when it has 'eu' or 'global').
+  reason: Guidance rewritten for the new policy.
+- op: set
+  target: slot
+  id: ai_feature.content_marking
+  path: default_policy
+  value: default_accept
+  reason: 'Round 1 policy review (ROUND1.md a): about 90% of apps take the same answer; pre-filled standard value confirmed in bulk.'
+- op: set
+  target: slot
+  id: ai_feature.content_marking
+  path: default_value
+  value: Generated images, audio and video carry machine-readable provenance metadata (C2PA where supported) and a visible 'AI-generated' label where shown; public-interest text published
+    without human review is labelled as AI-generated.
+  reason: Standard answer for default_accept.
+- op: set
+  target: rule
+  id: CR-AI-001
+  path: when.condition
+  value: not (ai_feature.inference_hosting in ['self_hosted_server', 'on_device'])
+  reason: 'Rule bug (Immich test, round1_inputs immich vague_slot ai_feature.model_and_provider): a model run in the app''s own ML container or on the device has no provider integration.
+    Self-hosted servers are covered by R1-G3-046 (service_component) and R1-G3-101. Unset inference_hosting still fires (safe default).'
+- op: set
+  target: rule
+  id: CR-AI-013
+  path: when.condition
+  value: not (ai_feature.inference_hosting in ['self_hosted_server', 'on_device'])
+  reason: 'Rule bug (Immich, Open WebUI tests): no per-call spend exists for self-run models; compute is planned in ai_feature.compute_requirements and service_component.resources. Unset
+    inference_hosting still fires.'
+- op: set
+  target: rule
+  id: CR-AI-017
+  path: when.condition
+  value: not (ai_feature.inference_hosting in ['self_hosted_server', 'on_device'])
+  reason: 'Rule bug (Immich test): no third-party provider receives prompts when the model runs in the app''s own infrastructure or on the device. Unset inference_hosting still fires.'
+- op: set
+  target: slot
+  id: ai_feature.spend_cap
+  path: applies_when
+  value: not (ai_feature.inference_hosting in ['self_hosted_server', 'on_device'])
+  reason: 'Same bug as CR-AI-013: slot was always-on and unanswerable for self-run models (Immich test).'
+- op: set
+  target: slot
+  id: ai_feature.provider_data_terms
+  path: applies_when
+  value: not (ai_feature.inference_hosting in ['self_hosted_server', 'on_device'])
+  reason: Same bug as CR-AI-017 (Immich test).
+- op: set
+  target: slot
+  id: ai_feature.end_user_id
+  path: applies_when
+  value: not (ai_feature.inference_hosting in ['self_hosted_server', 'on_device'])
+  reason: The hashed user id is sent to a provider's user field; meaningless for self-run models (Immich test).
+- op: drop
+  target: xl
+  id: XL-AI-001
+  reason: Replaced by R1-G3-101, which checks model placement by ai_feature.inference_hosting (provider integration, service_component or client_app) instead of free-text 'marks a self-hosted
+    model'.
+- op: set
+  target: slot
+  id: integration.auth_method
+  path: enum_values
+  value:
+  - api_key
+  - oauth2_client_credentials
+  - oauth2_authorization_code_pkce
+  - oauth2_device_authorization
+  - service_account_jwt
+  - signed_request_hmac
+  - mtls
+  - basic_auth
+  - none_public
+  reason: 'gh-cli test (rebuild gap and vague_slot feature.oauth_flow_security): OAuth device authorization grant (RFC 8628) had no value; protections are in integration.device_flow_protections.'
+- op: set
+  target: slot
+  id: integration.category
+  path: enum_values
+  value:
+  - payments
+  - email
+  - sms_voice
+  - push
+  - ai_model
+  - auth_identity
+  - file_storage
+  - maps_location
+  - calendar
+  - analytics
+  - crm_marketing
+  - search
+  - video_media
+  - accounting_tax
+  - shipping
+  - chat_app
+  - source_control
+  - monitoring
+  - database
+  - other
+  reason: 'Metabase test (rebuild gap): customer- or operator-connected databases and data stores had no category; per-source detail lives on data_source nodes.'
+- op: set
+  target: slot
+  id: integration.account_scope
+  path: enum_values
+  value:
+  - app_account
+  - per_user_connected
+  - per_tenant_connected
+  - tenant_delegated_per_user
+  reason: 'Cal.com test (vague_slot integration.account_scope): one admin-installed credential acting for each member (Google Workspace domain-wide delegation) fitted no value.'
+- op: set
+  target: slot
+  id: notification.channel
+  path: enum_values
+  value:
+  - email
+  - sms
+  - push_mobile
+  - push_web
+  - browser_notification
+  - in_app
+  - chat_app
+  - voice_call
+  - webhook
+  reason: Zulip test (browser desktop notification from an open tab, no service worker) and Svix test (operational webhooks are notifications to the customer).
+- op: set
+  target: slot
+  id: notification.purpose_class
+  path: enum_values
+  value:
+  - transactional
+  - security
+  - marketing
+  - relationship_update
+  - editorial_content
+  - digest
+  - internal_ops
+  reason: 'Ghost test (rebuild gap): newsletters of subscribed content got marketing-only rules; editorial_content plus notification.commercial_primary_purpose lets the plan record the
+    primary-purpose decision.'
+- op: set
+  target: slot
+  id: notification.unsubscribe_method
+  path: applies_when
+  value: notification.channel = 'email' and notification.purpose_class in ['marketing', 'relationship_update', 'editorial_content', 'digest']
+  reason: Newsletters (editorial_content) need unsubscribe too (Ghost test; bulk sender rules).
+- op: set
+  target: rule
+  id: CR-NOT-004
+  path: when.condition
+  value: notification.channel = 'email' and notification.purpose_class in ['marketing', 'relationship_update', 'editorial_content', 'digest']
+  reason: Include the new editorial_content class (Ghost test).
+- op: set
+  target: slot
+  id: notification.delivery_integration
+  path: applies_when
+  value: notification.channel in ['email', 'sms', 'push_mobile', 'push_web', 'chat_app', 'voice_call']
+  reason: New channels browser_notification (raised by the open tab) and webhook (sent by the app's own delivery job) have no third-party delivery provider; condition now lists provider
+    channels.
+- op: set
+  target: rule
+  id: CR-NOT-023
+  path: when.condition
+  value: notification.channel in ['email', 'sms', 'push_mobile', 'push_web', 'chat_app', 'voice_call']
+  reason: 'Same as notification.delivery_integration: browser_notification and webhook need no delivery provider.'
+- op: set
+  target: slot
+  id: notification.recipient_time_zone
+  path: applies_when
+  value: notification.channel in ['email', 'sms', 'push_mobile', 'push_web', 'browser_notification', 'chat_app', 'voice_call']
+  reason: Webhook notifications go to machines, not people; keep the old meaning (every channel but in_app) for person channels.
+- op: set
+  target: slot
+  id: notification.quiet_hours
+  path: applies_when
+  value: notification.channel in ['sms', 'voice_call', 'push_mobile', 'push_web', 'browser_notification', 'email']
+  reason: 'Discourse test (vague_slot notification.quiet_hours): per-user do-not-disturb schedules shelve email and desktop notifications too, not only SMS/voice/push.'
+- op: set
+  target: slot
+  id: notification.quiet_hours
+  path: guidance
+  value: Marketing texts/calls only between 8 a.m. and 9 p.m. recipient local time (some states are stricter); hold non-urgent push overnight; say whether users can set their own do-not-disturb
+    schedule that holds all non-security messages (email and in-app included) until it ends; security and transactional messages may send any time.
+  reason: Adds the per-user do-not-disturb case (Discourse test).
+- op: set
+  target: slot
+  id: notification.abuse_rate_limit
+  path: applies_when
+  value: notification.channel in ['email', 'sms', 'voice_call', 'push_mobile', 'push_web']
+  reason: 'Zulip test (feature.mass_mention_policy): one user''s broadcast mention fans out push to thousands; push channels need the same per-sender cap.'
+- op: set
+  target: rule
+  id: CR-NOT-022
+  path: when.condition
+  value: notification.channel in ['email', 'sms', 'voice_call', 'push_mobile', 'push_web']
+  reason: Same as notification.abuse_rate_limit (Zulip test).
+- op: set
+  target: slot
+  id: notification.link_token
+  path: guidance
+  value: 'Answer none for a plain deep link; otherwise state the token type, lifetime, single-use or not, and that it is stored hashed. A link that stays valid until an event (cancel
+    or reschedule a booking) is a long-lived bearer capability tied to one record: say what it can do, when it stops working, and how it is revoked (e.g. on cancellation or when re-sent).'
+  reason: 'Cal.com test (vague_slot notification.link_token): booking links keyed by uid stay valid until the meeting.'
+- op: set
+  target: slot
+  id: background_job.trigger_type
+  path: enum_values
+  value:
+  - cron_schedule
+  - queue_event
+  - delayed_one_time
+  - manual_admin
+  - filesystem_watch
+  - client_os_scheduled
+  - client_on_invocation
+  reason: Immich test (library watcher; mobile background upload) and gh-cli test (update check after a command) had no valid value.
+- op: set
+  target: slot
+  id: background_job.redrive
+  path: guidance
+  value: Admin action or command that moves items back to the main queue, safe because the job is idempotent. If customers or their end users can replay deliveries themselves (resend,
+    recover since a date), plan that as actions with their own authorization and limits and reference them here.
+  reason: 'Svix test (vague_slot background_job.redrive): replay is exposed to customers, not only operators.'
+- op: set
+  target: slot
+  id: ai_feature.output_rendering
+  path: guidance
+  value: 'Treat output as untrusted user input: context-aware encoding, parameterised queries, no eval, strict CSP, Markdown images/links/iframes not auto-loaded, control characters
+    stripped before logs and terminals. Active formats (HTML, SVG, diagrams, math, previews) are answered in ai_feature.active_content_isolation.'
+  reason: 'Open WebUI test: rendering isolation was not asked; this slot now points to the new slot.'
+- op: set
+  target: slot
+  id: ai_feature.model_change_management
+  path: guidance
+  value: New model ids are tried behind a flag, run against the eval set, and switched only if they meet the bar; deprecation notices are watched. Embedding model changes also need re-indexing
+    (ai_feature.embedding_model_change).
+  reason: 'Immich test (CR-AI-EMB-001): embedding changes need a re-index job, not only an eval.'
+- op: set
+  target: slot
+  id: integration.user_supplied_urls
+  path: guidance
+  value: Answer yes if any part of a destination URL comes from a user, tenant or operator setting (custom webhook URLs, link previews, imports from a URL, operator-entered model or
+    service base URLs); this turns on SSRF protection. URLs fetched by AI tools are covered by ai_feature.fetch_tools.
+  reason: 'Open WebUI test (integration.runtime_configurable; CR-AI-020): runtime-entered base URLs and AI fetches were easy to miss.'
+- op: set
+  target: rule
+  id: CR-FK-015
+  path: requires
+  value:
+    slot: feature.federation_fetch_safety
+  reason: 'Mastodon test: a federation peer is not a vendor integration (DPA, account owner, budget slots meaningless). Request verification moved to R1-G3-017/018; this rule now asks
+    the SSRF and fetch-limit half on the feature.'
+- op: set
+  target: rule
+  id: CR-FK-015
+  path: question
+  value: Other servers name URLs the app will fetch (actors, objects, media). How are internal addresses, redirects and huge or slow responses blocked?
+  reason: Question matches the new required slot.
+- op: set
+  target: kind
+  id: messaging_chat
+  path: description
+  value: People send messages to each other in direct conversations, groups or channels, with history, unread state and notifications.
+  reason: Seed kind had no description; feature slots added in round 1 (Zulip test).
+- op: set
+  target: kind
+  id: scheduling_booking
+  path: description
+  value: People book time slots with a host or resource from published availability, with confirmation, reminders, cancel and reschedule.
+  reason: Seed kind had no description; feature slots added in round 1 (Cal.com test).
+- op: set
+  target: kind
+  id: calendar_sync
+  path: description
+  value: The app reads busy times from and/or writes events to users' external calendars (Google, Microsoft, CalDAV).
+  reason: Seed kind had no description; feature slots added in round 1 (Cal.com test).
+- op: set
+  target: kind
+  id: federation
+  path: description
+  value: The server exchanges content and accounts with independently run servers over an open protocol (e.g. ActivityPub), each with its own moderation.
+  reason: Seed kind had no description; feature slots added in round 1 (Mastodon, Ghost tests).

@@ -1,0 +1,380 @@
+app: GitHub CLI (gh)
+repo: https://github.com/cli/cli
+docs_urls:
+  - https://cli.github.com/manual/   # not reachable from this sandbox (proxy 403); same text read from the repo's help sources below
+  - https://github.com/cli/cli/blob/trunk/pkg/cmd/root/help_topic.go   # environment, formatting, exit-codes, telemetry help topics
+  - https://github.com/cli/cli/blob/trunk/internal/config/config.go   # config keys
+  - https://github.com/cli/cli/blob/trunk/internal/keyring/keyring.go
+  - https://github.com/cli/cli/blob/trunk/internal/update/update.go
+  - https://github.com/cli/cli/blob/trunk/internal/telemetry/telemetry.go
+  - https://github.com/cli/cli/blob/trunk/docs/multiple-accounts.md
+  - https://github.com/cli/cli/blob/trunk/pkg/cmd/extension/command.go
+  - https://github.com/cli/cli/blob/trunk/pkg/cmd/alias/set/set.go
+  - https://github.com/cli/cli/blob/trunk/.github/SECURITY.md
+method: >
+  Shallow clone of cli/cli (trunk, Dec 2026) read locally; GitHub API, cli.github.com, OSV and NVD were
+  blocked by the sandbox proxy, so advisories were read via advisories.gitlab.com, Red Hat and Rapid7 pages.
+  Catalog checked by grep of out/catalog_index.txt (1573 slots, 462 companion rules, 216 crosslink rules).
+
+items_mapped: 70
+items:
+  # roles
+  - "Interactive developer at a terminal -> user_role kind=end_user, tech_skill=developer"
+  - "Script/CI caller using GH_TOKEN/GITHUB_TOKEN -> user_role kind=service_account: credential_type (no 'pre-issued token via env var' value; api_key used), credential_scopes"
+  - "GitHub Enterprise Server / ghe.com user -> user_role kind=end_user + MISFIT feature.cli_target_hosts"
+  - "Extension author (third party publishing gh-* repos) -> user_role (no kind for third-party plugin publisher; used guest_collaborator) MISFIT via plugin_extensions kind"
+  # auth
+  - "auth login, browser OAuth device flow with one-time code + clipboard copy -> feature/cli_tool + feature/sign_in_oauth: cli_auth_method, oauth_flow_security (device-grant code expiry/polling are VAGUE)"
+  - "auth login --with-token from stdin -> action/cli_command: cli_secrets, cli_noninteractive"
+  - "token stored in OS keychain, 60 s keyring timeout, --insecure-storage plaintext fallback in hosts.yml -> MISFIT feature.cli_credential_storage (data_field.secret_handling is server-side)"
+  - "multiple accounts per host, auth switch, active account -> MISFIT missing_kind account_switching"
+  - "auth status (masked token, scopes, storage location) -> screen kind=cli_command_output: cli_output_streams; data_field.masking"
+  - "auth refresh -s/-r (add/remove scopes) -> feature/sign_in_oauth: oauth_scopes; integration.scopes"
+  - "expiring user tokens refreshed automatically, refresh.log -> integration: token_refresh, token_storage"
+  - "auth logout (switches to next account) -> feature/sign_out: signout_client_cleanup, signout_scope"
+  - "auth token (prints token) -> action/cli_command: cli_secrets, cli_output; screen.sensitive_display (web/mobile only applies_when)"
+  - "auth setup-git + git-credential helper -> integration category=source_control + action: MISFIT integration.credential_audience (which hosts receive the token)"
+  - "SSH key generate/upload offered at login -> action/cli_command: side_effects, cli_interactivity"
+  # command surface
+  - "Command tree: repo, issue, pr, release, gist, run, workflow, secret, variable, label, project, codespace, search, org, ruleset, cache, discussion, status, browse -> action kind=cli_command each: cli_command, cli_help, cli_exit_codes, cli_output"
+  - "pr create (editor or flags, --fill) -> action/cli_command + screen: form_fields (applies to has_form; CLI prompts), cli_interactivity"
+  - "pr checkout / repo clone / repo fork (runs git, submodules) -> action/cli_command + integration git: outbound_calls; MISFIT integration.credential_audience"
+  - "pr merge (merge/squash/rebase, --auto, --delete-branch) -> action/cli_command: cli_dangerous, step_order"
+  - "issue list / pr list with filters and --limit -> action operation=list: filtering, pagination; screen.cli_output_streams"
+  - "release create / upload assets -> action operation=upload: upload_mode, max_payload"
+  - "release verify / verify-asset (sigstore attestations, TUF) -> action + integration (TUF mirror): auth_method, egress_allowlist; MISFIT credential_audience"
+  - "attestation verify / download -> action/cli_command + integration: response_validation"
+  - "run download (artifact zips extracted locally) -> action operation=download: MISFIT action.local_file_writes (data_field.archive_handling only for uploaded files)"
+  - "run view --log / --log-failed -> screen cli_command_output: MISFIT screen.cli_untrusted_output_sanitization"
+  - "run watch (polls until done) -> screen + action: area_reliability.client_backoff"
+  - "workflow run / enable / disable -> action/cli_command: input_schema"
+  - "secret set (value sealed client-side with repo public key, libsodium) -> action: cli_secrets; data_field.encryption (no 'client_side_sealed' value)"
+  - "variable set/get/list -> action/cli_command: writable_fields"
+  - "codespace ssh / logs / cp / ports (SSH into remote VM) -> action + integration: MISFIT (remote server treated as untrusted; see CVE-2024-52308)"
+  - "gh browse / --web flags open URLs in browser (GH_BROWSER) -> action/cli_command: MISFIT rule CR-proposed open-URL scheme validation"
+  - "search repos/issues/prs/code/commits -> feature/search: search_scope, search_filters_sort, search_limits (search_permission_filtering N/A: server enforces)"
+  - "status (cross-repo dashboard of assigned issues, review requests, mentions) -> screen kind=dashboard platforms=cli: data_shown"
+  - "project (Projects v2 items/fields) -> action/cli_command set"
+  - "ruleset view/list/check -> action/cli_command"
+  - "cache list/delete (Actions caches) -> action/cli_command: cli_dangerous"
+  - "ssh-key / gpg-key add/delete/list -> action/cli_command; feature/api_keys-like credential management on server"
+  - "agent-task create/list/view (starts Copilot coding agent remotely) -> ai_feature (remote) + action: ai_feature slots mostly N/A because model is GitHub's"
+  - "skills install/search/publish/update (agent skill packages from repos) -> MISFIT plugin_extensions kind"
+  - "gh api REST/GraphQL with -F/-f, --paginate --slurp, --cache TTL, --verbose -> action/cli_command: input_schema, pagination; data_entity storage=client_device_only caching=client_cache_only"
+  # output
+  - "default line-based table output when piped vs TTY-formatted -> screen.cli_output_streams, cli_color_tty"
+  - "--json field list, --jq filter, --template Go templates + helpers (tablerow, timeago, hyperlink) -> screen.cli_output_streams; MISFIT screen.cli_machine_output_contract"
+  - "pager GH_PAGER / pager config -> screen.cli_color_tty (pager not asked) VAGUE"
+  - "markdown rendering (glamour, GH_MDWIDTH, GLAMOUR_STYLE) -> screen cli_command_output: data_shown"
+  - "NO_COLOR, CLICOLOR, CLICOLOR_FORCE, GH_FORCE_TTY -> screen.cli_color_tty"
+  - "accessible prompter, 4-bit accessible colors, spinner off (GH_ACCESSIBLE_PROMPTER, GH_SPINNER_DISABLED, gh a11y) -> area_accessibility; MISFIT screen.cli_accessibility (screen a11y slots apply only to web/ios/android)"
+  - "prompt disabled / GH_PROMPT_DISABLED / prefer_editor_prompt -> screen.cli_interactivity"
+  - "exit codes 0/1/2 (cancelled)/4 (auth required) -> action.cli_exit_codes, screen.cli_exit_codes"
+  - "errors to stderr, hints -> screen.cli_error_output"
+  # config & local state
+  - "config get/set/list/clear-cache, per-host overrides (git_protocol, editor, prompt, pager, browser, http_unix_socket, telemetry...) -> data_entity kind=configuration storage=client_device_only; MISFIT feature.cli_config_sources"
+  - "config dir precedence GH_CONFIG_DIR > XDG_CONFIG_HOME > AppData > ~/.config/gh; state dir; hosts.yml -> MISFIT feature.cli_config_sources"
+  - "automatic config migration across versions (multi-account migration) -> MISFIT feature.cli_local_state_migration"
+  - "state.yml (last update check) and device-id file written atomically with flock -> data_entity storage=client_device_only: concurrency_control"
+  - "GH_HOST, GH_REPO, base repo resolution from git remotes, repo set-default -> feature kind=custom (context inference); MISFIT feature.cli_target_hosts"
+  - "http_unix_socket and proxy/TLS env -> MISFIT (no client network config slot; folded into feature.cli_config_sources)"
+  - "GH_DEBUG=api logs HTTP traffic to stderr -> area_observability.log_redaction; data_field.loggable"
+  # extensions, aliases, completion, updates, telemetry
+  - "extension install/upgrade/remove/list/browse/search/create/exec, script vs precompiled binary, local dev link -> MISFIT missing_kind plugin_extensions"
+  - "extension trust warning ('not verified, signed, or endorsed by GitHub') -> MISFIT plugin_extensions companion"
+  - "GH_EXTENSION / GH_PATH host-to-extension contract -> MISFIT plugin_extensions (plugin API surface)"
+  - "alias set/list/delete/import, shell aliases with '!' -> MISFIT feature.cli_user_aliases"
+  - "completion -s bash|zsh|fish|powershell -> MISFIT feature.cli_shell_completion"
+  - "update notifier: once per 24 h, skipped in CI and non-TTY, stderr notice, GH_NO_UPDATE_NOTIFIER; same for extensions -> MISFIT feature.cli_update_check + rule"
+  - "telemetry: pseudonymous device-id UUID, detached send-telemetry process, GH_TELEMETRY=log|false, DO_NOT_TRACK -> area_analytics: tool, user_identification, opt_out_signals (VAGUE for CLI); MISFIT rule CR telemetry opt-out"
+  # ops / project
+  - "distribution: Homebrew, winget, scoop, apt/rpm repos (GPG-signed), GitHub Releases binaries, conda -> area_hosting.cli_distribution (enum lacks winget/scoop/apt/rpm) VAGUE"
+  - "release integrity: checksums + build provenance attestations, signed packages -> area_security.release_signing"
+  - "SECURITY.md (HackerOne + private GHSA reporting; govulncheck reachability policy) -> area_security.vuln_disclosure_policy, security_contact, advisories"
+  - "CI: Actions, CodeQL, govulncheck, golangci-lint, dependabot -> area_quality.ci_provider, ci_required_checks; area_security.sast, dependency_scanning"
+  - "gh licenses (third-party license notices shipped) -> area_security.license_policy; MISFIT area_privacy_legal.oss_attribution_notices"
+  - "MinTTY/Windows terminal caveats help topic -> MISFIT product.supported_terminals"
+  - "ACCESSIBILITY.md -> area_accessibility statement"
+
+mapping_sample:
+  - "auth login device flow -> feature/cli_tool + feature/sign_in_oauth: cli_auth_method, oauth_flow_security, oauth_scopes"
+  - "gh auth token -> action kind=cli_command: cli_secrets, cli_output, cli_noninteractive"
+  - "auth status -> screen kind=cli_command_output: cli_output_streams, data_field.masking"
+  - "gh pr merge -> action kind=cli_command: cli_dangerous, step_order, cli_exit_codes"
+  - "gh issue list -> action operation=list: filtering, pagination; screen.cli_output_streams"
+  - "gh release upload -> action operation=upload: upload_mode, max_payload"
+  - "gh secret set -> action kind=cli_command: cli_secrets; data_field.encryption"
+  - "gh search code -> feature/search: search_scope, search_filters_sort, search_limits"
+  - "gh status -> screen kind=dashboard platforms=cli: data_shown, cli_output_streams"
+  - "exit codes 0/1/2/4 -> action.cli_exit_codes, screen.cli_exit_codes"
+  - "NO_COLOR / GH_FORCE_TTY -> screen.cli_color_tty"
+  - "config.yml / hosts.yml -> data_entity kind=configuration storage_location=client_device_only"
+  - "GitHub REST/GraphQL API -> integration category=source_control: auth_method, client_throttling, api_version_pin"
+  - "Homebrew/winget/apt distribution -> area_hosting.cli_distribution; area_security.release_signing"
+  - "SECURITY.md -> area_security.vuln_disclosure_policy, security_contact"
+
+misfits:
+  - type: missing_kind
+    proposed_id: plugin_extensions
+    description: >
+      Users install third-party code that runs inside or beside the product (gh extensions: script or precompiled
+      binary from any repo; gh skills packages). A complete plan must state install sources, trust warning,
+      whether code is pinned/verified, upgrade and update-notice behaviour, name collision with core commands,
+      the host-to-plugin contract (GH_EXTENSION, GH_PATH env, auth passthrough), removal, and a dev/link mode.
+      'custom' would lose companions (release_signing for plugins, update check, trust notice). Same shape
+      appears in browser extensions, IDE plugins, WordPress plugins, Slack apps.
+    evidence_url: https://github.com/cli/cli/blob/trunk/pkg/cmd/extension/command.go
+    suggested_source: "practice (OWASP ASVS 5 V15 secure coding/dependency rules apply by analogy; SLSA for plugin provenance)"
+  - type: missing_kind
+    proposed_id: account_switching
+    description: >
+      Several signed-in accounts on one client with one active account; switch, per-account logout that falls
+      back to another account, disambiguation flags for non-interactive use. Not account_linking (one identity,
+      many methods) and not teams_orgs (feature.org_switcher). Needs slots: which account is active per host,
+      how the active one is shown, what logout of the active one does.
+    evidence_url: https://github.com/cli/cli/blob/trunk/docs/multiple-accounts.md
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.cli_credential_storage
+    description: >
+      For a distributed client (CLI, desktop, mobile), where are the user's tokens kept on the device: OS
+      keychain / credential manager, encrypted file, or plaintext config; what happens when no keychain is
+      available (gh: --insecure-storage plaintext fallback, 60 s keyring timeout); file permissions; and which
+      env var overrides it. Only feature.cli_auth_method (how it authenticates) and action.cli_secrets (how a
+      command receives a secret) exist; data_field.secret_handling targets server storage.
+    evidence_url: https://github.com/cli/cli/blob/trunk/internal/keyring/keyring.go
+    suggested_source: "OWASP MASVS-STORAGE-1 (by analogy for desktop/CLI); practice"
+  - type: missing_slot
+    proposed_id: integration.credential_audience
+    description: >
+      Which exact hosts may receive this credential, and how does the client refuse to attach it to any other
+      host (git submodule hosts, mirrors, redirects, Enterprise hosts). integration.egress_allowlist says which
+      hosts the app may contact, not which ones get the bearer token. Three gh advisories (CVE-2024-53858,
+      CVE-2026-48501, and go-gh credential helper scoping) are exactly this.
+    evidence_url: https://www.rapid7.com/db/vulnerabilities/cve-2024-53858/
+    suggested_source: "RFC 6750 sec 5.2 (bearer token audience), OWASP ASVS 5 V10 (OAuth token audience)"
+  - type: missing_slot
+    proposed_id: screen.cli_untrusted_output_sanitization
+    description: >
+      When a CLI prints content controlled by other people or remote systems (issue titles, PR bodies, CI logs,
+      API responses), how are terminal control/escape sequences neutralised, and is there an explicit opt-in to
+      pass them through (gh: --allow-escape-sequences). Only ai_feature.output_rendering mentions terminals.
+    evidence_url: https://advisories.gitlab.com/golang/github.com/cli/cli/v2/CVE-2026-45803/
+    suggested_source: "CWE-150 (Improper Neutralization of Escape, Meta, or Control Sequences)"
+  - type: missing_slot
+    proposed_id: action.local_file_writes
+    description: >
+      For a client command that writes files on the user's machine (downloads, archive extraction, cloning,
+      cp from remote), which directory is the root, how are paths from the server or archive confined to it
+      (no ../, no absolute paths, no symlink escape), and what happens on overwrite. data_field.archive_handling
+      only covers archives users upload to a server.
+    evidence_url: https://advisories.gitlab.com/golang/github.com/cli/cli/v2/CVE-2024-54132/
+    suggested_source: "CWE-22, CWE-59; practice (Zip Slip)"
+  - type: missing_slot
+    proposed_id: feature.cli_machine_output_contract
+    description: >
+      Which machine-readable outputs exist (--json field selection, --jq, --template), are field names a
+      stable contract with deprecation rules like an API, and how a user lists available fields.
+      screen.cli_output_streams only asks whether a --json/--plain mode exists.
+    evidence_url: https://github.com/cli/cli/blob/trunk/pkg/cmd/root/help_topic.go
+    suggested_source: "clig.dev (Command Line Interface Guidelines) 'Output'; practice"
+  - type: missing_slot
+    proposed_id: feature.cli_config_sources
+    description: >
+      Where a CLI reads settings and in what precedence (flag > env var > per-host config > global config >
+      default), config/state directory locations per OS (XDG, AppData), the documented list of env vars, and
+      client network settings (proxy, Unix socket, custom CA). area_hosting.config_inventory is for server env.
+    evidence_url: https://github.com/cli/cli/blob/trunk/internal/config/config.go
+    suggested_source: "XDG Base Directory Specification; clig.dev 'Configuration'"
+  - type: missing_slot
+    proposed_id: feature.cli_update_check
+    description: >
+      How users of a distributed client learn a newer version exists: check frequency (gh: once per 24 h),
+      suppression in CI and non-TTY output, where the notice prints (stderr), opt-out env var, and whether
+      plugins get the same. area_support.supported_versions says which versions are supported, not how users
+      are told.
+    evidence_url: https://github.com/cli/cli/blob/trunk/internal/update/update.go
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.cli_shell_completion
+    description: Which shells get tab completion (bash, zsh, fish, PowerShell), how it is installed, and whether dynamic values (repo names, branches) complete.
+    evidence_url: https://github.com/cli/cli/tree/trunk/pkg/cmd/completion
+    suggested_source: "clig.dev; practice"
+  - type: missing_slot
+    proposed_id: feature.cli_user_aliases
+    description: >
+      Can users define their own command shortcuts, may an alias run a shell (gh '!' aliases), may it shadow a
+      built-in command, and how are aliases imported/exported.
+    evidence_url: https://github.com/cli/cli/blob/trunk/pkg/cmd/alias/set/set.go
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: screen.cli_accessibility
+    description: >
+      All screen a11y slots apply only when platforms has web/ios/android, so CLI output gets no accessibility
+      question. gh ships an accessible prompter for screen readers/braille, 4-bit accessible colours, and a
+      spinner-off text progress mode. Ask: screen-reader-safe prompts, no animation-only progress, colour not
+      sole carrier of meaning.
+    evidence_url: https://github.com/cli/cli/blob/trunk/.github/ACCESSIBILITY.md
+    suggested_source: "WCAG2ICT (applying WCAG to non-web software), W3C Note"
+  - type: missing_slot
+    proposed_id: feature.cli_target_hosts
+    description: >
+      A client that talks to many server instances (github.com, ghe.com subdomains, self-hosted GitHub
+      Enterprise Server) must state how the target host is chosen (flag, env, inferred from git remote),
+      per-host credentials and config, and which server versions it supports (feature detection).
+      integration.api_version_pin assumes one provider endpoint and one version.
+    evidence_url: https://github.com/cli/cli/blob/trunk/docs/api-and-hosts.md
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: feature.cli_local_state_migration
+    description: >
+      When a new client version changes the shape of local config/state/credential files, how is it migrated,
+      is it reversible on downgrade, and what if migration fails. area_hosting.migrations_strategy is DB-only.
+    evidence_url: https://github.com/cli/cli/tree/trunk/internal/config/migration
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: product.supported_terminals
+    description: Which operating systems, shells and terminal emulators a CLI supports (gh documents MinTTY limits). product.supported_browsers / min_os_versions do not cover terminals or shells.
+    evidence_url: https://github.com/cli/cli/blob/trunk/pkg/cmd/root/help_topic.go
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: area_privacy_legal.oss_attribution_notices
+    description: How the product ships third-party license notices it is obliged to show (gh licenses command). area_security.license_policy only says which licenses are allowed.
+    evidence_url: https://github.com/cli/cli/tree/trunk/pkg/cmd/licenses
+    suggested_source: "MIT/BSD/Apache-2.0 notice clauses; SPDX"
+  - type: missing_rule
+    proposed_id: CR-CLI-OPENURL-001
+    description: >
+      feature/cli_tool (or any client that opens links received from a server) -> a slot stating that URLs are
+      checked for http/https scheme before being handed to the OS browser/opener. go-gh executed local paths
+      returned by a compromised Enterprise Server.
+    evidence_url: https://advisories.gitlab.com/golang/github.com/cli/go-gh/v2/CVE-2025-48938/
+    suggested_source: "CWE-78 / CWE-939; practice"
+  - type: missing_rule
+    proposed_id: CR-CLI-TELEMETRY-001
+    description: >
+      feature/cli_tool and area_analytics.tool != 'none' -> state an opt-out env var (DO_NOT_TRACK honoured),
+      a local 'log instead of send' mode, a first-run/help notice, and that CI runs are identified or
+      excluded. area_analytics.opt_out_signals asks about GPC, which a CLI never sees.
+    evidence_url: https://github.com/cli/cli/blob/trunk/internal/telemetry/telemetry.go
+    suggested_source: "consoledonottrack.com (DO_NOT_TRACK convention); practice"
+  - type: missing_rule
+    proposed_id: CR-CLI-TOKEN-OUTPUT-001
+    description: >
+      feature/cli_tool with a status/whoami command -> tokens shown in output are masked to a fixed prefix
+      length for every token format. Slot data_field.masking exists but no rule fires for CLI status output;
+      gh leaked parts of fine-grained tokens (CVE-2026-64652).
+    evidence_url: https://advisories.gitlab.com/golang/github.com/cli/cli/v2/CVE-2026-64652/
+    suggested_source: "CWE-532/CWE-200"
+  - type: missing_rule
+    proposed_id: CR-INT-PATHENC-001
+    description: >
+      integration (or action.outbound_calls) where user input becomes part of a request URL path -> each path
+      segment is percent-encoded so input can't redirect the call to another resource (CVE-2026-64653).
+    evidence_url: https://advisories.gitlab.com/golang/github.com/cli/cli/v2/CVE-2026-64653/
+    suggested_source: "RFC 3986 sec 3.3; CWE-22"
+  - type: missing_link
+    proposed_id: invokes_plugin / provided_by
+    description: >
+      No link says that an action (command) is provided by a plugin/extension rather than the core, nor that a
+      plugin calls back into core actions; needed so the checker can require trust and update slots on
+      plugin-provided actions.
+    evidence_url: https://github.com/cli/cli/blob/trunk/pkg/cmd/extension/manager.go
+    suggested_source: practice
+  - type: vague_slot
+    proposed_id: user_role.credential_type
+    description: "Enum has api_key / oauth_*; gh CI use is a pre-issued token (PAT or Actions GITHUB_TOKEN) passed by env var. Unclear which value; add 'personal_access_token' / 'ci_job_token'."
+    evidence_url: https://github.com/cli/cli/blob/trunk/pkg/cmd/root/help_topic.go
+    suggested_source: null
+  - type: vague_slot
+    proposed_id: area_analytics.opt_out_signals
+    description: Question is about Global Privacy Control and in-app settings; for a CLI the answer is env vars (GH_TELEMETRY, DO_NOT_TRACK) and a config key.
+    evidence_url: https://github.com/cli/cli/blob/trunk/pkg/cmd/root/help_topic.go
+    suggested_source: null
+  - type: vague_slot
+    proposed_id: area_hosting.cli_distribution
+    description: Enum lacks winget, scoop, apt/rpm package repositories (signed), conda, which gh uses; 'other' loses the signing companion per channel.
+    evidence_url: https://github.com/cli/cli/blob/trunk/docs/install_linux.md
+    suggested_source: null
+  - type: vague_slot
+    proposed_id: background_job.trigger_type
+    description: "gh's update check and telemetry flush run on the client, throttled, after a user command (detached process). Enum cron_schedule|queue_event|delayed_one_time|manual_admin has no 'client_side_on_invocation'."
+    evidence_url: https://github.com/cli/cli/blob/trunk/internal/telemetry/detach_unix.go
+    suggested_source: null
+  - type: vague_slot
+    proposed_id: feature.oauth_flow_security
+    description: "Written for redirect flows (PKCE, state); device authorization grant (RFC 8628) has different protections: user-code expiry, polling interval/slow_down, phishing-resistant verification URI display."
+    evidence_url: https://github.com/cli/cli/tree/trunk/internal/authflow
+    suggested_source: "RFC 8628"
+  - type: vague_slot
+    proposed_id: area_hosting (whole area) and action.rate_limit
+    description: >
+      gh has no server of its own; its 'actions' are client commands calling GitHub's API. CR-DATA-032 'every
+      action needs a rate limit' and most area_hosting slots don't apply to cli_command actions; the plan has
+      to answer 'not needed' dozens of times. Conditions should exclude action.kind = 'cli_command' when
+      product.deployment_model = 'on_device_only'.
+    evidence_url: https://github.com/cli/cli
+    suggested_source: null
+
+bug_history:
+  - id_or_title: "CVE-2026-64652 / GHSA-cg6r-mpgc-h9mm: gh auth status partially discloses tokens"
+    url: https://advisories.gitlab.com/golang/github.com/cli/cli/v2/CVE-2026-64652/
+    summary: Masking assumed classic token format; fine-grained PATs and app tokens (incl. Actions GITHUB_TOKEN) printed partly in clear. Fixed 2.97.0.
+    covered_by: [data_field.masking, data_field.output_exposure]
+    proposed: "Only if a token field is modelled; add CR-CLI-TOKEN-OUTPUT-001 so CLI status output is forced through masking for every token format."
+  - id_or_title: "CVE-2026-64653 / GHSA-4fjg-2h4q-fwg3: path traversal through unescaped request URL components"
+    url: https://advisories.gitlab.com/golang/github.com/cli/cli/v2/CVE-2026-64653/
+    summary: Variable path segments in REST calls were not escaped, so input with / or .. reached a different resource. Fixed 2.97.0.
+    covered_by: null
+    proposed: "CR-INT-PATHENC-001: user input in outbound request paths must be percent-encoded per segment."
+  - id_or_title: "CVE-2026-48501 / GHSA-8xvp-7hj6-mcj9: auth header sent to TUF mirrors during attestation/release verify"
+    url: https://advisories.gitlab.com/golang/github.com/cli/cli/v2/CVE-2026-48501/
+    summary: github.com tokens went to a GitHub Pages host and enterprise tokens to external TUF mirrors. Fixed 2.93.0.
+    covered_by: null
+    proposed: "integration.credential_audience slot: list hosts allowed to receive each credential; unauthenticated integrations (TUF mirror) must state auth_method=none_public and never inherit the default client's auth."
+  - id_or_title: "CVE-2024-53858: token leak to non-GitHub hosts when cloning repos with submodules"
+    url: https://www.rapid7.com/db/vulnerabilities/cve-2024-53858/
+    summary: gh's git credential helper supplied tokens to any submodule host during repo clone/fork/pr checkout. Fixed 2.63.0.
+    covered_by: null
+    proposed: "integration.credential_audience (as above) on the git integration."
+  - id_or_title: "CVE-2024-54132 / GHSA-2m9h-r57g-45pj: path traversal when downloading Actions artifacts"
+    url: https://advisories.gitlab.com/golang/github.com/cli/cli/v2/CVE-2024-54132/
+    summary: A crafted artifact name made gh run download write outside the target directory. Fixed 2.63.1.
+    covered_by: null
+    proposed: "action.local_file_writes slot (confine server/archive-supplied paths under the target dir; reject .., absolute and symlink escapes). data_field.archive_handling covers only server-side uploads."
+  - id_or_title: "CVE-2026-45803 / GHSA-crc3-h8v6-qh57: terminal escape injection via gh run view --log"
+    url: https://advisories.gitlab.com/golang/github.com/cli/cli/v2/CVE-2026-45803/
+    summary: Control sequences in workflow logs executed in the viewer's terminal. Fixed 2.92.0.
+    covered_by: null
+    proposed: "screen.cli_untrusted_output_sanitization (CWE-150), required when screen.platforms has 'cli' and the screen shows data written by other users or remote systems."
+  - id_or_title: "CVE-2026-64654: many gh commands don't neutralise escape sequences in issue titles / PR bodies"
+    url: https://access.redhat.com/security/cve/CVE-2026-64654
+    summary: Same class as above across the command surface; display manipulation or command execution in some terminals. Fixed 2.97.0.
+    covered_by: null
+    proposed: "Same slot as above plus a crosslink: every cli screen that shows a data_field written by another role must answer cli_untrusted_output_sanitization."
+  - id_or_title: "CVE-2024-52308 / GHSA-p2h2-3vg9-4p87: RCE when connecting to a malicious Codespace via gh codespace ssh/logs"
+    url: https://advisories.gitlab.com/golang/github.com/cli/cli/v2/CVE-2024-52308/
+    summary: A malicious codespace SSH server could inject arguments into the local ssh command. Fixed 2.62.0.
+    covered_by: null
+    proposed: "Slot integration.response_validation exists but is about tolerating provider responses; add 'values from the remote side never become command-line arguments or shell input without validation' (CWE-88) as a rule for actions that spawn local processes."
+  - id_or_title: "CVE-2025-48938 / GHSA-g9f5-x53j-h563 (go-gh): compromised Enterprise Server makes gh/extensions run local commands"
+    url: https://advisories.gitlab.com/golang/github.com/cli/go-gh/v2/CVE-2025-48938/
+    summary: Web URLs returned by the server were swapped for local file paths and opened by the browser launcher. Fixed go-gh 2.12.1.
+    covered_by: null
+    proposed: "CR-CLI-OPENURL-001: validate scheme (http/https) before opening server-supplied URLs."
+
+verdict: >
+  gh fits the catalog's skeleton well at the command level: every command maps to action kind=cli_command
+  with exit codes, help, output streams, non-interactive mode, secrets input and dangerous-command
+  confirmation, and screen kind=cli_command_output carries syntax, colour/TTY and error output. Ops facts
+  (distribution, release signing, supported versions, disclosure, CI) also have homes. The gaps are all on
+  the 'distributed client' side, which the catalog models as if every product were a server: there is no
+  place to state where credentials live on the user's device, which hosts may receive a token, how
+  server-controlled text is neutralised before reaching a terminal, how client-side file writes are
+  confined, how config/env precedence works, how updates are announced, or how third-party extensions are
+  trusted (no plugin feature kind). These are not cosmetic: 8 of 9 real gh advisories fall in exactly those
+  gaps, and only the token-masking one has a slot that could have caught it. Adding a small 'client
+  application' slot family (credential_storage, credential_audience, untrusted_output_sanitization,
+  local_file_writes, open-URL validation) plus a plugin_extensions kind would close most of it, and
+  conditions should stop server-only rules (every action needs a rate limit, area_hosting) firing on
+  on-device CLIs.

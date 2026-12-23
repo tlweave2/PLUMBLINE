@@ -1,0 +1,3170 @@
+round: r2
+group: b
+fixes:
+- op: set
+  target: slot
+  id: product.handles_health_data
+  path: default_policy
+  value: ask
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; money, children, health and legal posture are real user decisions, so ask with no default.'
+- op: set
+  target: slot
+  id: product.handles_health_data
+  path: default_value
+  value: null
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; no pre-filled answer.'
+- op: set
+  target: slot
+  id: product.handles_health_data
+  path: guidance
+  value: 'TRIGGER: GDPR Art. 9 special category; HIPAA if you work for a US covered entity; Apple/Google health data rules. Ask; no default. Count fitness, cycle, mood, symptom, medication and diagnosis
+    data as health data; answering ''no'' switches off the health rules.'
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; guidance says what to consider and that there is no default.'
+- op: set
+  target: slot
+  id: product.hosts_user_content
+  path: default_policy
+  value: derive
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; derived from plan contents that already show the fact, so the two cannot disagree.'
+- op: set
+  target: slot
+  id: product.hosts_user_content
+  path: default_value
+  value: null
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; no bulk-confirmed default; see derive_fallback.'
+- op: set
+  target: slot
+  id: product.hosts_user_content
+  path: derive_rules
+  value:
+  - value: true
+    when: exists feature.kind in ['user_generated_content', 'comments', 'messaging_chat', 'reactions', 'polls_voting', 'anonymous_posting', 'content_publishing', 'federation']
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; structured derivation (engine finding 6 may rename the field).'
+- op: set
+  target: slot
+  id: product.hosts_user_content
+  path: derive_fallback
+  value: ask
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; what happens when no rule matches (''ask'' = ask the user with no default).'
+- op: set
+  target: slot
+  id: product.hosts_user_content
+  path: guidance
+  value: 'TRIGGER: report/block/moderation (Apple 1.2, Google UGC), DSA notice-and-action (EU), UK OSA duties. Derived: true when the plan has a feature of kind user_generated_content, comments, messaging_chat,
+    reactions, polls_voting, anonymous_posting, content_publishing, federation. Otherwise ask (no default): public profiles, shared files or links, reviews and listings other users can see also count.'
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; derivation stated in guidance.'
+- op: set
+  target: slot
+  id: product.child_directed
+  path: default_policy
+  value: ask
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; money, children, health and legal posture are real user decisions, so ask with no default.'
+- op: set
+  target: slot
+  id: product.child_directed
+  path: default_value
+  value: null
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; no pre-filled answer.'
+- op: set
+  target: slot
+  id: product.child_directed
+  path: guidance
+  value: 'TRIGGER: primary or mixed child audience brings COPPA consent/notice and the Apple Kids / Google Families rules (no third-party ads/analytics, no ad IDs). Ask; no default. Content, characters,
+    ads or marketing aimed at children make it child-directed even if you say adults only.'
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; guidance says what to consider and that there is no default.'
+- op: set
+  target: slot
+  id: product.min_user_age
+  path: default_policy
+  value: ask
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; money, children, health and legal posture are real user decisions, so ask with no default.'
+- op: set
+  target: slot
+  id: product.min_user_age
+  path: default_value
+  value: null
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; no pre-filled answer.'
+- op: set
+  target: slot
+  id: product.min_user_age
+  path: guidance
+  value: 'A number, asked with no default. TRIGGER: <13 brings COPPA (US) and store kids rules; <16 brings GDPR Art. 8 parental consent where consent is the basis; <18 brings minors protections (DSA Art.
+    28, UK OSA). This is the youngest user you allow; the store age rating is separate and follows the app''s content (area_mobile_release.age_rating_apple).'
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; guidance says what to consider and that there is no default.'
+- op: set
+  target: slot
+  id: product.sells_or_shares_personal_data
+  path: default_policy
+  value: ask
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; money, children, health and legal posture are real user decisions, so ask with no default.'
+- op: set
+  target: slot
+  id: product.sells_or_shares_personal_data
+  path: default_value
+  value: null
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; no pre-filled answer.'
+- op: set
+  target: slot
+  id: product.sells_or_shares_personal_data
+  path: guidance
+  value: 'TRIGGER: CCPA ''Do Not Sell or Share'' link / opt-out signals; Apple App Tracking Transparency. Ask; no default. Ad networks, tracking pixels, data brokers and audience-sharing SDKs count as sharing;
+    contextual ads with no personal data do not. If product.monetization has ''advertising'', expect yes unless the ads are contextual only.'
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; guidance says what to consider and that there is no default.'
+- op: set
+  target: slot
+  id: product.has_ai_features
+  path: default_policy
+  value: derive
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; derived from plan contents that already show the fact, so the two cannot disagree.'
+- op: set
+  target: slot
+  id: product.has_ai_features
+  path: default_value
+  value: null
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; no bulk-confirmed default; see derive_fallback.'
+- op: set
+  target: slot
+  id: product.has_ai_features
+  path: derive_rules
+  value:
+  - value: true
+    when: exists node_type = 'ai_feature'
+  - value: true
+    when: exists feature.kind in ['ai_chat_assistant', 'ai_generation', 'ai_agent_tools', 'ai_classification', 'ai_retrieval', 'mcp_server']
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; structured derivation (engine finding 6 may rename the field).'
+- op: set
+  target: slot
+  id: product.has_ai_features
+  path: derive_fallback
+  value: ask
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; what happens when no rule matches (''ask'' = ask the user with no default).'
+- op: set
+  target: slot
+  id: product.has_ai_features
+  path: guidance
+  value: 'TRIGGER for the ai_feature pack (OWASP LLM Top 10, EU AI Act Art. 50 disclosure, provider policies). Derived: true when the plan has any ai_feature node or an AI feature kind. Otherwise ask (no
+    default).'
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; derivation stated in guidance.'
+- op: set
+  target: slot
+  id: product.paid
+  path: default_policy
+  value: derive
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; derived from plan contents that already show the fact, so the two cannot disagree.'
+- op: set
+  target: slot
+  id: product.paid
+  path: default_value
+  value: null
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; no bulk-confirmed default; see derive_fallback.'
+- op: set
+  target: slot
+  id: product.paid
+  path: derive_rules
+  value:
+  - value: true
+    when: exists feature.kind in ['payments_one_time', 'subscriptions', 'checkout_cart', 'in_app_purchase', 'invoicing', 'marketplace_payouts', 'usage_credits', 'stored_value', 'gift_purchases', 'content_paywall',
+      'refunds']
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; structured derivation (engine finding 6 may rename the field).'
+- op: set
+  target: slot
+  id: product.paid
+  path: derive_fallback
+  value: ask
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; what happens when no rule matches (''ask'' = ask the user with no default).'
+- op: set
+  target: slot
+  id: product.paid
+  path: guidance
+  value: 'TRIGGER for area_billing. Derived: true when the plan has a payment feature (payments_one_time, subscriptions, checkout_cart, in_app_purchase, invoicing, marketplace_payouts, usage_credits, stored_value,
+    gift_purchases, content_paywall, refunds). Otherwise ask (no default): ads, donations and commissions are money through the product too.'
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; derivation stated in guidance.'
+- op: set
+  target: slot
+  id: product.sends_email
+  path: default_policy
+  value: derive
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; derived from plan contents that already show the fact, so the two cannot disagree.'
+- op: set
+  target: slot
+  id: product.sends_email
+  path: default_value
+  value: null
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; no bulk-confirmed default; see derive_fallback.'
+- op: set
+  target: slot
+  id: product.sends_email
+  path: derive_rules
+  value:
+  - value: true
+    when: exists notification.channel = 'email'
+  - value: true
+    when: exists feature.kind in ['password_reset', 'sign_in_magic_link', 'email_verification', 'email_change', 'email_campaigns', 'newsletter', 'invitations']
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; structured derivation (engine finding 6 may rename the field).'
+- op: set
+  target: slot
+  id: product.sends_email
+  path: derive_fallback
+  value: ask
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; what happens when no rule matches (''ask'' = ask the user with no default).'
+- op: set
+  target: slot
+  id: product.sends_email
+  path: guidance
+  value: 'TRIGGER for area_email_delivery. Derived: true when any notification uses the email channel or the plan has a feature that sends mail (password reset, magic link, verification, email change, campaigns,
+    newsletter, invitations). Otherwise ask (no default).'
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; derivation stated in guidance.'
+- op: set
+  target: slot
+  id: product.sends_sms
+  path: default_policy
+  value: derive
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; derived from plan contents that already show the fact, so the two cannot disagree.'
+- op: set
+  target: slot
+  id: product.sends_sms
+  path: default_value
+  value: null
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; no bulk-confirmed default; see derive_fallback.'
+- op: set
+  target: slot
+  id: product.sends_sms
+  path: derive_rules
+  value:
+  - value: true
+    when: exists notification.channel in ['sms', 'voice_call']
+  - value: true
+    when: exists feature.kind in ['sms_messaging', 'automated_voice_calls', 'phone_verification']
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; structured derivation (engine finding 6 may rename the field).'
+- op: set
+  target: slot
+  id: product.sends_sms
+  path: derive_fallback
+  value: ask
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; what happens when no rule matches (''ask'' = ask the user with no default).'
+- op: set
+  target: slot
+  id: product.sends_sms
+  path: guidance
+  value: 'TRIGGER for TCPA/CTIA consent, STOP handling, 10DLC registration. Derived: true when any notification uses sms or voice_call, or the plan has sms_messaging, automated_voice_calls or phone_verification.
+    Otherwise ask (no default).'
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; derivation stated in guidance.'
+- op: set
+  target: slot
+  id: product.sends_marketing_messages
+  path: default_policy
+  value: derive
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; derived from plan contents that already show the fact, so the two cannot disagree.'
+- op: set
+  target: slot
+  id: product.sends_marketing_messages
+  path: default_value
+  value: null
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; no bulk-confirmed default; see derive_fallback.'
+- op: set
+  target: slot
+  id: product.sends_marketing_messages
+  path: derive_rules
+  value:
+  - value: true
+    when: exists notification.purpose_class = 'marketing'
+  - value: true
+    when: exists feature.kind = 'email_campaigns'
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; structured derivation (engine finding 6 may rename the field).'
+- op: set
+  target: slot
+  id: product.sends_marketing_messages
+  path: derive_fallback
+  value: ask
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; what happens when no rule matches (''ask'' = ask the user with no default).'
+- op: set
+  target: slot
+  id: product.sends_marketing_messages
+  path: guidance
+  value: 'TRIGGER: CAN-SPAM unsubscribe and address, consent records, GDPR Art. 21 right to object. Derived: true when any notification has purpose_class marketing or the plan has email_campaigns. Otherwise
+    ask (no default): upgrade nudges, win-back emails and promotional push count as marketing.'
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; derivation stated in guidance.'
+- op: set
+  target: slot
+  id: product.automated_significant_decisions
+  path: default_policy
+  value: ask
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; money, children, health and legal posture are real user decisions, so ask with no default.'
+- op: set
+  target: slot
+  id: product.automated_significant_decisions
+  path: default_value
+  value: null
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; no pre-filled answer.'
+- op: set
+  target: slot
+  id: product.automated_significant_decisions
+  path: guidance
+  value: 'TRIGGER: GDPR Art. 22 human review and contest path. Ask; no default. Includes approving or refusing credit, jobs, housing, insurance, access to a service or account bans made by software alone.'
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; guidance says what to consider and that there is no default.'
+- op: set
+  target: slot
+  id: product.safety_critical
+  path: default_policy
+  value: ask
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; money, children, health and legal posture are real user decisions, so ask with no default.'
+- op: set
+  target: slot
+  id: product.safety_critical
+  path: default_value
+  value: null
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; no pre-filled answer.'
+- op: set
+  target: slot
+  id: product.safety_critical
+  path: guidance
+  value: TRIGGER for the ISO 25010 safety characteristics (fail-safe state, hazard warnings). Ask; no default. Includes controlling devices, vehicles, drones, machinery, medical or dosing advice.
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; guidance says what to consider and that there is no default.'
+- op: set
+  target: slot
+  id: product.uses_precise_location
+  path: default_policy
+  value: ask
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; money, children, health and legal posture are real user decisions, so ask with no default.'
+- op: set
+  target: slot
+  id: product.uses_precise_location
+  path: default_value
+  value: null
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; no pre-filled answer.'
+- op: set
+  target: slot
+  id: product.uses_precise_location
+  path: guidance
+  value: 'TRIGGER: OS permission prompt with purpose string, consent before collection, location as sensitive data. Ask; no default. A maps_location, delivery, check-in or nearby feature means the answer
+    is not ''no''.'
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; guidance says what to consider and that there is no default.'
+- op: set
+  target: slot
+  id: product.realtime
+  path: default_policy
+  value: derive
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; derived from plan contents that already show the fact, so the two cannot disagree.'
+- op: set
+  target: slot
+  id: product.realtime
+  path: default_value
+  value: null
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; no bulk-confirmed default; see derive_fallback.'
+- op: set
+  target: slot
+  id: product.realtime
+  path: derive_rules
+  value:
+  - value: true
+    when: exists feature.kind in ['realtime_updates', 'messaging_chat']
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; structured derivation (engine finding 6 may rename the field).'
+- op: set
+  target: slot
+  id: product.realtime
+  path: derive_fallback
+  value: false
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; what happens when no rule matches (''ask'' = ask the user with no default).'
+- op: set
+  target: slot
+  id: product.realtime
+  path: guidance
+  value: 'TRIGGER for realtime transport, presence and conflict handling. Derived: true when the plan has realtime_updates or messaging_chat; false otherwise.'
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; derivation stated in guidance.'
+- op: set
+  target: slot
+  id: product.has_public_api
+  path: default_policy
+  value: derive
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; derived from plan contents that already show the fact, so the two cannot disagree.'
+- op: set
+  target: slot
+  id: product.has_public_api
+  path: default_value
+  value: null
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; no bulk-confirmed default; see derive_fallback.'
+- op: set
+  target: slot
+  id: product.has_public_api
+  path: derive_rules
+  value:
+  - value: true
+    when: exists feature.kind in ['public_api', 'api_keys']
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; structured derivation (engine finding 6 may rename the field).'
+- op: set
+  target: slot
+  id: product.has_public_api
+  path: derive_fallback
+  value: false
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; what happens when no rule matches (''ask'' = ask the user with no default).'
+- op: set
+  target: slot
+  id: product.has_public_api
+  path: guidance
+  value: 'TRIGGER for api_keys, versioning, rate limits, API docs and the API client role. Derived: true when the plan has public_api or api_keys; false otherwise.'
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; derivation stated in guidance.'
+- op: set
+  target: slot
+  id: product.sends_push
+  path: default_policy
+  value: derive
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; derived from plan contents that already show the fact, so the two cannot disagree.'
+- op: set
+  target: slot
+  id: product.sends_push
+  path: default_value
+  value: null
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; no bulk-confirmed default; see derive_fallback.'
+- op: set
+  target: slot
+  id: product.sends_push
+  path: derive_rules
+  value:
+  - value: true
+    when: exists notification.channel in ['push_mobile', 'push_web', 'browser_notification']
+  - value: true
+    when: exists feature.kind = 'push_notifications'
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; structured derivation (engine finding 6 may rename the field).'
+- op: set
+  target: slot
+  id: product.sends_push
+  path: derive_fallback
+  value: false
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; what happens when no rule matches (''ask'' = ask the user with no default).'
+- op: set
+  target: slot
+  id: product.sends_push
+  path: guidance
+  value: 'TRIGGER for push permission timing and notification settings. Derived: true when any notification uses push_mobile, push_web or browser_notification, or the plan has push_notifications; false
+    otherwise.'
+  reason: 'Finding 9: trigger facts must not silently default to "no" in bulk review; derivation stated in guidance.'
+- op: set
+  target: slot
+  id: area_analytics.tool
+  path: default_value
+  value: none
+  reason: 'Finding 13: a vendor is a processor, a cost and a consent duty the user never chose; default to none (also finding 65).'
+- op: set
+  target: slot
+  id: area_analytics.tool
+  path: guidance
+  value: Default none. If the user wants product analytics, suggest a cookieless or self-hosted tool (Plausible, Umami, self-hosted PostHog) first; any third-party tool must be listed in area_privacy_legal.processors
+    (R2-B-010) and gated by consent where required (R2-B-XL-009).
+  reason: 'Finding 13: guidance for the new default.'
+- op: set
+  target: slot
+  id: area_privacy_legal.cookie_consent_mechanism
+  path: default_policy
+  value: derive
+  reason: 'Finding 13: the banner choice follows from what the plan stores on devices, so derive it instead of defaulting to no banner.'
+- op: set
+  target: slot
+  id: area_privacy_legal.cookie_consent_mechanism
+  path: derive_rules
+  value:
+  - value: opt_in_banner_everywhere
+    when: area_analytics.consent_gating = 'opt_in_everywhere'
+  - value: opt_in_banner_eu_uk
+    when: area_analytics.consent_gating = 'opt_in_eu_uk'
+  - value: opt_in_banner_eu_uk
+    when: exists feature.kind = 'embeddable_widget'
+  reason: 'Finding 13: structured derivation.'
+- op: set
+  target: slot
+  id: area_privacy_legal.cookie_consent_mechanism
+  path: derive_fallback
+  value: none_strictly_necessary_only
+  reason: 'Finding 13: no non-essential storage found -> no banner.'
+- op: set
+  target: slot
+  id: area_privacy_legal.cookie_consent_mechanism
+  path: guidance
+  value: 'Derived: an opt-in banner wherever analytics waits for opt-in (area_analytics.consent_gating), or wherever ads, marketing pixels, non-essential embeds or third-party chat widgets store identifiers;
+    none_strictly_necessary_only only when the app stores nothing beyond sign-in, security and preference cookies. Not legal advice.'
+  reason: 'Finding 13: derivation stated.'
+- op: set
+  target: slot
+  id: user_role.kind
+  path: enum_values
+  value:
+  - anonymous_visitor
+  - end_user
+  - tenant_member
+  - tenant_admin
+  - tenant_owner
+  - guest_collaborator
+  - platform_operator_admin
+  - support_agent
+  - moderator
+  - billing_contact
+  - parent_guardian
+  - api_client
+  - service_account
+  - system_bot
+  - placeholder_unclaimed
+  - federated_remote_actor
+  - embedded_viewer
+  - marketplace_seller
+  reason: 'Finding 16: seller role kind triggers onboarding, KYC and payout rules (R2-B-001/002).'
+- op: set
+  target: slot
+  id: user_role.kind
+  path: guidance
+  value: Draft the closest kind; kinds drive defaults (MFA for staff, no sign-in for visitors, credentials for API clients). system_bot = an account the app itself posts as; placeholder_unclaimed = created
+    without the person signing up (import, inbound email, guest booking) until claimed; federated_remote_actor = a user of another server authenticated by that server; embedded_viewer = identity asserted
+    by a host app through a signed embed token. Paid tiers are entitlements, not roles. marketplace_seller = a user or business that lists goods or services and receives payouts (buyers stay end_user).
+  reason: 'Finding 16: define the new value.'
+- op: set
+  target: slot
+  id: area_billing.marketplace_payouts_provider
+  path: basis
+  value: source
+  reason: 'Finding 16: provider-hosted onboarding is the documented provider pattern.'
+- op: set
+  target: rule
+  id: CR-MKT-001
+  path: basis
+  value: source
+  reason: 'Finding 16: cite the provider KYC doc.'
+- op: set
+  target: rule
+  id: CR-MKT-002
+  path: requires
+  value:
+    node_type: feature
+    condition: feature.kind in ['payments_one_time', 'checkout_cart', 'subscriptions', 'invoicing']
+  reason: 'Finding 16: buyers may pay through a cart, subscription or invoice, not only payments_one_time.'
+- op: set
+  target: rule
+  id: CR-LEG-TCPA-001
+  path: when.condition
+  value: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global']
+  reason: 'Finding 19: legal_conditional rule had no jurisdiction condition; US texting/calling law (TCPA, FCC rules) applies to US recipients; ''global'' included.'
+- op: set
+  target: rule
+  id: CR-LEG-TCPA-002
+  path: when.condition
+  value: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global']
+  reason: 'Finding 19: legal_conditional rule had no jurisdiction condition; US texting/calling law (TCPA, FCC rules) applies to US recipients; ''global'' included.'
+- op: set
+  target: rule
+  id: CR-LEG-TCPA-003
+  path: when.condition
+  value: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global']
+  reason: 'Finding 19: legal_conditional rule had no jurisdiction condition; US texting/calling law (TCPA, FCC rules) applies to US recipients; ''global'' included.'
+- op: set
+  target: rule
+  id: CR-LEG-TCPA-005
+  path: when.condition
+  value: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global']
+  reason: 'Finding 19: legal_conditional rule had no jurisdiction condition; US texting/calling law (TCPA, FCC rules) applies to US recipients; ''global'' included.'
+- op: set
+  target: rule
+  id: CR-FK-021
+  path: when.condition
+  value: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global']
+  reason: 'Finding 19: legal_conditional rule had no jurisdiction condition; US texting/calling law (TCPA, FCC rules) applies to US recipients; ''global'' included.'
+- op: set
+  target: rule
+  id: CR-LEG-SPAM-002
+  path: when.condition
+  value: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global']
+  reason: 'Finding 19: legal_conditional rule had no jurisdiction condition; CAN-SPAM applies to commercial email to US recipients; ''global'' included.'
+- op: set
+  target: rule
+  id: CR-LEG-SPAM-003
+  path: when.condition
+  value: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global']
+  reason: 'Finding 19: legal_conditional rule had no jurisdiction condition; CAN-SPAM applies to commercial email to US recipients; ''global'' included.'
+- op: set
+  target: rule
+  id: CR-G1-AGE-003
+  path: when.condition
+  value: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global']
+  reason: 'Finding 19: legal_conditional rule had no jurisdiction condition; COPPA direct notice is US law.'
+- op: set
+  target: rule
+  id: CR-LEG-SPAM-004
+  path: when.condition
+  value: product.regions_served in ['eu', 'uk', 'canada', 'global']
+  reason: 'Finding 19: legal_conditional rule had no jurisdiction condition; recorded opt-in for marketing email is an EU/UK (GDPR consent, ePrivacy/PECR) and Canadian (CASL) duty; US CAN-SPAM is opt-out.'
+- op: set
+  target: slot
+  id: milestone.done_commit
+  path: basis
+  value: practice
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; rested only on internal templates; marked practice (owner judgement).'
+- op: set
+  target: slot
+  id: milestone.done_commit
+  path: note
+  value: Practice item from onplan's own CHECKLIST.md / build-types.md templates (internal, not outside evidence).
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; keep the provenance as a note.'
+- op: set
+  target: slot
+  id: check.external_calls
+  path: basis
+  value: practice
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; rested only on internal templates; marked practice (owner judgement).'
+- op: set
+  target: slot
+  id: check.external_calls
+  path: note
+  value: Practice item from onplan's own CHECKLIST.md / build-types.md templates (internal, not outside evidence).
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; keep the provenance as a note.'
+- op: set
+  target: slot
+  id: check.secrets_needed
+  path: basis
+  value: practice
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; rested only on internal templates; marked practice (owner judgement).'
+- op: set
+  target: slot
+  id: check.secrets_needed
+  path: note
+  value: Practice item from onplan's own CHECKLIST.md / build-types.md templates (internal, not outside evidence).
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; keep the provenance as a note.'
+- op: set
+  target: slot
+  id: check.device_matrix
+  path: basis
+  value: practice
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; rested only on internal templates; marked practice (owner judgement).'
+- op: set
+  target: slot
+  id: check.device_matrix
+  path: note
+  value: Practice item from onplan's own CHECKLIST.md / build-types.md templates (internal, not outside evidence).
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; keep the provenance as a note.'
+- op: set
+  target: slot
+  id: check.manual_steps
+  path: basis
+  value: practice
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; rested only on internal templates; marked practice (owner judgement).'
+- op: set
+  target: slot
+  id: check.manual_steps
+  path: note
+  value: Practice item from onplan's own CHECKLIST.md / build-types.md templates (internal, not outside evidence).
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; keep the provenance as a note.'
+- op: set
+  target: slot
+  id: check.migration_data
+  path: basis
+  value: practice
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; rested only on internal templates; marked practice (owner judgement).'
+- op: set
+  target: slot
+  id: check.migration_data
+  path: note
+  value: Practice item from onplan's own CHECKLIST.md / build-types.md templates (internal, not outside evidence).
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; keep the provenance as a note.'
+- op: set
+  target: slot
+  id: check.last_result
+  path: basis
+  value: practice
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; rested only on internal templates; marked practice (owner judgement).'
+- op: set
+  target: slot
+  id: check.last_result
+  path: note
+  value: Practice item from onplan's own CHECKLIST.md / build-types.md templates (internal, not outside evidence).
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; keep the provenance as a note.'
+- op: set
+  target: rule
+  id: CR-TRACE-012
+  path: basis
+  value: practice
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; rested only on internal templates; marked practice (owner judgement).'
+- op: set
+  target: rule
+  id: CR-TRACE-012
+  path: note
+  value: Practice item from onplan's own CHECKLIST.md / build-types.md templates (internal, not outside evidence).
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; keep the provenance as a note.'
+- op: set
+  target: rule
+  id: CR-TRACE-024
+  path: basis
+  value: practice
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; rested only on internal templates; marked practice (owner judgement).'
+- op: set
+  target: rule
+  id: CR-TRACE-024
+  path: note
+  value: Practice item from onplan's own CHECKLIST.md / build-types.md templates (internal, not outside evidence).
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; keep the provenance as a note.'
+- op: set
+  target: rule
+  id: CR-TRACE-025
+  path: basis
+  value: practice
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; rested only on internal templates; marked practice (owner judgement).'
+- op: set
+  target: rule
+  id: CR-TRACE-025
+  path: note
+  value: Practice item from onplan's own CHECKLIST.md / build-types.md templates (internal, not outside evidence).
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; keep the provenance as a note.'
+- op: set
+  target: xl
+  id: XL-142
+  path: basis
+  value: practice
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; rested only on internal templates; marked practice (owner judgement).'
+- op: set
+  target: xl
+  id: XL-142
+  path: note
+  value: Practice item from onplan's own CHECKLIST.md / build-types.md templates (internal, not outside evidence).
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; keep the provenance as a note.'
+- op: set
+  target: xl
+  id: XL-145
+  path: basis
+  value: practice
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; rested only on internal templates; marked practice (owner judgement).'
+- op: set
+  target: xl
+  id: XL-145
+  path: note
+  value: Practice item from onplan's own CHECKLIST.md / build-types.md templates (internal, not outside evidence).
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; keep the provenance as a note.'
+- op: set
+  target: xl
+  id: XL-156
+  path: basis
+  value: practice
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; rested only on internal templates; marked practice (owner judgement).'
+- op: set
+  target: xl
+  id: XL-156
+  path: note
+  value: Practice item from onplan's own CHECKLIST.md / build-types.md templates (internal, not outside evidence).
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; keep the provenance as a note.'
+- op: set
+  target: rule
+  id: R1-G5-047
+  path: basis
+  value: practice
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; no standard found that requires this; labelled practice with the advisory kept as evidence.'
+- op: set
+  target: kind
+  id: gift_purchases
+  path: basis
+  value: practice
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; no standard found that requires this; labelled practice with the advisory kept as evidence.'
+- op: set
+  target: slot
+  id: feature.export_delivery
+  path: guidance
+  value: 'Generated in the background; email and in-app notice link to the export page, which requires sign-in. Do not put a long-lived bearer token in the URL (ASVS V14.2.1): if a signed download URL is
+    used it must be short-lived (minutes), single-use and kept out of logs and referrers; the file itself is kept N days.'
+  reason: 'Finding 33: reconcile signed links with V14.2.1 (no sensitive data in URLs).'
+- op: set
+  target: slot
+  id: feature.export_delivery
+  path: default_value
+  value: Background job; email and in-app notice linking to the export page (sign-in required); file kept 7 days; download uses a short-lived single-use URL issued after sign-in
+  reason: 'Finding 33: default no longer a 7-day bearer link.'
+- op: set
+  target: slot
+  id: feature.sso_protocols
+  path: basis
+  value: practice
+  reason: 'Finding 33: which protocols to support is a customer requirement; V6.8.x are security notes for SSO, not the basis of the question.'
+- op: set
+  target: slot
+  id: feature.migration_safeguards
+  path: basis
+  value: practice
+  reason: 'Finding 33: V7.5.3 covers only the re-auth part; the alias, cooldown and notice parts are practice.'
+- op: set
+  target: slot
+  id: screen.navigation_placement
+  path: basis
+  value: practice
+  reason: 'Finding 33: WCAG 3.2.3 covers consistent order, not placement.'
+- op: set
+  target: slot
+  id: feature.paywall_leak_surfaces
+  path: basis
+  value: practice
+  reason: 'Finding 33: V8.2.2 (IDOR) is a loose fit for gating every output channel (moved from dropped R1-G1-044).'
+- op: set
+  target: slot
+  id: area_mobile_release.review_demo_account
+  path: basis
+  value: source
+  reason: 'Finding 34: Apple guideline 2.1 requires demo account details (read in round 2).'
+- op: set
+  target: slot
+  id: area_mobile_release.review_demo_account
+  path: check_hint
+  value: App Review notes in App Store Connect hold working demo credentials (or a demo mode) and the backend is live at submission.
+  reason: 'Finding 34: check tightened.'
+- op: set
+  target: slot
+  id: area_mobile_release.export_compliance
+  path: basis
+  value: source
+  reason: 'Finding 34: Apple''s export compliance help page (read) covers the determination and the Info.plist step; US EAR review is the developer''s.'
+- op: set
+  target: slot
+  id: area_mobile_release.export_compliance
+  path: guidance
+  value: Answer Apple's export compliance determination for the encryption the app uses (standard HTTPS and OS crypto usually qualify for an exemption; proprietary crypto may need a US CCATS); record the
+    answer in Info.plist so each upload does not ask. Not legal advice.
+  reason: 'Finding 34: guidance aligned with the source.'
+- op: set
+  target: slot
+  id: area_billing.invoice_numbering
+  path: basis
+  value: source
+  reason: 'Finding 34: EU VAT Directive Art. 226(2) requires a sequential, unique invoice number.'
+- op: set
+  target: slot
+  id: area_billing.business_tax_ids
+  path: basis
+  value: source
+  reason: 'Finding 34: EU VAT Directive Art. 226 lists supplier and customer VAT ids and the reverse-charge mention.'
+- op: set
+  target: slot
+  id: area_billing.business_tax_ids
+  path: check_hint
+  value: Test B2B invoice shows both VAT ids and the 'Reverse charge' mention when the customer accounts for VAT.
+  reason: 'Finding 34: check tightened.'
+- op: set
+  target: slot
+  id: area_billing.trial_length
+  path: basis
+  value: source
+  reason: 'Finding 34: California auto-renewal law covers how trial terms are disclosed (length itself is the user''s choice).'
+- op: set
+  target: slot
+  id: area_accessibility.third_party_components
+  path: basis
+  value: source
+  reason: 'Finding 34: WCAG 2.2 defines how to claim partial conformance for third-party content.'
+- op: set
+  target: slot
+  id: area_privacy_legal.governing_law
+  path: basis
+  value: source
+  reason: 'Finding 34: Rome I Art. 6(2): a chosen law cannot remove EU consumers'' home-country protections (read in round 2).'
+- op: set
+  target: slot
+  id: area_distribution.project_license
+  path: applies_when
+  value: product.deployment_model = 'self_hosted_by_customer' or area_distribution.source_model in ['open_source', 'source_available']
+  reason: 'Finding 63: closed-source store apps are not asked an open-source licence.'
+- op: set
+  target: slot
+  id: area_distribution.telemetry_consent
+  path: applies_when
+  value: product.deployment_model = 'self_hosted_by_customer' or product.platforms has 'desktop' or product.platforms has 'cli' or product.platforms has 'browser_extension' or exists client_app.kind in
+    ['desktop_app', 'cli', 'sdk_library', 'server_package', 'browser_extension', 'embed_script']
+  reason: 'Finding 63: mobile store apps report usage through area_analytics, not vendor telemetry.'
+- op: set
+  target: slot
+  id: area_web_presence.agent_tools
+  path: basis
+  value: practice
+  reason: 'Finding 75: not standardised; Lighthouse has an audit but no standard requires it.'
+- op: set
+  target: slot
+  id: area_web_presence.agent_tools
+  path: default_value
+  value: false
+  reason: 'Finding 75: default false.'
+- op: set
+  target: slot
+  id: area_web_presence.agent_tools
+  path: tags
+  value:
+  - emerging
+  reason: 'Finding 75: explicit emerging tag.'
+- op: set
+  target: slot
+  id: area_web_presence.agent_tools
+  path: bulk_review
+  value: exclude
+  reason: 'Finding 75: kept out of the bulk-review list; asked only if the user raises it.'
+- op: set
+  target: slot
+  id: area_web_presence.llms_txt
+  path: basis
+  value: practice
+  reason: 'Finding 75: not standardised; Lighthouse has an audit but no standard requires it.'
+- op: set
+  target: slot
+  id: area_web_presence.llms_txt
+  path: default_value
+  value: false
+  reason: 'Finding 75: default false.'
+- op: set
+  target: slot
+  id: area_web_presence.llms_txt
+  path: tags
+  value:
+  - emerging
+  reason: 'Finding 75: explicit emerging tag.'
+- op: set
+  target: slot
+  id: area_web_presence.llms_txt
+  path: bulk_review
+  value: exclude
+  reason: 'Finding 75: kept out of the bulk-review list; asked only if the user raises it.'
+- op: set
+  target: slot
+  id: notification.purpose_class
+  path: enum_values
+  value:
+  - transactional
+  - security
+  - marketing
+  - relationship_update
+  - editorial_content
+  - digest
+  - internal_ops
+  - user_requested_reminder
+  reason: 'Blind-fill test (fill_A/fill_B unclear): a reminder the user scheduled for themselves fit none of the classes.'
+- op: set
+  target: slot
+  id: notification.purpose_class
+  path: guidance
+  value: Draft from the content. transactional = about a transaction or account the user started; security = account-security notice; marketing = promotes a product or service; relationship_update = product
+    news to customers; editorial_content = content the recipient subscribed to receive (newsletter issue, post by email) whose main purpose is not promotion; digest = batched summary; internal_ops = to
+    staff. user_requested_reminder = a reminder or alert the user set up for themselves (habit reminder, appointment they booked, timer, saved-search alert); never promotional. Mixed content counts as marketing
+    if its main purpose is promotion. Not legal advice.
+  reason: 'Blind-fill test (fill_A/fill_B unclear): define the new value.'
+- op: set
+  target: slot
+  id: notification.user_control
+  path: guidance
+  value: 'Draft from purpose_class: security and transactional are always_sent; user_requested_reminder is user_can_turn_off where the user set it up (per-item toggle) and in notification settings; digests
+    and updates user_can_turn_off; marketing opt_in_required where consent is needed.'
+  reason: 'Blind-fill test (fill_A/fill_B unclear): make user_control consistent with the new reminder class (R2-B-XL-011).'
+- op: set
+  target: slot
+  id: area_mobile_release.age_rating_apple
+  path: guidance
+  value: 'Draft the questionnaire answers from the app''s content and features (user content, AI chat, web access, gambling, mature themes) and the rating they give. The rating describes content, not who
+    may sign up: product.min_user_age is enforced separately (terms, age gate, age-range APIs). A low rating with min_user_age 13+ is normal; a rating above min_user_age (e.g. 17+ content with a 13+ audience)
+    means fix the content or raise the minimum age.'
+  reason: 'Blind-fill test (fill_A/fill_B unclear): clarify store rating follows content; minimum age is enforced separately.'
+- op: set
+  target: slot
+  id: area_mobile_release.age_rating_iarc
+  path: guidance
+  value: Draft the questionnaire answers and expected IARC rating. The rating follows content; product.min_user_age is enforced separately.
+  reason: 'Blind-fill test (fill_A/fill_B unclear): same clarification for Google Play.'
+- op: set
+  target: rule
+  id: CR-G1-ACCT-002
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-G1-ACCT-010
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-G1-ACCT-011
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-G1-AGE-001
+  path: duty_holder
+  value: both
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-G1-AGE-002
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-G1-AGE-003
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-G1-AGE-004
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-DATA-001
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-DATA-002
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-DATA-008
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-DATA-051
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-FK-021
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-OPS-108
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-UGC-010
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-UGC-011
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-UGC-012
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-UGC-013
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-UGC-014
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-SUB-007
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-SUB-009
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-001
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-002
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-003
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-004
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-005
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-006
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-007
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-008
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-009
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-010
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-011
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-012
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-CCPA-001
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-CCPA-002
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-CCPA-003
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-CCPA-004
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-CALOPPA-001
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-COPPA-001
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-COPPA-002
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-COPPA-003
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-COPPA-004
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-HIPAA-001
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-HIPAA-002
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-HIPAA-003
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-HIPAA-004
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-HIPAA-005
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-TCPA-001
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-TCPA-002
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-TCPA-003
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-TCPA-005
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-SPAM-002
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-SPAM-003
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-SPAM-004
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-EAA-001
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-ADA-001
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-DSA-001
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-VAT-001
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-BREACH-001
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-LEG-AI-001
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-AN-001
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: CR-PRIV-001
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: R1-G5-002
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: R1-G5-003
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: R1-G5-024
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: R1-G5-025
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: R1-G5-026
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: R1-G5-027
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: R1-G5-028
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: R1-G5-029
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: R1-G5-030
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: rule
+  id: R1-G5-035
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions (service_operator = whoever runs the service; software_publisher = whoever
+    ships the software; for hosted SaaS both are the same company).'
+- op: set
+  target: slot
+  id: area_privacy_legal.laws_that_apply
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.legal_review_status
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.operator_legal_name
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.operator_postal_address
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.privacy_contact
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.controller_or_processor
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dpo_required
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.eu_representative
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.personal_data_inventory
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.special_category_data
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.special_category_condition
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.processing_purposes
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.lawful_basis_by_purpose
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.legitimate_interests_assessment
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.records_of_processing
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.privacy_notice_url
+  path: duty_holder
+  value: both
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.privacy_notice_contents
+  path: duty_holder
+  value: both
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.privacy_notice_effective_date
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.privacy_notice_change_process
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.do_not_track_response
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.consent_records
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.consent_withdrawal
+  path: duty_holder
+  value: both
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.consent_not_bundled
+  path: duty_holder
+  value: both
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.cookie_inventory
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.cookie_consent_mechanism
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.consent_ui_parity
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dark_pattern_review
+  path: duty_holder
+  value: both
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.processors
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.processor_dpas
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.customer_dpa_and_subprocessors
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.international_transfers
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.retention_default
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.retention_schedule
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.rights_supported
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.rights_scope
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.rights_request_channel
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.rights_response_deadline
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.rights_request_tracking
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.request_identity_verification
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.data_export_format
+  path: duty_holder
+  value: both
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.erasure_scope
+  path: duty_holder
+  value: both
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.erasure_of_public_content
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.restriction_of_processing
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.objection_to_marketing
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.automated_decisions
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sells_or_shares_pi
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.opt_out_sale_share_method
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sensitive_pi_limited
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.non_discrimination
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.us_state_law_thresholds
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.age_gate
+  path: duty_holder
+  value: both
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.under_13_handling
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.parental_consent_method
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.coppa_notice
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.parental_review_delete
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.coppa_data_minimisation
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.coppa_security_program
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.coppa_retention_policy
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.gdpr_child_consent_age
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.minors_sale_opt_in
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.minors_protections
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dpia_required
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dpia_summary
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.breach_response_owner
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.breach_notification_plan
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.breach_log
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.terms_url
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.terms_contents
+  path: duty_holder
+  value: both
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.terms_acceptance
+  path: duty_holder
+  value: both
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.terms_change_notice
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.acceptable_use_policy
+  path: duty_holder
+  value: both
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.governing_law
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.copyright_agent
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.repeat_infringer_policy
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_enterprise_size
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_point_of_contact
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_notice_and_action
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_statement_of_reasons
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_internal_complaints
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_transparency_report
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_trusted_flaggers
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.uk_osa_assessments
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.ai_data_sharing_disclosure
+  path: duty_holder
+  value: both
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_role
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_baa_customers
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_baa_vendors
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_security_official
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_risk_analysis
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_minimum_necessary
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_audit_review
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_automatic_logoff
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_emergency_access
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_encryption
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_breach_process
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_documentation_retention
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.enterprise_security_reviews
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.soc2_scope
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.soc2_target
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_consent_by_type
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_consent_record
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_opt_out
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_welcome_message
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_quiet_hours
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_do_not_call
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_10dlc_registration
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_carrier_deactivations
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.legal_role_scope
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.uses_recommender
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_recommender_transparency
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.retention_configurable_by
+  path: duty_holder
+  value: service_operator
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.org_export_private_content
+  path: duty_holder
+  value: both
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_privacy_legal.legal_hold_search
+  path: duty_holder
+  value: both
+  reason: 'Finding 67: who carries the duty, as a field instead of only inside conditions; heuristic from citations and conditions.'
+- op: set
+  target: slot
+  id: area_billing.marketplace_payouts_provider
+  path: citations
+  value:
+  - source: STRIPE-CONNECT-IDV
+    section: Onboarding flows
+  - source: STRIPE-CONNECT-IDV
+    section: Verification requirements
+  reason: 'Finding 16: cite Stripe Connect identity verification (read in round 2).'
+- op: set
+  target: rule
+  id: CR-MKT-001
+  path: citations
+  value:
+  - source: STRIPE-CONNECT-IDV
+    section: Verification requirements
+  reason: 'Finding 16: Stripe Connect identity verification.'
+- op: set
+  target: slot
+  id: milestone.order
+  path: citations
+  value:
+  - source: SK-TASKS
+    section: Phases / Checkpoint (Setup, Foundational, per story, Polish)
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; replaced with the Spec Kit tasks template (outside source covering the same rule).'
+- op: set
+  target: slot
+  id: milestone.blocked_by
+  path: citations
+  value:
+  - source: SK-TASKS
+    section: Format ([P] = different files, no dependencies)
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; replaced with the Spec Kit tasks template (outside source covering the same rule).'
+- op: set
+  target: slot
+  id: milestone.done_commit
+  path: citations
+  value: []
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; internal-only citation removed.'
+- op: set
+  target: slot
+  id: check.external_calls
+  path: citations
+  value: []
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; internal-only citation removed.'
+- op: set
+  target: slot
+  id: check.secrets_needed
+  path: citations
+  value: []
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; internal-only citation removed.'
+- op: set
+  target: slot
+  id: check.device_matrix
+  path: citations
+  value: []
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; internal-only citation removed.'
+- op: set
+  target: slot
+  id: check.manual_steps
+  path: citations
+  value: []
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; internal-only citation removed.'
+- op: set
+  target: slot
+  id: check.migration_data
+  path: citations
+  value: []
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; internal-only citation removed.'
+- op: set
+  target: slot
+  id: check.last_result
+  path: citations
+  value: []
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; internal-only citation removed.'
+- op: set
+  target: rule
+  id: CR-TRACE-012
+  path: citations
+  value: []
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; internal-only citation removed.'
+- op: set
+  target: rule
+  id: CR-TRACE-024
+  path: citations
+  value: []
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; internal-only citation removed.'
+- op: set
+  target: rule
+  id: CR-TRACE-025
+  path: citations
+  value: []
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; internal-only citation removed.'
+- op: set
+  target: xl
+  id: XL-142
+  path: citations
+  value: []
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; internal-only citation removed.'
+- op: set
+  target: xl
+  id: XL-145
+  path: citations
+  value: []
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; internal-only citation removed.'
+- op: set
+  target: xl
+  id: XL-156
+  path: citations
+  value: []
+  reason: 'Finding 31: onplan''s own templates are not outside evidence; internal-only citation removed.'
+- op: set
+  target: slot
+  id: feature.product_catalog_channel_scope
+  path: citations
+  value:
+  - source: ASVS5
+    section: V8.2.2
+    note: data-specific access restricted to explicit permissions; sales channel is the partition
+  - source: OWASP-API10
+    section: API1:2023
+  - source: ADV-CVE-2026-157898
+    section: store collection/category/tag routes expand products without sales channel scoping
+    note: evidence (advisory), not a requirement
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; added the ASVS 5.0 / OWASP API requirement that covers it (text checked on the v5.0.0 release); advisory kept as an evidence note.'
+- op: set
+  target: slot
+  id: feature.promotions_budget_scope
+  path: citations
+  value:
+  - source: ASVS5
+    section: V2.1.3
+    note: document business-logic limits per user and globally
+  - source: ASVS5
+    section: V2.3.2
+  - source: ADV-MEDUSA-17598
+    section: budget enforced at completion
+    note: evidence (advisory), not a requirement
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; added the ASVS 5.0 / OWASP API requirement that covers it (text checked on the v5.0.0 release); advisory kept as an evidence note.'
+- op: set
+  target: slot
+  id: feature.promotions_budget_evaluation
+  path: citations
+  value:
+  - source: ASVS5
+    section: V2.3.2
+  - source: ASVS5
+    section: V2.3.4
+    note: locking so limited-quantity resources cannot be over-used
+  - source: ADV-MEDUSA-17598
+    section: per-adjustment check vs summed usage
+    note: evidence (advisory), not a requirement
+  - source: ADV-MEDUSA-16997
+    section: concurrent usage updates
+    note: evidence (advisory), not a requirement
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; added the ASVS 5.0 / OWASP API requirement that covers it (text checked on the v5.0.0 release); advisory kept as an evidence note.'
+- op: set
+  target: slot
+  id: feature.promotions_usage_reversal
+  path: citations
+  value:
+  - source: ASVS5
+    section: V2.3.3
+    note: business operation succeeds entirely or rolls back
+  - source: ADV-MEDUSA-16997
+    section: revertUsage without row locks
+    note: evidence (advisory), not a requirement
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; added the ASVS 5.0 / OWASP API requirement that covers it (text checked on the v5.0.0 release); advisory kept as an evidence note.'
+- op: set
+  target: slot
+  id: feature.stored_value_ledger
+  path: citations
+  value:
+  - source: ASVS5
+    section: V2.3.3
+  - source: ASVS5
+    section: V2.3.4
+  - source: ADV-MEDUSA-16997
+    section: counter updates without locks (same class)
+    note: evidence (advisory), not a requirement
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; added the ASVS 5.0 / OWASP API requirement that covers it (text checked on the v5.0.0 release); advisory kept as an evidence note.'
+- op: set
+  target: slot
+  id: feature.gift_purchases_price_source
+  path: citations
+  value:
+  - source: ASVS5
+    section: V2.2.3
+    note: 'partial: combinations of related data items (item, price, flow) must be reasonable'
+  - source: ASVS5
+    section: V2.3.1
+    note: 'partial: steps in the expected order'
+  - source: ADV-CVE-2026-59817
+    section: gift obtained through a cheaper checkout flow
+    note: evidence (advisory), not a requirement
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; added the ASVS 5.0 / OWASP API requirement that covers it (text checked on the v5.0.0 release); advisory kept as an evidence note.'
+- op: set
+  target: slot
+  id: area_billing.coupon_redemption_checks
+  path: citations
+  value:
+  - source: ASVS5
+    section: V2.3.2
+  - source: OWASP-API10
+    section: API6:2023
+    note: unrestricted access to sensitive business flows
+  - source: ADV-CVE-2026-70589
+    section: archived offers redeemable
+    note: evidence (advisory), not a requirement
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; added the ASVS 5.0 / OWASP API requirement that covers it (text checked on the v5.0.0 release); advisory kept as an evidence note.'
+- op: set
+  target: rule
+  id: R1-G5-001
+  path: citations
+  value:
+  - source: ASVS5
+    section: V2.3.2
+  - source: ADV-CVE-2026-70589
+    section: archived offers redeemable
+    note: evidence (advisory), not a requirement
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; added the ASVS 5.0 / OWASP API requirement that covers it (text checked on the v5.0.0 release); advisory kept as an evidence note.'
+- op: set
+  target: rule
+  id: R1-G5-011
+  path: citations
+  value:
+  - source: ASVS5
+    section: V2.3.1
+    note: 'partial: grant only after the payment step completed'
+  - source: STRIPE-WEBHOOKS
+    section: Create a handler
+    note: grant from a signature-verified provider event
+  - source: ADV-CVE-2026-59817
+    section: grant from mismatched flow
+    note: evidence (advisory), not a requirement
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; added the ASVS 5.0 / OWASP API requirement that covers it (text checked on the v5.0.0 release); advisory kept as an evidence note.'
+- op: set
+  target: rule
+  id: R1-G5-012
+  path: citations
+  value:
+  - source: ASVS5
+    section: V2.3.1
+    note: partial
+  - source: STRIPE-WEBHOOKS
+    section: Create a handler
+    note: grant from a signature-verified provider event
+  - source: ADV-CVE-2026-59817
+    section: gift memberships via donations checkout
+    note: evidence (advisory), not a requirement
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; added the ASVS 5.0 / OWASP API requirement that covers it (text checked on the v5.0.0 release); advisory kept as an evidence note.'
+- op: set
+  target: xl
+  id: XL-R1-G5-002
+  path: citations
+  value:
+  - source: ASVS5
+    section: V2.3.3
+  - source: ASVS5
+    section: V2.3.4
+  - source: ADV-MEDUSA-16997
+    section: revertUsage without row locks
+    note: evidence (advisory), not a requirement
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; added the ASVS 5.0 / OWASP API requirement that covers it (text checked on the v5.0.0 release); advisory kept as an evidence note.'
+- op: set
+  target: xl
+  id: R1-G6-120
+  path: citations
+  value:
+  - source: ASVS5
+    section: V2.3.3
+    note: rolled back to the previous correct state
+  - source: ADV-MEDUSA-16825
+    section: summary
+    note: evidence (advisory), not a requirement; compensation skipped when a parallel step had already finished
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; added the ASVS 5.0 / OWASP API requirement that covers it (text checked on the v5.0.0 release); advisory kept as an evidence note.'
+- op: set
+  target: rule
+  id: R1-G5-047
+  path: citations
+  value:
+  - source: ADV-IMMICH-23057
+    section: silent backup gap
+    note: evidence (advisory), not a requirement
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; advisory marked as evidence.'
+- op: set
+  target: kind
+  id: gift_purchases
+  path: citations
+  value:
+  - source: ADV-CVE-2026-59817
+    section: paid gift memberships via the donations checkout
+    note: evidence (advisory), not a requirement
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; advisory marked as evidence.'
+- op: set
+  target: slot
+  id: event_type.payload_entities
+  path: citations
+  value:
+  - source: ADV-ZULIP-CVES
+    section: CVE-2022-31017
+    note: evidence (advisory), not a requirement; edit events carried history the recipients could not read
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; already practice; advisory marked as evidence.'
+- op: set
+  target: slot
+  id: data_source.metadata_sync
+  path: citations
+  value:
+  - source: ADV-METABASE-CVES
+    section: CVE-2024-55951
+    note: evidence (advisory), not a requirement
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; already practice; advisory marked as evidence.'
+- op: set
+  target: slot
+  id: ai_feature.auxiliary_calls
+  path: citations
+  value:
+  - source: ADV-OWUI-AI
+    section: Open WebUI task model calls (title, tags, follow-ups, query generation)
+    note: evidence (advisory), not a requirement; evidence from Open WebUI test, not a vulnerability
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; already practice; advisory marked as evidence.'
+- op: set
+  target: xl
+  id: R1-G2-XL-010
+  path: citations
+  value:
+  - source: ADV-GHSA-p632-vh57-j6x4
+    section: summary
+    note: evidence (advisory), not a requirement; CLI and server trust boundary
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; already practice; advisory marked as evidence.'
+- op: set
+  target: xl
+  id: R1-G6-110
+  path: citations
+  value:
+  - source: ADV-OWUI-GATES
+    section: summary
+    note: evidence (advisory), not a requirement
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; already practice; advisory marked as evidence.'
+- op: set
+  target: slot
+  id: action.authentication
+  path: citations
+  value:
+  - source: OWASP-API10
+    section: API2:2023
+  - source: ASVS5
+    section: V8.2.1
+    note: 'partial: function-level access needs an authenticated, permitted consumer'
+  reason: 'Finding 33: V8.3.1 is authorization at a trusted layer, not authentication; lead with API2:2023.'
+- op: set
+  target: slot
+  id: feature.reset_token_lifetime
+  path: citations
+  value:
+  - source: CS-FORGOT
+    section: General Security Practices
+  - source: CS-FORGOT
+    section: URL Tokens
+  reason: 'Finding 33: V6.4.1 is about initial passwords and activation codes; use the cheat sheet URL-token section.'
+- op: set
+  target: rule
+  id: CR-G1-ACCT-015
+  path: citations
+  value:
+  - source: ASVS5
+    section: V6.2.2
+    note: 'partial: supports one sub-item (password change)'
+  - source: ASVS5
+    section: V7.5.2
+    note: 'partial: supports one sub-item (view and end sessions)'
+  reason: 'Finding 33: citations support only sub-items; stated as partial.'
+- op: set
+  target: slot
+  id: feature.sso_protocols
+  path: citations
+  value:
+  - source: ASVS5
+    section: V6.8.2
+    note: 'context: SSO assertion security once a protocol is chosen'
+  - source: ASVS5
+    section: V6.8.1
+    note: 'context: SSO assertion security once a protocol is chosen'
+  reason: 'Finding 33: marked context.'
+- op: set
+  target: slot
+  id: feature.migration_safeguards
+  path: citations
+  value:
+  - source: ASVS5
+    section: V7.5.3
+    note: 'partial: re-authentication only (loose fit)'
+  reason: 'Finding 33: marked partial.'
+- op: set
+  target: slot
+  id: area_analytics.consent_gating
+  path: citations
+  value:
+  - source: EPRIVACY
+    section: Art. 5(3) (as amended by 2009/136/EC)
+  - source: APPLE-ARG
+    section: 5.1.1(ii)
+  - source: GPLAY
+    section: 'Families Policies: Ads and SDKs (answer 9893335)'
+    note: 'context: only for apps in the Families programme'
+  - source: GDPR
+    section: Art. 7(1)
+  reason: 'Finding 33: APPLE 1.3 is kids-only; add GDPR Art. 7 consent conditions.'
+- op: set
+  target: slot
+  id: notification.marketing_objection_notice
+  path: citations
+  value:
+  - source: GDPR
+    section: Art. 21(4)
+  - source: GDPR
+    section: Art. 21(2),(3)
+    note: 'context: the right itself; the notice duty is Art. 21(4)'
+  reason: 'Finding 33: duty is Art. 21(4); 21(2)-(3) marked context.'
+- op: set
+  target: slot
+  id: area_privacy_legal.international_transfers
+  path: citations
+  value:
+  - source: GDPR
+    section: Art. 44
+  - source: GDPR
+    section: Art. 45(1)
+  - source: GDPR
+    section: Art. 46(1),(2)(a)-(f)
+  - source: GDPR
+    section: Art. 49(1) derogations
+  reason: 'Finding 33: add Art. 49 derogations beside Arts. 44-46.'
+- op: set
+  target: slot
+  id: area_privacy_legal.age_gate
+  path: citations
+  value:
+  - source: GPLAY
+    section: 'Families Policies: Ads and SDKs (answer 9893335)'
+  - source: GDPR
+    section: Art. 8(1)
+  - source: APPLE-AGE
+    section: Texas (posted 4 Nov 2025)
+  - source: COPPA
+    section: '16 CFR 312.2 Definitions: website or online service directed to children'
+    note: mixed-audience services may use an age screen
+  - source: DSA
+    section: Art. 28(1)-(3)
+    note: 'context: Art. 28(3) does not require processing extra data to assess age'
+  reason: 'Finding 33: DSA 28(3) pulls against age screening; lead with COPPA 312.2 mixed-audience screening.'
+- op: set
+  target: slot
+  id: screen.navigation_placement
+  path: citations
+  value:
+  - source: WCAG22
+    section: 2.4.5 Multiple Ways
+    note: context
+  - source: WCAG22
+    section: 3.2.3 Consistent Navigation
+    note: 'context: order of repeated navigation'
+  reason: 'Finding 33: context notes.'
+- op: set
+  target: slot
+  id: area_support.support_address
+  path: citations
+  value:
+  - source: DSA
+    section: Art. 12(1)-(2)
+    note: applies to online intermediaries offering services in the EU
+  - source: EU-CRD
+    section: Art 6(1)(c)
+    note: trader address, phone and email before an EU distance contract
+  reason: 'Finding 33: DSA Art. 12 conditioned in a note; consumer-law contact duty added.'
+- op: set
+  target: slot
+  id: feature.embed_token_rules
+  path: citations
+  value:
+  - source: ASVS5
+    section: V9.1.1
+    note: signature checked before token contents are used
+  - source: ASVS5
+    section: V9.2.1
+    note: validity time span enforced
+  - source: ADV-METABASE-39358
+    section: advisory
+    note: evidence (advisory), not a requirement
+  reason: 'Finding 32: an advisory shows one bug, not a requirement; V6.8.2 is about authentication assertions; signed embed tokens are self-contained tokens (V9.1.1, V9.2.1); advisory kept as evidence
+    (moved from dropped R1-G1-069).'
+- op: set
+  target: slot
+  id: integration.subprocessor_listing
+  path: citations
+  value:
+  - source: GDPR
+    section: Art. 13(1)(a)-(f)
+  - source: GDPR
+    section: Art. 28(2)
+  - source: APPLE-PRIV
+    section: Data collection / Data use
+  - source: GDPR
+    section: Art. 13(1)(e) recipients
+  - source: GDPR
+    section: Art. 28(4) sub-processors
+  reason: 'Finding 33: Apple 5.1.2(i) does not require sub-processor lists; GDPR Art. 13(1)(e) and 28(4) do the work (moved from dropped CR-INT-003).'
+- op: set
+  target: slot
+  id: feature.paywall_leak_surfaces
+  path: citations
+  value:
+  - source: ASVS5
+    section: V8.2.2
+    note: context only
+  - source: OWASP-API10
+    section: API3:2023
+    note: 'context: excessive data exposure through other outputs'
+  reason: 'Finding 33: context notes.'
+- op: set
+  target: slot
+  id: feature.impersonation_controls
+  path: citations
+  value:
+  - source: OSCAL-80053
+    section: AC-06 Least Privilege
+  - source: OSCAL-80053
+    section: AU-03 Content of Audit Records
+  - source: CS-LOGGING
+    section: Which events to log
+  - source: OSCAL-80053
+    section: AC-06(09) Log use of privileged functions
+  reason: 'Finding 33: AU-03 covers only record content; add AC-06(09) (moved from dropped CR-OPS-106).'
+- op: set
+  target: slot
+  id: feature.deletion_third_parties
+  path: citations
+  value:
+  - source: GDPR
+    section: 'Art. 17(2) Right to erasure: data made public'
+    note: EU/UK users
+  - source: GDPR
+    section: Art. 28(3)(a)-(h) Processor contract (DPA)
+    note: EU/UK users
+  - source: CCPA
+    section: 'Civ. Code 1798.105(c) Deletion: notify service providers and contractors'
+    note: California users
+  reason: 'Finding 19: jurisdiction stated per citation (the legal_conditional rule CR-G1-ACCT-009 is dropped by reviser a, finding 26); California basis added.'
+- op: set
+  target: slot
+  id: feature.reporter_outcome_notice
+  path: citations
+  value:
+  - source: DSA
+    section: Art. 16(4)-(5) confirmation and decision notice
+    note: EU online platforms and hosting services
+  - source: APPLE-ARG
+    section: 1.2 User-Generated Content
+    note: report mechanism with timely responses (iOS apps)
+  reason: 'Finding 19: jurisdiction stated per citation (rule R1-G1-034 dropped by reviser a); store rule added for non-EU apps.'
+- op: set
+  target: slot
+  id: area_mobile_release.review_demo_account
+  path: citations
+  value:
+  - source: APPLE-ARG
+    section: 2.1(a) App Completeness
+    note: provide an active demo account or full demo mode when the app has account-based features
+  reason: 'Finding 34: Apple guideline 2.1 requires demo account details (read in round 2).'
+- op: set
+  target: slot
+  id: area_mobile_release.export_compliance
+  path: citations
+  value:
+  - source: APPLE-EXPORT
+    section: Overview of export compliance
+  reason: 'Finding 34: Apple''s export compliance help page (read) covers the determination and the Info.plist step; US EAR review is the developer''s.'
+- op: set
+  target: slot
+  id: area_billing.invoice_numbering
+  path: citations
+  value:
+  - source: EU-VAT-DIR
+    section: Art. 226(2) sequential number
+    note: EU VAT invoices; other countries have similar rules
+  reason: 'Finding 34: EU VAT Directive Art. 226(2) requires a sequential, unique invoice number.'
+- op: set
+  target: slot
+  id: area_billing.business_tax_ids
+  path: citations
+  value:
+  - source: EU-VAT-DIR
+    section: Art. 226(3)-(4) VAT identification numbers
+  - source: EU-VAT-DIR
+    section: Art. 226(11a) 'Reverse charge' mention
+  reason: 'Finding 34: EU VAT Directive Art. 226 lists supplier and customer VAT ids and the reverse-charge mention.'
+- op: set
+  target: slot
+  id: area_billing.trial_length
+  path: citations
+  value:
+  - source: CA-ARL
+    section: 17602(a)(1)
+    note: 'partial: free-trial terms are part of the automatic renewal offer terms disclosed clearly and conspicuously'
+  reason: 'Finding 34: California auto-renewal law covers how trial terms are disclosed (length itself is the user''s choice).'
+- op: set
+  target: slot
+  id: area_accessibility.third_party_components
+  path: citations
+  value:
+  - source: WCAG22
+    section: 'Conformance: Statement of Partial Conformance - Third Party Content'
+  reason: 'Finding 34: WCAG 2.2 defines how to claim partial conformance for third-party content.'
+- op: set
+  target: slot
+  id: area_privacy_legal.governing_law
+  path: citations
+  value:
+  - source: ROME-I
+    section: Art. 6(1)-(2) Consumer contracts
+  reason: 'Finding 34: Rome I Art. 6(2): a chosen law cannot remove EU consumers'' home-country protections (read in round 2).'
+- op: set
+  target: slot
+  id: area_email_delivery.streams_separated
+  path: citations
+  value:
+  - source: GMAIL-SENDER
+    section: 'Email sender guidelines FAQ: Spam rate'
+    note: 'context: keep spam rate below 0.1%, never 0.3%; separation keeps marketing complaints off transactional mail. The FAQ does not itself require separate streams.'
+  reason: 'Finding 34: context citation added; stays practice (Gmail does not require separation).'
+- op: set
+  target: slot
+  id: area_email_delivery.bounce_handling
+  path: citations
+  value:
+  - source: GMAIL-SENDER
+    section: 'Email sender guidelines FAQ: Spam rate'
+    note: context only; no bounce rule found in the FAQ
+  reason: 'Finding 34: context citation added; stays practice (no bounce-handling rule found in Gmail FAQ; RFC 3464 defines DSN format, not handling).'
+- op: set
+  target: slot
+  id: ai_feature.output_rendering
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: 'LLM10:2026 #1, #3-#6'
+  - source: OWASP-LLM26
+    section: 'LLM10:2026 #8-#9'
+  - source: ATLAS
+    section: AML.T0077 / AML.T0136
+  - source: CWE-TOP25-2026
+    section: '#6 CWE-94'
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM10 #8-#9 -> LLM10:2026 #8-#9'
+- op: set
+  target: slot
+  id: ai_feature.tools
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: 'LLM03:2026 #1-#4'
+  - source: OWASP-LLM26
+    section: 'LLM03:2026 #5'
+  - source: OWASP-ASI26
+    section: 'ASI02 #1, #2'
+  - source: OWASP-ASI26
+    section: 'ASI03 #1-#4'
+  - source: ATLAS
+    section: AML.T0053 / AML.T0086 / AML.T0101
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM03 #5 -> LLM03:2026 #5'
+- op: set
+  target: slot
+  id: ai_feature.authorization_outside_model
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: 'LLM03:2026 #7'
+  - source: OWASP-LLM26
+    section: 'LLM01:2026 #4'
+  - source: OWASP-LLM26
+    section: 'LLM08:2026 #1-#3'
+  - source: OWASP-ASI26
+    section: 'ASI03 #1-#4'
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM03 #7 -> LLM03:2026 #7'
+- op: set
+  target: slot
+  id: ai_feature.human_confirmation
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: 'LLM01:2026 #7'
+  - source: OWASP-LLM26
+    section: 'LLM03:2026 #6'
+  - source: OWASP-ASI26
+    section: 'ASI02 #1, #2'
+  - source: ATLAS
+    section: AML.M0029
+  - source: GEM-TERMS
+    section: Agentic Services
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM03 #6 -> LLM03:2026 #6'
+- op: set
+  target: slot
+  id: ai_feature.tool_rate_limits
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: 'LLM03:2026 #8-#9'
+  - source: OWASP-ASI26
+    section: 'ASI02 #3-#8'
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM03 #8-#9 -> LLM03:2026 #8-#9'
+- op: set
+  target: slot
+  id: ai_feature.agent_loop_limits
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: 'LLM06:2026 #9'
+  - source: ANT-BEA
+    section: Agents
+  - source: ATLAS
+    section: AML.M0036
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM06 #9 -> LLM06:2026 #9'
+- op: set
+  target: slot
+  id: ai_feature.spend_cap
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: 'LLM06:2026 #2'
+  - source: ANT-RL
+    section: Spend limits
+  - source: ANT-RL
+    section: Setting lower limits for workspaces
+  - source: ATLAS
+    section: AML.T0034 (.000, .001, .002 Agentic Resource Consumption); AML.T0029
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM06 #2 -> LLM06:2026 #2'
+- op: set
+  target: slot
+  id: ai_feature.provider_failure
+  path: citations
+  value:
+  - source: ANT-RL
+    section: Rate limits / Response headers
+  - source: ANT-RL
+    section: Spend limits
+  - source: OWASP-LLM26
+    section: 'LLM06:2026 #5'
+  - source: NIST-RMF
+    section: MANAGE 3.1
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM06 #5 -> LLM06:2026 #5'
+- op: set
+  target: slot
+  id: ai_feature.logging_retention
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: 'LLM02:2026 Tier 1 #7'
+  - source: OWASP-LLM26
+    section: 'LLM02:2026 Tier 2 #11'
+  - source: ATLAS
+    section: AML.M0024
+  - source: OWASP-ASI26
+    section: 'ASI02 #3-#8'
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM02 Tier 2 #11 -> LLM02:2026 Tier 2 #11'
+- op: set
+  target: slot
+  id: area_hosting.spend_hard_caps
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: 'LLM06:2026 #2'
+    note: hard spending caps that halt inference
+  - source: OWASP-API10
+    section: API4:2023
+    note: limit paid-resource use
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM06 #2 -> LLM06:2026 #2'
+- op: set
+  target: slot
+  id: check.ai_eval_set
+  path: citations
+  value:
+  - source: NIST-RMF
+    section: MEASURE 2.1, 2.5-2.7
+  - source: OWASP-LLM26
+    section: 'LLM01:2026 #11 Adaptive testing'
+  - source: ONPLAN-BUILDTYPES
+    section: AI agent / LLM app (T-AI-1 eval command)
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM01 #11 Adaptive testing -> LLM01:2026 #11 Adaptive testing'
+- op: set
+  target: slot
+  id: check.cost_per_run
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: 'LLM06:2026 #2 Hard spending caps'
+  - source: ANT-RL
+    section: Spend limits
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM06 #2 Hard spending caps -> LLM06:2026 #2 Hard spending caps'
+- op: set
+  target: slot
+  id: feature.extension_isolation
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: LLM04:2026 Supply Chain
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM03 Supply chain -> LLM04:2026 Supply Chain (supply chain is LLM04 in 2026)'
+- op: set
+  target: slot
+  id: ai_feature.input_types
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: 'LLM01:2026 #3 Filter every modality'
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM01 #3 Filter every modality -> LLM01:2026 #3 Filter every modality'
+- op: set
+  target: slot
+  id: ai_feature.model_access_control
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: 'LLM03:2026 #7 Complete mediation'
+  - source: ASVS5
+    section: V8.3.1
+  - source: ADV-OWUI-AI
+    section: CVE-2026-59225, CVE-2026-54021
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM03 #7 Complete mediation -> LLM03:2026 #7 Complete mediation'
+- op: set
+  target: slot
+  id: ai_feature.active_content_isolation
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: 'LLM10:2026 #1, #3-#6'
+  - source: OWASP-LLM26
+    section: 'LLM10:2026 #8-#9'
+  - source: HTML-SANDBOX
+    section: sandbox attribute (allow-same-origin)
+  - source: ADV-OWUI-AI
+    section: CVE-2026-54011, 45346, 70492, 87995, 70486
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM10 #8-#9 -> LLM10:2026 #8-#9'
+- op: set
+  target: slot
+  id: ai_feature.tool_credential_isolation
+  path: citations
+  value:
+  - source: MCP-AUTH
+    section: Token passthrough (forbidden) and access token audience validation
+  - source: OWASP-LLM26
+    section: 'LLM01:2026 #4 Credentials outside the model'
+  - source: ADV-OWUI-AI
+    section: CVE-2026-87015
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM01 #4 Credentials outside the model -> LLM01:2026 #4 Credentials outside the model'
+- op: set
+  target: slot
+  id: feature.automation_cost_cap
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: 'LLM06:2026 #2 Hard spending caps'
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM06 #2 Hard spending caps -> LLM06:2026 #2 Hard spending caps'
+- op: set
+  target: rule
+  id: CR-OPS-050
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: 'LLM06:2026 #2'
+    note: hard spending caps
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM06 #2 -> LLM06:2026 #2'
+- op: set
+  target: rule
+  id: CR-OPS-051
+  path: citations
+  value:
+  - source: AWS-WAF
+    section: COST 3
+  - source: OWASP-LLM26
+    section: 'LLM06:2026 #1'
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM06 #1 -> LLM06:2026 #1'
+- op: set
+  target: rule
+  id: CR-TRACE-017
+  path: citations
+  value:
+  - source: NIST-RMF
+    section: MEASURE 2.1, 2.5-2.7
+  - source: OWASP-LLM26
+    section: 'LLM01:2026 #11'
+  - source: ONPLAN-BUILDTYPES
+    section: AI agent / LLM app (T-AI-1)
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM01 #11 -> LLM01:2026 #11'
+- op: set
+  target: xl
+  id: XL-116
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: 'LLM06:2026 #2 Hard spending caps'
+  - source: ANT-RL
+    section: Spend limits
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM06 #2 Hard spending caps -> LLM06:2026 #2 Hard spending caps'
+- op: set
+  target: xl
+  id: XL-119
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: 'LLM01:2026 #4 Credentials outside the model'
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM01 #4 Credentials outside the model -> LLM01:2026 #4 Credentials outside the model'
+- op: set
+  target: xl
+  id: XL-124
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: 'LLM03:2026 #6'
+  - source: ATLAS
+    section: AML.M0029
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM03 #6 -> LLM03:2026 #6'
+- op: set
+  target: xl
+  id: R1-G3-104
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: 'LLM03:2026 #7 Complete mediation'
+  - source: ADV-OWUI-AI
+    section: CVE-2026-59225, CVE-2026-54021
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM03 #7 Complete mediation -> LLM03:2026 #7 Complete mediation'
+- op: set
+  target: kind
+  id: plugin_extensions
+  path: citations
+  value:
+  - source: OWASP-LLM26
+    section: LLM04:2026 Supply Chain
+    note: closest supply-chain guidance
+  - source: SSDF-1.1
+    section: PW.4 Reuse existing, well-secured software
+  reason: 'Finding 36: LLM section ids carry the edition year; LLM03 Supply chain -> LLM04:2026 Supply Chain (supply chain is LLM04 in 2026)'
+- op: set
+  target: slot
+  id: area_web_presence.agent_tools
+  path: citations
+  value:
+  - source: LIGHTHOUSE
+    section: webmcp-registered-tools
+    note: 'context: Lighthouse audit exists; not a standard'
+  - source: LIGHTHOUSE
+    section: webmcp-form-coverage
+    note: 'context: Lighthouse audit exists; not a standard'
+  reason: 'Finding 75: citations marked context.'
+- op: set
+  target: slot
+  id: area_web_presence.llms_txt
+  path: citations
+  value:
+  - source: LIGHTHOUSE
+    section: llms-txt
+    note: 'context: Lighthouse audit exists; not a standard'
+  reason: 'Finding 75: citations marked context.'
+source_fixes:
+- id: ONPLAN-CHECKLIST
+  set:
+    kind: internal
+  reason: 'Finding 31: onplan''s own template; merge.py should forbid basis: source resting only on kind internal.'
+- id: ONPLAN-BUILDTYPES
+  set:
+    kind: internal
+  reason: Finding 31.
+- id: DSA
+  set:
+    url: https://eur-lex.europa.eu/eli/reg/2022/2065/oj/eng
+    alt_urls:
+    - https://www.springlex.eu/en/packages/dsa/dsa-regulation/
+    name: Regulation (EU) 2022/2065 (Digital Services Act)
+    note: Official text on EUR-Lex (ELI 2022/2065); springlex kept as alt_url. EUR-Lex was not reachable from the round-2 session, so article text was not re-read; article numbers unchanged.
+  reason: 'Finding 35: official host first.'
+- id: CALOPPA
+  set:
+    url: https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=BPC&sectionNum=22575
+    alt_urls:
+    - https://law.justia.com/codes/california/code-bpc/division-8/chapter-22/section-22575/
+    note: Official California Legislative Information page; not reachable from the round-2 session (host blocked), so text not re-read.
+  reason: Finding 35.
+- id: CA-ARL
+  set:
+    url: https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=BPC&sectionNum=17602
+    alt_urls:
+    - https://california.public.law/codes/business_and_professions_code_section_17602
+    note: Official page; amended by AB 2863 (effective 1 July 2025). Round 2 could not reach leginfo, so subsection letters cited from the secondary copy must be re-checked against the amended text before
+      freeze.
+  reason: 'Finding 35: amendment date recorded.'
+- id: SOC2-TSC
+  set:
+    url: https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022
+    alt_urls:
+    - https://opensecurityarchitecture.org/frameworks/soc2-tsc
+    note: Official AICPA TSC (2017, points of focus revised 2022); URL not fetched in round 2.
+  reason: Finding 35.
+- id: EARS
+  set:
+    url: https://doi.org/10.1109/RE.2009.9
+    alt_urls:
+    - https://en.wikipedia.org/wiki/Easy_Approach_to_Requirements_Syntax
+    name: Mavin et al., Easy Approach to Requirements Syntax (EARS), RE 2009
+    note: Original paper (IEEE RE'09); DOI not fetched in round 2.
+  reason: Finding 35.
+- id: STRIPE-CONNECT-CHARGES
+  set:
+    retrieved: '2026-12-23'
+    note: 'Read in round 2: charge types, on_behalf_of, refunds and disputes per charge type.'
+  reason: 'Finding 16: now verified.'
+- id: VOLERE16
+  set:
+    use_terms: 'Volere template: use requires the Volere copyright acknowledgement in derived documents'
+    verified_depth: full_text
+  reason: Finding 71.
+- id: VOLERE
+  set:
+    use_terms: Same as VOLERE16 (duplicate id; consider aliasing to VOLERE16)
+    verified_depth: full_text
+  reason: Finding 71.
+- id: ISO-29148
+  set:
+    use_terms: Paywalled ISO standard; cite clause titles only, no text
+    verified_depth: title_only
+  reason: Finding 71.
+- id: ISO25010
+  set:
+    use_terms: Paywalled ISO standard; cite clause titles only, no text
+    verified_depth: title_only
+  reason: Finding 71.
+- id: WITHALL
+  set:
+    use_terms: Copyrighted book (Microsoft Press); sample pages only
+    verified_depth: title_only
+  reason: Finding 71.

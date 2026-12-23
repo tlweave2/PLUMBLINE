@@ -1,0 +1,481 @@
+app: Airbyte (open-source data integration / ELT platform; Airbyte Cloud, Self-Managed, Enterprise Flex hybrid)
+repo: https://github.com/airbytehq/airbyte
+docs_urls:
+  - https://github.com/airbytehq/airbyte/tree/master/docs/platform   # source of docs.airbyte.com (docs host blocked here; read from repo)
+  - https://github.com/airbytehq/airbyte/blob/master/docs/platform/using-airbyte/schema-change-management.md
+  - https://github.com/airbytehq/airbyte/blob/master/docs/platform/understanding-airbyte/cdc.md
+  - https://github.com/airbytehq/airbyte/blob/master/docs/platform/understanding-airbyte/secrets.md
+  - https://github.com/airbytehq/airbyte/blob/master/docs/platform/operator-guides/refreshes.md
+  - https://github.com/airbytehq/airbyte/blob/master/docs/platform/operator-guides/clear.md
+  - https://github.com/airbytehq/airbyte/blob/master/docs/platform/cloud/managing-airbyte-cloud/manage-airbyte-cloud-notifications.md
+  - https://github.com/airbytehq/airbyte/blob/master/docs/platform/access-management/rbac.md
+  - https://github.com/airbytehq/airbyte/blob/master/docs/platform/understanding-airbyte/jobs.md
+  - https://github.com/airbytehq/airbyte/blob/master/docs/platform/understanding-airbyte/resumability.md
+  - https://github.com/airbytehq/airbyte/blob/master/docs/platform/managing-airbyte/connector-updates.md
+  - https://github.com/airbytehq/airbyte/blob/master/docs/platform/using-airbyte/mappings.md
+  - https://github.com/airbytehq/airbyte/blob/master/docs/platform/move-data/elt-data-activation.md
+  - https://github.com/airbytehq/airbyte/blob/master/docs/platform/move-data/rejected-records.md
+  - https://github.com/airbytehq/airbyte/blob/master/docs/platform/hybrid-deployment.md
+  - https://github.com/airbytehq/airbyte/blob/master/docs/platform/context-layer/readme.md
+method: >
+  docs.airbyte.com is blocked from this session, so the docs were read from their source: a sparse, blob-less clone of
+  airbytehq/airbyte (master, Dec 2026) with docs/platform (201 pages: core concepts, sync modes, schema change
+  management, CDC, secrets, refresh/clear, connection state, notifications, RBAC/SSO/SCIM, audit logs, jobs and
+  heartbeats, resumability, connector updates and breaking changes, connector builder and low-code CDK, mappings,
+  data activation, rejected records, data workers and limits, hybrid data planes, MCP / context layer, Terraform/API).
+  Platform source (airbyte-platform repo) was not cloned; entities come from the config/jobs database catalog pages.
+  Advisories via osv.dev, SentinelOne, SmartScope/JVN summaries, GitHub advisory page, discuss.airbyte.io.
+  Catalog greps before each misfit: 'replicat', 'cdc', 'incremental', 'cursor', 'schema change', 'connector', 'sync',
+  'pipeline', 'reverse', 'activation', 'data plane', 'template injection', 'ssti', 'terraform', 'auto-disable',
+  'breaking change', 'rejected', 'mapping', 'hash' (results noted per misfit). Note the catalog already has
+  background_job job_kind=data_pipeline_step with 14 pipeline_* slots and node type data_source with 18 slots
+  (from Metabase); misfits below are what those do not cover.
+
+items_mapped: 78
+items:
+  # roles
+  - "Organization admin (billing, SSO, roles, workspaces, data workers) -> user_role kind=tenant_owner/tenant_admin: tenant_scope=per_tenant"
+  - "Organization member/reader/runner/editor -> user_role kind=tenant_member: partition_role_combination (org role vs workspace role, higher wins)"
+  - "Workspace admin / editor / runner / reader -> user_role kind=tenant_member tenant_scope=per_partition: partition_implicit_access"
+  - "Source editor / destination editor (split by blast radius; destinations are shared warehouses) -> user_role: separation_of_duties, explicitly_denied"
+  - "API client (application client id/secret -> bearer token) -> user_role kind=api_client: credential_scopes"
+  - "Self-managed operator (Helm values, abctl) -> user_role kind=platform_operator_admin"
+  - "AI agent via Airbyte MCP / context layer -> user_role kind=api_client (closest): feature/mcp_server"
+  # entities (config DB + jobs DB catalog pages)
+  - "Organization -> data_entity: tenant root, feature/teams_orgs"
+  - "Workspace (name, data residency region, notification settings) -> data_entity: scoped_by Organization; feature.org_term=workspace"
+  - "Actor definition / connector definition (docker image, version, support level certified/community, release stage) -> data_entity kind=reference_lookup; MISFIT connector_catalog"
+  - "Actor definition version + breaking-change entries (upgrade deadline, migration doc) -> data_entity kind=reference_lookup; MISFIT connector versioning slots"
+  - "Source / Destination (actor: configuration JSON with secret coordinates) -> data_source node (closest) + data_entity kind=configuration: data_source.credential_storage, who_connects=any_user"
+  - "Connection (source, destination, catalog of streams, sync mode per stream, cursor, primary key, schedule, namespace and prefix, schema change policy, status active/inactive/deprecated) -> MISFIT missing_kind tenant_data_pipelines"
+  - "Configured catalog / stream (name, namespace, json_schema, supported sync modes, selected fields) -> data_entity kind=configuration; MISFIT no slot for discovered schema snapshot"
+  - "Connection state (per-stream or global cursor, CDC LSN/offset) -> data_entity kind=living; MISFIT state holds customer data values and is user-editable"
+  - "Job (sync, reset/clear, refresh) and Attempt (status, failure summary, stats, logs path) -> data_entity kind=chronicle: retention_period, archive_policy"
+  - "Secret (coordinate airbyte_workspace_<id>_secret_<uuid>_v<n>, stored in secret persistence; or external reference) -> data_field type=secret_token: output_exposure=never_returned, loggable=never, secret_handling"
+  - "Declarative manifest / builder project (YAML, versions, published to workspace) -> data_entity kind=configuration; MISFIT declarative_integration_builder"
+  - "Notification settings (per workspace: email, webhook per event) -> data_entity kind=configuration"
+  - "Permission (user x org/workspace role), user group, SSO config, SCIM token -> data_entity kind=association/configuration"
+  - "Dataplane / dataplane group (region, client credentials) -> data_entity; MISFIT remote_data_plane"
+  - "Audit log entry -> data_entity kind=chronicle + feature/audit_log"
+  - "Tag (on connections) -> data_entity kind=reference_lookup"
+  - "Rejected record object in customer S3 bucket -> data_entity storage_location=third_party_system_of_record; MISFIT data_activation"
+  # features
+  - "Sources and destinations catalog (600+ connectors) -> MISFIT missing_kind connector_catalog (plugin_extensions partial)"
+  - "Add source / destination with spec-driven form, OAuth for some sources, test connection (CHECK) -> data_source.connection_test + feature/connected_accounts (OAuth sources): connected_accounts_token_lifecycle"
+  - "Discover schema (DISCOVER) and stream/field selection -> data_source.metadata_sync (closest; it is about BI metadata)"
+  - "Sync modes: Full Refresh Overwrite, Full Refresh Append, Full Refresh Overwrite+Dedup, Incremental Append, Incremental Append+Dedup -> background_job.pipeline_load_semantics (closest, team-owned); MISFIT tenant_data_pipelines.sync_modes_offered"
+  - "Cursor field (source-defined or user-chosen) and primary key per stream -> background_job.pipeline_source (closest); MISFIT user choice + breaking change if removed"
+  - "Sync schedules: manual, basic interval, cron; min interval by plan (60 min Standard, 15 min Plus) -> background_job.schedule + user_schedule_limits + created_by_users"
+  - "Schema change management (detect before sync, at most every 15 min Cloud / 24 h self-managed; propagate fields / all / approve myself / stop; breaking = cursor or PK removed -> pause) -> background_job.pipeline_schema_evolution (closest, single text); MISFIT tenant_data_pipelines.schema_change_policy"
+  - "Change Data Capture (Postgres WAL, MySQL binlog, MSSQL CT, MongoDB change streams, Oracle, SAP HANA; _ab_cdc_* columns; initial snapshot) -> background_job.pipeline_source='cdc' only; MISFIT missing_kind change_data_capture"
+  - "Refresh (rewind cursor; remove records vs retain records; generation ids, no data downtime until swap) -> background_job.pipeline_backfill (closest); MISFIT"
+  - "Clear data (empties destination tables, data downtime, irreversible; prompted after stream edits) -> feature/bulk_actions? action.cli_dangerous analogue; MISFIT destructive downstream op"
+  - "Edit connection state (advanced, 'only as directed') -> action operation=update; MISFIT user-editable checkpoint"
+  - "Typing and deduping / Direct-Load tables, _airbyte_meta per-row change log, _airbyte_raw_id, _airbyte_extracted_at, _airbyte_generation_id -> data_field nodes; MISFIT platform metadata columns contract"
+  - "Namespaces (source-defined, destination default, custom format) and stream prefix; orphaned tables when changed -> MISFIT destination naming collisions"
+  - "Mappings: hash (MD5, SHA-256, SHA-512; MD2/SHA-1/SHA-384 via API), RSA encrypt, rename field, row filter -> MISFIT missing_slot pipeline in-flight transformations"
+  - "Resumability, at-least-once delivery, retry rules (attempts, successive failures), heartbeats (restart unresponsive connector) -> background_job.retry_policy, timeout, event_type.delivery_guarantee analogue"
+  - "Connection auto-disable (warn after 20 consecutive failures, disable after 30 and 7 days without success) -> notification; MISFIT missing_rule (CR-DATA-088 is webhooks only)"
+  - "Connector updates: minor/patch auto-applied on Cloud, majors with upgrade window then connections disabled; self-managed opt-in per connection -> MISFIT connector_catalog.breaking_change_policy"
+  - "Airbyte protocol versioning (major versions translated, minor additive) -> action.api_version (closest); MISFIT connector protocol"
+  - "Custom connectors (own Docker images, custom image registries) -> feature/plugin_extensions: extension_install_source=any_url_or_upload, extension_integrity"
+  - "Connector Builder UI + low-code CDK (declarative YAML, Jinja interpolation, pagination, auth, incremental, custom Python components gated) -> MISFIT missing_kind declarative_integration_builder"
+  - "Connector Builder AI assistant (prefills endpoints, auth, pagination from API docs) -> ai_feature: pattern=single_call, fetch_tools, fetch_ssrf_protection"
+  - "Data activation / reverse ETL (warehouse -> HubSpot, Salesforce, Customer.io; field mapping; rejected records to S3) -> MISFIT missing_kind data_activation"
+  - "File transfer (sync files with metadata, not records) -> feature/file_upload? MISFIT tenant_data_pipelines.payload_type"
+  - "dbt Cloud integration (trigger transformations after sync) -> integration category=data_warehouse/other + user_automations (closest)"
+  - "Orchestrator integrations (Airflow operator, Dagster, Kestra, Orchestra) -> client_app kind=sdk_library: sdk_versioning"
+  - "Workspaces and organizations, switch organization -> feature/teams_orgs: org_switcher, org_creation"
+  - "RBAC with org and workspace roles, user groups -> feature/roles_permissions + resource_sharing_acl (groups)"
+  - "SSO (Okta, Entra ID, generic OIDC) + SCIM + role mapping from IdP groups -> feature/sign_in_enterprise_sso: sso_protocols, provisioning_method=api_provisioning_scim"
+  - "Self-managed auth (instance admin, basic auth, external IdP) -> feature/sign_in_password + sign_in_enterprise_sso; area_distribution.first_run_setup"
+  - "Audit logs (management operations only, org admins, Pro/Flex) -> feature/audit_log"
+  - "Notifications (failed sync, successful sync, connection updates, updates requiring action, repeated-failure warning/disable, upgrade required/disabled, queued syncs) via email (Cloud) or webhook (Slack) -> notification channel=email|webhook: addressed_to, abuse_rate_limit"
+  - "Billing alerts, credits and capacity-based data workers per region, on-demand capacity, queued syncs -> area_billing + feature/usage_credits; MISFIT capacity queueing"
+  - "Data residency per workspace (region; self-managed data planes) -> area_hosting.data_residency; MISFIT region per workspace"
+  - "Enterprise Flex hybrid: Airbyte-managed control plane, customer data planes -> product.deployment_model=hybrid + service_component; MISFIT missing_kind remote_data_plane"
+  - "External secret managers (AWS Secrets Manager, GCP Secret Manager, Azure Key Vault; secret_coordinate references) -> area_hosting.secrets_store + data_source.credential_storage; MISFIT tenant-supplied secret store"
+  - "IP allowlist (published Cloud egress IPs), PrivateLink -> area_hosting.published_egress_ips (exists, for webhooks); MISFIT applies to sources/destinations too"
+  - "Public API (/v1 sources, destinations, connections, jobs; refresh not supported via API) -> feature/public_api + api_keys: action.api_version"
+  - "Terraform provider (sources, destinations, connections as code) -> client_app kind=sdk_library (closest); MISFIT client_app.kind terraform_provider + secrets in state"
+  - "PyAirbyte (run connectors in Python without the platform) -> client_app kind=sdk_library"
+  - "Airbyte MCP server (manage connections, run syncs) and context layer (agent access: live read-only queries through connector credentials; search index of synced data) -> feature/mcp_server: mcp_tools_exposed, mcp_permission_parity, mcp_enabled_by_default=off_until_admin_enables; ai_feature retrieval"
+  - "Connection timeline and status page (sync history, schema changes, rejected records link) -> screen kind=detail + feature/dashboard_analytics"
+  - "Job logs (connector output, sync summary stats) -> area_observability.log_destination; MISFIT third-party connector output in logs"
+  - "Telemetry from self-managed to Airbyte (Segment) -> area_distribution.telemetry_consent"
+  - "Security self-check at OSS setup (instance reachable from internet, strong password) -> area_distribution.secure_defaults"
+  # background jobs / service components
+  - "Replication workload pod (source READ + destination WRITE, bookkeeper or orchestrator sidecar; socket mode) -> background_job job_kind=data_pipeline_step + service_component: resources, runs_on"
+  - "CHECK / DISCOVER / SPEC connector job pods -> background_job job_kind=integration_sync: timeout, resource_limits"
+  - "Temporal workflow engine (scheduling, retries) -> service_component + area_hosting.job_runner"
+  - "Schema auto-detection before sync -> background_job; MISFIT schema_change_policy"
+  - "Workload launcher / connector resource profiles (CPU/memory per connector type) -> background_job.resource_limits"
+  - "Config DB (Postgres), jobs DB, object storage for logs/state, secret persistence -> service_component + area_distribution.supported_backing_services"
+  - "Upgrades (Helm chart v2, irreversible 2.2 upgrade) -> area_distribution.upgrade_contract, migration_on_upgrade"
+  # legal / compliance
+  - "Airbyte processes customer data in transit; customer responsible for lawfulness; DPA; logs may contain cursor values -> area_privacy_legal (processor role); background_job.pipeline_personal_data"
+  - "SOC 2 / ISO / HIPAA (Cloud), data residency EU/US -> product.enterprise_constraints"
+  - "Vulnerability disclosure program -> area_security.vuln_disclosure_policy"
+
+mapping_sample:
+  - "Connection -> (no kind) closest background_job job_kind=data_pipeline_step: pipeline_source, pipeline_load_semantics, pipeline_schema_evolution, pipeline_freshness_target (all team-authored single answers, not per-tenant choices)"
+  - "Source/Destination -> data_source: engines, who_connects=any_user (workspace editor), credential_storage=secret persistence coordinates, network_reachability, connection_test=CHECK"
+  - "Secret field (airbyte_secret: true) -> data_field type=secret_token: output_exposure=never_returned, loggable=never, masking"
+  - "Sync schedule -> background_job: trigger_type=cron_schedule, created_by_users=true, user_schedule_limits=min 60/15 min by plan, time_zone=UTC or cron tz"
+  - "Replication pod -> service_component: purpose, resources, scaling, network_exposure=private_network; runs_on link from background_job"
+  - "Retries and heartbeats -> background_job: retry_policy, timeout, failure_notification, missed_run_alert"
+  - "Workspace roles -> user_role kind=tenant_member: tenant_scope=per_partition, partition_role_combination=higher of org and workspace"
+  - "SSO + SCIM -> feature/sign_in_enterprise_sso: sso_protocols=[oidc, scim_provisioning], enforce_sso_per_tenant"
+  - "Audit logs -> feature/audit_log + action.audit_log=data_change_before_after"
+  - "Failed-sync notification -> notification channel=webhook|email: addressed_to=workspace members, links_to=connection timeline"
+  - "Custom connector image -> feature/plugin_extensions: extension_install_source=any_url_or_upload, extension_who_may_install=workspace editor, extension_isolation=sandboxed_process_declared_permissions"
+  - "Connector Builder AI assistant -> ai_feature: pattern=single_call, fetch_tools=true, fetch_ssrf_protection"
+  - "Airbyte MCP -> feature/mcp_server: mcp_auth=oauth_per_mcp_spec|api_key_per_user, mcp_permission_parity, mcp_write_confirmation"
+  - "Public API -> feature/public_api: action.api_version=v1, action.authentication=oauth_access_token (client credentials)"
+  - "Self-managed install -> area_distribution: install_methods=[helm_chart], first_run_setup, telemetry_consent=opt_out_with_first_run_notice, upgrade_contract"
+
+misfits:
+  # ---------------- new feature kinds ----------------
+  - type: missing_kind
+    proposed_id: tenant_data_pipelines
+    description: >
+      End users create, schedule and change data pipelines at run time (an Airbyte 'connection'; also Fivetran,
+      Stitch, Hevo, Meltano, Zapier tables, Segment destinations). The catalog's data_pipeline_step is a background_job
+      the TEAM authors with one fixed answer per slot; here every slot becomes a per-connection user choice with
+      companion pieces the platform must build (like user_automations is to background_job).
+      SLOTS: feature.pipeline_sync_modes_offered (enum_list: full_refresh_overwrite | full_refresh_append |
+      full_refresh_overwrite_dedup | incremental_append | incremental_append_dedup | cdc);
+      feature.pipeline_cursor_and_key_choice (text: who picks cursor and primary key per stream, source-defined vs user,
+      what happens when they disappear);
+      feature.pipeline_schedule_types (enum_list: manual | interval | cron | after_upstream) with
+      feature.pipeline_min_interval_by_plan (text);
+      feature.pipeline_delivery_guarantee (enum: at_least_once | exactly_once_with_dedup) and what consumers must do;
+      feature.pipeline_checkpointing (text: where state is stored, how often committed, resume after failure);
+      feature.pipeline_state_editing (text: can users edit or reset the checkpoint, who, with what warning);
+      feature.pipeline_refresh_modes (enum_list: refresh_remove_records | refresh_retain_records | clear) with
+      feature.pipeline_data_downtime (text: does destination data disappear during a rerun);
+      feature.pipeline_destination_naming (text: namespace/prefix rules, collisions between connections writing the
+      same table, orphaned tables when renamed);
+      feature.pipeline_metadata_columns (json: columns the platform adds to every row: raw id, extracted_at, generation
+      id, per-row change log);
+      feature.pipeline_failure_auto_disable (text: warn after N consecutive failures, disable after M);
+      feature.pipeline_capacity_queueing (text: per-tenant/region worker allotment, queued state visible, fairness);
+      feature.pipeline_payload_types (enum_list: records | files_with_metadata).
+      COMPANION RULES: -> schema change policy slot (below) must be answered; -> notification set (failed, succeeded,
+      auto-updated, action required, failure warning, disabled, queued); -> connector_catalog or data_source per end;
+      -> check: rerun of the same window produces no duplicates under dedup modes; -> clear/refresh are destructive
+      downstream: confirmation + audit_log; -> background_job with owner_recheck (workspace still active, credentials
+      still valid) before each run.
+    evidence_url: https://github.com/airbytehq/airbyte/blob/master/docs/platform/using-airbyte/core-concepts/sync-modes/README.md
+    suggested_source: "practice (Airbyte, Fivetran, Stitch docs); Airbyte Protocol spec"
+  - type: missing_kind
+    proposed_id: change_data_capture
+    description: >
+      Reading a customer database's change log (Postgres logical replication slot + publication, MySQL binlog ROW,
+      SQL Server CT/CDC, MongoDB change streams, Oracle LogMiner). background_job.pipeline_source only allows the word
+      'cdc'. The real incident class is that the CONSUMER harms the customer's production database: a paused or failing
+      connection keeps a replication slot that retains WAL until the source disk fills.
+      SLOTS: feature.cdc_source_prerequisites (text per engine: wal_level, publication, binlog_format, retention hours,
+      replication user grants);
+      feature.cdc_initial_snapshot (text: how the first copy is taken without long locks, chunking by ctid/pk);
+      feature.cdc_position_tracking (text: LSN/binlog offset stored where, committed after destination write);
+      feature.cdc_log_retention_risk (text: what stops an idle or failing consumer from filling the source disk: max
+      slot WAL keep size, heartbeat table, alert on retained bytes, auto-pause);
+      feature.cdc_lost_position_behaviour (enum: fail_and_require_resync | auto_resync_full | skip);
+      feature.cdc_deletes_representation (enum: soft_delete_column | hard_delete_in_destination | ignored);
+      feature.cdc_new_table_handling (text: new tables/columns need a snapshot before tracking);
+      feature.cdc_ddl_handling (text: TRUNCATE/ALTER not captured; what users are told);
+      feature.cdc_slot_cleanup (text: slot dropped when the connection is deleted).
+      COMPANION RULES: -> data_source.least_privilege_account must name replication privileges (and
+      data_source.read_only_enforcement must accept 'replication role, no writes'); -> area_observability alert on
+      source log lag; -> notification to the tenant when the slot lag passes a threshold; -> documentation per engine.
+    evidence_url: https://github.com/airbytehq/airbyte/blob/master/docs/platform/understanding-airbyte/cdc.md
+    suggested_source: "PostgreSQL docs 'Logical Replication' and max_slot_wal_keep_size; MySQL binlog docs; Debezium docs; practice"
+  - type: missing_kind
+    proposed_id: connector_catalog
+    description: >
+      The product is a marketplace of connectors that implement a protocol (SPEC, CHECK, DISCOVER, READ, WRITE) and run
+      as containers; 600+ maintained by vendor, partners and community. plugin_extensions covers installing third-party
+      code (source, integrity, isolation, safe mode) but not the lifecycle that keeps thousands of tenant connections
+      working: support levels, semantic versions with breaking-change upgrade windows that DISABLE connections at the
+      deadline, protocol versions, spec-declared secret fields, per-connector resource profiles and acceptance tests.
+      SLOTS: feature.connector_support_levels (enum_list: certified | partner | community | custom) and what each
+      promises;
+      feature.connector_protocol (text: interface methods, message types, versioning and translation between majors);
+      feature.connector_versioning_policy (text: which version bumps auto-apply per plan);
+      feature.connector_breaking_change_policy (text: notice period, per-connection opt-in, what happens at the deadline,
+      migration guide);
+      feature.connector_version_pinning (text: can a tenant or operator pin a version, for how long);
+      feature.connector_spec_secret_marking (text: spec flags secret fields so the platform masks them; platform does
+      not trust connector to mask);
+      feature.connector_runtime_isolation (text: one pod per job, network egress policy, no access to platform DB or
+      other tenants' secrets);
+      feature.connector_resource_profiles (text: CPU/memory per connector type, override by operator);
+      feature.connector_acceptance_tests (text: test suite every connector must pass before release);
+      feature.connector_custom_images (text: who may add an image, from which registries, verified how).
+      COMPANION RULES: -> notifications 'upgrade required' and 'disabled - upgrade required'; -> background_job that
+      enforces deadlines; -> plugin_extensions.extension_integrity for custom images; -> check: CHECK/DISCOVER run in the
+      same isolation as READ.
+    evidence_url: https://github.com/airbytehq/airbyte/blob/master/docs/platform/managing-airbyte/connector-updates.md
+    suggested_source: "Airbyte Protocol docs; Singer spec; practice"
+  - type: missing_kind
+    proposed_id: declarative_integration_builder
+    description: >
+      Tenants build their own integrations by writing declarative config (YAML/UI) that the platform evaluates and test-
+      runs against live third-party APIs from its own network: Airbyte Connector Builder + low-code CDK; also Zapier/
+      n8n HTTP nodes, Retool API resources, Postman flows. Both Airbyte RCEs live here (Jinja SSTI CVE-2024-38363;
+      insecure reflection of custom component class names GHSA-g35w-6r6v-h4r7, exploited in the wild, 2026).
+      plugin_extensions lists 'tenant-uploaded transformation code' but has no slot for template engines or for class
+      names in config.
+      SLOTS: feature.builder_template_engine (text: engine, sandboxed environment, allowed filters/globals, no attribute
+      access to internals);
+      feature.builder_code_escape_hatch (enum: none | allowlisted_components | arbitrary_code_behind_operator_flag) with
+      feature.builder_class_allowlist (text: config cannot name arbitrary classes/modules);
+      feature.builder_test_runner_isolation (text: where test reads run, what network and secrets they can reach, SSRF
+      to metadata endpoints blocked);
+      feature.builder_test_secrets (text: credentials typed for a test run are stored how and for how long);
+      feature.builder_publish_flow (text: draft vs published versions, who may publish to the workspace);
+      feature.builder_manifest_versioning (text: manifest version pinned per connection);
+      feature.builder_ai_assist (ref ai_feature).
+      COMPANION RULES: -> check kind=security with SSTI and reflection payloads; -> service_component.caller_auth for the
+      builder/manifest server (1.x Helm exposed it without auth); -> integration.ssrf_protection for test-read egress;
+      -> area_security.dependency_scanning for the template library (Jinja sandbox escapes, GHSA-gmj6-6f8f-6699).
+    evidence_url: https://smartscope.blog/en/blog/airbyte-arbitrary-code-execution-vulnerability-via-connector-builder-2026/
+    suggested_source: "OWASP WSTG-INPV-18 (server-side template injection); CWE-1336; CWE-470; Jinja sandbox docs"
+  - type: missing_kind
+    proposed_id: data_activation
+    description: >
+      Reverse ETL: syncing modelled warehouse rows INTO operational SaaS tools (CRM, marketing, support). Different from
+      outbound_webhooks (no events; row diffs) and from tenant_data_pipelines into a warehouse (the destination is a
+      rate-limited third-party API with its own required fields, matching rules and side effects such as sending
+      marketing email).
+      SLOTS: feature.activation_destinations (text);
+      feature.activation_field_mapping (text: declarative mapping, required fields validated before sync);
+      feature.activation_match_key (text: how rows match existing destination records: email, external id; what on
+      duplicate);
+      feature.activation_operations (enum_list: create | update | upsert | delete | archive) with
+      feature.activation_delete_safeguard (text: thresholds that stop a sync that would delete or overwrite many records);
+      feature.activation_rejected_records (text: where rows the destination refused go, e.g. tenant S3 bucket, and how
+      they are surfaced);
+      feature.activation_destination_rate_limits (text: per-destination API budgets, backoff);
+      feature.activation_dry_run (bool);
+      feature.activation_side_effects (text: does writing a contact trigger the destination's emails or workflows);
+      feature.activation_personal_data_purpose (text: lawful basis for pushing PII into a marketing tool).
+      COMPANION RULES: -> area_privacy_legal processor/sub-processor mapping for each destination; -> notification on
+      rejected records above threshold; -> check: delete safeguard trips on a bad diff.
+    evidence_url: https://github.com/airbytehq/airbyte/blob/master/docs/platform/move-data/elt-data-activation.md
+    suggested_source: "practice (Airbyte, Hightouch, Census docs)"
+  - type: missing_kind
+    proposed_id: remote_data_plane
+    description: >
+      The vendor runs the control plane; customers run data planes (workers) in their own cloud that pull jobs and move
+      data without it leaving their network (Airbyte Enterprise Flex; also GitHub self-hosted runners, Buildkite
+      agents, Fivetran hybrid agent, Tailscale/Teleport agents). product.deployment_model has 'hybrid' and
+      service_component exists, but nothing asks how a customer-run component authenticates, what crosses the boundary,
+      or how version skew is handled.
+      SLOTS: feature.dataplane_registration (text: how a data plane gets credentials, rotation, revocation);
+      feature.dataplane_job_dispatch (enum: pull_by_data_plane | push_from_control_plane);
+      feature.dataplane_data_boundary (json: what may reach the control plane: never records; state? logs? schema
+      metadata? error samples);
+      feature.dataplane_secret_location (enum: customer_secret_manager | vendor_store);
+      feature.dataplane_region_mapping (text: which workspaces run on which plane);
+      feature.dataplane_version_skew (text: supported version window, forced upgrades);
+      feature.dataplane_offline_behaviour (text: queued jobs, alerts when a plane stops heart-beating);
+      feature.dataplane_log_collection (text: customer observability stack vs vendor).
+      COMPANION RULES: -> area_distribution.upgrade_contract for the data plane package; -> area_privacy_legal data
+      residency answer must reference dataplane_data_boundary; -> check: control plane holds no record payloads.
+    evidence_url: https://github.com/airbytehq/airbyte/blob/master/docs/platform/hybrid-deployment.md
+    suggested_source: "practice (Airbyte Enterprise Flex, GitHub self-hosted runners docs)"
+  # ---------------- missing slots ----------------
+  - type: missing_slot
+    proposed_id: feature.pipeline_schema_change_policy (+ _detection_frequency, _breaking_change_definition)
+    description: >
+      background_job.pipeline_schema_evolution is one team-written text. Airbyte makes it a per-connection user choice
+      (propagate field changes | propagate all | approve myself | stop syncing), checks for changes before syncs at most
+      every 15 min (Cloud) or 24 h (self-managed), defines breaking changes (cursor or primary key removed -> pause), and
+      per change type documents destination effect (new column added, removed column kept with NULLs, type change ->
+      row error, removed stream stops updating). A plan needs these as separate checkable slots.
+    evidence_url: https://github.com/airbytehq/airbyte/blob/master/docs/platform/using-airbyte/schema-change-management.md
+    suggested_source: "practice"
+  - type: missing_slot
+    proposed_id: feature.pipeline_inflight_transformations
+    description: >
+      Mappings hash (MD5, SHA-256, SHA-512; MD2 and SHA-1 via API), RSA-encrypt with a tenant public key, rename, and
+      filter rows per stream before data lands. No slot asks which per-record transformations users can apply, nor
+      flags that unsalted MD5/SHA-1 'hashing for anonymity' is reversible for low-entropy PII (emails, phones), which a
+      plan should state honestly.
+    evidence_url: https://github.com/airbytehq/airbyte/blob/master/docs/platform/using-airbyte/mappings.md
+    suggested_source: "EDPB Guidelines 01/2025 on pseudonymisation; NIST SP 800-131A (SHA-1 deprecation)"
+  - type: missing_slot
+    proposed_id: feature.checkpoint_contains_customer_data
+    description: >
+      Airbyte's security page: technical logs 'may contain sensitive data based on the connection's state' because the
+      cursor value (e.g. last email or timestamp) is customer data. Nothing asks whether checkpoints, cursors, error
+      samples or row-level failure messages carry customer values, and therefore inherit customer-data rules for logs,
+      retention and support access.
+    evidence_url: https://github.com/airbytehq/airbyte/blob/master/docs/platform/operating-airbyte/security.md
+    suggested_source: "practice"
+  - type: missing_slot
+    proposed_id: client_app.kind value terraform_provider (+ client_app.iac_state_secrets, client_app.iac_drift)
+    description: >
+      Airbyte ships a Terraform provider for sources, destinations and connections. client_app.kind has sdk_library but
+      no infrastructure-as-code provider, and nothing asks the two IaC questions: secrets in resource config end up in
+      Terraform state in plaintext (write-only / ephemeral attributes or secret references needed), and how drift from
+      UI edits is detected and imported.
+    evidence_url: https://github.com/airbytehq/airbyte/tree/master/docs/platform   # developers/terraform-documentation
+    suggested_source: "HashiCorp Terraform docs: sensitive data in state, write-only arguments"
+  - type: missing_slot
+    proposed_id: area_hosting.published_egress_ips scope (+ data_source.private_connectivity)
+    description: >
+      area_hosting.published_egress_ips applies only when outbound_webhooks exist. Sync tools must publish fixed egress
+      IPs per region so customers can allowlist them on their databases, and offer private connectivity (PrivateLink,
+      SSH tunnel, VPN). data_source has network_reachability (what the app may reach) but not how customers let the app
+      in safely.
+    evidence_url: https://github.com/airbytehq/airbyte/blob/master/docs/platform/operating-airbyte/ip-allowlist.md
+    suggested_source: "practice"
+  - type: missing_slot
+    proposed_id: feature.tenant_secret_store_byo
+    description: >
+      Pro/Flex customers point Airbyte at their own AWS Secrets Manager / GCP Secret Manager / Azure Key Vault and
+      reference existing secrets by coordinate. data_source.credential_storage and area_hosting.secrets_store speak of the
+      app's own store; nothing asks whether tenants can bring their own secret manager, the IAM scope the app gets
+      there, and what happens when the tenant revokes it.
+    evidence_url: https://github.com/airbytehq/airbyte/blob/master/docs/platform/operating-airbyte/external-secrets.md
+    suggested_source: "practice"
+  - type: missing_slot
+    proposed_id: action.authz_context_source + action.referenced_ids_same_scope
+    description: >
+      CVE-2026-80049: a workspaceId added to any JSON body was copied into a header that overrode the workspace derived
+      from the target resource; the permission check ran against the caller's chosen workspace while the handler acted on
+      another workspace's source/connection. action.tenant_scoping does not ask where the authorization scope comes from
+      or whether the target is re-checked to belong to it. Same proposal as the Vaultwarden test (CVE-2025-24365,
+      CVE-2026-43912).
+    evidence_url: https://api.osv.dev/v1/vulns/CVE-2026-80049
+    suggested_source: "OWASP API Security Top 10 2023 API1 (BOLA); CWE-639"
+  # ---------------- missing rules ----------------
+  - type: missing_rule
+    proposed_id: CR-JOB-user-recurring-auto-disable
+    description: >
+      Generalise CR-DATA-088 (webhooks only): any user-created recurring job (sync connection, scheduled export, user
+      automation) that keeps failing must warn the owner after N consecutive failures and disable after M, with a
+      re-enable path. Airbyte: warn at 20, disable at 30 and 7 days without success.
+    evidence_url: https://github.com/airbytehq/airbyte/blob/master/docs/platform/cloud/managing-airbyte-cloud/manage-airbyte-cloud-notifications.md
+    suggested_source: "practice"
+  - type: missing_rule
+    proposed_id: CR-LOG-untrusted-component-scrubbing
+    description: >
+      When third-party or tenant-chosen code (connectors, plugins, bundled services like Temporal) writes to logs that
+      the platform stores or shows, the platform must scrub declared secret values itself before storage and before
+      error reports, rather than trust each component. Airbyte history: connector logs exposing API keys, Temporal
+      logging the DB password, Sentry events carrying URL-embedded keys (issue 7958). data_field.loggable only governs
+      the app's own code.
+    evidence_url: https://github.com/airbytehq/airbyte/issues/7958
+    suggested_source: "OWASP ASVS 5.0 V16 (security logging: no sensitive data in logs); practice"
+  - type: missing_rule
+    proposed_id: CR-EXPORT-every-path-honors-secret-flags
+    description: >
+      Configuration export/import, backups, API GETs, Terraform state and support bundles must all apply the same
+      'never return' rule to fields marked secret (discuss 'Clear text secrets in exported configuration file'). Today
+      output_exposure is per field but no crosslink checks every exports/returns path against it.
+    evidence_url: https://discuss.airbyte.io/t/clear-text-secrets-in-exported-configuration-file/1013
+    suggested_source: "practice"
+  - type: missing_rule
+    proposed_id: CR-DESTRUCTIVE-downstream-ops
+    description: >
+      Clear data empties customer destination tables irreversibly and causes data downtime; it is also prompted
+      automatically after stream edits. Rule: any action that deletes or rewrites data in a customer-owned external
+      system needs explicit confirmation naming the targets, an audit entry, and a stated recovery story (none).
+    evidence_url: https://github.com/airbytehq/airbyte/blob/master/docs/platform/operator-guides/clear.md
+    suggested_source: "practice"
+  # ---------------- vague slots ----------------
+  - type: vague_slot
+    proposed_id: data_source.read_only_enforcement / query_timeout / result_limits / native_query_roles
+    description: >
+      data_source was shaped by Metabase (users run queries). For a sync tool the source side needs replication or API
+      read privileges and the destination side WRITES (data_source.write_back_allowed=true is the whole point). 'How do
+      you make sure queries cannot change data', 'how many rows may a query show' and 'who may write SQL' have no
+      meaningful answer for an Airbyte destination or a SaaS API source; a data_source.role enum (query_source |
+      sync_source | sync_destination) with conditions would fix it.
+    evidence_url: https://github.com/airbytehq/airbyte/blob/master/docs/platform/move-data/sources-destinations-connectors.md
+    suggested_source: "practice"
+  - type: vague_slot
+    proposed_id: data_source.engines
+    description: >
+      'Which kinds of databases can be connected' - Airbyte sources are mostly SaaS APIs (Salesforce, Stripe, HubSpot),
+      files and streams, not databases; the slot and node description ('external database or data store') leave it
+      unclear whether an API source is a data_source, an integration (the app's own provider) or a connected_account.
+    evidence_url: https://github.com/airbytehq/airbyte/blob/master/docs/platform/move-data/sources-destinations-connectors.md
+    suggested_source: "practice"
+  - type: vague_slot
+    proposed_id: background_job.pipeline_freshness_target
+    description: >
+      ask/duration assumes one pipeline with one target. In Airbyte each connection has its own schedule chosen by the
+      tenant within plan limits; the platform's honest answer is 'tenant-defined, bounded by plan minimum, measured per
+      connection'. Needs a policy value for tenant-defined pipelines.
+    evidence_url: https://github.com/airbytehq/airbyte/blob/master/docs/platform/using-airbyte/core-concepts/sync-schedules.md
+    suggested_source: "practice"
+
+bug_history:
+  - id_or_title: CVE-2024-38363 / GHSA-4j3c-fgvx-xgqq (SSTI in Connector Builder -> RCE)
+    url: https://osv.dev/vulnerability/CVE-2024-38363
+    summary: Server-side template injection in the connector builder image let an authenticated user run code as the web server user; fixed 0.62.2.
+    covered_by: [feature.extension_isolation, feature.extension_who_may_install]
+    proposed: "Partly. declarative_integration_builder.builder_template_engine (sandboxed engine, no internals) + security check with SSTI payloads."
+  - id_or_title: GHSA-g35w-6r6v-h4r7 / JVN#12040144 (insecure reflection of custom components, exploited, 2026)
+    url: https://smartscope.blog/en/blog/airbyte-arbitrary-code-execution-vulnerability-via-connector-builder-2026/
+    summary: Declarative manifests could name arbitrary Python classes as custom components even with unsafe code off; on 1.x Helm the builder service was reachable without auth; fixed 2.2.0.
+    covered_by: [service_component.caller_auth, feature.extension_isolation]
+    proposed: "Partly. builder_code_escape_hatch + builder_class_allowlist (config may not name arbitrary classes); caller_auth covered the unauthenticated 1.x exposure."
+  - id_or_title: CVE-2026-80049 (cross-workspace authorization bypass via caller-supplied workspaceId)
+    url: https://api.osv.dev/v1/vulns/CVE-2026-80049
+    summary: Body workspaceId overrode the header used for authorization; members of any workspace could read configs, run/cancel syncs and delete resources in other workspaces; through 2.0.0.
+    covered_by: [action.tenant_scoping, action.object_authz_rule, CR-DATA-023]
+    proposed: "Partly. action.authz_context_source + action.referenced_ids_same_scope, and a cross-tenant check that sends a foreign workspaceId."
+  - id_or_title: CVE-2026-92203 / ZDI-26-703 (SSRF in SharePoint source connector)
+    url: https://www.sentinelone.com/vulnerability-database/cve-2026-92203/
+    summary: _get_shared_drive_object sent requests to unvalidated URIs, reaching internal services or metadata endpoints as the connector's service account.
+    covered_by: [data_source.network_reachability, integration.ssrf_protection]
+    proposed: "Partly. connector_catalog.connector_runtime_isolation (per-pod egress policy, metadata endpoint blocked) because connector code, not platform code, makes the request; and client_app.server_response_trust-style slot for URLs returned by the source API."
+  - id_or_title: Temporal logs the Airbyte database password in plaintext (security notice)
+    url: https://discuss.airbyte.io/t/security-notice-temporal-logs-the-airbyte-database-password-in-plaintext/2931
+    summary: The bundled Temporal service printed the platform DB password to its logs.
+    covered_by: [data_field.loggable, area_security.secrets_access]
+    proposed: "Partly. CR-LOG-untrusted-component-scrubbing extends log rules to bundled third-party services."
+  - id_or_title: Clear-text secrets in exported configuration file
+    url: https://discuss.airbyte.io/t/clear-text-secrets-in-exported-configuration-file/1013
+    summary: Workspace configuration export contained connector secrets unmasked.
+    covered_by: [data_field.output_exposure]
+    proposed: "Partly. CR-EXPORT-every-path-honors-secret-flags (crosslink over exports/returns paths)."
+  - id_or_title: Connectors exposing API keys in job logs
+    url: https://discuss.airbyte.io/t/exposing-api-keys-in-logs-for-specific-connectors/10289
+    summary: Some connectors printed API keys into sync logs visible in the UI.
+    covered_by: null
+    proposed: "CR-LOG-untrusted-component-scrubbing + connector_catalog.connector_spec_secret_marking (platform masks spec-declared secrets in all connector output)."
+  - id_or_title: Sentry error events carried secrets (issue 7958)
+    url: https://github.com/airbytehq/airbyte/issues/7958
+    summary: Error reports could include API keys in URLs and stack-frame variables; team required client-side scrubbing so secrets are never sent.
+    covered_by: [data_field.loggable, client_app.crash_reporting]
+    proposed: null
+  - id_or_title: Postgres CDC replication slot retains WAL and fills the source disk
+    url: https://dev.to/mukesh_13/monitoring-airbytes-postgres-cdc-replication-slots-before-they-take-down-your-source-database-37k2
+    summary: Paused, failing or orphaned connections keep a logical replication slot, so Postgres retains WAL until the customer's production disk fills (many discuss.airbyte.io reports, e.g. topic 7405).
+    covered_by: null
+    proposed: "change_data_capture.cdc_log_retention_risk, cdc_slot_cleanup, cdc_lost_position_behaviour; tenant notification on slot lag."
+  - id_or_title: Airbyte OSS shipped without user management; internet-exposed instances (security self-check added 0.44)
+    url: https://github.com/airbytehq/airbyte/blob/master/docs/platform/operating-airbyte/security.md
+    summary: Open Source had no auth/RBAC; docs tell operators to firewall or put a reverse proxy in front; setup now checks internet reachability and password strength.
+    covered_by: [area_distribution.secure_defaults, area_distribution.first_run_setup, area_distribution.backing_service_exposure]
+    proposed: null
+
+verdict: >
+  Airbyte's platform shell maps cleanly: orgs and workspaces, roles incl. source/destination editor split, SSO/SCIM,
+  audit log, API keys, public API, MCP server, notifications by email and webhook, credits, self-managed distribution,
+  service components and job runtime all have slots (78 parts mapped). The core of the product does not. The catalog
+  models data pipelines only as team-authored background jobs and connected stores only as Metabase-style query
+  sources, so it cannot state the per-connection choices users make (sync mode, cursor, schedule, schema change
+  policy, refresh vs clear, state editing, destination naming) or the platform pieces those imply. Six kinds are
+  proposed: tenant_data_pipelines, change_data_capture, connector_catalog, declarative_integration_builder,
+  data_activation and remote_data_plane. Of 10 bug-history items, 2 are fully covered, 6 partly and 2 not; both
+  RCEs sit in the connector builder (template engine and class-name reflection), the authorization bypass repeats the
+  Vaultwarden 'caller-chosen tenant id' pattern, and the worst operational incident (CDC replication slot filling the
+  customer's database disk) has no slot at all.

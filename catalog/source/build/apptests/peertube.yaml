@@ -1,0 +1,394 @@
+app: PeerTube
+repo: https://github.com/Chocobozzz/PeerTube
+docs_urls:
+- https://docs.joinpeertube.org/
+- https://docs.joinpeertube.org/contribute/architecture
+- https://github.com/Chocobozzz/PeerTube/blob/develop/config/default.yaml
+- https://github.com/Chocobozzz/PeerTube/blob/develop/support/doc/api/openapi.yaml
+- https://github.com/Chocobozzz/PeerTube/security/advisories
+status: complete
+notes: Advisories page 2 on GitHub could not be fetched (fetch-service rate limit); 10 advisories from page 1 plus 2 JFrog CVEs used. Facts from config/default.yaml, the OpenAPI spec and the architecture
+  doc.
+items_mapped: 73
+mapping_sample:
+- 'role: moderator vs administrator -> user_role kind=moderator: rank_order (prevents GHSA-xpw4 class)'
+- 'feature: registration with approval and minimum age -> feature/sign_up + age_gate + approval_workflow: age_gate_method'
+- 'feature: resumable video upload -> feature/file_upload: action.upload_mode=resumable_chunked, data_field.file_max_size, file_allowed_types'
+- 'feature: transcoding ladder and HLS -> feature/media_processing: (kind has no slots) background_job job_kind=media_processing, resource_limits, parallelism'
+- 'feature: private video files on object storage -> area_hosting.object_storage + data_field.file_serving=proxied_with_authz_check, file_storage=private_object_storage'
+- 'feature: video passwords -> feature/public_share_links: share_link_expiry, share_link_revocation'
+- 'feature: embed allowed domains -> feature/embeddable_widget: embed_allowed_origins'
+- 'feature: ActivityPub federation -> feature/federation: federation_origin_validation, federation_ingest_limits, federation_fetch_safety, federation_signed_fetch'
+- 'feature: server and user blocklists -> feature/blocking_users + federation_domain_policy'
+- 'feature: abuse reports with messages -> feature/reporting_abuse: dsa_notice_and_action, dsa_statement_of_reasons'
+- 'feature: plugins from npm index -> feature/plugin_extensions: extension_install_source=any_url_or_upload, extension_isolation=in_process_full_rights'
+- 'feature: trending algorithms -> feature/trending_recommendations: trend_signals'
+- 'feature: user export/import archive -> feature/data_export + account_migration: export_delivery, migration_safeguards'
+- 'feature: live streaming / P2P HLS delivery / URL import / remote runners / captions / view stats -> NO KIND (see misfits)'
+- 'entity: video_file derived from video -> data_entity derived_from link (renditions follow source access and deletion)'
+items:
+- 'role: administrator (root user, can disable root auth) -> user_role kind=platform_operator_admin: privileged, rank_order, mfa_required'
+- 'role: moderator (abuses, blocks, registrations; cannot touch admins) -> user_role kind=moderator: rank_order (covers GHSA-xpw4)'
+- 'role: user / uploader with video quota -> user_role kind=end_user: usage_limits; VAGUE data_field.file_quota'
+- 'role: anonymous viewer (watch, embed, P2P peer) -> user_role kind=anonymous_visitor: unauthenticated_actions_reason; MISFIT P2P IP exposure rule'
+- 'role: channel collaborator (invited to someone''s channel) -> user_role kind=guest_collaborator: assigned_by; MISFIT creator_channels'
+- 'role: remote instance / remote actor -> user_role kind=federated_remote_actor'
+- 'role: remote runner (machine registered with a token, often run by a third party) -> user_role kind=service_account + client_app? VAGUE; MISFIT external_compute_runners'
+- 'role: local OAuth client (web client, mobile app, CLI) -> user_role kind=api_client: credential_type=oauth_authorization_code_on_behalf_of_user'
+- 'feature: registration (open, approval queue with reason, user limit, minimum age, email verification, CIDR allow/deny) -> feature/sign_up + waitlist? + age_gate + email_verification: signup_ban_evasion;
+  approval queue as approval_workflow'
+- 'feature: password sign-in, OAuth token sessions list and revoke -> feature/sign_in_password + session_management'
+- 'feature: two-factor TOTP -> feature/mfa: mfa_factors=totp_app'
+- 'feature: password reset and email verification -> feature/password_reset: reset_token_lifetime; MISFIT feature.reset_token_revocation_events (GHSA-v25j)'
+- 'feature: external auth via plugins (LDAP, OIDC, SAML), cross-provider auth flag -> feature/plugin_extensions + sign_in_oauth + account_linking: oauth_account_matching'
+- 'feature: account deletion, user data export archive, import archive from another instance -> feature/account_deletion + data_export + account_migration: export_delivery, migration_safeguards'
+- 'feature: video upload (multipart and resumable) -> feature/file_upload: action.upload_mode=resumable_chunked, data_field.file_allowed_types, file_max_size'
+- 'feature: video quota total and daily -> data_field.file_quota VAGUE (derived renditions and export archives not counted; daily window)'
+- 'feature: transcoding to HLS fMP4 and/or web videos, resolution ladder 0p-2160p, fps cap, split audio, profiles from plugins, keep original -> feature/media_processing (NO SLOTS); MISFIT missing_slot
+  feature.media_*'
+- 'feature: thumbnails, previews, storyboards (seek previews) -> feature/media_processing (NO SLOTS) + data_entity derived_from'
+- 'feature: video studio (cut, intro/outro, watermark) -> feature/media_processing (NO SLOTS); MISFIT media_server_side_editing slot'
+- 'feature: replace video file of an existing video -> feature/media_processing + data_entity.versioning: no slot for what federated copies and caches do'
+- 'feature: file lifecycle policies (prune renditions/originals by rules, dry run, max per run) -> NO SLOT; MISFIT feature.media_storage_lifecycle'
+- 'feature: object storage per file class (playlists, web videos, originals, captions, exports), proxy private files, move jobs between filesystem and object storage -> area_hosting.object_storage + data_field.file_serving=proxied_with_authz_check;
+  MISFIT media_storage_lifecycle'
+- 'feature: video privacy (public, unlisted, private, internal, password-protected) and federate_unlisted -> feature/user_generated_content: ugc_visibility_levels VAGUE (no password_protected)'
+- 'feature: video passwords (several per video) -> feature/public_share_links: share_link_expiry (password), share_link_revocation'
+- 'feature: embed privacy (allowed embedding domains, PeerTube 8.1) -> feature/embeddable_widget: embed_allowed_origins'
+- 'feature: live streaming (RTMP/RTMPS ingest, stream key, permanent vs one-off, latency modes, DVR window, replay, max duration, max lives per user/instance, reconnect timeouts) -> NO KIND; MISFIT live_streaming'
+- 'feature: live transcoding (resolutions, remote runners) -> NO KIND; MISFIT live_streaming.live_transcoding_ladder'
+- 'feature: HLS playback with P2P (WebRTC via P2P Media Loader, WebTorrent tracker, STUN servers), web video fallback -> NO KIND; MISFIT adaptive_streaming_delivery'
+- 'feature: downloads (original or generated with ffmpeg, per-IP and total speed caps, parallel limit) -> NO KIND; MISFIT adaptive_streaming_delivery.download_policy'
+- 'feature: resume position, player settings, watch later playlist -> feature/account_settings + custom'
+- 'feature: import from URL (yt-dlp, auto-downloaded binary, proxies, cookies) and torrent/magnet -> integration.user_supplied_urls (partial); MISFIT remote_media_import'
+- 'feature: channel synchronization with external channels (scheduled import) -> NO KIND; MISFIT remote_media_import.channel_sync'
+- 'feature: automatic transcription (Whisper local or remote runners), caption upload/edit, generate captions -> ai_feature + screen.a11y_media; MISFIT captions_transcription'
+- 'feature: chapters -> custom; MISFIT captions_transcription (timed text) partial'
+- 'feature: channels (up to 20 per user, handle, avatar, banner, support text) with collaborators (invite, accept, reject) -> feature/profile + resource_sharing_acl; MISFIT creator_channels'
+- 'feature: ownership change of videos and channels (request, accept, refuse) -> NO SLOT; MISFIT data_entity.ownership_transfer'
+- 'feature: playlists (public, unlisted, private; reorder; watch later) -> feature/user_generated_content: ugc_visibility_levels'
+- 'feature: subscriptions to local and remote channels/accounts, subscription feed -> feature/social_graph_follow + activity_feed: feed_access_recheck'
+- 'feature: notifications (new video from subscription, comment, mention, abuse state, import finished, transcoding finished, live started, new registration request) in-app and email with per-type settings
+  -> feature/notifications_center + notification nodes'
+- 'feature: comments (threads, approval required for new comments, comments disabled per video) -> feature/comments: comment_who_can_comment, comment_owner_moderation; MISFIT creator moderation slot'
+- 'feature: watched words lists and automatic tags (server and per account, auto-block comments) -> feature/content_moderation: moderation_word_filters (server level only); MISFIT feature.creator_moderation_tools'
+- 'feature: likes/dislikes -> feature/reactions'
+- 'feature: abuse reports with reporter-moderator messages and states -> feature/reporting_abuse + appeals: dsa_notice_and_action'
+- 'feature: video blocks (blacklist) and auto-block new users'' videos for review -> feature/content_moderation: moderation_mode=pre_moderation_new_accounts'
+- 'feature: user and server blocklists (mute accounts/instances), subscribe to remote blocklists, public block log -> feature/blocking_users + federation_domain_policy'
+- 'feature: NSFW policy (display, blur, hide) per instance and per user, NSFW flags (violence, shocking, sex) -> feature/ugc_content_warning + content_filters: content_filter_action'
+- 'feature: search (local, remote URI search, global SepiaSearch index) -> feature/search + federation_fetch_safety'
+- 'feature: trending (hot, most-viewed, most-liked) with per-channel cap, recommendations -> feature/trending_recommendations: trend_signals, recommender_non_profiling_option'
+- 'feature: watch history with max age, per-user toggle -> data_entity retention_period + account_settings'
+- 'feature: views counting (count after N seconds, view expiry, viewer session id trust, watching heartbeat), video stats (watch time, countries via GeoIP, retention), federated viewer stats -> feature/dashboard_analytics
+  (wrong shape); MISFIT view_metrics'
+- 'feature: federation over ActivityPub (follows between instances, auto-follow, signed fetches, federate unlisted toggle, cleanup of remote interactions) -> feature/federation: federation_origin_validation,
+  federation_signed_fetch, federation_ingest_limits, federation_fetch_safety'
+- 'feature: redundancy (mirror remote videos by strategy, size, min lifetime) and remote redundancy acceptance (nobody/followings/anybody) -> feature/federation (no slots); MISFIT feature.federation_media_mirroring'
+- 'feature: plugins and themes from unmoderated npm index, plugin settings, auth plugins, transcoding profiles -> feature/plugin_extensions: extension_install_source, extension_isolation, extension_integrity'
+- 'feature: RSS/Atom/JSON feeds incl. per-user subscription feed with feed token and podcast feeds -> area_web_presence.syndication_feeds; MISFIT feature.private_feed_tokens'
+- 'feature: instance homepage custom page, about, terms, code of conduct, contact form, broadcast message -> content_publishing + contact_form + area_admin.announcement_banner'
+- 'feature: admin config editing from web UI (can be disabled), job queue admin (list, pause, resume, cancel) -> feature/admin_console: background_job.manual_control'
+- 'feature: logs and audit logs viewer, debug run-command endpoint -> feature/audit_log + admin_console'
+- 'feature: OpenTelemetry metrics and client playback metrics, version check -> area_observability + area_distribution.update_checks'
+- 'feature: rate limits per endpoint group, trust proxy, CSP -> action.rate_limit + area_security'
+- 'service_component: PeerTube server (REST, ActivityPub, tracker, socket.io, scheduler), Redis/BullMQ, PostgreSQL, nginx, RTMP server, remote runners -> service_component: network_exposure, caller_auth;
+  RTMP port public'
+- 'client_app: peertube-cli and peertube-runner, PeerTube mobile app, embed player API -> client_app kind=cli/ios_app/android_app/embed_script'
+- 'background_job: transcoding (optimize, HLS, web videos), move to object storage/file system, federation deliveries, redundancy checks, channel sync, imports, transcription, thumbnails, views buffer flush,
+  cleanup jobs, lifecycle pruning, user export -> background_job: job_kind=media_processing, parallelism, timeout, resource_limits'
+- 'entity: video (state 1-15, privacy, nsfw, waitTranscoding) -> data_entity: visibility_states; MISFIT media failure states not prompted'
+- 'entity: video_file / video_streaming_playlist (HLS master, segments sha256 for P2P) -> data_entity derived_from video'
+- 'entity: video_live, video_live_session (stream key, replay settings) -> data_entity; MISFIT live_streaming'
+- 'entity: video_caption, video_chapter -> data_entity; MISFIT captions_transcription'
+- 'entity: video_import, video_channel_sync -> data_entity; MISFIT remote_media_import'
+- 'entity: runner, runner_job, runner_registration_token -> data_entity; MISFIT external_compute_runners'
+- 'entity: video_redundancy (CacheFile) -> data_entity; MISFIT federation_media_mirroring'
+- 'entity: local_video_viewer and watch sections, video_view -> data_entity contains_personal_data (IP-based, country); MISFIT view_metrics'
+- 'entity: abuse, abuse_message, account/server blocklist, watched_words_list, automatic_tag -> data_entity'
+- 'area: legal (DSA notice-and-action, DMCA, AVMSD video-sharing platform rules, GDPR for P2P IPs) -> area_privacy_legal dsa_*, copyright_agent; MISFIT AVMSD enum and P2P notice rule'
+- 'area: accessibility of the player and captions -> area_accessibility + screen.a11y_media; MISFIT live captions'
+misfit_counts:
+  missing_node_type: 0
+  missing_kind: 7
+  missing_slot: 8
+  missing_rule: 4
+  missing_link: 1
+  vague_slot: 4
+misfits:
+- type: missing_kind
+  proposed_id: live_streaming
+  description: 'Users broadcast live video into the app from an encoder (RTMP/RTMPS, SRT, WHIP), the server transcodes it into a live HLS ladder and viewers watch with seconds of delay; the stream may be
+    saved as a replay. video_conferencing is two-way meetings; media_processing is offline. Facts a plan must state: ingest protocols and public ports, stream key handling, permanent vs one-off lives, latency
+    modes, live ladder, DVR window, replay saving and quota, max duration and concurrent lives per user and instance, encoder reconnect timeout, what viewers see before/after, live moderation (end a stream
+    now), live captions. SLOTS: feature.live_ingest_protocols (enum_list rtmp, rtmps, srt, whip_webrtc; port and public hostname); feature.live_stream_key (format, shown once or viewable, regenerate, scope:
+    per live or per account); feature.live_session_model (permanent reusable live vs one-off; what happens to the URL after end); feature.live_latency_modes (low, normal, high; P2P disabled in low latency);
+    feature.live_transcoding_ladder (resolutions, fps cap, where it runs); feature.live_dvr_window (how far viewers can rewind); feature.live_replay (saved as VOD, privacy of replay, counts against quota,
+    stop when quota reached); feature.live_limits (max duration, max concurrent lives per user and instance, max viewers); feature.live_reconnect (ping interval, timeout, resume into same session or new);
+    feature.live_moderation (who can end a live, auto-block, report while live); feature.live_captions (real-time captions or none). COMPANIONS: live_stream_key -> data_field.type secret_token with rotation
+    and audit (must); live_ingest_protocols has rtmp -> area_security network exposure of ingest port and RTMPS/TLS option (should); live_replay -> data_field.file_quota + data_entity.retention_period (should);
+    live_limits -> area_performance concurrent viewers and egress bandwidth budget (must); live_moderation -> content_moderation.moderation_action_ladder includes ''end stream'' (should); live_captions
+    -> area_accessibility (WCAG 1.2.4 Captions Live, AA) (must when target is AA).'
+  evidence_url: https://github.com/Chocobozzz/PeerTube/blob/develop/config/default.yaml (live:)
+  suggested_source: WCAG 2.2 SC 1.2.4 Captions (Live); RFC 8216 HLS; Adobe RTMP spec
+- type: missing_kind
+  proposed_id: adaptive_streaming_delivery
+  description: 'Video is delivered as adaptive streams (HLS fMP4 or DASH, master playlist + per-rendition playlists + segments) or progressive files, through the app server, object storage, a CDN, and in
+    PeerTube''s case peer-to-peer between viewers over WebRTC. data_field.file_serving (signed URL / proxied / CDN) is per file, not per segmented asset, and nothing prompts P2P, segment integrity, playlist
+    path validation, download policy or ABR. SLOTS: feature.stream_formats (enum_list hls_fmp4, hls_ts, dash, progressive_mp4, audio_only); feature.stream_private_access (how playlists and every segment
+    of a private/internal/password video are authorised: signed playlist with per-segment tokens, proxied with session check, private ACL plus proxy); feature.stream_path_validation (how playlist and segment
+    names from the URL are validated against the video''s own files); feature.stream_p2p (enabled, default per user, which formats, tracker, STUN/TURN servers used and who runs them); feature.stream_segment_integrity
+    (hashes so peers cannot inject bad segments); feature.stream_cdn (CDN or object-storage base URL per file class; private files never via public URL); feature.download_policy (allowed for which privacy
+    levels, original vs generated file, speed caps per IP and total, parallel ffmpeg limit); feature.player_resume_and_metrics (what the player reports back and how often). COMPANIONS: stream_p2p = enabled
+    -> area_privacy_legal notice that viewers'' IP addresses are visible to other viewers + per-user opt-out (legal_conditional, GDPR Art 13; PeerTube shows a P2P privacy notice) ; stream_p2p -> integration
+    (third-party STUN servers receive viewer IPs) (should); stream_private_access -> check object_level_authz on segment URLs (must, CVE-2025-32943); stream_cdn -> area_hosting.cdn (should); download_policy
+    -> action.rate_limit (should).'
+  evidence_url: https://docs.joinpeertube.org/contribute/architecture
+  suggested_source: RFC 8216 (HLS); ISO/IEC 23009-1 (DASH); GDPR Art 13
+- type: missing_kind
+  proposed_id: remote_media_import
+  description: 'Users ask the server to fetch media from another site (any page supported by yt-dlp, direct HTTP, torrent or magnet) and to keep a channel in sync with an external channel or playlist on
+    a schedule. integration.user_supplied_urls and federation_fetch_safety catch SSRF, but nothing asks: which extractor binary runs and how it is updated (PeerTube downloads yt-dlp from GitHub releases
+    at run time), proxies and cookies identity used, torrent swarm exposure of the server IP, rights of the source site, quotas and timeouts, retries, sync limits. SLOTS: feature.import_sources (enum_list
+    direct_http, extractor_sites, torrent_magnet, file_archive); feature.import_extractor_binary (which tool, how fetched, pinned version or auto-update, verified how); feature.import_network_egress (proxy,
+    SSRF guard, IPv4/IPv6, torrent peer exposure); feature.import_account_identity (cookies or accounts used to fetch; who may trigger imports when cookies are enabled); feature.import_limits (concurrency,
+    timeout, max attempts, size and quota checks before download); feature.channel_sync (check interval, videos per sync, full-sync cap, per-user max); feature.import_rights_notice (user confirms rights
+    to re-host; DMCA path). COMPANIONS: import_extractor_binary auto-updated -> area_security supply-chain rule: binaries fetched at run time are pinned or signature-checked (must); import_sources has torrent_magnet
+    -> area_privacy_legal (server IP visible in swarm) and copyright notice (should); import_network_egress -> integration.user_supplied_urls (must); channel_sync -> background_job.owner_recheck + user_schedule_limits
+    (should).'
+  evidence_url: https://github.com/Chocobozzz/PeerTube/blob/develop/config/default.yaml (import:)
+  suggested_source: OWASP ASVS 5.0 V12.3 (SSRF); NIST SSDF PS.3/PW.4 (third-party components)
+- type: missing_kind
+  proposed_id: external_compute_runners
+  description: 'Heavy jobs (VOD/live transcoding, studio edits, transcription) are leased to remote runners: machines that register with a token, poll for jobs, download the media (including private videos),
+    upload results, and may be run by someone else. service_component assumes your own deployment; client_app assumes end-user devices. SLOTS: feature.runner_registration (registration tokens: who creates,
+    expiry, revocation, one per runner); feature.runner_auth (per-runner token, rotation, binding to IP or none); feature.runner_job_scope (a runner can fetch only files of jobs it accepted; job-scoped
+    file tokens; private video handling); feature.runner_capabilities (job types per runner; GPU); feature.runner_lease (stalled job timeout per type; reassignment; duplicate results); feature.runner_result_validation
+    (output files checked: type, size, playlist content, path names); feature.runner_trust (runners operated by third parties allowed? data agreement); feature.runner_fallback (what happens with no runner
+    online). COMPANIONS: runner_trust = third_party -> integration personal_data_sent + processor_dpas for private media (legal_conditional); runner_result_validation -> data_field.file_content_check +
+    file_parser_isolation (must); runner_job_scope -> check object_level_authz (must); runner_lease -> background_job.timeout + idempotency (should).'
+  evidence_url: https://github.com/Chocobozzz/PeerTube/blob/develop/support/doc/api/openapi.yaml (Runner Jobs, Runners, Runner Registration Token)
+  suggested_source: OWASP ASVS 5.0 V8 (authorization), V12.3.5; practice
+- type: missing_kind
+  proposed_id: captions_transcription
+  description: 'Timed text attached to media: caption/subtitle files uploaded in several languages (VTT, SRT), automatic transcription by a speech model (Whisper locally or on runners), editing and review
+    of generated captions, chapters, federation of caption files, and live captions. screen.a11y_media asks per screen how captions are provided; nothing prompts the pipeline, formats, parsing of untrusted
+    subtitle files, accuracy review or AI labelling. SLOTS: feature.caption_formats (accepted upload formats; stored and served format); feature.caption_languages (how language is set; one per language);
+    feature.caption_auto_generation (engine, model, local or remote, which videos: on upload, on request, backfill); feature.caption_review (auto captions marked as generated; who edits; shown before review?);
+    feature.caption_parsing_safety (subtitle files parsed and sanitised; size limits; styling stripped); feature.caption_federation (sent to and accepted from other servers); feature.chapters (manual, from
+    description, from captions); feature.caption_live (live captions or none). COMPANIONS: caption_auto_generation -> ai_feature with content_marking/disclosure (should) and background_job resource_limits/timeout
+    (should); caption_parsing_safety -> screen.untrusted_text_rendering (must); exists media upload of video with speech -> area_accessibility captions for prerecorded media (WCAG 1.2.2) (must when target
+    AA).'
+  evidence_url: https://github.com/Chocobozzz/PeerTube/blob/develop/config/default.yaml (video_transcription:)
+  suggested_source: WCAG 2.2 SC 1.2.2 and 1.2.4; W3C WebVTT; EU AI Act Art 50(2) (marking generated content)
+- type: missing_kind
+  proposed_id: view_metrics
+  description: 'Counting views and watch time of content and showing stats to creators: when a view counts (after N seconds), dedupe window, who is the same viewer (IP vs client session id that can be spoofed),
+    heartbeat interval and its cost, local buffering, federated view counts from other servers, per-video stats (watch time, retention curve, countries from GeoIP), who can read stats, raw view retention.
+    dashboard_analytics is about tenant dashboards; area_analytics is the operator''s own product analytics. Two PeerTube advisories are enumeration through view and stats endpoints. SLOTS: feature.view_definition
+    (seconds watched before a view counts; live vs VOD); feature.view_dedupe (same-viewer window; identity used: IP, session id, account); feature.view_inflation_controls (spoofable ids trusted? bot filtering;
+    rate limits); feature.view_federated_counts (accept counts from other servers? trust and caps); feature.view_stats_access (who can read per-video stats; private and unlisted videos never enumerable
+    through stats or view endpoints); feature.view_geolocation (GeoIP database, precision kept, personal-data basis); feature.view_raw_retention (raw views and watch sections kept how long); feature.view_heartbeat
+    (interval for anonymous and signed-in viewers; load budget). COMPANIONS: view_stats_access -> check object_level_authz incl. unlisted/private (must, GHSA-fvf4, GHSA-6xh3); view_geolocation -> data_field.personal_data=location
+    + area_privacy_legal lawful basis (should); view_inflation_controls -> action.rate_limit (should); view_raw_retention -> background_job retention_delete (should).'
+  evidence_url: https://github.com/Chocobozzz/PeerTube/blob/develop/config/default.yaml (views:, geo_ip:)
+  suggested_source: IAB/MRC viewability and invalid-traffic guidelines (practice); GDPR Art 5(1)(c)
+- type: missing_kind
+  proposed_id: creator_channels
+  description: 'An account owns several publishing channels (each a separate public identity and, in federation, a separate actor) that hold videos and playlists, with collaborators invited per channel,
+    per-channel sync, support links, and limits per user. profile is one per user; teams_orgs is a membership space with tenant isolation; resource_sharing_acl is per record. SLOTS: feature.channel_limits
+    (max channels per account, max collaborators per channel); feature.channel_handle_rules (uniqueness against accounts and remote actors; reserved names; rename); feature.channel_collaborator_roles (what
+    an invited collaborator can do: upload, edit, delete, manage live, see stats); feature.channel_collaborator_invite (invite, accept, reject, remove; notifications); feature.channel_deletion_effect (videos
+    deleted, moved, or block until moved; federated Delete sent); feature.channel_transfer (ownership change to another account; acceptance; quota check); feature.channel_federation_identity (separate actor
+    keys per channel; follow behaviour). COMPANIONS: channel_collaborator_roles -> feature.permission_matrix entries per channel (must); channel_deletion_effect -> federation_delete_propagation (should);
+    channel_transfer -> data_entity.ownership_transfer (should).'
+  evidence_url: https://github.com/Chocobozzz/PeerTube/blob/develop/support/doc/api/openapi.yaml (Video Channels, collaborators)
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.media_processing.* (kind exists with zero slots)
+  description: 'media_processing has no slots at all, only CR-DATA-072 (needs a background job). For a video platform the plan must state: feature.media_output_formats (containers and codecs produced);
+    feature.media_rendition_ladder (resolutions, fps cap, keep original resolution, audio-only); feature.media_original_retention (keep or delete the uploaded original; where); feature.media_processing_isolation
+    (ffmpeg/image libraries run on untrusted input in which sandbox, with which time and memory limits); feature.media_processing_location (local workers, GPU, remote runners, third-party API); feature.media_failure_states
+    (user-visible states like transcoding failed, move failed, import failed and the retry action); feature.media_publish_gate (published only after processing, or immediately with available renditions);
+    feature.media_server_side_editing (cut, intro/outro, watermark; who may; cost limits); feature.media_storage_lifecycle (automatic pruning or tiering of renditions and originals, dry run, max per run);
+    feature.media_replace_file (replacing the file of a published item; caches and federated copies updated). Companions: media_processing_isolation -> data_field.file_parser_isolation (must); media_rendition_ladder
+    -> area_performance storage/bandwidth estimate (should); media_storage_lifecycle -> trash or dry-run safety (should).'
+  evidence_url: https://github.com/Chocobozzz/PeerTube/blob/develop/config/default.yaml (transcoding:, video_studio:, video_file:)
+  suggested_source: OWASP ASVS 5.0 V5.2 (file handling); practice
+- type: missing_slot
+  proposed_id: feature.federation_media_mirroring
+  description: 'Do other servers cache your media (and do you cache theirs) to share delivery load: strategies (most views, trending, recent), size caps, minimum lifetime, from whom mirrors are accepted
+    (nobody, followings, anybody), cap per video, how mirrors are announced, verified and removed. GHSA-jxc3 was unlimited remote redundancies per video. federation_remote_cache_retention is about cached
+    remote posts, not hosting others'' media for delivery.'
+  evidence_url: https://github.com/Chocobozzz/PeerTube/blob/develop/config/default.yaml (redundancy:, remote_redundancy:)
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.reset_token_revocation_events
+  description: 'Which events invalidate outstanding password-reset links and email-verification links: password change, email change, successful reset, account suspension. GHSA-v25j: reset links stayed
+    valid after email or password change. Existing reset slots cover lifetime, rate, host and MFA, not revocation.'
+  evidence_url: https://github.com/Chocobozzz/PeerTube/security/advisories (GHSA-v25j-2v5j-j8rw)
+  suggested_source: OWASP ASVS 5.0 V6.4 (credential recovery)
+- type: missing_slot
+  proposed_id: data_entity.ownership_transfer
+  description: Can a record (video, channel, playlist) move to another account, does the receiver have to accept, are quota and role checked on the receiver, what happens to stats, comments, federated identity
+    and links. org_ownership_transfer covers teams only.
+  evidence_url: https://github.com/Chocobozzz/PeerTube/blob/develop/support/doc/api/openapi.yaml (/api/v1/videos/ownership, /api/v1/video-channels/ownership)
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.ugc_visibility_levels (enum values password_protected, internal_instance_only) + feature.ugc_federate_unlisted
+  description: 'PeerTube has five privacy levels: public, unlisted, private, internal (only users of this instance) and password-protected; plus a switch for whether unlisted items federate. signed_in_only
+    is close to internal but in a federated app ''signed in'' is ambiguous (any server''s users vs this instance''s); password_protected is missing. GHSA-4r63 leaked unlisted UUIDs via the ActivityPub response
+    cache.'
+  evidence_url: https://github.com/Chocobozzz/PeerTube/blob/develop/support/doc/api/openapi.yaml (VideoPrivacySet)
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.private_feed_tokens
+  description: 'Per-user feed URLs (subscription feed, private podcast feed) carry a token in the URL: how it is generated, rotated, scoped (read-only one feed), and kept out of referrers and logs. syndication_feeds
+    asks which feeds exist only.'
+  evidence_url: https://github.com/Chocobozzz/PeerTube/blob/develop/support/doc/api/openapi.yaml (Video Feeds)
+  suggested_source: W3C TAG Good Practices for Capability URLs
+- type: missing_slot
+  proposed_id: feature.creator_moderation_tools
+  description: 'Creators moderate their own content area: require approval of new comments on their videos, per-account watched-word lists that auto-hold comments, automatic tags, mute lists. moderation_word_filters
+    is staff-level and comment_owner_moderation only covers hide/delete.'
+  evidence_url: https://github.com/Chocobozzz/PeerTube/blob/develop/support/doc/api/openapi.yaml (Watched Words, Automatic Tags)
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: area_privacy_legal.laws_that_apply (enum value eu_avmsd_vsp)
+  description: 'A video-sharing platform serving the EU falls under the Audiovisual Media Services Directive Art 28b (as transposed: e.g. Ireland''s Online Safety Code, Ofcom VSP regime until replaced by
+    UK OSA): measures to protect minors from harmful video (age assurance, parental controls), declaration of commercial communications by uploaders, user flagging and rating, complaint handling. The enum
+    has dsa and uk_osa but not AVMSD; slot area_privacy_legal.vsp_measures would hold the chosen measures.'
+  evidence_url: https://eur-lex.europa.eu/eli/dir/2018/1808/oj
+  suggested_source: Directive (EU) 2018/1808 Art 28b
+- type: missing_rule
+  proposed_id: R-MEDIA-P2P-NOTICE (stream_p2p enabled -> privacy notice and per-user P2P switch)
+  description: Peer-to-peer delivery makes every viewer's IP address visible to other viewers of the same video and sends it to third-party STUN servers. A plan must disclose this in the privacy notice,
+    offer a per-user and anonymous opt-out, and say whether P2P is off by default for embeds. No companion fires from any existing kind.
+  evidence_url: 'https://github.com/Chocobozzz/PeerTube/blob/develop/config/default.yaml (webrtc: stun_servers)'
+  suggested_source: GDPR Art 13 and 6(1)(f); CJEU C-582/14 Breyer (IP as personal data)
+- type: missing_rule
+  proposed_id: R-SUPPLY-RUNTIME-BINARY (feature downloads and runs a third-party executable at run time -> pin and verify)
+  description: 'PeerTube fetches the yt-dlp binary from GitHub releases on schedule (and Whisper engines/models) and runs it. area_security dependency slots cover build-time dependencies; nothing prompts
+    for executables or ML models downloaded by the running server: version pin, checksum or signature, update window, who approves.'
+  evidence_url: https://github.com/Chocobozzz/PeerTube/blob/develop/config/default.yaml (import.videos.http.youtube_dl_release, video_transcription.engine_path)
+  suggested_source: NIST SSDF (SP 800-218) PW.4.4, PS.3; SLSA
+- type: missing_rule
+  proposed_id: R-FED-STRICT-TYPES (federation -> inbound objects schema-validated before any library call)
+  description: 'CVE-2025-32948: a playlist element''s url given as an object instead of a string was passed to the HTTP client as request options, enabling UNIX-socket SSRF and a crash. federation_origin_validation
+    and federation_fetch_safety do not ask that every field is type-checked against a strict schema before use. Proposed slot feature.federation_schema_strictness with companion to check.security_scope
+    input_fuzz.'
+  evidence_url: https://research.jfrog.com/vulnerabilities/peertube-activitypub-playlist-creation-blind-ssrf-dos/
+  suggested_source: OWASP ASVS 5.0 V1.2/V2.2 (input validation)
+- type: missing_rule
+  proposed_id: R-FED-SERVED-UPLOADS (federation + user uploads on the same origin -> uploads cannot be mistaken for actor or object documents)
+  description: 'GHSA-jfc8: a crafted file uploaded to and served by the instance was accepted by peers as an actor, enabling impersonation. origin_isolation exists but is triggered for XSS; a rule should
+    connect federation to serving uploads from a separate origin or with content types that peers will not parse as ActivityPub JSON.'
+  evidence_url: https://github.com/Chocobozzz/PeerTube/security/advisories (GHSA-jfc8-r6m8-6283)
+  suggested_source: ActivityPub W3C Rec section 3 (object identity); practice
+- type: missing_link
+  proposed_id: transfers_to (data_entity -> client_app|service_component|integration)
+  description: 'Copies of private media go to parties outside the main deployment: remote runners, redundancy peers, CDN/object storage, transcription engines. uses (feature->integration) and derived_from
+    do not let the checker require that every holder of a copy of a restricted entity has access, retention and deletion handling. With transfers_to, XL could flag a private video entity transferred to
+    a runner with no job-scoped access.'
+  evidence_url: https://github.com/Chocobozzz/PeerTube/blob/develop/support/doc/api/openapi.yaml (/api/v1/runners/jobs/{jobUUID}/files/videos/{videoIdOrUUID}/max-quality)
+  suggested_source: GDPR Art 28 and 30 (recipients); practice
+- type: vague_slot
+  proposed_id: data_field.file_quota
+  description: PeerTube has total and daily quotas; quota counts original uploads but not transcoded renditions or export archives; imports and live replays check quota differently. The slot is one free-text
+    answer with no prompt for which bytes count, the time window, or what happens mid-live when quota runs out.
+  evidence_url: https://github.com/Chocobozzz/PeerTube/blob/develop/config/default.yaml (user.video_quota, video_quota_daily, live.allow_replay)
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: user_role.kind (for remote runners)
+  description: A remote runner is a machine identity, often operated by another person, holding a token; service_account fits the credential but not that a third party operates it and receives private data.
+    client_app is also plausible.
+  evidence_url: https://github.com/Chocobozzz/PeerTube/blob/develop/support/doc/api/openapi.yaml (Runners)
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: area_hosting.cdn
+  description: Delivery is a mix of the app server, per-bucket object-storage base URLs that may point to a CDN, redundancy mirrors and viewers' browsers via P2P. One enum value cannot describe it.
+  evidence_url: https://github.com/Chocobozzz/PeerTube/blob/develop/config/default.yaml (object_storage.*.base_url, redundancy:)
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: screen.a11y_media
+  description: Asked per screen; for a video platform the answer belongs to the media pipeline (caption upload, auto transcription, live captions) and is the same for every watch screen. Unclear whether
+    to answer once on the player screen or on each.
+  evidence_url: https://github.com/Chocobozzz/PeerTube/blob/develop/client
+  suggested_source: practice
+bug_history:
+- id_or_title: GHSA-fvf4-cjf9-v93m Video enumeration through the view endpoint; GHSA-6xh3-p6f3-pmf3 Enumeration of federated viewer stats
+  url: https://github.com/Chocobozzz/PeerTube/security/advisories
+  summary: View and federated stats endpoints let callers discover or read stats of videos they could not see.
+  covered_by:
+  - link:enforces
+  - data_entity.read_rule
+  proposed: view_metrics.view_stats_access (no kind prompts stats endpoints as a read path of private/unlisted videos).
+- id_or_title: GHSA-jfc8-r6m8-6283 Actor impersonation using a crafted remote file served by the instance
+  url: https://github.com/Chocobozzz/PeerTube/security/advisories
+  summary: An uploaded file served from the instance's own origin was accepted by peers as an ActivityPub actor.
+  covered_by:
+  - area_security.origin_isolation
+  - feature.federation_origin_validation
+  proposed: R-FED-SERVED-UPLOADS (origin_isolation is triggered for XSS, not for federation identity).
+- id_or_title: GHSA-v25j-2v5j-j8rw Password reset links not revoked on email/password change
+  url: https://github.com/Chocobozzz/PeerTube/security/advisories
+  summary: Old reset links kept working after the email or password changed.
+  covered_by:
+  - feature.reset_token_lifetime
+  proposed: feature.reset_token_revocation_events.
+- id_or_title: GHSA-jxc3-r396-8h8v Unlimited remote redundancies per video
+  url: https://github.com/Chocobozzz/PeerTube/security/advisories
+  summary: Remote servers could register unlimited mirrors for one video.
+  covered_by:
+  - feature.federation_ingest_limits
+  proposed: feature.federation_media_mirroring (cap per video, accept_from).
+- id_or_title: GHSA-mxgh-c732-wwcr ActivityPub DoS using remote icons and watch sections; GHSA-r8wm-f869-fpw3 Unauthenticated federated resource exhaustion
+  url: https://github.com/Chocobozzz/PeerTube/security/advisories
+  summary: Crafted federated payloads made the server fetch or process unbounded data.
+  covered_by:
+  - feature.federation_ingest_limits
+  - feature.federation_fetch_safety
+  proposed: null
+- id_or_title: GHSA-4r63-7f5h-5ccm Unlisted video UUID leak through the ActivityPub response cache
+  url: https://github.com/Chocobozzz/PeerTube/security/advisories
+  summary: A cached ActivityPub response exposed unlisted video ids to others.
+  covered_by:
+  - data_entity.cache_key_scope
+  - feature.feed_access_recheck
+  proposed: feature.ugc_federate_unlisted + make cache_key_scope apply to federation responses.
+- id_or_title: GHSA-5j4v-77rx-h5qg Cross-instance remote video takeover via ActivityPub redirect actor spoofing
+  url: https://github.com/Chocobozzz/PeerTube/security/advisories
+  summary: Following a redirect let one server claim another server's video.
+  covered_by:
+  - feature.federation_origin_validation
+  proposed: null
+- id_or_title: GHSA-xpw4-mxj2-rj8x Moderators could act on 2FA and token sessions of other moderators/administrators
+  url: https://github.com/Chocobozzz/PeerTube/security/advisories
+  summary: Role check let moderators disable 2FA or revoke sessions of higher or equal staff.
+  covered_by:
+  - user_role.rank_order
+  - area_admin.user_management_actions
+  proposed: null
+- id_or_title: CVE-2025-32943 HLS private playlist path traversal
+  url: https://research.jfrog.com/vulnerabilities/peertube-hls-path-traversal/
+  summary: Validation checked a query parameter while the path parameter was used, allowing ../ reads of other .m3u8 files.
+  covered_by:
+  - data_field.file_serving
+  proposed: adaptive_streaming_delivery.stream_path_validation + stream_private_access.
+- id_or_title: CVE-2025-32948 ActivityPub playlist creation blind SSRF and crash
+  url: https://research.jfrog.com/vulnerabilities/peertube-activitypub-playlist-creation-blind-ssrf-dos/
+  summary: An object-typed url field was passed as HTTP client options, reaching UNIX sockets and crashing the process.
+  covered_by:
+  - feature.federation_fetch_safety
+  - integration.user_supplied_urls
+  proposed: R-FED-STRICT-TYPES (feature.federation_schema_strictness).
+bug_history_counts:
+  total: 10
+  covered: 3
+  partly: 7
+  not_covered: 0
+verdict: 'PeerTube''s social and federation layer is now well covered (federation origin validation, ingest limits, fetch safety, blocklists, moderation ladder, rank order, share-link passwords, embed origins,
+  plugins), so 3 of 10 advisories are fully covered and the rest partly. The media pipeline is the gap: media_processing exists but has zero slots, and there is no kind for live streaming, adaptive/P2P
+  stream delivery, remote media import, remote compute runners, captions/transcription or view metrics; together these hold about 25 of 73 parts. Proposed: 7 new kinds (live_streaming, adaptive_streaming_delivery,
+  remote_media_import, external_compute_runners, captions_transcription, view_metrics, creator_channels) plus a slot set for media_processing. Legal gaps: AVMSD video-sharing duties and the P2P IP-exposure
+  notice. No new node type needed; one link (transfers_to) would let the checker follow copies of private media to runners, mirrors and CDNs.'

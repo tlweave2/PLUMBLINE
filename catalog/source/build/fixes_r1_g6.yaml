@@ -1,0 +1,518 @@
+round: r1
+fixes:
+- op: set
+  target: slot
+  id: milestone.goal
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a user decision; the planner drafts it from the delivered nodes and the user reviews milestones/checks in bulk. Cuts per-milestone questions
+    (rebuild test: a to-do plan asked dozens of build-step questions).'
+- op: set
+  target: slot
+  id: milestone.goal
+  path: guidance
+  value: Draft one sentence from the delivered nodes' feature and acceptance criteria.
+  reason: Guidance rewritten for draft policy (what the AI drafts from).
+- op: set
+  target: slot
+  id: milestone.phase
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a user decision; the planner drafts it from the delivered nodes and the user reviews milestones/checks in bulk. Cuts per-milestone questions
+    (rebuild test: a to-do plan asked dozens of build-step questions).'
+- op: set
+  target: slot
+  id: milestone.phase
+  path: guidance
+  value: 'Draft from what the milestone delivers: project skeleton = setup, shared entities/auth/layout = foundational, one feature''s slice = story, hardening =
+    polish, deploy/store work = release.'
+  reason: Guidance rewritten for draft policy (what the AI drafts from).
+- op: set
+  target: slot
+  id: milestone.story_priority
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a user decision; the planner drafts it from the delivered nodes and the user reviews milestones/checks in bulk. Cuts per-milestone questions
+    (rebuild test: a to-do plan asked dozens of build-step questions).'
+- op: set
+  target: slot
+  id: milestone.story_priority
+  path: guidance
+  value: Draft from feature.priority of the features this milestone delivers (must = P1 band, should = next, could = last); order within a band follows depends_on.
+    The user's real decision is feature.priority, asked once per feature.
+  reason: Guidance rewritten for draft policy (what the AI drafts from).
+- op: set
+  target: slot
+  id: milestone.files_expected
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a user decision; the planner drafts it from the delivered nodes and the user reviews milestones/checks in bulk. Cuts per-milestone questions
+    (rebuild test: a to-do plan asked dozens of build-step questions).'
+- op: set
+  target: slot
+  id: milestone.files_expected
+  path: guidance
+  value: Draft from the repo layout (plan's area_quality/area_hosting choices) and the delivered nodes; list paths, not descriptions.
+  reason: Guidance rewritten for draft policy (what the AI drafts from).
+- op: set
+  target: slot
+  id: milestone.out_of_scope
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a user decision; the planner drafts it from the delivered nodes and the user reviews milestones/checks in bulk. Cuts per-milestone questions
+    (rebuild test: a to-do plan asked dozens of build-step questions).'
+- op: set
+  target: slot
+  id: milestone.out_of_scope
+  path: guidance
+  value: Draft from neighbouring milestones and features marked could/wont_this_time; one line per item a reader might expect here.
+  reason: Guidance rewritten for draft policy (what the AI drafts from).
+- op: set
+  target: slot
+  id: milestone.independent_test
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a user decision; the planner drafts it from the delivered nodes and the user reviews milestones/checks in bulk. Cuts per-milestone questions
+    (rebuild test: a to-do plan asked dozens of build-step questions).'
+- op: set
+  target: slot
+  id: milestone.independent_test
+  path: guidance
+  value: 'Draft from the delivered actions/screens: the smallest command or click path that proves this step works before later steps exist.'
+  reason: Guidance rewritten for draft policy (what the AI drafts from).
+- op: set
+  target: slot
+  id: milestone.acceptance_scenarios
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a user decision; the planner drafts it from the delivered nodes and the user reviews milestones/checks in bulk. Cuts per-milestone questions
+    (rebuild test: a to-do plan asked dozens of build-step questions).'
+- op: set
+  target: slot
+  id: milestone.acceptance_scenarios
+  path: guidance
+  value: Draft Given/When/Then lines from the delivered features' acceptance criteria (EARS) and the actions' failure_cases; each line gets an id for check.scenario_ids.
+  reason: Guidance rewritten for draft policy (what the AI drafts from).
+- op: set
+  target: slot
+  id: milestone.unchanged_behaviour
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a user decision; the planner drafts it from the delivered nodes and the user reviews milestones/checks in bulk. Cuts per-milestone questions
+    (rebuild test: a to-do plan asked dozens of build-step questions).'
+- op: set
+  target: slot
+  id: milestone.unchanged_behaviour
+  path: guidance
+  value: Draft WHEN ... THE SYSTEM SHALL CONTINUE TO ... statements from the behaviour of nodes this change touches but does not redesign.
+  reason: Guidance rewritten for draft policy (what the AI drafts from).
+- op: set
+  target: slot
+  id: milestone.data_migration
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a user decision; the planner drafts it from the delivered nodes and the user reviews milestones/checks in bulk. Cuts per-milestone questions
+    (rebuild test: a to-do plan asked dozens of build-step questions).'
+- op: set
+  target: slot
+  id: milestone.data_migration
+  path: guidance
+  value: Draft from the entities/fields this step adds or changes; mark Not needed when it changes no stored data (so CR-TRACE-020 does not fire).
+  reason: Guidance rewritten for draft policy (what the AI drafts from).
+- op: set
+  target: slot
+  id: milestone.flag_removal
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a user decision; the planner drafts it from the delivered nodes and the user reviews milestones/checks in bulk. Cuts per-milestone questions
+    (rebuild test: a to-do plan asked dozens of build-step questions).'
+- op: set
+  target: slot
+  id: milestone.flag_removal
+  path: guidance
+  value: 'Draft: remove the flag in the first milestone after the feature has run in production for an agreed period (default two weeks) with no rollback.'
+  reason: Guidance rewritten for draft policy (what the AI drafts from).
+- op: set
+  target: slot
+  id: milestone.risks
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a user decision; the planner drafts it from the delivered nodes and the user reviews milestones/checks in bulk. Cuts per-milestone questions
+    (rebuild test: a to-do plan asked dozens of build-step questions).'
+- op: set
+  target: slot
+  id: milestone.risks
+  path: guidance
+  value: Draft from unknown integrations, data volume, migrations and open questions on the delivered nodes; one line per risk with its mitigation.
+  reason: Guidance rewritten for draft policy (what the AI drafts from).
+- op: set
+  target: slot
+  id: milestone.blocked_by
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a user decision; the planner drafts it from the delivered nodes and the user reviews milestones/checks in bulk. Cuts per-milestone questions
+    (rebuild test: a to-do plan asked dozens of build-step questions).'
+- op: set
+  target: slot
+  id: milestone.blocked_by
+  path: guidance
+  value: 'Written by the agent when it sets status = blocked: the person''s action, decision id or milestone id that unblocks it.'
+  reason: Guidance rewritten for draft policy (what the AI drafts from).
+- op: set
+  target: slot
+  id: check.kind
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a user decision; the planner drafts it from the delivered nodes and the user reviews milestones/checks in bulk. Cuts per-milestone questions
+    (rebuild test: a to-do plan asked dozens of build-step questions).'
+- op: set
+  target: slot
+  id: check.kind
+  path: guidance
+  value: 'Draft from what the check verifies: action/data logic = unit or integration, journey = e2e, scenario that needs a person = manual, area targets = accessibility/performance/security.'
+  reason: Guidance rewritten for draft policy (what the AI drafts from).
+- op: set
+  target: slot
+  id: check.statement
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a user decision; the planner drafts it from the delivered nodes and the user reviews milestones/checks in bulk. Cuts per-milestone questions
+    (rebuild test: a to-do plan asked dozens of build-step questions).'
+- op: set
+  target: slot
+  id: check.statement
+  path: guidance
+  value: Draft one sentence from the verified node's slot values or acceptance scenario.
+  reason: Guidance rewritten for draft policy (what the AI drafts from).
+- op: set
+  target: slot
+  id: check.command
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a user decision; the planner drafts it from the delivered nodes and the user reviews milestones/checks in bulk. Cuts per-milestone questions
+    (rebuild test: a to-do plan asked dozens of build-step questions).'
+- op: set
+  target: slot
+  id: check.command
+  path: guidance
+  value: Draft from area_quality's test runner and the check's test_file (e.g. npm test -- path); must run non-interactively and exit non-zero on failure.
+  reason: Guidance rewritten for draft policy (what the AI drafts from).
+- op: set
+  target: slot
+  id: check.expected_result
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a user decision; the planner drafts it from the delivered nodes and the user reviews milestones/checks in bulk. Cuts per-milestone questions
+    (rebuild test: a to-do plan asked dozens of build-step questions).'
+- op: set
+  target: slot
+  id: check.expected_result
+  path: guidance
+  value: 'Draft from pass_signal: the exit code, report line or metric that means pass.'
+  reason: Guidance rewritten for draft policy (what the AI drafts from).
+- op: set
+  target: slot
+  id: check.security_scope
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a user decision; the planner drafts it from the delivered nodes and the user reviews milestones/checks in bulk. Cuts per-milestone questions
+    (rebuild test: a to-do plan asked dozens of build-step questions).'
+- op: set
+  target: slot
+  id: check.security_scope
+  path: guidance
+  value: Draft from the companion rules that required this check (authz matrix, object-level, read-path, route inventory, MFA negative, SSRF bypass, ...); one check
+    may carry several scopes.
+  reason: Guidance rewritten for draft policy (what the AI drafts from).
+- op: set
+  target: slot
+  id: check.manual_steps
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a user decision; the planner drafts it from the delivered nodes and the user reviews milestones/checks in bulk. Cuts per-milestone questions
+    (rebuild test: a to-do plan asked dozens of build-step questions).'
+- op: set
+  target: slot
+  id: check.manual_steps
+  path: guidance
+  value: 'Draft numbered steps from the acceptance scenario: what the person does and exactly what they look for.'
+  reason: Guidance rewritten for draft policy (what the AI drafts from).
+- op: set
+  target: slot
+  id: check.ai_eval_set
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a user decision; the planner drafts it from the delivered nodes and the user reviews milestones/checks in bulk. Cuts per-milestone questions
+    (rebuild test: a to-do plan asked dozens of build-step questions).'
+- op: set
+  target: slot
+  id: check.ai_eval_set
+  path: guidance
+  value: 'Draft from ai_feature.eval_cases (or the feature''s acceptance criteria): case file path, size, and the model id from ai_feature.model_and_provider.'
+  reason: Guidance rewritten for draft policy (what the AI drafts from).
+- op: set
+  target: slot
+  id: milestone.feature_flag
+  path: default_policy
+  value: default_accept
+  reason: 'ROUND1 (a): not a user decision; the planner drafts it from the delivered nodes and the user reviews milestones/checks in bulk. Cuts per-milestone questions
+    (rebuild test: a to-do plan asked dozens of build-step questions). Most steps of a small app ship without a flag.'
+- op: set
+  target: slot
+  id: milestone.feature_flag
+  path: default_value
+  value: none
+  reason: Standard answer; milestone.flag_removal applies only when this is not 'none'.
+- op: set
+  target: slot
+  id: check.journey
+  path: value_type
+  value: ref
+  reason: journey is now a node type (core.yaml); ROUND1 (b) duplicate of verifies links to journey nodes.
+- op: set
+  target: slot
+  id: check.journey
+  path: ref_type
+  value: journey
+  reason: As above.
+- op: set
+  target: slot
+  id: check.journey
+  path: guidance
+  value: Derived from verifies links from this check to journey nodes; the check follows the journey's ordered steps as its performed_by role.
+  reason: 'ROUND1 (b): derived from verifies links.'
+- op: set
+  target: slot
+  id: milestone.delivers
+  path: guidance
+  value: Derived from delivers links; every listed node must be fully built (all its slots honoured) by the end of this milestone, not partly.
+  reason: 'ROUND1 (b): state the link it is derived from first.'
+- op: set
+  target: slot
+  id: milestone.depends_on
+  path: guidance
+  value: Derived from depends_on links; include every milestone that delivers a node this milestone's nodes call, read, write, navigate to, reference, run on, connect
+    to or are gated by.
+  reason: ROUND1 (b) and new link types runs_on/connects_to/gated_by add build dependencies.
+- op: set
+  target: slot
+  id: check.verifies
+  path: guidance
+  value: Derived from verifies links; at least one design node, journey or milestone.
+  reason: ROUND1 (b).
+- op: set
+  target: slot
+  id: check.security_scope
+  path: enum_values
+  value:
+  - authz_matrix
+  - object_level_authz
+  - dependency_scan
+  - secret_scan
+  - static_analysis
+  - dynamic_scan
+  - input_fuzz
+  - webhook_signature
+  - rate_limit
+  - security_headers
+  - ai_prompt_injection
+  - route_inventory
+  - mfa_bypass_negative
+  - auth_path_consistency
+  - ssrf_bypass
+  - read_path_consistency
+  - field_exposure
+  - capability_gate
+  - event_audience
+  - service_auth
+  - data_source_least_privilege
+  - credential_change_sessions
+  - partition_scope
+  - derived_copy_access
+  - invite_acceptance_negative
+  - session_integrity
+  reason: Scopes needed by companions R1-G6-001..020 and crosslinks R1-G6-101..127 (Cal.com route/MFA/invite/session, Svix SSRF/signing, Svix SSRF, Discourse/Immich
+    read paths, Open WebUI gates, Zulip events, Metabase data sources, Mastodon credential change, Medusa partitions).
+- op: set
+  target: rule
+  id: CR-TRACE-014
+  path: requires
+  value:
+    node_type: check
+    condition: check.kind = 'security' and check.security_scope has 'authz_matrix'
+    link: verifies
+    direction: incoming
+  reason: Was satisfied by any check of the right kind anywhere in the plan (check_plan.py companion check is type-only); now the check must verify the triggering
+    node. The authorization-matrix check must verify every action (matches XL-151).
+- op: set
+  target: rule
+  id: CR-TRACE-015
+  path: requires
+  value:
+    node_type: check
+    condition: check.kind = 'security' and check.security_scope has 'object_level_authz'
+    link: verifies
+    direction: incoming
+  reason: Was satisfied by any check of the right kind anywhere in the plan (check_plan.py companion check is type-only); now the check must verify the triggering
+    node. The object-level check must verify each owned entity.
+- op: set
+  target: rule
+  id: CR-TRACE-015
+  path: when.condition
+  value: data_entity.ownership_model in ['user_owned', 'tenant_owned', 'shared_between_users']
+  reason: Trigger was 'exists ...' (plan-wide), so the rule fired on every entity, including system-owned ones; now per entity.
+- op: set
+  target: rule
+  id: CR-TRACE-016
+  path: requires
+  value:
+    node_type: check
+    condition: check.kind = 'contract'
+    link: verifies
+    direction: incoming
+  reason: Was satisfied by any check of the right kind anywhere in the plan (check_plan.py companion check is type-only); now the check must verify the triggering
+    node. The contract check must verify the public_api feature.
+- op: set
+  target: rule
+  id: CR-TRACE-018
+  path: requires
+  value:
+    node_type: check
+    condition: check.kind = 'accessibility'
+    link: verifies
+    direction: incoming
+  reason: Was satisfied by any check of the right kind anywhere in the plan (check_plan.py companion check is type-only); now the check must verify the triggering
+    node. The accessibility check must verify area_accessibility (XL-154 measurable targets).
+- op: set
+  target: rule
+  id: CR-TRACE-019
+  path: requires
+  value:
+    node_type: check
+    condition: check.kind = 'performance'
+    link: verifies
+    direction: incoming
+  reason: Was satisfied by any check of the right kind anywhere in the plan (check_plan.py companion check is type-only); now the check must verify the triggering
+    node. The performance check must verify area_performance (XL-154).
+- op: set
+  target: rule
+  id: CR-TRACE-021
+  path: requires
+  value:
+    node_type: check
+    condition: check.kind = 'manual' and check.schedule != 'once'
+    link: verifies
+    direction: incoming
+  reason: Was satisfied by any check of the right kind anywhere in the plan (check_plan.py companion check is type-only); now the check must verify the triggering
+    node. Any scheduled manual check (e.g. an uptime look) satisfied it; the restore drill must verify area_reliability.
+- op: set
+  target: rule
+  id: CR-TRACE-026
+  path: requires
+  value:
+    node_type: check
+    condition: check.kind = 'e2e' and check.external_calls = 'provider_test_mode'
+    link: verifies
+    direction: incoming
+  reason: Was satisfied by any check of the right kind anywhere in the plan (check_plan.py companion check is type-only); now the check must verify the triggering
+    node. Each payment feature needs its own provider-test-mode e2e check.
+- op: set
+  target: rule
+  id: CR-TRACE-028
+  path: requires
+  value:
+    node_type: check
+    condition: check.kind = 'security' and check.security_scope has 'dependency_scan' and check.security_scope has 'secret_scan'
+    link: verifies
+    direction: incoming
+  reason: Was satisfied by any check of the right kind anywhere in the plan (check_plan.py companion check is type-only); now the check must verify the triggering
+    node. Each setup milestone must carry the dependency and secret scans.
+- op: set
+  target: rule
+  id: CR-TRACE-008
+  path: name
+  value: The hosting area is set up by some milestone
+  reason: Name claimed every app-wide area but the trigger is area_hosting only; other areas are covered by XL-130.
+- op: set
+  target: xl
+  id: XL-130
+  path: description
+  value: Every screen, action, data_entity, data_field (via its entity), notification, background_job, integration, ai_feature and every needed app-wide area has
+    at least one incoming delivers link (forward traceability), plus every event_type, data_source, config_setting, client_app and service_component.
+  reason: New node types (core.yaml round 1) are design nodes and must be delivered (R1-G6-011..015 are the per-node companions); applies_to stays 'plan'.
+- op: set
+  target: xl
+  id: XL-012
+  path: applies_to
+  value:
+  - screen
+  - action
+  - data_entity
+  - notification
+  - background_job
+  - integration
+  - ai_feature
+  - event_type
+  - data_source
+  - config_setting
+  - client_app
+  - service_component
+  reason: New design node types must trace up to a feature or app-wide area too.
+- op: set
+  target: xl
+  id: XL-028
+  path: applies_to
+  value:
+  - area_hosting
+  - area_observability
+  - area_reliability
+  - area_performance
+  - area_security
+  - area_privacy_legal
+  - area_accessibility
+  - area_i18n
+  - area_admin
+  - area_billing
+  - area_email_delivery
+  - area_mobile_release
+  - area_web_presence
+  - area_support
+  - area_quality
+  - area_analytics
+  - area_distribution
+  reason: area_distribution added in core.yaml round 1.
+- op: set
+  target: xl
+  id: XL-029
+  path: applies_to
+  value:
+  - area_billing
+  - area_email_delivery
+  - area_mobile_release
+  - area_web_presence
+  - area_analytics
+  - area_distribution
+  reason: area_distribution is conditional (core.yaml applies_when).
+- op: set
+  target: xl
+  id: XL-029
+  path: description
+  value: area_billing cannot be not needed when a payments, subscriptions, checkout or invoicing feature exists; area_email_delivery when any notification has channel
+    email; area_mobile_release when product.platforms has ios or android; area_web_presence when any screen is public on the web; area_analytics when any feature
+    kind is dashboard_analytics; area_distribution when product.deployment_model = self_hosted_by_customer, product.platforms has desktop, cli or browser_extension,
+    or any client_app node exists.
+  reason: 'Mastodon, Immich, Discourse, gh tests: self-hosted and installed software triggered no release area.'
+- op: set
+  target: xl
+  id: XL-029
+  path: uses_slots
+  value:
+  - feature.kind
+  - notification.channel
+  - product.deployment_model
+  - product.platforms
+  - screen.public
+  reason: Reads the new trigger slot.
+distinct_pairs:
+- - R1-G6-002
+  - R1-G6-003

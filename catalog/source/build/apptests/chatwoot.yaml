@@ -1,0 +1,232 @@
+# Chatwoot app fit test (round 2, catalog_version 11). Part inventory used for items_mapped:
+#   roles (9): account administrator -> tenant_admin; agent -> tenant_member (support_agent-like, but staff of the tenant); custom roles ->
+#     feature.custom_roles; team member -> partition (teams, inbox_members); super admin (installation) -> platform_operator_admin; contact / website
+#     visitor (anonymous then identified) -> anonymous_visitor / end_user of a customer; agent bot -> service_account; platform app -> api_client;
+#     Captain AI assistant -> system_bot
+#   features (36): sign up / password / Google OAuth / SAML SSO; 2FA; accounts (teams_orgs) + teams; invitations; inboxes per channel (website
+#     widget, email via forwarding or IMAP/SMTP, WhatsApp Cloud/Twilio, Facebook, Instagram, TikTok, Telegram, LINE, SMS, Twitter, API channel,
+#     voice calls); conversations (open/pending/snoozed/resolved, priority, labels, participants, private notes, mentions); contacts + companies
+#     (custom attributes, merge, block, CSV import/export); custom attribute definitions; canned responses; macros; automation rules (event +
+#     conditions + actions, execution delay); auto-assignment (assignment policies, capacity policies, fair distribution, leaves, availability);
+#     SLA policies (first response, next response, resolution, business-hours only); working hours + out-of-office message; campaigns (ongoing
+#     website triggers, one-off SMS/WhatsApp with audience); CSAT surveys; pre-chat form; widget identity validation (HMAC, signing keys);
+#     continuity via email; help center portals (articles, categories, versions, custom domain); Captain AI (assistants, documents, FAQs mined
+#     from conversations, scenarios, custom tools, MCP servers, copilot for agents, conversation monitors); reports (overview, agent, inbox,
+#     team, label, CSAT, SLA) with reporting_events rollups; notifications (in-app, email, push) with settings; webhooks; agent bots; dashboard
+#     apps (iframes in the agent UI); platform API; application API; audit logs; data exports/imports
+#   screens (10): conversation list (inbox views, custom filters/folders); conversation thread; contact list/detail; reports; campaigns;
+#     help center editor; settings (inboxes, agents, teams, automation, SLA, macros, custom attributes); super admin console; website widget;
+#     public help center portal
+#   data_entities (28): Account, AccountUser, User, Team, TeamMember, Inbox, InboxMember, Channel::* (WebWidget, Email, Whatsapp, ...), ContactInbox,
+#     Contact, Company, Conversation, Message, Attachment, Mention, Label/Tagging, CustomAttributeDefinition, CustomFilter/Folder, CannedResponse,
+#     Macro, AutomationRule, SlaPolicy, AppliedSla, SlaEvent, AssignmentPolicy, AgentCapacityPolicy, WorkingHour, Leave, Campaign, CsatSurveyResponse,
+#     Portal, Category, Article/ArticleVersion, ReportingEvent(+Rollup), Webhook, AgentBot, PlatformApp, DashboardApp, AccessToken, Notification,
+#     NotificationSetting, ContactIdentitySigningKey, InstallationConfig, Audit, Captain* records
+#   components / jobs (8): Rails web, Sidekiq workers, ActionCable (realtime), Postgres (+pgvector), Redis, object storage; jobs: SLA breach
+#     checks, snooze reopen, IMAP polling, campaign delivery, reporting rollups, auto-assignment, Captain document crawl, conversation monitors
+app: Chatwoot
+repo: https://github.com/chatwoot/chatwoot
+docs_urls:
+- https://www.chatwoot.com/hc/user-guide/en
+- https://raw.githubusercontent.com/chatwoot/chatwoot/develop/db/schema.rb
+- https://github.com/chatwoot/chatwoot/security/advisories
+- https://app.opencve.io/cve/?vendor=chatwoot
+items_mapped: 88
+mapping_sample:
+- 'Account -> feature/teams_orgs; Inbox and Team -> data_entity.partitioned, partition_carrier (InboxMember / TeamMember)'
+- 'Conversation -> data_entity(living): statuses open/pending/snoozed/resolved, status_transitions (new message reopens snoozed/resolved), human_reference (display_id per account); MISFIT shared_inbox kind'
+- 'Message -> data_entity(chronicle): private flag (private notes) -> user_role.field_restrictions + enforces links from widget/channel senders; data_field content rich_text_sanitizer'
+- 'Website widget -> feature/embeddable_widget: embed_allowed_origins (allowed_domains), embed_auth_mode=host_signed_token (HMAC identity validation, hmac_mandatory), embed_script_isolation; client_app(kind=embed_script)'
+- 'Widget visitor session -> data_entity.possession_token_rules (contact pubsub token), user_role anonymous_visitor'
+- 'Email channel (forwarding, IMAP polling, SMTP) -> feature/inbound_email: inbound_email_addresses, inbound_email_loop_suppression; integration(account_scope=per_tenant_connected) secret_storage, tls'
+- 'WhatsApp / Facebook / Instagram / Twilio channels -> integration(direction=both): inbound_auth, webhook_secret, terms_constraints (24-hour window, approved templates), quotas_rate_limits'
+- 'Automation rules + macros -> feature/user_automations: automation_triggers_steps, automation_runs_as, automation_loop_limits'
+- 'Campaigns (one-off SMS/WhatsApp) -> feature/sms_messaging + area_privacy_legal (tcpa consent); ongoing website campaigns -> MISFIT targeted_in_app_messages'
+- 'Help center portals -> feature/content_publishing (publishing_statuses, preview_access) + custom_domains (domain_verification, domain_tls)'
+- 'Captain assistant -> ai_feature(pattern=autonomous_agent): uses_retrieval (retrieval_access_control, retrieval_ingest_trust), uses_tools (third_party_tools for MCP servers, tool_credential_isolation), disclosure; MISFIT no human handoff slot'
+- 'Agent bots / webhooks -> feature/outbound_webhooks + user_role service_account (credential_scopes); data_field secret_token secret_handling'
+- 'Dashboard apps -> feature/plugin_extensions (extension_isolation=browser_only_csp_restricted, extension_who_may_install) + data_field.url_schemes'
+- 'Reports -> feature/dashboard_analytics + area_performance.report_query_budget; MISFIT metric definitions with business hours'
+- 'Super admin + installation configs -> feature/admin_console + config_setting (security_impact, audited)'
+misfits:
+- type: missing_kind
+  proposed_id: shared_inbox
+  description: >-
+    The core of Chatwoot is a team inbox where outside people (contacts, not users of the app) write through external channels and
+    tenant staff answer - conversations with statuses (open, pending, snoozed until a time, resolved) that reopen on a new customer message,
+    private notes invisible to the contact, participants and mentions, assignee and team, priority, labels, collision when two agents reply,
+    continuity when a widget visitor leaves (transcript or reply by email), one conversation vs many per contact per inbox (lock_to_single_conversation),
+    whether a resolved conversation accepts new messages (allow_messages_after_resolved), CSAT after resolve, and spam/blocked contacts.
+    messaging_chat is people-to-people inside the app (its slots ask about DMs, channels, history on join); help_support is the operator's own
+    support channel; inbound_email covers only the email intake. A ticketing or helpdesk plan has no kind whose companions would ask any of
+    the above.
+  evidence_url: https://raw.githubusercontent.com/chatwoot/chatwoot/develop/db/schema.rb
+  suggested_source: practice (ITIL 4 service request/incident practice optional)
+- type: missing_kind
+  proposed_id: work_assignment
+  description: >-
+    Conversations are routed to agents automatically - assignment policies (round robin or balanced order, fair distribution limit per
+    time window, skip conversations older than N hours, priority order), capacity policies (max open conversations per agent per inbox, with
+    exclusion rules), agent availability (online, busy, offline) and approved leaves, and what happens to assigned work when an agent goes offline,
+    is removed or hits capacity. feature.booking_host_assignment (round 1) covers only choosing a host for a booking. Plane's default assignee and
+    triage are a smaller case. Needed companions - assignment order and fairness inputs, capacity limits, availability source, reassignment on
+    absence/removal, manual override and audit, and that assignment never gives an agent a conversation from an inbox they are not a member of.
+  evidence_url: https://raw.githubusercontent.com/chatwoot/chatwoot/develop/db/schema.rb
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: service_level_policies
+  description: >-
+    SLA policies set first-response, next-response and resolution time thresholds per conversation, optionally counted only during
+    business hours; applied SLAs carry a status (active, hit, missed) and SLA events, with breach alerts and SLA reports. No slot or kind asks for
+    a time target attached to records, which statuses pause the clock (pending, snoozed), what counts as a response (bot or private note do not),
+    how breaches are detected (job frequency), who is alerted, and how the clock is reported. Related missing slot - a tenant business-hours
+    calendar (WorkingHour per inbox with time zone, open/closed all day; holidays not modelled) that SLA counting, out-of-office auto-replies and
+    campaigns (trigger_only_during_business_hours) all read; area_support.support_hours is the operator's own support desk, not tenant data.
+  evidence_url: https://raw.githubusercontent.com/chatwoot/chatwoot/develop/db/schema.rb
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: custom_fields
+  description: >-
+    custom_attribute_definitions let each account define typed attributes (text, number, currency, percent, link, date, list, checkbox)
+    on contacts and conversations, used in filters, automation conditions, pre-chat forms and the API. Two advisories come straight from this -
+    SQL injection through custom-attribute keys in the filter API (CVE-2026-44706, after the earlier CVE-2025-21628 filter injection) and stored XSS
+    through javascript:/data: values in link-type attributes (CVE-2026-156318). data_field.url_schemes and action.filter_sort_fields would have caught
+    both for planned fields, but tenant-defined attributes are not planned fields. Same gap as Plane and Formbricks.
+  evidence_url: https://github.com/chatwoot/chatwoot/security/advisories
+  suggested_source: ASVS 5.0 V1.2.4 (parameterized queries, allowlisted identifiers), V1.3 (URL scheme sanitization); practice
+- type: missing_kind
+  proposed_id: targeted_in_app_messages
+  description: >-
+    Ongoing website campaigns open a message in the widget when the visitor's URL matches and time-on-page passes, optionally only
+    during business hours; same pattern as Formbricks app surveys (triggers, audience, frequency). No kind holds trigger rules, frequency caps
+    or visitor-tracking consent.
+  evidence_url: https://raw.githubusercontent.com/chatwoot/chatwoot/develop/db/schema.rb
+  suggested_source: ePrivacy Directive Art. 5(3); practice
+- type: missing_slot
+  proposed_id: ai_feature.human_handoff
+  description: >-
+    Captain answers customers first and hands the conversation to a human agent when it cannot help, the customer asks, or a scenario
+    says so; the handoff changes assignee and status and must pass context. ai_feature has disclosure, human_confirmation (approval of AI actions)
+    and high_risk_human_review, but nothing asks when an AI that talks to people must hand over to a person, how the person is chosen, what the
+    customer sees while waiting, and that the AI stops replying after handoff. feature.help_channels lists ai_chat_with_human_handoff only for the
+    operator's own support.
+  evidence_url: https://raw.githubusercontent.com/chatwoot/chatwoot/develop/db/schema.rb
+  suggested_source: EU AI Act Art. 50 (disclosure) does not cover handoff; practice
+- type: missing_slot
+  proposed_id: integration.two_way_sync_rules
+  description: >-
+    Channel integrations mirror conversations both ways - messages an agent sends from the Facebook page or WhatsApp Business app come
+    back as echo webhooks and must be stored once, attributed correctly and not re-sent; edits and deletes on the provider side, and contact
+    identity mapping across channels (ContactInbox source_id), need rules. Same gap as Plane's GitHub sync.
+  evidence_url: https://raw.githubusercontent.com/chatwoot/chatwoot/develop/db/schema.rb
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.dashboard_metric_definitions
+  description: >-
+    Reports define first response time, resolution time, reply time and CSAT, with optional business-hours adjustment, computed from
+    reporting_events and rollups; agents with custom roles see only some inboxes or teams. No slot holds metric definitions or the viewer scope
+    of aggregates (round-0 repeat).
+  evidence_url: https://raw.githubusercontent.com/chatwoot/chatwoot/develop/db/schema.rb
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: CR-TRACE-SECFIX-001
+  description: >-
+    The conversation/contact filter API had blind SQL injection fixed in 3.16.0 (CVE-2025-21628) and a second injection through
+    custom-attribute keys in the same API fixed in 4.11.2 (CVE-2026-44706). A security-fix milestone should require a sweep of every input of the
+    same endpoint family and pattern, with a negative check per variant (same proposal as Plane).
+  evidence_url: https://app.opencve.io/cve/?vendor=chatwoot
+  suggested_source: CISA Secure by Design; practice
+new_vs_round0:
+  round1_added_but_wrong:
+  - 'missing_kind work_assignment - round-1 feature.booking_host_assignment is booking-only'
+  repeat_of_round0_not_fixed:
+  - 'missing_slot feature.dashboard_metric_definitions - Metabase round-0 vague dashboard_analytics'
+  entirely_new:
+  - shared_inbox
+  - service_level_policies (with tenant business-hours calendar)
+  - custom_fields
+  - targeted_in_app_messages
+  - ai_feature.human_handoff
+  - integration.two_way_sync_rules
+  - CR-TRACE-SECFIX-001
+bug_history:
+- id_or_title: CVE-2025-21628 / GHSA-g8f9-hh83-rcq9 Blind SQL injection in conversation and contact filters
+  url: https://github.com/chatwoot/chatwoot/security/advisories
+  summary: >-
+    Filter API values reached SQL without parameterization (critical, fixed 3.16.0).
+  covered_by: [area_security.weakness_checklist (CWE-89), action.filtering, action.filter_sort_fields]
+  proposed: null
+- id_or_title: CVE-2026-44706 / GHSA-9pgm-75gg-6948 SQL injection in filter API via custom attribute
+  url: https://github.com/chatwoot/chatwoot/security/advisories
+  summary: >-
+    Tenant-defined attribute keys were interpolated into SQL (fixed 4.11.2).
+  covered_by: null
+  proposed: >-
+    custom_fields kind with a companion that filters on tenant-defined keys use allowlisted, parameterized JSON paths; CR-TRACE-SECFIX-001.
+- id_or_title: "CVE-2026-156318 Stored XSS via javascript:/data: links in custom attributes"
+  url: https://app.opencve.io/cve/?vendor=chatwoot
+  summary: >-
+    Link-type custom attribute values rendered as clickable links without scheme checks (fixed 4.20.3).
+  covered_by: null
+  proposed: >-
+    custom_fields companion applying data_field.url_schemes and output encoding to every tenant-defined type.
+- id_or_title: CVE-2026-72719 / GHSA-x288-jh8j-348c Cross-account resource transfer via account_id parameter
+  url: https://github.com/chatwoot/chatwoot/security/advisories
+  summary: >-
+    A record could be moved into another account by changing account_id in the request.
+  covered_by: [action.writable_fields, action.referenced_record_authz, action.tenant_scoping]
+  proposed: null
+- id_or_title: CVE-2026-44707 / GHSA-8qxm-4p4p-cfhm Pre-account takeover via OAuth on unconfirmed accounts
+  url: https://github.com/chatwoot/chatwoot/security/advisories
+  summary: >-
+    An attacker pre-registered an unconfirmed account; the victim's later OAuth sign-in attached to it.
+  covered_by: [feature.verification_prehijack, feature.verification_unverified_cleanup]
+  proposed: null
+- id_or_title: CVE-2026-66024 SSRF via unauthenticated Twilio callback lacking signature validation; CVE-2026-137064 Bandwidth SMS webhook without auth
+  url: https://app.opencve.io/cve/?vendor=chatwoot
+  summary: >-
+    Provider callbacks were accepted without verifying the provider signature, letting forged events drive fetches and records.
+  covered_by: [action.webhook_signature, integration.inbound_auth, data_field.ssrf_controls]
+  proposed: null
+- id_or_title: CVE-2026-134831 Unpublished help center articles exposed through the public portal API
+  url: https://app.opencve.io/cve/?vendor=chatwoot
+  summary: >-
+    The public API returned draft articles.
+  covered_by: [feature.publishing_statuses, enforces, R1-G6-102]
+  proposed: null
+- id_or_title: CVE-2026-144620 System agent bot token disclosure via agent_bot endpoint
+  url: https://app.opencve.io/cve/?vendor=chatwoot
+  summary: >-
+    A read endpoint returned the access token of a system-wide bot.
+  covered_by: [data_field.secret_handling, returns, data_field.secret_exposure_class]
+  proposed: null
+- id_or_title: CVE-2025-12245 Origin validation error in widget postMessage
+  url: https://app.opencve.io/cve/?vendor=chatwoot
+  summary: >-
+    The widget accepted postMessage from any origin.
+  covered_by: [feature.embed_script_isolation, feature.embed_allowed_origins]
+  proposed: null
+- id_or_title: CVE-2026-63765 Unauthenticated ActiveStorage direct upload allows arbitrary blob creation
+  url: https://app.opencve.io/cve/?vendor=chatwoot
+  summary: >-
+    The framework's default direct-upload route was reachable without authentication.
+  covered_by: [action.upload_mode, check.security_scope (route_inventory), data_field.file_quota]
+  proposed: null
+- id_or_title: CVE-2026-137065 Cross-account inbox reference via integration hook creation
+  url: https://app.opencve.io/cve/?vendor=chatwoot
+  summary: >-
+    An integration hook could name an inbox belonging to another account.
+  covered_by: [action.referenced_record_authz]
+  proposed: null
+- id_or_title: CVE-2021-3740 Sessions survive a password change
+  url: https://app.opencve.io/cve/?vendor=chatwoot
+  summary: >-
+    Old sessions stayed valid after the password changed.
+  covered_by: [feature.password_change_other_sessions, CR-G1-AUTH-040]
+  proposed: null
+verdict: >-
+  Chatwoot is the strongest test of the three for new gaps, and all of them are product-domain rather than security - a helpdesk shared
+  inbox, automatic work assignment, SLA timers on records with a tenant business-hours calendar, targeted in-widget campaigns, AI-to-human
+  handoff, two-way channel mirroring, tenant-defined attributes, and dashboard metric definitions (repeat). Security fit is good - 10 of 12
+  bug-history items map to existing slots, most of them round-1 additions; the 2 uncovered are both consequences of the missing custom_fields
+  kind. 5 missing kinds, 3 missing slots (1 repeat), 1 missing rule.

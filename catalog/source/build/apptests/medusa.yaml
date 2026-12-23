@@ -1,0 +1,516 @@
+app: Medusa
+repo: https://github.com/medusajs/medusa
+docs_urls:
+- https://docs.medusajs.com
+- https://docs.medusajs.com/llms.txt
+- https://docs.medusajs.com/resources/commerce-modules/order
+- https://docs.medusajs.com/resources/commerce-modules/promotion/concepts
+- https://docs.medusajs.com/resources/commerce-modules/payment/webhook-events
+- https://docs.medusajs.com/learn/fundamentals/workflows/compensation-function
+- https://docs.medusajs.com/resources/commerce-modules/translation
+- https://docs.medusajs.com/resources/enterprise/rbac
+- https://raw.githubusercontent.com/medusajs/medusa/develop/README.md
+items_mapped: 139
+status: complete
+mapping_sample:
+- 'Admin user -> user_role(privileged): mfa_required, permissions_summary, provisioning_method=invitation, audited_actions'
+- 'Storefront client with publishable key -> user_role(api_client): credential_type=api_key, credential_scopes (key is public by design; see misfits)'
+- 'Customer registration -> feature/sign_up: signup_fields, signup_existing_email, signup_bot_protection'
+- 'TOTP MFA + backup codes -> feature/mfa + feature/mfa_recovery: mfa_factors, recovery_codes_count, mfa_change_requires_reauth'
+- 'RBAC roles and policies -> feature/roles_permissions: permission_matrix, custom_roles, role_change_effect; user_role.record_scope for vendor-scoped roles'
+- 'Cart -> feature/checkout_cart: CR-CART-001..004, area_billing.price_display, area_i18n.money_storage'
+- 'Cart completion POST /store/carts/:id/complete -> action(http_endpoint): idempotency, transaction_boundary, step_order, concurrency'
+- 'Payment webhook /hooks/payment/{provider} -> action(inbound_webhook): webhook_signature, webhook_dedupe, webhook_ack, webhook_ordering'
+- 'Stripe provider -> integration(payments): provider_webhooks, webhook_secret, idempotency_keys, reconciliation'
+- 'Refunds with refund reasons -> feature/refunds: area_billing.refund_process, CR-REF-003 audit'
+- 'Inventory levels per stock location -> feature/inventory: area_billing.oversell_policy, CR-DATA-034 -> action.concurrency (reservation lifecycle has no slot)'
+- 'Order -> data_entity(transaction): statuses, status_transitions, versioning, immutability, human_reference (display_id)'
+- 'Product CSV export -> feature/export_reports: action.export_format, action.export_formula_injection'
+- 'Scheduled jobs -> background_job(scheduled): schedule, concurrency_lock, missed_run_alert, catch_up'
+- 'Promotions/campaigns -> NO KIND: only area_billing.coupons (one text slot); falls to custom and loses companions'
+misfits:
+- type: missing_node_type
+  proposed_id: extension_point
+  description: 'Medusa is a framework: much of the product is its customization surface (admin widget injection zones and UI routes, workflow hooks, module/provider interfaces for payment, fulfillment,
+    tax, notification, file, auth, plugins). Each needs a stable contract, a version/compat promise, what data it may touch, and what an extension can break. No node type holds a contract offered to third-party
+    code; feature/action/integration all describe things the app itself does or calls. Proposed slots: contract (inputs/outputs), stability_and_versioning, allowed_access (which entities/secrets an extension
+    sees), failure_isolation (a bad plugin can''t take down checkout), discovery_docs. Links: action|screen|background_job -[offers]-> extension_point; integration -[implements]-> extension_point.'
+  evidence_url: https://docs.medusajs.com/resources/admin-widget-injection-zones
+  suggested_source: practice (Semantic Versioning 2.0.0 for the stability promise)
+- type: missing_kind
+  proposed_id: product_catalog
+  description: 'Products with an option matrix and variants (SKU, barcode, EAN/UPC), publish status (draft/proposed/published/rejected), nested categories, collections, tags/types, physical attributes (weight,
+    dimensions, HS code, origin country, MID code) and per-channel availability. Modelled as custom it loses companions: SKU/handle uniqueness, variant-option integrity, weight required when shipping is
+    calculated, customs fields when shipping cross-border, Product structured data on public pages, translatable fields.'
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/product
+  suggested_source: schema.org Product/ProductGroup (variesBy); practice
+- type: missing_kind
+  proposed_id: promotions
+  description: 'Automatic and code promotions (standard, buy X get Y), application method (fixed/percentage; items/shipping/order; each/across), rule engine on customer group, region, channel, currency,
+    item attributes, totals; campaigns with start/end and budgets (spend, usage, per customer). Catalog has only area_billing.coupons (one free-text slot, conditional on product.paid). Needed slots: promotion_types,
+    rule_attributes, stacking_policy, budget_types, budget_evaluation (per cart vs per line; partial vs all-or-nothing when budget is short), code_guessing_limits, revert_on_cancel_or_return. Companions:
+    limited-counter rule (see missing_rule CR-COUNTER-001), EU prior-price rule, audit of promotion changes.'
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/promotion/concepts
+  suggested_source: practice; Directive 98/6/EC Art 6a (as inserted by Directive (EU) 2019/2161) for price-reduction announcements
+- type: missing_kind
+  proposed_id: price_lists
+  description: 'Conditional prices: sale/override price lists scheduled by date, restricted to customer groups or regions, quantity tiers (min/max quantity), currency-specific prices, best-price calculation.
+    No kind or slot asks how a price is chosen when several apply, or how scheduled sales start/stop. Needed slots: price_selection_rule, price_list_conditions, tier_boundaries, scheduling_time_zone; companions:
+    effective_dating on prices, audit of price changes, customer_segments (customer groups) as a first-class concept.'
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/pricing
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: returns_exchanges
+  description: 'RMA flow: customer- or admin-initiated returns with reasons, returnable-quantity rule, received vs damaged quantities (restock or not), return shipping options, refund amount; exchanges
+    (return + new items, settle price difference); claims (refund or replace for wrong/defective items). Catalog only links shipping -> refunds (CR-SHIP-004) and asks area_billing.shipping_charges for ''the
+    returns policy'' in one text slot. Needed slots: return_window, return_reasons, who_may_initiate (guests included?), restock_rule, return_shipping_cost_payer, exchange_difference_settlement, claim_types,
+    refund_method (original payment, store credit).'
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/order/return
+  suggested_source: Directive 2011/83/EU Arts 9-16 (withdrawal and refund within 14 days) where EU consumers are served; practice
+- type: missing_kind
+  proposed_id: order_management
+  description: 'Order lifecycle after checkout: draft orders created by staff, post-purchase edits applied through confirmed order changes with versioning, outstanding/over-paid amount settlement (collect
+    difference or refund), cancel with release of reservations and payment void/refund, write-offs, order transfer to another customer. data_entity.versioning/status_transitions exist but nothing asks how
+    money differences from an amendment are settled, who confirms a change (customer or staff), or what is frozen once fulfilled.'
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/order/order-change
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: stored_value
+  description: 'Gift cards (purchasable products that mint a code and balance), store credit accounts and credit lines, loyalty points. Needed slots: code_generation_entropy, balance_ledger (append-only
+    debits/credits), partial_redemption, expiry_policy, refund_to_credit rule, breakage/unclaimed handling. Companions: limited-counter rule, gift-card law, code brute-force limits.'
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/loyalty/gift-cards
+  suggested_source: 12 CFR 1005.20 (Regulation E gift card rule, US); state unclaimed-property laws; practice
+- type: missing_slot
+  proposed_id: data_entity.partition_scope
+  description: 'Records partitioned inside one tenant by sales channel, region or store (products available per channel, carts bound to a channel, stock locations per channel). Which partition a caller
+    may see is carried by a credential (publishable API key), not by tenancy, so data_entity.tenant_scope/action.tenant_scoping do not ask it. The slot must say: partition entity, which credential or role
+    carries it, that every read applies it (including reads through relations/expansions), and that partition fields are not client-writable after creation. Two 2026 CVEs are exactly this gap.'
+  evidence_url: https://vulnpocalypse.ch/cve/CVE-2026-157898
+  suggested_source: OWASP API Security Top 10 2023 API1 (BOLA) and API3 (BOPLA)
+- type: missing_slot
+  proposed_id: action.field_selection
+  description: Medusa list/read routes accept caller-chosen 'fields' (with relation expansion) and 'order' parameters. action.filtering/sorting ask which filters/sorts exist, and graphql_limits covers GraphQL
+    only; nothing asks which response fields and relations a REST caller may request, how deep, and that keys are validated against an allowlist (no __proto__/constructor). Both prototype-pollution CVEs
+    and the relation-expansion scope bypass come through this surface.
+  evidence_url: https://cvebrief.com/cve/cve-2026-144440/
+  suggested_source: OWASP API Security Top 10 2023 API3; CWE-1321
+- type: missing_slot
+  proposed_id: action.compensation
+  description: Checkout is a multi-step workflow across modules and external providers (reserve inventory, authorize payment, create order, register promotion usage). A database transaction can't cover
+    the provider calls, so the plan must state, per step, what is undone if a later step fails (cancel reservation, void/refund payment, delete order, revert promotion usage) and that compensation still
+    runs when parallel steps race. action.transaction_boundary asks only which changes succeed or fail together.
+  evidence_url: https://docs.medusajs.com/learn/fundamentals/workflows/compensation-function
+  suggested_source: practice (saga pattern)
+- type: missing_slot
+  proposed_id: event_type.payload_schema (+ delivery_guarantee, retry_and_dead_letter, versioning, personal_data_in_payload)
+  description: event_type is a node type with zero slots in the catalog. Medusa emits dozens of domain events (order.placed, payment.webhook_received, payment.webhook_failed, auth.password_reset) consumed
+    by subscribers and plugins; a plan must state payload shape, at-least-once vs once delivery, retries, ordering, whether payloads carry personal data, and how event names/payloads are versioned for third-party
+    subscribers.
+  evidence_url: https://docs.medusajs.com/learn/fundamentals/events-and-subscribers
+  suggested_source: CloudEvents 1.0 spec (for payload envelope); practice
+- type: missing_slot
+  proposed_id: feature.inventory_reservation_rules
+  description: 'feature/inventory has no feature slots, only area_billing.oversell_policy. Medusa needs: when stock is reserved (cart, checkout, order) and released (cancel, return received, expiry), which
+    location fulfils (multi-location allocation), manage_inventory and allow_backorder per variant, kits that consume several inventory items, received vs damaged restock rules.'
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/inventory
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.shipping_zones_and_options
+  description: 'feature/shipping has no feature slots; only area_billing.shipping_charges, area_i18n.address_format/units. Missing: where the shop ships (service zones / geo zones down to postal code),
+    which options per zone (flat vs carrier-calculated, pickup, return-only options), shipping profiles for goods that ship differently, carrier/provider per option.'
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/fulfillment
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.fulfillment_tracking
+  description: Partial/split fulfillment per location, labels, tracking numbers, shipment and delivery status, and which customer notices go with each. Nothing prompts tracking or partial shipments.
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/fulfillment/item-fulfillment
+  suggested_source: 16 CFR Part 435 (FTC Mail, Internet, or Telephone Order Merchandise Rule) for shipping-time promises; practice
+- type: missing_slot
+  proposed_id: area_billing.capture_timing
+  description: Medusa separates authorize and capture (capture at fulfillment, partial captures, auto-capture option). No slot asks when funds are captured, how long an authorization stays valid before
+    it must be captured or re-authorized, or what happens to uncaptured holds on cancel.
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/payment/payment
+  suggested_source: 'vendor_doc (Stripe: place a hold on a payment method; authorizations expire after a set period); practice'
+- type: missing_slot
+  proposed_id: area_billing.saved_payment_methods
+  description: 'Account holders let customers save payment methods at the provider. Missing: whether cards on file are offered, how consent for reuse is captured and shown, how customers remove them, and
+    that only provider tokens are stored.'
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/payment/account-holder
+  suggested_source: Visa/Mastercard stored-credential framework (card-on-file consent); practice
+- type: missing_slot
+  proposed_id: area_i18n.markets
+  description: A Medusa region groups countries with one currency, its payment and fulfillment providers, and tax-inclusive behaviour. area_i18n.currencies and product.regions_served are flat lists; nothing
+    asks how countries are grouped into selling markets and what differs per market (currency, providers, tax display, shipping).
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/region
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: area_billing.tax_jurisdictions_and_overrides
+  description: Tax regions by country and province/state, default rates, rate overrides by product, product type or category, shipping taxability, and a tax provider per region (system rate table or external
+    like Avalara). area_billing.product_tax_codes applies only when tax_approach = stripe_tax; nothing else asks for per-jurisdiction rates or overrides.
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/tax
+  suggested_source: practice; Council Directive 2006/112/EC (EU VAT) for place-of-supply rules
+- type: missing_slot
+  proposed_id: data_field.translatable
+  description: Medusa's Translation module translates specific fields per entity (product title/description, option values, category names, shipping option names, tax rate names) keyed by locale. area_i18n.localized_content_scope
+    asks broadly what is translated; no per-field flag lets the checker confirm each shown text field has a translation path and a fallback.
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/translation
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.api_key_types
+  description: feature/api_keys has no feature slots. Medusa has publishable keys (embedded in storefront code, not secret, scope reads to sales channels) and secret keys (server-to-server). The plan must
+    state which key types exist, which are public by design, what each may unlock, rate limits for public keys, and expiry/rotation.
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/api-key
+  suggested_source: OWASP API Security Top 10 2023 API2; practice
+- type: missing_rule
+  proposed_id: CR-COUNTER-001
+  description: 'When a field is a limited counter or balance (campaign budget used, promotion usage limit, reserved stock, gift-card or store-credit balance), require: check-and-update in one atomic conditional
+    write or under a row lock; the check sums every line/adjustment in the request that draws on the same counter; reversals (cancel, return, revert usage) take the same lock; never write absolute values
+    computed from a stale read. CR-DATA-034 covers only inventory/booking/cart features and asks for action.concurrency in general terms. Trigger condition proposal: data_field.kind = ''limited_counter''
+    (new enum value) or feature.kind in [promotions, stored_value, inventory].'
+  evidence_url: https://github.com/medusajs/medusa/issues/16997
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: CR-OWN-001
+  description: 'Any action that changes who owns a record (order transfer, cart reassignment, guest-to-customer claim) requires: requester is the current owner or authorised staff, the recipient accepts
+    through a single-use expiring token, the current owner is notified, and the change is audited. feature.org_ownership_transfer exists only for teams.'
+  evidence_url: https://vulnpocalypse.ch/cve/CVE-2026-154363
+  suggested_source: OWASP ASVS 5.0 V8 (authorization); practice
+- type: missing_rule
+  proposed_id: CR-PAY-015
+  description: When an inbound provider webhook and a client request can both drive the same transition (payment authorized -> cart completed -> order), require one shared lock or idempotency key, an early
+    exit that returns the existing result, and a test that fires both at once. Webhook dedupe and action idempotency are asked separately and don't catch the cross-path race.
+  evidence_url: https://github.com/medusajs/medusa/releases/tag/v2.8.4
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: CR-SUPPLY-001
+  description: When the product is software others install (product.deployment_model = self_hosted_by_customer, or a library/framework/SDK published to a package registry), require area_security.release_signing
+    (registry provenance) and a slot for publish credentials (registry 2FA, trusted publishing from CI, no long-lived tokens on developer machines). Today release_signing triggers only for cli_tool or mobile
+    apps, and product.platforms has no 'library/framework' value.
+  evidence_url: https://security.snyk.io/vuln/SNYK-JS-MEDUSAJSMEDUSA-14137960
+  suggested_source: SLSA v1.0 (provenance); npm provenance and trusted publishing docs
+- type: missing_rule
+  proposed_id: CR-LEG-ECOM-001
+  description: 'Distance sales to EU consumers (checkout_cart or shipping, regions_served has eu): pre-contract information incl. withdrawal right and model withdrawal form, order button labelled ''order
+    with obligation to pay'' or equivalent, confirmation of the contract on a durable medium, refund within 14 days of withdrawal. No catalog item mentions the withdrawal right.'
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/order/return
+  suggested_source: Directive 2011/83/EU Arts 6(1)(h), 8(2), 8(7), 9, 13
+- type: missing_rule
+  proposed_id: CR-LEG-ECOM-002
+  description: Promotions shown to EU consumers as a price reduction must state the prior price as the lowest price applied in the previous 30 days. Triggered by feature/promotions or price_lists with regions_served
+    has eu.
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/promotion
+  suggested_source: Directive 98/6/EC Art 6a, inserted by Directive (EU) 2019/2161
+- type: missing_rule
+  proposed_id: CR-LEG-ECOM-003
+  description: 'Gift cards sold to US consumers: no expiry earlier than 5 years after issue or last load, limits on dormancy fees, required disclosures; plan the unclaimed-property treatment of unused balances.'
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/loyalty/gift-cards
+  suggested_source: 12 CFR 1005.20 (Regulation E, Credit CARD Act 2009)
+- type: missing_rule
+  proposed_id: CR-LEG-ECOM-004
+  description: 'Shipping physical goods to US buyers: have a reasonable basis for any stated ship time (30 days if none stated), send a delay notice with the option to cancel for a prompt refund. Ties feature/shipping
+    to a notification and a cancel path.'
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/fulfillment
+  suggested_source: 16 CFR Part 435
+- type: missing_rule
+  proposed_id: CR-ERR-001
+  description: Every action whose error path builds a message from path, query or body input (e.g. an unknown provider id) must return a non-HTML content type and encode or omit the input. area_security.error_disclosure
+    covers stack traces, not reflected input.
+  evidence_url: https://radar.offseq.com/threat/cve-2026-146823-improper-neutralization-of-input-during-web-page-generation-cross-site-scripting-in-427e4ea32cc51392
+  suggested_source: OWASP ASVS 5.0 V1 (encoding and sanitization); CWE-79
+- type: missing_link
+  proposed_id: scoped_by
+  description: 'data_entity -> data_entity (partition: SalesChannel, Region, Store) and user_role -> data_entity (credential carries partition). Lets the checker verify every action that reads a partitioned
+    entity, directly or through `shows`/relation expansion, filters by the caller''s partition, and that no action lists the partition field in writable_fields for store callers. owned_by expresses ownership,
+    not visibility partitions.'
+  evidence_url: https://vulnpocalypse.ch/cve/CVE-2026-150362
+  suggested_source: practice
+- type: missing_link
+  proposed_id: compensates
+  description: action|background_job (undo step) -> action|background_job (forward step). Lets the checker require that every forward step with outbound_calls to payments/fulfillment, or writes to a limited
+    counter, has a compensating step.
+  evidence_url: https://docs.medusajs.com/learn/fundamentals/workflows/compensation-function
+  suggested_source: practice (saga pattern)
+- type: missing_link
+  proposed_id: carries
+  description: event_type -> data_entity|data_field (payload contents). Without it the checker can't trace personal data from an event to subscribers, plugins or integrations that subscribe_to it (XL-INT-003
+    / processors list stay blind to event-borne data).
+  evidence_url: https://docs.medusajs.com/learn/fundamentals/events-and-subscribers
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: area_billing.tax_approach
+  description: Enum stripe_tax | merchant_of_record | manual_rates | not_registered_yet has no answer for 'per-region tax provider plugin' (system rate table in some regions, Avalara in others). Medusa's
+    real answer spans two values. Add value tax_provider_per_region, and make product_tax_codes apply to any provider that uses codes.
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/tax/tax-calculation-with-provider
+  suggested_source: null
+- type: vague_slot
+  proposed_id: area_billing.plans (and product.paid)
+  description: For a shop selling goods, product.paid = true switches on SaaS-plan questions (plans, dunning wording, free_tier) that make no sense for the merchant's catalog, while the e-commerce questions
+    (shipping, returns, capture) are thin. Split product.paid into 'charges its own users for the service' vs 'sells goods to shoppers', or key area_billing slots on product.monetization.
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/order
+  suggested_source: null
+- type: vague_slot
+  proposed_id: data_entity.statuses / data_entity.status_transitions
+  description: Order has independent status axes (order status, payment status, fulfillment status) plus OrderChange statuses; one statuses list and one transition table can't state which combinations are
+    legal. Allow named status axes per entity.
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/order/concepts
+  suggested_source: null
+- type: vague_slot
+  proposed_id: data_entity.ownership_model
+  description: Guest carts and orders are 'owned' by whoever holds an unguessable id (cart id, order id plus email) until attached to a customer. None of user_owned / tenant_owned / system / shared fits;
+    possession-based ownership needs its own value with id-entropy and expiry questions.
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/order/transfer-to-guest
+  suggested_source: null
+- type: vague_slot
+  proposed_id: product.platforms / screen nodes (XL-G1-001, XL-G1-023)
+  description: 'Medusa is headless: the merchant builds the storefront; Medusa ships the admin and a reference Next.js starter. It is unclear whether storefront screens belong in the plan (reachability
+    and a11y checks then test a starter, not the product). Need a way to mark screens as reference/consumer-built, or a platform value ''headless_api_with_admin''.'
+  evidence_url: https://github.com/medusajs/medusa
+  suggested_source: null
+- type: vague_slot
+  proposed_id: CR-DATA-078 (API keys need hashed secrets)
+  description: Rule assumes every key is a secret. Publishable keys are public by design and must be readable in the admin and embeddable in browser code; hashing them is wrong. The rule needs a condition
+    on key type (see feature.api_key_types).
+  evidence_url: https://docs.medusajs.com/resources/commerce-modules/api-key
+  suggested_source: null
+bug_history:
+- id_or_title: 'CVE-2026-157898: store collection/category/tag/type routes expand products without sales channel scoping'
+  url: https://vulnpocalypse.ch/cve/CVE-2026-157898
+  summary: 2.0.0 to <2.24.1. Anyone with any publishable key could read products, variants and SKUs from sales channels outside the key's scope through relation expansion on non-product routes. Fixed 2.24.1
+    (PR 18112).
+  covered_by: null
+  proposed: 'data_entity.partition_scope + scoped_by link + action.field_selection; checker rule: every action that shows a partitioned entity, including through relations, filters by the caller''s partition.'
+- id_or_title: 'CVE-2026-150362: storefront can change cart sales_channel_id (POST /store/carts/:id)'
+  url: https://osv.dev/vulnerability/CVE-2026-150362
+  summary: 2.0.0 to <2.23.2. Store clients could move a cart to another sales channel and reach its products, prices and checkout. CWE-862. Fixed 2.23.2 (PR 18067).
+  covered_by:
+  - action.writable_fields
+  - XL-DATA-009
+  proposed: Covered only if the planner knew the field was a scope boundary; add scoped_by so partition fields are automatically barred from store writable_fields.
+- id_or_title: 'CVE-2026-154363: any customer can request transfer of another customer''s order'
+  url: https://vulnpocalypse.ch/cve/CVE-2026-154363
+  summary: 2.0.5 to <2.24.2. POST /store/orders/:id/transfer/request lacked an ownership check; attacker with an order id could see order email and take the order over if the victim accepted. CWE-863. Fixed
+    2.24.2 (PR 18310).
+  covered_by:
+  - action.object_authz_rule
+  - CR-DATA-020
+  - XL-DATA-011
+  proposed: 'CR-OWN-001: ownership-change actions require current-owner check, recipient token acceptance, owner notification and audit.'
+- id_or_title: 'CVE-2026-146823: reflected XSS via payment webhook provider path segment'
+  url: https://radar.offseq.com/threat/cve-2026-146823-improper-neutralization-of-input-during-web-page-generation-cross-site-scripting-in-427e4ea32cc51392
+  summary: 2.22.2 to <2.23.2. Unauthenticated POST to /hooks/payment/<payload> echoed the provider segment in an HTML-renderable error; an admin who triggered it ran attacker script. Fixed 2.23.2 (PR 18068).
+  covered_by:
+  - area_security.weakness_checklist
+  - area_security.csp
+  - area_security.nosniff
+  proposed: 'Partial: generic baseline only. Add CR-ERR-001 (error paths never reflect input in HTML) and list webhook receivers in area_security.weakness_checklist for XSS testing.'
+- id_or_title: 'CVE-2026-144440: prototype pollution through ''fields'' parameter (remoteQueryObjectFromString)'
+  url: https://cvebrief.com/cve/cve-2026-144440/
+  summary: 2.0.0 to <2.22.5. Crafted fields strings corrupted shared query state until restart. CWE-1321, CVSS 6.5. Fixed 2.22.5 (PRs 17712, 16702).
+  covered_by: null
+  proposed: action.field_selection (allowlisted selectable fields/relations, depth limit, reject prototype keys); add CWE-1321 to the weakness_checklist derivation for JS/TS stacks.
+- id_or_title: 'CVE-2026-144441: prototype pollution through ''order'' parameter (buildOrder) on Store list routes'
+  url: https://radar.offseq.com/threat/cve-2026-144441-improperly-controlled-modification-of-object-prototype-attributes-prototype-pollution-2a88a7e6cb0a265b
+  summary: 1.8.0-1.20.11 and 2.8.5 to <2.18.0. Unauthenticated sort parameters on routes without allowed-field restrictions polluted Object.prototype and broke responses for everyone (DoS). CVSS 4.0 8.7.
+    Fixed 2.18.0 (PR 16123).
+  covered_by:
+  - action.sorting
+  proposed: 'Partial: action.sorting lists sort orders but doesn''t require the server to reject anything else. Make action.sorting/filtering/field_selection state ''allowlist enforced server-side'' with
+    a check (input_fuzz).'
+- id_or_title: 'GHSA-4v29-c29x-mwvv / MAL-2025-191457: malicious @medusajs/medusa preview versions published (Sha1-Hulud, Nov 2025)'
+  url: https://security.snyk.io/vuln/SNYK-JS-MEDUSAJSMEDUSA-14137960
+  summary: Two 2.11.4-preview builds of @medusajs/medusa were flagged as malicious during the Nov 2025 npm worm and pulled from the registry. Critical (CVSS 4.0 9.3).
+  covered_by: null
+  proposed: 'CR-SUPPLY-001: software distributed to others needs release provenance and hardened publish credentials (trusted publishing, registry 2FA). Consumer-side slots (dependency_scanning, dependency_update_policy)
+    exist but not publisher-side.'
+- id_or_title: 'Issue #17598: spend budget checked per adjustment, so carts show a discount that fails at completion'
+  url: https://github.com/medusajs/medusa/issues/17598
+  summary: computeActions checked spend budgets separately for each line adjustment; registerUsage summed them at completion and rejected the order with 400, blocking checkout.
+  covered_by: null
+  proposed: promotions kind with budget_evaluation slot; CR-COUNTER-001 clause 'the check sums every line drawing on the same counter'.
+- id_or_title: 'Issue #16997: revertUsage updates campaign budget without row locks'
+  url: https://github.com/medusajs/medusa/issues/16997
+  summary: registerUsage locked budget rows but revertUsage did not, so concurrent checkouts could overwrite usage and push promotions past their caps.
+  covered_by: null
+  proposed: CR-COUNTER-001 clause 'reversals take the same lock'. CR-DATA-034 doesn't trigger because promotions have no kind.
+- id_or_title: 'Issues #17032 / #16502: concurrent carts oversell an inventory item held on several lines or via kits; reserved_quantity loses updates'
+  url: https://github.com/medusajs/medusa/issues/17032
+  summary: Availability was checked per line, not summed per inventory item and location; reserved_quantity was written as an absolute value across processes. Last unit sold twice in 14/30 test runs.
+  covered_by:
+  - CR-DATA-034
+  - action.concurrency
+  - area_billing.oversell_policy
+  proposed: 'Partial: locking is prompted, aggregation is not. CR-COUNTER-001 plus feature.inventory_reservation_rules (kits consume several items).'
+- id_or_title: 'Issue #16825: orphaned order when a parallel reservation step fails in completeCartWorkflow'
+  url: https://github.com/medusajs/medusa/issues/16825
+  summary: 'Failure handling threw when a sibling parallel step had already finished, so createOrdersStep''s compensation never ran: an order with no reservation or payment remained.'
+  covered_by:
+  - action.transaction_boundary
+  proposed: 'Partial: add action.compensation and compensates link; check that compensation runs under concurrent step failure.'
+- id_or_title: 'Release v2.8.4: race between cart completion request and payment webhook could refund a valid payment'
+  url: https://github.com/medusajs/medusa/releases/tag/v2.8.4
+  summary: Both POST /store/carts/:id/complete and the provider webhook could complete the same cart; a 5 s webhook delay was not enough. Fixed by a cart-id lock and early return of the existing order.
+  covered_by:
+  - area_billing.webhook_idempotency
+  - action.idempotency
+  - integration.reconciliation
+  proposed: 'Partial: each path is idempotent on its own; CR-PAY-015 requires one shared lock/idempotency key across both paths and a race test.'
+- id_or_title: 'Issue #6745: ''Payment with cart_id already exists'' blocks checkout retry'
+  url: https://github.com/medusajs/medusa/issues/6745
+  summary: After an authorized session, a failed completion left a payment row tied to the cart, so retries failed with duplicate_error until the cart was rebuilt.
+  covered_by:
+  - action.idempotency
+  - area_billing.payment_error_handling
+  - action.failure_cases
+  proposed: null
+verdict: 'Medusa maps onto the catalog''s node types well for identity, admin, API, integrations, jobs and ops: sign-in, OAuth, MFA with recovery codes, invites, RBAC, webhooks, idempotency, scheduled jobs
+  and hosting all land on existing kinds and slots with real companions (139 parts mapped). The fit breaks on the commerce core itself. Six of Medusa''s central areas (product catalog with variants, promotions
+  and campaigns, price lists, returns/exchanges/claims, order management and amendments, gift cards and store credit) have no feature kind, and sales channels have neither a kind nor a scoping slot, so
+  they fall to custom and lose every companion; inventory and shipping have kinds but no feature-level slots. Structurally the catalog can''t express non-tenant visibility partitions (sales channel scoping
+  via publishable keys), caller-chosen field/relation expansion, saga compensation across external providers, event payloads (event_type has zero slots), or a framework''s extension points. Those structural
+  gaps line up with the bug history: of 13 advisories and notable bugs, 3 would have been stated by existing slots, 5 only partly, and 5 not at all; every not-covered item is a channel-scope, field-selection,
+  limited-counter or supply-chain issue. Legal coverage for consumer e-commerce is also thin (no EU withdrawal right, Omnibus prior-price, US gift-card or FTC mail-order rules). Adding the 6 kinds, partition_scope
+  + scoped_by, field_selection, compensation, event_type slots and CR-COUNTER-001 would close most of the gap.'
+mapping_full:
+- 'ROLE admin user -> user_role(kind=staff/privileged): privileged, mfa_required, permissions_summary, provisioning_method=invitation'
+- 'ROLE Super Admin RBAC role -> user_role: privileged, assigned_by, last_holder_protection'
+- 'ROLE custom RBAC role scoped to one entity (e.g. vendor) -> user_role: record_scope, credential_scopes, custom_roles'
+- 'ROLE registered customer -> user_role(member): authenticated, record_scope=own, top_tasks'
+- 'ROLE guest customer -> user_role(visitor): is_unauthenticated, unauthenticated_actions_reason (cart, checkout, return request)'
+- 'ROLE storefront client (publishable key) -> user_role(api_client): credential_type=api_key, credential_scopes  [MISFIT: key is public by design]'
+- 'ROLE server-to-server client (secret API key) -> user_role(api_client): credential_type, credential_scopes'
+- 'ROLE custom actor type (e.g. manager, vendor) -> user_role: kind, provisioning_method'
+- 'FEAT admin email/password sign-in -> feature/sign_in_password: signin_throttling, password_storage'
+- 'FEAT customer registration -> feature/sign_up: signup_fields, signup_existing_email, signup_bot_protection'
+- FEAT customer sign-in (emailpass) -> feature/sign_in_password
+- 'FEAT Google / GitHub sign-in -> feature/sign_in_oauth: oauth_providers, oauth_account_matching, oauth_flow_security'
+- 'FEAT email verification -> feature/email_verification: verification_method, verification_prehijack'
+- 'FEAT TOTP MFA + backup codes + disable policy -> feature/mfa + feature/mfa_recovery: mfa_factors, recovery_codes_count, mfa_change_requires_reauth'
+- 'FEAT password reset (token event) -> feature/password_reset: reset_token_lifetime, reset_link_host'
+- 'FEAT JWT vs cookie session auth -> feature/session_management: session_token_handling, session_absolute_timeout'
+- 'FEAT admin user invites -> feature/invitations: invite_expiry, invite_accept_flow, invite_revoke_resend'
+- 'FEAT RBAC roles and policies -> feature/roles_permissions: permission_matrix, custom_roles, role_change_effect'
+- 'FEAT customer profile and addresses -> feature/profile + account_settings: profile_fields, settings_sections'
+- 'FEAT customer groups -> custom (no segment kind): custom_description  [MISFIT]'
+- 'FEAT product catalog (products, variants, options) -> custom: custom_description  [MISFIT missing_kind product_catalog]'
+- FEAT product categories (nested tree) -> custom  [MISFIT]
+- FEAT product collections, tags, types -> custom
+- 'FEAT product images/media -> feature/file_upload + media_processing: file_inputs, file_content_check'
+- 'FEAT product CSV import -> feature/import_csv: action.import_rules'
+- 'FEAT product CSV export -> feature/export_reports: action.export_formula_injection'
+- 'FEAT inventory items and levels per location -> feature/inventory: area_billing.oversell_policy  [MISFIT slots]'
+- FEAT stock locations -> custom/inventory  [MISFIT missing_slot]
+- 'FEAT reservations (create/release) -> feature/inventory: action.concurrency (CR-DATA-034)  [MISFIT reservation lifecycle]'
+- FEAT inventory kits (multi-part variants) -> feature/inventory  [MISFIT missing_rule aggregate check]
+- 'FEAT backorders (allow_backorder, manage_inventory) -> feature/inventory: area_billing.oversell_policy'
+- FEAT price sets, multi-currency prices -> area_i18n.currencies, money_storage, data_field.currency
+- FEAT price lists (sale/override, customer group, dates) -> custom  [MISFIT missing_kind price_lists]
+- FEAT tiered (quantity) pricing -> custom; feature.business_rules
+- FEAT tax-inclusive pricing per region/currency -> area_billing.tax_behavior=automatic_by_currency
+- FEAT regions (countries, currency, providers, tax settings) -> area_i18n  [MISFIT missing_slot area_i18n.markets]
+- FEAT sales channels -> custom  [MISFIT missing_kind/slot channel scoping]
+- FEAT publishable API keys scoped to sales channels -> feature/api_keys  [MISFIT vague]
+- 'FEAT secret API keys (create/revoke) -> feature/api_keys: CR-DATA-078, CR-DATA-079'
+- 'FEAT cart (line items, addresses, shipping method) -> feature/checkout_cart: CR-CART-001..004'
+- 'FEAT cart completion (cart -> order) -> action: idempotency, transaction_boundary, step_order, concurrency'
+- FEAT promotions (standard, buy X get Y, rules) -> area_billing.coupons only  [MISFIT missing_kind promotions]
+- FEAT automatic vs code promotions -> custom
+- FEAT campaigns and budgets (spend, usage, per attribute) -> custom  [MISFIT missing_rule limited counters]
+- 'FEAT payment collections / sessions / providers -> feature/payments_one_time: area_billing.payment_provider, payment_methods'
+- FEAT authorize then capture later -> feature/payments_one_time  [MISFIT missing_slot capture timing]
+- 'FEAT refunds with refund reasons -> feature/refunds: refund_process, CR-REF-003 audit'
+- FEAT saved payment methods (account holders) -> custom  [MISFIT missing_slot]
+- 'FEAT Stripe / Adyen provider integrations -> integration(category=payments): provider_webhooks, webhook_secret, idempotency_keys'
+- 'FEAT payment webhook receiver /hooks/payment/{provider} -> action(kind=inbound_webhook): webhook_signature, webhook_dedupe, webhook_ack, webhook_ordering'
+- FEAT fulfillment sets, service zones, geo zones -> feature/shipping  [MISFIT missing_slot shipping zones]
+- 'FEAT shipping options (flat/calculated, return options, in-store) -> feature/shipping: area_billing.shipping_charges'
+- FEAT shipping profiles -> feature/shipping  [MISFIT]
+- FEAT fulfillment providers (manual, ShipStation etc.) -> integration(category=shipping)
+- FEAT create fulfillment, shipment, tracking, delivered -> feature/shipping  [MISFIT missing_slot partial fulfillment/tracking]
+- FEAT pickup (fulfillment form) -> feature/shipping
+- FEAT order management (status, payment status, fulfillment status, cancel) -> custom  [MISFIT missing_kind order_management]
+- FEAT draft orders -> custom  [MISFIT]
+- FEAT order edits with versioning and price difference -> custom; data_entity.versioning  [MISFIT]
+- FEAT returns (RMA, reasons, received vs damaged, restock) -> feature/refunds + shipping  [MISFIT missing_kind returns]
+- FEAT exchanges -> custom  [MISFIT]
+- FEAT claims (refund/replace) -> custom  [MISFIT]
+- FEAT order transfer between customers (request/accept) -> custom  [MISFIT missing_rule]
+- FEAT gift cards (loyalty plugin) -> custom  [MISFIT missing_kind stored_value]
+- FEAT store credit accounts and credit lines -> custom  [MISFIT]
+- FEAT loyalty points (tutorial) -> custom
+- FEAT tax regions (country/province) -> area_billing.tax_approach  [MISFIT vague + missing_slot]
+- FEAT tax rates and overrides by product/type -> area_billing.product_tax_codes (only if stripe_tax)  [MISFIT]
+- FEAT tax providers (system, custom e.g. Avalara) -> integration(accounting_tax)
+- FEAT translations of catalog content -> area_i18n.localized_content_scope  [partly; missing_slot per-entity translatable fields]
+- FEAT store locales -> area_i18n.launch_languages, locale_detection
+- 'FEAT search module (Algolia/Meilisearch), reindexing -> feature/search + background_job: search_scope, search_permission_filtering'
+- FEAT notification module (SendGrid/Resend/local) -> integration(email) + area_email_delivery.provider
+- 'FEAT admin notification feed -> feature/notifications_center: notification.in_app_storage'
+- FEAT file module (S3, local) -> area_hosting.object_storage, integration(file_storage)
+- FEAT analytics module (PostHog) -> area_analytics + integration(analytics)
+- FEAT caching module (Redis) -> area_performance.server_cache, data_entity.caching
+- FEAT locking module (Redis/Postgres) -> action.concurrency, background_job.concurrency_lock
+- FEAT event module (local/Redis) and subscribers -> event_type + background_job(trigger_type=queue_event)  [MISFIT event_type has no slots]
+- FEAT workflow engine (steps, compensation, long-running, retries) -> background_job/action  [MISFIT missing_slot compensation]
+- 'FEAT scheduled jobs -> background_job: schedule, concurrency_lock, missed_run_alert'
+- FEAT worker mode (server vs worker processes) -> area_hosting.process_types
+- FEAT admin dashboard -> feature/admin_console + area_admin.console_scope
+- FEAT admin widgets / injection zones / UI routes -> none  [MISFIT missing_node_type extension_point]
+- FEAT custom modules, module links, plugins -> none  [MISFIT missing_node_type extension_point]
+- FEAT workflow hooks for customization -> none  [MISFIT]
+- 'FEAT Store API -> feature/public_api: action.api_version, openapi'
+- 'FEAT Admin API -> feature/public_api: action.exposure=admin_only'
+- FEAT JS SDK -> feature/public_api  (library deliverable; no distribution slots)
+- 'FEAT medusa CLI (db:migrate, user, plugin, develop) -> feature/cli_tool: screen.cli_command_syntax, cli_exit_codes'
+- FEAT create-medusa-app installer -> feature/cli_tool + area_hosting.cli_distribution=npm
+- FEAT Next.js starter storefront -> screen nodes (reference only)  [vague_slot headless]
+- 'SCREEN admin: orders list/detail -> screen(list/detail): list_sort_filter, role_gated_controls'
+- 'SCREEN admin: product create/edit -> screen(form): form_fields, field_validation, unsaved_changes'
+- 'SCREEN admin: promotion builder -> screen(wizard_step)'
+- 'SCREEN admin: return/exchange/claim forms -> screen(form): review_before_submit'
+- 'SCREEN admin: settings (regions, tax, locations, channels, keys, users, roles) -> screen(settings)'
+- 'SCREEN storefront: product list/detail -> screen(list/detail): seo_indexable, structured_data(Product)'
+- 'SCREEN storefront: cart and checkout steps -> screen(wizard_step): consent_ui_fairness, double_submit_protection'
+- 'SCREEN storefront: order confirmation / account orders -> screen(confirmation/list)'
+- 'ENTITY Product, ProductVariant, ProductOption(+Value) -> data_entity: uniqueness (sku/handle), statuses(draft/proposed/published/rejected)'
+- ENTITY ProductCategory, ProductCollection, ProductTag, ProductType -> data_entity(reference_lookup)
+- 'ENTITY InventoryItem, InventoryLevel, ReservationItem -> data_entity: integrity_rules, concurrency_control'
+- ENTITY StockLocation -> data_entity(configuration)
+- 'ENTITY PriceSet, Price, PriceList, PriceRule -> data_entity: effective_dating, data_field.currency'
+- 'ENTITY Cart, LineItem, ShippingMethod, adjustment lines, tax lines -> data_entity(transaction): integrity_rules'
+- 'ENTITY Order, OrderItem, OrderSummary, OrderTransaction, OrderChange, OrderChangeAction -> data_entity: statuses, status_transitions, versioning, immutability'
+- ENTITY Return, ReturnItem, ReturnReason, OrderExchange, OrderClaim, ClaimItem -> data_entity
+- ENTITY Promotion, ApplicationMethod, PromotionRule, Campaign, CampaignBudget, CampaignBudgetUsage -> data_entity
+- 'ENTITY PaymentCollection, PaymentSession, Payment, Capture, Refund, RefundReason, AccountHolder -> data_entity: data_field.encryption (provider tokens)'
+- ENTITY FulfillmentSet, ServiceZone, GeoZone, ShippingOption, ShippingProfile, Fulfillment, FulfillmentLabel -> data_entity
+- 'ENTITY TaxRegion, TaxRate, TaxRateRule -> data_entity(configuration): effective_dating'
+- ENTITY Region, Country, Currency, Store, SalesChannel -> data_entity(configuration/reference)
+- 'ENTITY Customer, CustomerAddress, CustomerGroup -> data_entity(living): contains_personal_data, erasure_on_account_deletion'
+- 'ENTITY User, Invite, AuthIdentity, ProviderIdentity -> data_entity: data_field.encryption (password hash)'
+- 'ENTITY ApiKey (publishable/secret, revoked_at) -> data_entity: CR-DATA-078'
+- ENTITY Notification, File, Translation, Locale -> data_entity
+- 'ENTITY GiftCard, StoreCreditAccount, AccountTransaction -> data_entity(transaction/chronicle): append_only'
+- 'ENTITY WorkflowExecution (stored transaction state) -> data_entity(chronicle): retention_period'
+- 'NOTIF order placed email -> notification(transactional): trigger=order.placed, email_from'
+- 'NOTIF password reset email -> notification(security): link_token, link_base_url'
+- 'NOTIF admin invite email -> notification: link_token, invite_expiry'
+- NOTIF shipment created / delivered emails -> notification(transactional)
+- 'NOTIF order transfer request email -> notification: link_token  [ties to CVE-2026-154363]'
+- NOTIF return/exchange/claim confirmations -> notification(transactional)
+- EVENT order.placed, product.created, payment.webhook_received, payment.webhook_failed, auth.password_reset -> event_type  [no slots]
+- 'JOB search reindex -> background_job(trigger=queue_event): batch_size, idempotency'
+- 'JOB payment webhook processing (delay 5 s, 3 retries) -> background_job: retry_policy, idempotency, dead_letter'
+- 'JOB workflow retries / long-running step resumption -> background_job: retry_policy, catch_up'
+- 'JOB product import processing -> background_job: user_visible_status'
+- 'AREA hosting (self-host Docker/Postgres/Redis, Medusa Cloud) -> area_hosting: database_hosting, queue_service, process_types'
+- 'AREA security (CORS per store/admin/auth, JWT/cookie secrets, asymmetric JWT keys) -> area_security: cors_policy, secrets_rotation, key_management'
+- 'AREA admin -> area_admin: operators, operator_action_audit'
+- 'AREA i18n -> area_i18n: currencies, address_format, launch_languages'
+- 'AREA billing (merchant selling goods) -> area_billing: payment_provider, tax_approach, refund_policy  [vague for e-commerce]'
+- 'AREA quality (integration tests, medusa-test-utils) -> area_quality: integration_test_scope'
+- AREA observability (OpenTelemetry instrumentation) -> area_observability.tracing=otel
+- AREA support (docs, Discord, GitHub issues) -> area_support
+- 'AREA privacy/legal (customer data, deletion) -> area_privacy_legal: processors, retention'
+notes:
+- GitHub API and docs.medusajs.com via curl were blocked by the proxy; docs were read through WebFetch and raw.githubusercontent.com. Module/package lists come from docs, not a source-tree walk, so entity
+  lists are from docs concepts pages and known v2 models.
+- GitHub Security Advisories page for the repo lists none; CVEs found are VulnCheck/AISLE-assigned (CNA) records referencing Medusa PRs.

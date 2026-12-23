@@ -1,0 +1,494 @@
+{
+  "slot_values": {
+    "area_mobile_release|area_mobile_release.store_permission_declarations": "None: the app requests no photo/video, background location, exact-alarm or foreground-service permission, so no Play Console permission declaration is filed; the Data safety form and the in-app-purchase/subscription disclosure are still completed.",
+    "area_mobile_release|area_mobile_release.background_execution": "iOS: only the remote-notification capability (no Background Modes such as fetch or processing); Android: no WorkManager jobs and no foreground service. Reminders are sent by the server as push, so nothing runs on the device in the background. Check-ins made offline are stored on the device and sent when the app next comes to the foreground; each send is idempotent on (habit id, local date), so a send the OS cut off is simply retried on the next foreground.",
+    "area_mobile_release|area_mobile_release.store_listing": "Name 'Streakwise: Habit Tracker' (30 chars max); subtitle/short description 'Daily habits, reminders, streaks'; description of about 150 words covering create habits, reminders at your times, streaks, free plan with 3 habits and Premium (unlimited habits, full stats, 7-day free trial, auto-renews monthly, cancel in store settings); keywords: habit, tracker, streak, routine, reminder, goals, daily, planner; screenshots: 5 per store (Today list, add habit with reminder times, streak view, stats, Premium paywall) at iPhone 6.9-inch and Android phone 1080x1920; English only at launch; privacy policy and terms URLs linked.",
+    "area_mobile_release|area_mobile_release.age_assurance_apis": "Yes: because the app is distributed in the US including Texas, Utah and Louisiana, it calls Apple's Declared Age Range API and Google Play's Age Signals API at first sign-in, blocks users the store reports as under 13, and for users the store reports as 13-17 in those states honours the store's parental-consent signal before account creation and before any significant change to the app's terms; the app is not offered as 18+ anywhere, so Brazil/Australia/Singapore 18+ rules do not apply.",
+    "area_mobile_release|area_mobile_release.age_rating_iarc": "Questionnaire answers: no violence, sexual content, profanity, gambling, drugs, user-to-user interaction, shared location or unrestricted web access; contains in-app purchases (digital subscription). Expected rating: ESRB Everyone, PEGI 3, USK 0, with the 'In-App Purchases' interactive element.",
+    "area_mobile_release|area_mobile_release.age_rating_apple": "4+",
+    "area_mobile_release|area_mobile_release.prominent_disclosure": "No sensitive data type (background location, contacts, photos, health, microphone) is collected, so no prominent-disclosure screen is required; the only pre-permission screen is a notifications explainer shown when the user saves their first reminder: 'Allow notifications so Streakwise can remind you at the times you picked. You can turn reminders off for any habit.' with buttons 'Allow' and 'Not now'.",
+    "area_mobile_release|area_mobile_release.permissions": [
+      {
+        "permission": "notifications (iOS UNUserNotificationCenter authorization; Android 13+ POST_NOTIFICATIONS)",
+        "purpose_text": "Streakwise sends reminders at the times you choose for each habit.",
+        "when_asked": "When the user saves the first habit that has a reminder time, after the in-app explainer screen; never at first launch."
+      }
+    ],
+    "area_mobile_release|area_mobile_release.minimum_functionality": "The app delivers push reminders at the exact local times each user picks per habit, lets users check off habits offline from the Today screen with sync on reconnect, uses native Sign in with Apple and Google sign-in, and sells Premium through native App Store and Google Play subscriptions; it is a native app, not a wrapped website.",
+    "area_mobile_release|area_mobile_release.app_framework": "react_native_expo",
+    "area_mobile_release|area_mobile_release.bundle_ids": "iOS bundle id com.streakwise.app and Android application id com.streakwise.app (from the assumed primary domain streakwise.app).",
+    "area_mobile_release|area_mobile_release.store_accounts": [
+      "apple_organization",
+      "google_organization"
+    ],
+    "area_billing|area_billing.refund_policy": "All payments go through the App Store or Google Play, so refunds follow Apple's and Google's refund processes (including the EU 14-day withdrawal right the stores apply); the app does not issue refunds itself, and when a store refunds or revokes a purchase Premium is removed within 1 hour of the store notification. The policy is shown on the Premium paywall (link 'Refunds and cancellation'), in the Terms of Service and in the store listing description.",
+    "area_billing|area_billing.plans": [
+      {
+        "name": "Free",
+        "price": 0,
+        "currency": "USD/EUR",
+        "interval": "none",
+        "default": true,
+        "limits": {
+          "active_habits": 3
+        },
+        "features": [
+          "daily habits",
+          "push reminders at chosen times (up to 5 per habit)",
+          "streaks",
+          "stats for the last 30 days"
+        ]
+      },
+      {
+        "name": "Premium Monthly",
+        "price": {
+          "USD": 3.99,
+          "EUR": 3.99
+        },
+        "currency": "USD (US), EUR (EU) via store price tiers",
+        "interval": "month",
+        "default": false,
+        "trial": "7-day free trial, first subscription per store account only",
+        "auto_renews": true,
+        "limits": {
+          "active_habits": "unlimited"
+        },
+        "features": [
+          "everything in Free",
+          "unlimited active habits",
+          "full stats history and per-habit charts"
+        ]
+      }
+    ],
+    "area_billing|area_billing.pricing_model": [
+      "freemium",
+      "subscription"
+    ],
+    "j_sched|background_job.schedule": "Every minute ('* * * * *' in UTC); each run selects reminders whose chosen time, converted from the owner's stored IANA time zone, falls in that minute.",
+    "j_sched|background_job.job_kind": "notification_send",
+    "j_sched|background_job.purpose": "Every minute, finds habit reminders due in that minute in each owner's local time zone for habits not yet checked off today and sends each one as a push notification to the owner's registered devices.",
+    "n_remind|notification.consent_basis": "os_permission",
+    "n_remind|notification.user_control": "user_can_turn_off",
+    "n_remind|notification.content_summary": "'Time for <habit name>' with the line 'Keep your <N>-day streak going' (or 'Start your streak today' when the streak is 0); tapping it opens the Today screen.",
+    "n_remind|notification.purpose_class": "transactional",
+    "n_remind|notification.recipient_rule": "Only the habit's owner, on every device where they are signed in with a valid push token and notifications allowed, and only if that habit's reminder is on and the habit is not already checked off for the owner's current local day.",
+    "e_habit|data_entity.visibility_states": "States: active, archived, deleted (hard). Only the owner sees any of them. Active: shown on Today, in stats, in data export, and gets reminders. Archived: hidden from Today and gets no reminders; shown in the Archived list, in stats history and in data export; can be restored. Deleted: removed from every surface and export immediately. There is no search, map, share link or other-user surface.",
+    "e_habit|data_entity.access_inherited_from": "none (top-level record owned directly by the user account)",
+    "e_habit|data_entity.query_patterns": "1) owner's active habits in display order for the Today screen (owner_id, status, position); 2) owner's archived habits (owner_id, status); 3) due reminders for the scheduler (next_reminder_at_utc, reminder_enabled, status); 4) one habit by id scoped to owner (id, owner_id); 5) count of owner's active habits for the free-plan limit (owner_id, status).",
+    "e_habit|data_entity.expected_volume_12mo": 80000,
+    "e_habit|data_entity.expected_volume_launch": 3000,
+    "e_habit|data_entity.integrity_rules": "Name is 1-60 characters after trimming; a habit has 0-5 reminder times, each a valid HH:MM in the owner's local time and no two equal; a free-plan owner can have at most 3 active habits (creating or restoring a 4th is refused); archived_at, if set, is not before created_at; check-ins for a habit are at most one per local date, never in the future and never before the habit's creation date in the owner's time zone.",
+    "e_habit|data_entity.uniqueness": "id is a random UUID (globally unique, not sequential); among one owner's active habits no two share the same name (case-insensitive, trimmed); check-ins are unique per (habit id, local date).",
+    "e_habit|data_entity.user_correctable": "Yes: the owner sees and edits name, reminder times and archived state on the Edit Habit screen, checks or unchecks today on the Today screen and the past 7 days on the Habit Detail screen, and can delete the habit there; nothing about a habit needs support to correct.",
+    "e_habit|data_entity.retention_period": "P24M",
+    "e_habit|data_entity.lawful_basis": [
+      "contract"
+    ],
+    "e_habit|data_entity.processing_purposes": [
+      "service_provision"
+    ],
+    "e_habit|data_entity.data_subjects": [
+      "end_users"
+    ],
+    "e_habit|data_entity.statuses": "active, archived (one axis; deleted habits are removed, not kept as a status).",
+    "e_habit|data_entity.delete_rule": "Only the owner can delete their own habits (deleting a habit also deletes its check-ins); deleting the account deletes all of the owner's habits; no other user or role can delete them, and operator staff delete only on the owner's written request through an audited path.",
+    "e_habit|data_entity.update_rule": "Only the owner can change their own habits (name, reminder times, order, archive/restore, check-ins); no other user can, and operator staff do not edit habits.",
+    "e_habit|data_entity.read_rule": "The owner reads only their own habits; no other user can read any habit; operator staff read a habit only through audited database access when handling that owner's support or legal request.",
+    "e_habit|data_entity.kind": "living",
+    "e_habit|data_entity.purpose": "Stores one daily habit a user created, with its name, reminder times, display order and active/archived state, which the Today screen lists and from whose check-ins the streak and stats are computed.",
+    "s_today|screen.personal_data_access_reason": "Not applicable: the Today screen shows only the signed-in user's own habits, and no role sees another person's data on it.",
+    "s_today|screen.page_title": "Today - Streakwise",
+    "s_today|screen.primary_action": "Mark done (check off a habit for today)",
+    "s_today|screen.route": "/today (deep link streakwise://today)",
+    "s_today|screen.purpose": "Lets the user see today's habits with their current streaks and check off the ones they have done.",
+    "s_today|screen.name": "Today",
+    "f_push|feature.independent_test": "With one test account and one habit set to remind in 2 minutes, a real or simulated device receives exactly one push at that minute, and none after the habit is checked off.",
+    "f_push|feature.priority": "must",
+    "f_push|feature.fit_criterion": "95% of reminders arrive on the device within 60 seconds of the chosen local time, measured over 7 days.",
+    "f_push|feature.unwanted_behaviour": [
+      "IF the user denies the OS notification permission, THEN THE SYSTEM SHALL save the habit and reminder times, show a banner on Today saying reminders are off with a button that opens the OS settings, and send no push.",
+      "IF the user tries to add a 6th reminder time to a habit, THEN THE SYSTEM SHALL refuse it and show 'Up to 5 reminders per habit'.",
+      "IF a reminder time is entered that already exists on that habit, THEN THE SYSTEM SHALL not add a duplicate and show 'That time is already set'.",
+      "IF APNs or FCM reports a push token as invalid or unregistered, THEN THE SYSTEM SHALL delete that token and stop sending to it.",
+      "IF APNs or FCM is unavailable or times out, THEN THE SYSTEM SHALL retry with backoff for up to 10 minutes after the due time and then drop that reminder and log it.",
+      "IF the scheduler run is late or runs twice for the same minute, THEN THE SYSTEM SHALL send each (habit, due time, date) reminder at most once."
+    ],
+    "f_push|feature.acceptance_criteria": [
+      "AC-1: WHEN the user saves the first habit that has a reminder time, THE SYSTEM SHALL show the notifications explainer and then request the OS notification permission.",
+      "AC-2: WHEN the app starts or the device push token changes, THE SYSTEM SHALL register the current token and device time zone for the signed-in user.",
+      "AC-3: WHEN a habit's reminder time arrives in the owner's local time zone and the habit is not checked off for that local day, THE SYSTEM SHALL send one push notification to each of the owner's registered devices within 60 seconds.",
+      "AC-4: WHEN a habit is already checked off for the owner's current local day, THE SYSTEM SHALL not send that day's remaining reminders for it.",
+      "AC-5: WHEN the user taps a reminder, THE SYSTEM SHALL open the Today screen.",
+      "AC-6: WHEN the user turns a habit's reminder off or archives the habit, THE SYSTEM SHALL send no further reminders for it.",
+      "AC-7: WHEN the device time zone differs from the stored one at app start, THE SYSTEM SHALL update the stored time zone and send later reminders at the chosen local times in the new zone."
+    ],
+    "f_push|feature.rationale": "Serves the goal of daily retention (G2) and the idea's 'push reminders at times they choose'; Apple and Google require the user's OS notification permission before any push.",
+    "f_push|feature.description": "The user sets up to 5 reminder times for each habit and turns its reminder on or off. At each chosen time in the user's local time zone, the app sends a push notification to the user's devices unless the habit is already done today. Tapping the reminder opens the Today screen.",
+    "f_push|feature.user_story": "As a habit tracker user, I want a push reminder at the times I choose for each habit, so that I remember to do it before the day ends.",
+    "f_push|feature.kind": "push_notifications",
+    "f_push|feature.name": "Get habit reminders",
+    "f_subs|feature.independent_test": "Using App Store sandbox and Google Play license-test accounts, a free test user hits the paywall at the 4th habit, completes a purchase, and the 4th habit can then be created, with no other feature needed except sign-in stubbed.",
+    "f_subs|feature.priority": "must",
+    "f_subs|feature.fit_criterion": "Premium is active on the account within 10 seconds of the store confirming payment in 99% of purchases, measured over 30 days.",
+    "f_subs|feature.unwanted_behaviour": [
+      "IF the user cancels the store purchase sheet, THEN THE SYSTEM SHALL return to the paywall with no change and no error message.",
+      "IF the store is unavailable or the product cannot be loaded, THEN THE SYSTEM SHALL show 'Purchases are unavailable right now, try again later' and hide the Subscribe button.",
+      "IF store server verification fails or times out after the store confirmed payment, THEN THE SYSTEM SHALL keep the transaction pending, retry for up to 24 hours and grant Premium as soon as verification succeeds.",
+      "IF the account already has active Premium from either store, THEN THE SYSTEM SHALL not offer a second purchase and show 'You already have Premium'.",
+      "IF a purchase receipt is already attached to a different account, THEN THE SYSTEM SHALL not grant Premium to the second account and show 'This subscription belongs to another account'.",
+      "IF a store reports a refund or revocation, THEN THE SYSTEM SHALL remove Premium and apply the free-plan limits from AC-7."
+    ],
+    "f_subs|feature.acceptance_criteria": [
+      "AC-1: WHEN a free user tries to create or restore a 4th active habit or opens stats older than 30 days, THE SYSTEM SHALL show the Premium paywall with the store-localised price, trial length, renewal terms and links to Terms, Privacy and refunds.",
+      "AC-2: WHEN the user taps Subscribe on the paywall, THE SYSTEM SHALL start the App Store or Google Play purchase sheet for the Premium Monthly product.",
+      "AC-3: WHEN the store confirms a purchase, THE SYSTEM SHALL verify it with the store server and grant Premium to the account within 10 seconds.",
+      "AC-4: WHEN the user taps Restore Purchases, THE SYSTEM SHALL re-check the store for active subscriptions on that store account and grant Premium if one is found.",
+      "AC-5: WHEN a store server notification reports a renewal, cancellation, expiry, billing retry, refund or revocation, THE SYSTEM SHALL update the account's Premium status within 1 hour.",
+      "AC-6: WHILE the user's Premium is cancelled but the paid period has not ended, THE SYSTEM SHALL keep Premium active and show the end date in Settings.",
+      "AC-7: WHEN Premium ends on an account with more than 3 active habits, THE SYSTEM SHALL keep all existing habits, reminders and streaks working and block creating or restoring habits until 3 or fewer are active.",
+      "AC-8: WHEN a user who bought Premium on one platform signs in on the other platform, THE SYSTEM SHALL show Premium as active and send them to the original store to manage it."
+    ],
+    "f_subs|feature.rationale": "Serves the revenue goal (G3) and the idea's paid monthly subscription; Apple guideline 3.1.1 and Google Play's payments policy require digital subscriptions sold in the app to use their in-app purchase systems.",
+    "f_subs|feature.description": "Free users can keep up to 3 active habits and see 30 days of stats. Premium, a monthly subscription bought through the App Store or Google Play with a 7-day free trial for first-time subscribers, unlocks unlimited habits and full stats history. Premium follows the account on both platforms, and cancelling keeps Premium until the paid period ends.",
+    "f_subs|feature.user_story": "As a habit tracker user, I want to subscribe monthly to Premium in the app, so that I can track more than 3 habits and see my full stats.",
+    "f_subs|feature.kind": "subscriptions",
+    "f_subs|feature.name": "Upgrade to Premium",
+    "f_oauth|feature.independent_test": "On a test build with no other features, signing in with a test Apple account and a test Google account each creates an account, shows an empty Today screen, and signing in again reaches the same account.",
+    "f_oauth|feature.priority": "must",
+    "f_oauth|feature.fit_criterion": "A new user goes from tapping a sign-in button to seeing the Today screen in under 30 seconds, median over the first 100 sign-ups.",
+    "f_oauth|feature.unwanted_behaviour": [
+      "IF the entered birth year makes the user younger than 13, THEN THE SYSTEM SHALL not create an account, store no data from the attempt, and show 'You must be 13 or older to use Streakwise'.",
+      "IF the user cancels the provider sheet, THEN THE SYSTEM SHALL return to the sign-in screen with no error message.",
+      "IF the identity token is invalid, expired or for the wrong audience, THEN THE SYSTEM SHALL reject the sign-in and show 'Sign-in failed, please try again'.",
+      "IF the provider email matches an existing account created with the other provider, THEN THE SYSTEM SHALL not merge accounts and show 'This email already uses <other provider>; sign in with that'.",
+      "IF Apple or Google sign-in is unavailable or does not answer within 15 seconds, THEN THE SYSTEM SHALL show 'Can't reach <provider> right now' and offer the other provider.",
+      "IF Apple notifies that the user revoked Sign in with Apple, THEN THE SYSTEM SHALL end all of that account's sessions."
+    ],
+    "f_oauth|feature.acceptance_criteria": [
+      "AC-1: WHEN a signed-out user opens the app, THE SYSTEM SHALL show the sign-in screen with 'Sign in with Apple' and 'Sign in with Google' buttons, and links to Terms and Privacy Policy.",
+      "AC-2: WHEN the provider returns a valid identity token for an account not seen before, THE SYSTEM SHALL ask for birth year before creating the account.",
+      "AC-3: WHEN the entered birth year makes the user 13 or older, THE SYSTEM SHALL create the account keyed by provider and provider user id and open the Today screen.",
+      "AC-4: WHEN the provider returns a valid identity token for an existing account, THE SYSTEM SHALL sign the user in and open the Today screen with their habits.",
+      "AC-5: WHEN Apple returns a private relay email, THE SYSTEM SHALL store and use that relay address as the account email.",
+      "AC-6: WHEN the user signs out, THE SYSTEM SHALL revoke the session on the server, delete local data and the device push token, and show the sign-in screen."
+    ],
+    "f_oauth|feature.rationale": "Serves the activation goal (G1) and the idea's 'sign in with Apple or Google'; Apple guideline 4.8 requires Sign in with Apple when Google sign-in is offered, and the 13+ minimum age needs an age check at sign-up.",
+    "f_oauth|feature.description": "The sign-in screen offers 'Sign in with Apple' and 'Sign in with Google'. On first sign-in the app asks for the user's birth year, refuses anyone under 13, and creates the account; later sign-ins with the same provider account open the same habits. There is no password sign-in.",
+    "f_oauth|feature.user_story": "As a habit tracker user, I want to sign in with my Apple or Google account, so that I can start tracking habits without making a password and keep my habits on a new phone.",
+    "f_oauth|feature.kind": "sign_in_oauth",
+    "f_oauth|feature.name": "Sign in with Apple or Google",
+    "f_oauth|feature.oauth_providers": [
+      "apple",
+      "google"
+    ],
+    "p|product.user_characteristics_summary": "Consumers aged 13 and up in the US and EU with everyday smartphone skills; they open the app on their phone once or twice a day, usually on the move or at home, for under a minute to check off habits, and react to reminders from the lock screen; the app must work with large text sizes, VoiceOver/TalkBack and one-handed use, and English is the only language at launch.",
+    "p|product.brand_visual_style": "Mood words: calm, encouraging, focused; primary colour #2E6B4F (deep green, 6.3:1 against white text) with a warm accent #F2A541 for streak flames on dark surfaces only; font: Inter (system font fallback); light and dark themes.",
+    "p|product.risks": [
+      {
+        "risk": "Apple or Google rejects the app (missing Sign in with Apple, subscription disclosure, account deletion, age-rating answers)",
+        "likelihood": "medium",
+        "impact": "high",
+        "mitigation": "Follow guidelines 3.1.2, 4.8, 5.1.1(v); in-app account deletion; TestFlight and Play closed testing before submission",
+        "owner": "owner/developer"
+      },
+      {
+        "risk": "Reminders arrive late or not at all (OS throttling, token churn, time zone bugs)",
+        "likelihood": "medium",
+        "impact": "high",
+        "mitigation": "Server-side scheduler with per-user IANA time zone, token cleanup, delivery monitoring against the 60-second target",
+        "owner": "owner/developer"
+      },
+      {
+        "risk": "Too few free users convert to Premium to cover costs",
+        "likelihood": "high",
+        "impact": "medium",
+        "mitigation": "Keep run costs under the monthly ceiling; test the 3-habit limit and price after 60 days",
+        "owner": "owner"
+      },
+      {
+        "risk": "EU/US privacy and minors rules (GDPR, teen users 13-15, Texas/Utah/Louisiana app store age laws) not met",
+        "likelihood": "medium",
+        "impact": "high",
+        "mitigation": "Collect minimal data, contract basis, no ads or tracking, store age-range APIs, privacy policy and data export/delete",
+        "owner": "owner"
+      },
+      {
+        "risk": "Subscription state drifts between stores and server (missed notifications, refunds)",
+        "likelihood": "medium",
+        "impact": "medium",
+        "mitigation": "Process App Store Server Notifications v2 and Google RTDN, plus a daily reconciliation against the store APIs",
+        "owner": "owner/developer"
+      },
+      {
+        "risk": "Dependence on Apple/Google sign-in: a user loses access to their provider account and so to their habits",
+        "likelihood": "low",
+        "impact": "medium",
+        "mitigation": "Support email path to verify and move the account; data export in Settings",
+        "owner": "owner"
+      }
+    ],
+    "p|product.assumptions": [
+      {
+        "assumption": "Product name 'Streakwise' and domain streakwise.app are available",
+        "breaks_if_false": "Store listings, bundle ids and emails must be renamed before release (bundle ids cannot change after release)"
+      },
+      {
+        "assumption": "Free plan allows 3 active habits and 30 days of stats; Premium is USD 3.99 / EUR 3.99 per month with a 7-day free trial",
+        "breaks_if_false": "Paywall triggers, plan table and store products change"
+      },
+      {
+        "assumption": "About 1,000 accounts in month 1 and 20,000 at 12 months, about 3-4 habits each",
+        "breaks_if_false": "Volume, scheduler load and cost estimates change"
+      },
+      {
+        "assumption": "Reminders are sent from the server as push, not scheduled locally on the device",
+        "breaks_if_false": "Background job and push infrastructure are not needed; offline reminders work differently"
+      },
+      {
+        "assumption": "English only at launch, including EU users",
+        "breaks_if_false": "Localisation of UI, store listings and legal texts is needed before EU launch"
+      },
+      {
+        "assumption": "Owner publishes through organisation store accounts (company with D-U-N-S)",
+        "breaks_if_false": "Individual accounts show the owner's name as seller and Google personal accounts need 12 testers for 14 days before production"
+      },
+      {
+        "assumption": "React Native with Expo is acceptable to the owner",
+        "breaks_if_false": "Build tooling and native module plan change"
+      },
+      {
+        "assumption": "Budget: no cash build budget beyond store fees; run cost ceiling USD 50/month",
+        "breaks_if_false": "Hosting and email provider choices change"
+      },
+      {
+        "assumption": "Success targets in product.success_metrics are guesses",
+        "breaks_if_false": "Goals are judged against the wrong numbers"
+      },
+      {
+        "assumption": "A habit is daily only (no weekly or custom schedules) in the first release",
+        "breaks_if_false": "Streak rules, reminders and data model change"
+      },
+      {
+        "assumption": "Emails are transactional only (account deletion and data export confirmations); no marketing email",
+        "breaks_if_false": "Marketing consent, unsubscribe handling and opt-in records are needed"
+      }
+    ],
+    "p|product.budget_constraints": {
+      "build_budget": {
+        "amount": 124,
+        "currency": "USD",
+        "note": "Apple Developer Program USD 99/year + Google Play one-time USD 25; development is the owner's own time"
+      },
+      "monthly_run_ceiling": {
+        "amount": 50,
+        "currency": "USD"
+      }
+    },
+    "p|product.operational_concept": "In the morning a user gets a reminder on their phone for 'Drink water' at the time they set, taps it, and lands on the list of today's habits. They tick off the habits already done and see each streak go up by one. During the day further reminders arrive only for habits not yet done. In the evening they open the app once more to tick off the rest; a free user with 3 habits who wants a 4th is offered Premium. A Premium user looks at the stats view on the weekend to see which habits they kept most often this month.",
+    "p|product.context_external_systems": [
+      {
+        "system": "Sign in with Apple",
+        "direction": "in"
+      },
+      {
+        "system": "Google Sign-In",
+        "direction": "in"
+      },
+      {
+        "system": "App Store (StoreKit purchases and App Store Server Notifications/API)",
+        "direction": "both"
+      },
+      {
+        "system": "Google Play Billing (purchases, Real-time Developer Notifications, Play Developer API)",
+        "direction": "both"
+      },
+      {
+        "system": "Apple Push Notification service (APNs)",
+        "direction": "out"
+      },
+      {
+        "system": "Firebase Cloud Messaging (FCM)",
+        "direction": "out"
+      },
+      {
+        "system": "Transactional email provider",
+        "direction": "out"
+      },
+      {
+        "system": "Apple Declared Age Range API and Google Play Age Signals API",
+        "direction": "in"
+      }
+    ],
+    "p|product.out_of_scope": [
+      {
+        "item": "Weekly, monthly or custom habit schedules (daily only)",
+        "when": "not now"
+      },
+      {
+        "item": "Social features: friends, sharing streaks, leaderboards, public profiles",
+        "when": "not now"
+      },
+      {
+        "item": "Web app or tablet-optimised layouts",
+        "when": "not now"
+      },
+      {
+        "item": "Home-screen widgets and smartwatch apps",
+        "when": "not now"
+      },
+      {
+        "item": "Apple Health / Google Fit integration",
+        "when": "not now"
+      },
+      {
+        "item": "Annual or lifetime plans",
+        "when": "not now"
+      },
+      {
+        "item": "Languages other than English",
+        "when": "not now"
+      },
+      {
+        "item": "Email/password sign-in",
+        "when": "not now"
+      },
+      {
+        "item": "Advertising and selling or sharing user data",
+        "when": "never"
+      },
+      {
+        "item": "Payments outside the App Store and Google Play",
+        "when": "never"
+      },
+      {
+        "item": "Users under 13",
+        "when": "never"
+      }
+    ],
+    "p|product.in_scope": [
+      "Sign in with Apple or Google, with a 13+ birth-year check",
+      "Create, edit, reorder, archive and delete daily habits",
+      "Check off habits on the Today screen, including offline",
+      "Push reminders at up to 5 chosen times per habit",
+      "Current and best streak per habit",
+      "Stats: 30 days on Free, full history on Premium",
+      "Free plan with 3 active habits; Premium monthly subscription with 7-day trial via App Store and Google Play",
+      "Settings: account, subscription status, restore purchases, data export, account deletion"
+    ],
+    "p|product.user_participation": "Before launch, 5-10 target users (including at least two aged 13-17 with a parent's agreement and at least two in the EU) use a TestFlight / Play closed-testing build for 2 weeks, followed by a 15-minute call each about reminders, streaks and the paywall.",
+    "p|product.stakeholders": [
+      {
+        "name_or_group": "Owner/developer",
+        "interest": "Ship a working app that earns subscription revenue",
+        "influence": "high"
+      },
+      {
+        "name_or_group": "End users (13+, US and EU)",
+        "interest": "Reliable reminders, accurate streaks, private data",
+        "influence": "high"
+      },
+      {
+        "name_or_group": "Paying Premium subscribers",
+        "interest": "Value for the monthly price; easy cancel",
+        "influence": "medium"
+      },
+      {
+        "name_or_group": "Parents of teen users (13-17)",
+        "interest": "Safe, ad-free app with appropriate data handling",
+        "influence": "low"
+      },
+      {
+        "name_or_group": "Apple and Google (store review, billing, sign-in, push)",
+        "interest": "Compliance with store guidelines and payment rules",
+        "influence": "high"
+      },
+      {
+        "name_or_group": "Regulators (EU data protection authorities, US FTC and state AGs)",
+        "interest": "GDPR, COPPA boundary and state minor/app-store laws",
+        "influence": "medium"
+      }
+    ],
+    "p|product.business_model": "Freemium: the app is free with up to 3 active habits; users who want unlimited habits and full stats pay a monthly Premium subscription (with a 7-day free trial) through the App Store or Google Play, which keep 15-30% commission; no ads and no data sales.",
+    "p|product.success_metrics": [
+      {
+        "goal_id": "G1",
+        "metric": "New users who create at least one habit within their first session",
+        "unit": "% of sign-ups",
+        "target": 70,
+        "by_when": "90 days after launch"
+      },
+      {
+        "goal_id": "G2",
+        "metric": "Users active (checked off at least one habit) on day 7 after sign-up",
+        "unit": "% of sign-ups",
+        "target": 30,
+        "by_when": "90 days after launch"
+      },
+      {
+        "goal_id": "G2",
+        "metric": "Reminders delivered within 60 seconds of chosen time",
+        "unit": "% of reminders",
+        "target": 95,
+        "by_when": "launch"
+      },
+      {
+        "goal_id": "G3",
+        "metric": "Free users who start a paid Premium subscription (after trial)",
+        "unit": "% of monthly active users",
+        "target": 3,
+        "by_when": "6 months after launch"
+      },
+      {
+        "goal_id": "G3",
+        "metric": "Monthly subscription revenue after store fees",
+        "unit": "USD/month",
+        "target": 100,
+        "by_when": "6 months after launch"
+      },
+      {
+        "goal_id": "G4",
+        "metric": "Crash-free sessions",
+        "unit": "% of sessions",
+        "target": 99.5,
+        "by_when": "launch"
+      }
+    ],
+    "p|product.goals": [
+      {
+        "id": "G1",
+        "goal": "New users set up their first habit quickly and without help"
+      },
+      {
+        "id": "G2",
+        "goal": "Users keep coming back daily because reminders and streaks keep them on track"
+      },
+      {
+        "id": "G3",
+        "goal": "Enough users pay for Premium to cover running costs"
+      },
+      {
+        "id": "G4",
+        "goal": "The app is reliable and passes App Store and Google Play review on both platforms"
+      }
+    ],
+    "p|product.problem_statement": "People who want to build daily habits forget to do them and lose track of how consistent they have been. Today they rely on memory, phone alarms, paper checklists or notes apps, which do not tie a reminder to the habit, do not show a streak, and do not carry over when they change phones. Many existing apps push ads or lock basic tracking behind payment. (Assumed: the target users already own a smartphone and want a simple daily checklist, not coaching.)",
+    "p|product.one_line_pitch": "A simple phone app that helps anyone 13 and up build daily habits by reminding them at the times they choose and showing their streaks.",
+    "p|product.name": "Streakwise"
+  },
+  "unclear": {
+    "area_mobile_release|area_mobile_release.store_permission_declarations": "Question assumes sensitive permissions exist; for this idea the honest answer is 'none', which may or may not be what the slot expects.",
+    "area_mobile_release|area_mobile_release.age_rating_apple": "Apple's rating reflects content, which here is 4+, while the product's own minimum age is 13; a planner could pick 13+ to match the audience policy instead.",
+    "area_mobile_release|area_mobile_release.store_accounts": "Organisation vs individual depends on whether the owner has (or will form) a company with a D-U-N-S number, which the idea does not say.",
+    "area_billing|area_billing.plans": "Prices and free-tier limit (3 habits) are recommendations; the idea gives no numbers.",
+    "n_remind|notification.purpose_class": "A reminder the user scheduled for themselves fits no class cleanly; 'transactional' is closest, but the guidance then maps transactional to always_sent, which contradicts the obvious need to let users turn reminders off.",
+    "e_habit|data_entity.access_inherited_from": "The habit has no parent record; the slot is a ref, so it is unclear whether 'none' or the owning user account is the expected answer.",
+    "e_habit|data_entity.expected_volume_12mo": "Depends on area_performance numbers not in the sheet; assumed about 20,000 accounts at 12 months with 4 habits each, archived included.",
+    "e_habit|data_entity.expected_volume_launch": "Depends on area_performance.peak_concurrent_users, which is not in the sheet; assumed about 1,000 accounts in month 1 with 3 habits each.",
+    "e_habit|data_entity.retention_period": "Slot type is duration; meaning chosen: kept while the account is active, deleted immediately when the owner deletes the habit or account, and deleted after 24 months of account inactivity, with backups purged within 35 days. A single duration cannot express all of that.",
+    "e_habit|data_entity.kind": "A habit is a long-lived user-owned item with its own lifecycle, not a person, transaction, setting or log; none of the six kinds fits cleanly ('configuration' is also arguable since it holds reminder settings).",
+    "s_today|screen.personal_data_access_reason": "The question presumes the screen shows other people's personal data to non-owners; for a single-user list screen it doesn't.",
+    "p|product.brand_visual_style": "Ask slot: the idea gives no brand; this is a recommendation.",
+    "p|product.budget_constraints": "Ask slot about the owner's money; nothing in the idea says it, so these are recommended defaults for a solo launch.",
+    "p|product.name": "Ask slot: the idea names no product; 'Streakwise' is a placeholder recommendation."
+  }
+}

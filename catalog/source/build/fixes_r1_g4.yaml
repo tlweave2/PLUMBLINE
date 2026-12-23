@@ -1,0 +1,1870 @@
+round: r1
+group: g4
+fixes:
+- op: set
+  target: slot
+  id: area_hosting.region
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_hosting.region
+  path: guidance
+  value: Draft the provider region closest to most users in product.regions_served, unless area_hosting.data_residency requires another; give the provider's region code.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_hosting.runtime
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_hosting.runtime
+  path: guidance
+  value: Draft from the stack the plan already implies (framework and its current LTS runtime); name language and major version.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_hosting.backing_services
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_hosting.backing_services
+  path: guidance
+  value: Draft the list from the plan's entities, jobs, files, email and search needs; one line per service with its role.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_hosting.database_hosting
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_hosting.database_hosting
+  path: guidance
+  value: Draft engine and major version plus hosting that fits area_hosting.provider and product.budget_constraints (for a small VPS deploy, the database on the same host with backups; otherwise the provider's
+    managed database).
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_hosting.object_storage
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_hosting.object_storage
+  path: guidance
+  value: 'Draft: local disk volume for single-instance deploys, otherwise an S3-compatible bucket; name bucket privacy (private, signed URLs).'
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_hosting.job_runner
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_hosting.job_runner
+  path: guidance
+  value: Draft the worker process or platform scheduler that fits the chosen provider and queue.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_hosting.realtime_hosting
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_hosting.realtime_hosting
+  path: guidance
+  value: Draft how socket/SSE connections are served (same web process with sticky sessions, or a managed realtime service) and how messages fan out across instances.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_hosting.dns_provider
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_hosting.dns_provider
+  path: guidance
+  value: 'Draft: the registrar''s DNS unless the provider or CDN needs its own; name registrar and DNS host.'
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_hosting.scaling_model
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_hosting.scaling_model
+  path: guidance
+  value: Draft single_fixed_instance for a new product unless the idea or budget implies more; state the scaling trigger if autoscaling.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_hosting.max_instances
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_hosting.max_instances
+  path: guidance
+  value: Draft a ceiling that keeps worst-case spend under the monthly run-cost ceiling in product.budget_constraints.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_observability.log_destination
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_observability.log_destination
+  path: guidance
+  value: 'Draft from the provider: the platform''s log view for small deploys, or a named log service; state search and retention.'
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_observability.mobile_crash_reporting
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_observability.mobile_crash_reporting
+  path: guidance
+  value: Draft a crash reporter that fits the mobile stack (for example the platform's own or a crash SDK) with personal data scrubbed.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_observability.on_call
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_observability.on_call
+  path: guidance
+  value: 'Draft from product.stakeholders: for a solo or small team, the owner during waking hours with no backup, stated plainly so the gap is visible.'
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_observability.audit_log_store
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_observability.audit_log_store
+  path: guidance
+  value: Draft an append-only table or store separate from application logs, readable by named operator roles only.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_reliability.critical_journeys
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_reliability.critical_journeys
+  path: guidance
+  value: 'Draft from product.key_scenarios: the two to five journeys users cannot do without (usually sign-in plus the core task).'
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_reliability.backup_offsite
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_reliability.backup_offsite
+  path: guidance
+  value: Draft a second location under a different provider or account (for example an S3-compatible bucket elsewhere) with its own credentials.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_reliability.accepted_spofs
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_reliability.accepted_spofs
+  path: guidance
+  value: Draft the honest list from the hosting answers (single server, single database, single region, one person on call).
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_reliability.graceful_degradation
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_reliability.graceful_degradation
+  path: guidance
+  value: Draft which non-core features (search, AI, emails, analytics) are switched off or queued first so the core journeys keep working.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_reliability.launch_spike_plan
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_reliability.launch_spike_plan
+  path: guidance
+  value: Draft 'no planned spike' unless the idea mentions a launch event, press or ads; if it does, say how capacity and rate limits are raised that day.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_reliability.growth_plan
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_reliability.growth_plan
+  path: guidance
+  value: 'Draft from area_performance.peak_concurrent_users: the expected load in 6 months and the first change at 10x (bigger instance, read replica, queue).'
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_reliability.data_corruption_recovery
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_reliability.data_corruption_recovery
+  path: guidance
+  value: Draft how corruption is noticed (integrity checks, user reports) and repaired (point-in-time restore to a side database, then copy back the affected rows).
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_performance.data_volume_12mo
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_performance.data_volume_12mo
+  path: guidance
+  value: Draft an estimate from area_performance.peak_concurrent_users and the plan's entities (rows per user per entity, file sizes), with the arithmetic shown.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_performance.report_query_budget
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_performance.report_query_budget
+  path: guidance
+  value: 'Draft the limits: query timeout, row cap, read replica or cache for heavy reports, async export for big ones.'
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_security.security_contact
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_security.security_contact
+  path: guidance
+  value: Draft security@ on area_hosting.domain (or the project's main domain); the address must reach a person who reads it.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_security.infra_least_privilege
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_security.infra_least_privilege
+  path: guidance
+  value: 'Draft from the team in product.stakeholders: who holds admin on the provider, DNS, registrar, code host and database, and that day-to-day work uses lower roles.'
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_admin.console_scope
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_admin.console_scope
+  path: guidance
+  value: Draft built_in_admin_pages when a feature of kind admin_console exists, otherwise none (provider dashboards and reviewed scripts).
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_admin.impersonation_controls
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_admin.impersonation_controls
+  path: guidance
+  value: 'Draft the standard limits: read-only by default, user notified, time-limited, every action audited, no access to payment or password changes.'
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_admin.operator_delete_procedure
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_admin.operator_delete_procedure
+  path: guidance
+  value: Draft the same erasure path the self-service deletion uses, plus who may trigger it, the reason recorded and the user notified.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_admin.content_takedown
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_admin.content_takedown
+  path: guidance
+  value: Draft hide-then-remove with a recorded reason and a statement of reasons sent to the author where area_privacy_legal requires it.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_admin.moderation_queue
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_admin.moderation_queue
+  path: guidance
+  value: Draft a queue screen listing open reports by age and severity with actions and an audit trail.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_admin.kill_switches
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_admin.kill_switches
+  path: guidance
+  value: 'Draft from the plan: features that cost money per use (AI, SMS), sign-up, uploads, and any third-party integration that could misbehave.'
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_admin.reporting_dashboards
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_admin.reporting_dashboards
+  path: guidance
+  value: Draft the few numbers that match product.success_metrics plus open reports and error counts.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_admin.separation_of_duties
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_admin.separation_of_duties
+  path: guidance
+  value: Draft the pairs that matter once there is more than one operator (grant admin vs approve it; issue refund vs approve it); 'one operator for now' is a valid draft.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_admin.approval_workflow
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_admin.approval_workflow
+  path: guidance
+  value: Draft the high-risk operator actions that need a second person (bulk delete, role grants to admin, refunds above a limit); 'none until a second operator exists' is a valid draft.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_support.support_address
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_support.support_address
+  path: guidance
+  value: Draft support@ on the product's domain (or a contact form URL); the address must reach a person.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_support.abuse_contact
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_support.abuse_contact
+  path: guidance
+  value: Draft a report link on every piece of user content plus an abuse@ address that works without an account.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_support.developer_docs
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_support.developer_docs
+  path: guidance
+  value: Draft docs generated from the OpenAPI spec and published at a docs path, with a CI check that the spec matches the code.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_support.supported_versions
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_support.supported_versions
+  path: guidance
+  value: 'Draft: the latest major version gets fixes; security fixes for the previous major for a stated time (for example 6 months after the next major); state it for every shipped client, CLI or self-hosted
+    line.'
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_quality.mobile_test_devices
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and existing plan; the user reviews it in bulk. Keeps the to-do-app question count under the 30-40 target.'
+- op: set
+  target: slot
+  id: area_quality.mobile_test_devices
+  path: guidance
+  value: Draft emulators for the minimum and current OS versions plus at least one real low-end Android phone and one real iPhone.
+  reason: Guidance rewritten for a draft value.
+- op: set
+  target: slot
+  id: area_hosting.user_regions
+  path: default_policy
+  value: derive
+  reason: 'Rule bug (round 1): users'' regions were asked twice, here and as product.regions_served. Now derived.'
+- op: set
+  target: slot
+  id: area_hosting.user_regions
+  path: guidance
+  value: Derived from product.regions_served (copy its values); never asked again.
+  reason: Derived slot.
+- op: set
+  target: slot
+  id: area_hosting.user_regions
+  path: enum_values
+  value:
+  - eu
+  - uk
+  - us_ca
+  - us_tx
+  - us_ut
+  - us_la
+  - us_other
+  - canada
+  - brazil
+  - australia
+  - india
+  - other
+  - global
+  reason: Same values as product.regions_served so the copy is exact (old list used eu_eea/us/apac).
+- op: set
+  target: slot
+  id: area_hosting.cost_budget_monthly
+  path: default_policy
+  value: derive
+  reason: Duplicate of the monthly run-cost ceiling already asked in product.budget_constraints.
+- op: set
+  target: slot
+  id: area_hosting.cost_budget_monthly
+  path: guidance
+  value: Derived from the monthly run-cost number in product.budget_constraints.
+  reason: Derived slot.
+- op: set
+  target: slot
+  id: area_observability.business_kpis
+  path: default_policy
+  value: derive
+  reason: Same facts as product.success_metrics (asked at product level).
+- op: set
+  target: slot
+  id: area_observability.business_kpis
+  path: guidance
+  value: 'Derived from product.success_metrics: one measured number per metric, with where it is computed.'
+  reason: Derived slot.
+- op: set
+  target: slot
+  id: area_reliability.rpo
+  path: default_policy
+  value: derive
+  reason: 'Round 1 policy review: computed from another slot, so no question.'
+- op: set
+  target: slot
+  id: area_reliability.rpo
+  path: guidance
+  value: 'Derived from area_reliability.readiness_tier: A_critical 15 minutes, B_standard 24 hours, C_experimental 24 hours. Override only if product.risks says otherwise.'
+  reason: Derivation rule stated.
+- op: set
+  target: slot
+  id: area_reliability.rto
+  path: default_policy
+  value: derive
+  reason: 'Round 1 policy review: computed from another slot, so no question.'
+- op: set
+  target: slot
+  id: area_reliability.rto
+  path: guidance
+  value: 'Derived from area_reliability.readiness_tier: A_critical 1 hour, B_standard 24 hours, C_experimental 72 hours.'
+  reason: Derivation rule stated.
+- op: set
+  target: slot
+  id: area_reliability.max_tolerable_downtime
+  path: default_policy
+  value: derive
+  reason: 'Round 1 policy review: computed from another slot, so no question.'
+- op: set
+  target: slot
+  id: area_reliability.max_tolerable_downtime
+  path: guidance
+  value: Derived as twice area_reliability.rto unless the business states a contract limit (area_reliability.public_sla).
+  reason: Derivation rule stated.
+- op: set
+  target: slot
+  id: area_performance.peak_throughput
+  path: default_policy
+  value: derive
+  reason: 'Round 1 policy review: computed from another slot, so no question.'
+- op: set
+  target: slot
+  id: area_performance.peak_throughput
+  path: guidance
+  value: Derived from area_performance.peak_concurrent_users (about 1 request per active user every 5 seconds, times 2 for headroom), shown as arithmetic.
+  reason: Derivation rule stated.
+- op: set
+  target: slot
+  id: area_admin.operators
+  path: default_policy
+  value: derive
+  reason: 'Round 1 (b): duplicates the plan''s user_role nodes and allowed_for links; the operator roles are the roles of kind platform_operator_admin/support that are allowed_for operator screens and actions.'
+- op: set
+  target: slot
+  id: area_admin.operators
+  path: guidance
+  value: 'Derived from allowed_for links: every user_role allowed_for an operator screen or action (console screens, admin actions).'
+  reason: Derived from links.
+- op: set
+  target: slot
+  id: area_hosting.cli_distribution
+  path: default_policy
+  value: derive
+  reason: 'gh-cli test: CLI channels now live in area_distribution.release_channels (with signing per channel).'
+- op: set
+  target: slot
+  id: area_hosting.cli_distribution
+  path: enum_values
+  value:
+  - npm
+  - pypi
+  - homebrew
+  - winget
+  - scoop
+  - apt_repo
+  - rpm_repo
+  - conda
+  - snap
+  - github_releases_binaries
+  - docker_image
+  - go_install
+  - cargo
+  - other
+  reason: 'gh-cli test: enum lacked winget, scoop, signed apt/rpm repositories and conda.'
+- op: set
+  target: slot
+  id: area_hosting.cli_distribution
+  path: guidance
+  value: Derived from the CLI channels in area_distribution.release_channels when that area applies; otherwise draft the channels here.
+  reason: Derived slot.
+- op: set
+  target: slot
+  id: area_hosting.runtime
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_hosting.backing_services
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_hosting.object_storage
+  path: applies_when
+  value: (exists feature.kind = 'file_upload' or exists feature.kind = 'media_processing' or exists feature.kind = 'data_export') and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer',
+    'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_hosting.job_runner
+  path: applies_when
+  value: (exists node_type = 'background_job') and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_hosting.realtime_hosting
+  path: applies_when
+  value: (exists feature.kind = 'realtime_updates' or exists feature.kind = 'messaging_chat') and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_hosting.build_method
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_hosting.process_types
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_hosting.stateless_processes
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_hosting.environments
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_hosting.dev_prod_parity
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_hosting.config_via_env
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_hosting.migrations_strategy
+  path: applies_when
+  value: (exists node_type = 'data_entity') and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_hosting.admin_processes
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_hosting.graceful_shutdown
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_hosting.logs_to_stdout
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_hosting.server_clock
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_hosting.db_connection_pooling
+  path: applies_when
+  value: (exists node_type = 'data_entity') and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_hosting.queue_service
+  path: applies_when
+  value: (exists node_type = 'background_job') and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_observability.log_format
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_observability.log_fields
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_observability.request_id_propagation
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_observability.log_injection_protection
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_observability.golden_signals
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_observability.latency_percentiles
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_observability.tracing
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_observability.otel_service_name
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_observability.otel_resource_attributes
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_observability.audit_log_store
+  path: applies_when
+  value: (exists feature.kind = 'audit_log' or exists feature.kind = 'admin_console' or exists feature.kind = 'teams_orgs') and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_observability.audit_log_retention
+  path: applies_when
+  value: (exists feature.kind = 'audit_log' or exists feature.kind = 'admin_console' or exists feature.kind = 'teams_orgs') and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_observability.profiling
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_reliability.graceful_degradation
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_reliability.failure_mode_analysis
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_reliability.idempotency
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_reliability.load_shedding
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_reliability.dead_letter_handling
+  path: applies_when
+  value: (exists node_type = 'background_job') and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_performance.peak_throughput
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_performance.peak_concurrent_users
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_performance.data_volume_12mo
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_performance.api_latency_p50
+  path: applies_when
+  value: (exists node_type = 'action') and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_performance.api_latency_p95
+  path: applies_when
+  value: (exists node_type = 'action') and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_performance.api_latency_p99
+  path: applies_when
+  value: (exists node_type = 'action') and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_performance.resource_limits
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_performance.server_cache
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_performance.db_query_budget
+  path: applies_when
+  value: (exists node_type = 'data_entity') and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_performance.db_index_policy
+  path: applies_when
+  value: (exists node_type = 'data_entity') and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_performance.pagination_limits
+  path: applies_when
+  value: (exists node_type = 'action') and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_performance.payload_limits
+  path: applies_when
+  value: (exists node_type = 'action') and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_performance.load_test_plan
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_security.tls_min_version
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_security.https_only
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_security.internal_tls
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_security.fingerprint_headers_removed
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_security.debug_off
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_security.internal_endpoints_private
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_security.error_disclosure
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_security.rate_limiting
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_security.security_events_logged
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_security.outbound_allowlist
+  path: applies_when
+  value: (exists node_type = 'integration' or exists feature.kind = 'outbound_webhooks') and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_quality.load_test_gate
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'Rebuild test (gh-cli): a client of someone else''s API has no server of its own, yet hosting/server slots fired and had to be answered ''not needed'' dozens of times. Scoped to plans whose software
+    includes a server (deployment_model hosted_saas, self_hosted_by_customer or hybrid).'
+- op: set
+  target: slot
+  id: area_hosting.provider
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.region
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.database_hosting
+  path: applies_when
+  value: (exists node_type = 'data_entity') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.domain
+  path: applies_when
+  value: (product.platforms has 'web' or exists feature.kind = 'public_api') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.dns_provider
+  path: applies_when
+  value: (product.platforms has 'web' or exists feature.kind = 'public_api') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.scaling_model
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.max_instances
+  path: applies_when
+  value: (area_hosting.scaling_model = 'horizontal_autoscale' or area_hosting.scaling_model = 'serverless_per_request') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.deploy_trigger
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.deploy_strategy
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.zero_downtime
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.rollback_method
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.rollback_automatic
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.migration_failure_plan
+  path: applies_when
+  value: (exists node_type = 'data_entity') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.domain_auto_renew
+  path: applies_when
+  value: (product.platforms has 'web' or exists feature.kind = 'public_api') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.tls_certificates
+  path: applies_when
+  value: (product.platforms has 'web' or exists feature.kind = 'public_api') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.tls_renewal
+  path: applies_when
+  value: (product.platforms has 'web' or exists feature.kind = 'public_api') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.cdn
+  path: applies_when
+  value: (product.platforms has 'web') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.min_instances
+  path: applies_when
+  value: (area_hosting.process_types has 'web') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.private_network
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.host_os_patching
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.iac
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.preview_deploys
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.cost_budget_alert
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.spend_hard_caps
+  path: applies_when
+  value: (exists node_type = 'ai_feature' or exists feature.kind = 'sms_messaging' or area_hosting.scaling_model = 'serverless_per_request') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.cost_attribution
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.log_destination
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.on_call
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.log_retention
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.log_access
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.logging_failure_response
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.metrics_backend
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.error_tracking
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.real_user_monitoring
+  path: applies_when
+  value: (product.platforms has 'web') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.uptime_checks
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.synthetic_journeys
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.cert_expiry_monitoring
+  path: applies_when
+  value: (product.platforms has 'web' or exists feature.kind = 'public_api') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.domain_expiry_monitoring
+  path: applies_when
+  value: (product.platforms has 'web' or exists feature.kind = 'public_api') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.alert_rules
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.alert_routing
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.runbooks
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.dashboards
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.monitoring_of_monitoring
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.job_monitoring
+  path: applies_when
+  value: (exists node_type = 'background_job') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.dependency_monitoring
+  path: applies_when
+  value: (exists node_type = 'integration') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.cost_monitoring
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_observability.financial_event_alerts
+  path: applies_when
+  value: ((exists feature.kind = 'subscriptions' or exists feature.kind = 'payments_one_time' or exists feature.kind = 'checkout_cart')) and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.rpo
+  path: applies_when
+  value: (exists node_type = 'data_entity') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.rto
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.max_tolerable_downtime
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.backup_offsite
+  path: applies_when
+  value: (exists node_type = 'data_entity') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.accepted_spofs
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.launch_spike_plan
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.growth_plan
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.data_corruption_recovery
+  path: applies_when
+  value: (exists node_type = 'data_entity') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.availability_slos
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.public_sla
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.backup_scope
+  path: applies_when
+  value: (exists node_type = 'data_entity' or exists feature.kind = 'file_upload') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.backup_method
+  path: applies_when
+  value: (exists node_type = 'data_entity') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.backup_frequency
+  path: applies_when
+  value: (exists node_type = 'data_entity') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.backup_retention
+  path: applies_when
+  value: (exists node_type = 'data_entity') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.backup_immutable
+  path: applies_when
+  value: (exists node_type = 'data_entity') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.backup_encryption
+  path: applies_when
+  value: (exists node_type = 'data_entity') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.restore_test_cadence
+  path: applies_when
+  value: (exists node_type = 'data_entity') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.partial_restore
+  path: applies_when
+  value: (exists node_type = 'data_entity') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.restore_runbook
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.dr_strategy
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.dr_test_cadence
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.restoration_priority
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.redundancy_level
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.db_high_availability
+  path: applies_when
+  value: (exists node_type = 'data_entity') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.self_healing
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.capacity_headroom
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.failure_testing
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.maintenance_windows
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.maintenance_communication
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.incident_severity_levels
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.incident_response
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.postmortem_triggers
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_reliability.postmortem_format
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_security.infra_least_privilege
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_security.security_alerting
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_security.waf_ddos
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_security.prod_db_access
+  path: applies_when
+  value: (exists node_type = 'data_entity') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_admin.break_glass_access
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_admin.operator_access_review
+  path: applies_when
+  value: (area_admin.console_scope != 'none') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_admin.data_fix_procedure
+  path: applies_when
+  value: (exists node_type = 'data_entity') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_support.status_page
+  path: applies_when
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Rule bug (round 1, Immich test): status page asked for self-hosted software where the vendor runs nothing. Scoped to vendor-operated production.'
+- op: set
+  target: slot
+  id: area_support.account_recovery_support
+  path: applies_when
+  value: (exists feature.kind = 'sign_up' or exists feature.kind = 'sign_in_password' or exists feature.kind = 'sign_in_magic_link' or exists feature.kind = 'sign_in_oauth' or exists feature.kind = 'sign_in_passkey')
+    and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_support.support_data_access_rules
+  path: applies_when
+  value: (exists data_field.personal_data != 'none') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Immich/Mastodon/Discourse/Zulip tests: for self-hosted software the vendor runs nothing, so production operations (SLOs, on-call, status page, backups, vendor monitoring, provider choice) belong
+    to each operator. Scoped to plans where the vendor operates production (hosted_saas or hybrid); the software-side duties move to area_distribution.'
+- op: set
+  target: slot
+  id: area_hosting.data_residency
+  path: applies_when
+  value: (product.regions_served has 'eu' or product.regions_served has 'uk' or product.regions_served has 'global') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Region bug fix: condition now reads product.regions_served (area_hosting.user_regions is derived); ''global'' includes EU/UK users. Vendor-operated only (operators of self-hosted installs choose
+    their own location).'
+- op: set
+  target: slot
+  id: area_security.vuln_disclosure_policy
+  path: applies_when
+  value: always
+  reason: OSPS-VM-01.01 requires a coordinated disclosure policy for any released software, not only web or API products (gh-cli, Immich CLI and desktop tests).
+- op: set
+  target: slot
+  id: area_security.release_signing
+  path: applies_when
+  value: exists feature.kind = 'cli_tool' or product.platforms has 'ios' or product.platforms has 'android' or product.platforms has 'desktop' or product.platforms has 'cli' or product.platforms has 'browser_extension'
+    or product.deployment_model = 'self_hosted_by_customer' or exists node_type = 'client_app'
+  reason: 'Medusa (Sha1-Hulud), Zulip desktop and Svix SDK tests: release integrity applied only to CLI and mobile; now every kind of software others install (OSPS-BR-06.01).'
+- op: set
+  target: slot
+  id: area_support.supported_versions
+  path: applies_when
+  value: exists feature.kind = 'cli_tool' or product.platforms has 'ios' or product.platforms has 'android' or product.platforms has 'desktop' or product.platforms has 'cli' or product.platforms has 'browser_extension'
+    or product.deployment_model = 'self_hosted_by_customer' or exists node_type = 'client_app'
+  reason: 'Discourse/Metabase/Mastodon tests: supported versions fired only for CLI/mobile; self-hosted servers, desktop apps, extensions and SDKs need it too (OSPS-DO-04.01, OSPS-DO-05.01).'
+- op: set
+  target: rule
+  id: CR-OPS-060
+  path: when.condition
+  value: (product.regions_served has 'eu' or product.regions_served has 'global') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Region bug: read product.regions_served (user_regions is now derived; its old ''eu_eea'' value no longer exists). Vendor-operated only, matching area_hosting.data_residency.'
+- op: set
+  target: rule
+  id: CR-OPS-061
+  path: when.condition
+  value: (product.regions_served has 'uk' or product.regions_served has 'global') and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: As CR-OPS-060 for the UK.
+- op: set
+  target: rule
+  id: CR-OPS-108
+  path: when.condition
+  value: product.regions_served has 'eu' or product.regions_served has 'global'
+  reason: 'Region bug: read product.regions_served instead of the derived area_hosting.user_regions.'
+- op: set
+  target: rule
+  id: CR-OPS-001
+  path: when.condition
+  value: data_field.personal_data != 'none' and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: Required slot is now vendor-operated only (self-hosted operators run their own backups, logs and support); without this the rule would demand a slot that does not apply. Self-hosted products get
+    area_distribution.builtin_backup_restore instead.
+- op: set
+  target: rule
+  id: CR-OPS-002
+  path: when.condition
+  value: data_field.personal_data != 'none' and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: Required slot is now vendor-operated only (self-hosted operators run their own backups, logs and support); without this the rule would demand a slot that does not apply. Self-hosted products get
+    area_distribution.builtin_backup_restore instead.
+- op: set
+  target: rule
+  id: CR-OPS-003
+  path: when.condition
+  value: data_field.personal_data != 'none' and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: Required slot is now vendor-operated only (self-hosted operators run their own backups, logs and support); without this the rule would demand a slot that does not apply. Self-hosted products get
+    area_distribution.builtin_backup_restore instead.
+- op: set
+  target: rule
+  id: CR-OPS-006
+  path: when.condition
+  value: data_field.personal_data != 'none' and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: Required slot is now vendor-operated only (self-hosted operators run their own backups, logs and support); without this the rule would demand a slot that does not apply. Self-hosted products get
+    area_distribution.builtin_backup_restore instead.
+- op: set
+  target: rule
+  id: CR-OPS-008
+  path: when.condition
+  value: data_field.personal_data != 'none' and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: Required slot is now vendor-operated only (self-hosted operators run their own backups, logs and support); without this the rule would demand a slot that does not apply. Self-hosted products get
+    area_distribution.builtin_backup_restore instead.
+- op: set
+  target: rule
+  id: CR-OPS-109
+  path: when.condition
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: RPO now applies only when the vendor operates production; self-hosted gets area_distribution.builtin_backup_restore.
+- op: set
+  target: rule
+  id: CR-OPS-020
+  path: when.condition
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Job monitoring is vendor-operated (self-hosted: area_admin.in_product_health_checks).'
+- op: set
+  target: rule
+  id: CR-OPS-021
+  path: when.condition
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'gh-cli test: client-side jobs (update check on a CLI) need no dead-letter handling; server software only.'
+- op: set
+  target: rule
+  id: CR-OPS-022
+  path: when.condition
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: 'gh-cli test: a CLI''s client-side jobs have no server job runner.'
+- op: set
+  target: rule
+  id: CR-OPS-031
+  path: when.condition
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: Dependency monitoring is a vendor production duty.
+- op: set
+  target: rule
+  id: CR-OPS-033
+  path: when.condition
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: Outbound allowlist is a server control; a CLI calling one API has nothing to allowlist server-side.
+- op: set
+  target: rule
+  id: CR-OPS-044
+  path: when.condition
+  value: product.platforms has 'web' and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: Certificate and domain expiry belong to whoever runs the domain; vendor-operated only.
+- op: set
+  target: rule
+  id: CR-OPS-045
+  path: when.condition
+  value: product.platforms has 'web' and product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Rule bug (Immich test): status page demanded for self-hosted software the vendor does not run.'
+- op: set
+  target: rule
+  id: CR-OPS-050
+  path: when.condition
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Open WebUI/Immich tests: for self-hosted AI the operator pays, so vendor spend caps and alerts do not apply; self-hosted gets area_distribution.operator_spend_controls.'
+- op: set
+  target: rule
+  id: CR-OPS-051
+  path: when.condition
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Open WebUI/Immich tests: for self-hosted AI the operator pays, so vendor spend caps and alerts do not apply; self-hosted gets area_distribution.operator_spend_controls.'
+- op: set
+  target: rule
+  id: CR-OPS-056
+  path: when.condition
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: 'Open WebUI/Immich tests: for self-hosted AI the operator pays, so vendor spend caps and alerts do not apply; self-hosted gets area_distribution.operator_spend_controls.'
+- op: set
+  target: rule
+  id: CR-OPS-052
+  path: when.condition
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: As CR-OPS-050 for SMS.
+- op: set
+  target: rule
+  id: CR-OPS-053
+  path: when.condition
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: Money-event alerts and cost monitoring are the operator's in self-hosted commerce (Medusa test); slot now vendor-operated only.
+- op: set
+  target: rule
+  id: CR-OPS-054
+  path: when.condition
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: Money-event alerts and cost monitoring are the operator's in self-hosted commerce (Medusa test); slot now vendor-operated only.
+- op: set
+  target: rule
+  id: CR-OPS-055
+  path: when.condition
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: Money-event alerts and cost monitoring are the operator's in self-hosted commerce (Medusa test); slot now vendor-operated only.
+- op: set
+  target: rule
+  id: CR-OPS-057
+  path: when.condition
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: Money-event alerts and cost monitoring are the operator's in self-hosted commerce (Medusa test); slot now vendor-operated only.
+- op: set
+  target: rule
+  id: CR-OPS-105
+  path: when.condition
+  value: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  reason: Object storage slot is server-only; an on-device app importing files needs none.
+- op: set
+  target: rule
+  id: CR-OPS-107
+  path: when.condition
+  value: product.deployment_model in ['hosted_saas', 'hybrid']
+  reason: Support-run account recovery exists only where the vendor runs the service.
+- op: set
+  target: xl
+  id: XL-OPS-002
+  path: query_hint
+  value: Skip when area_reliability.availability_slos does not apply (vendor does not operate production). Otherwise join SLO rows to alert rows by journey; report SLOs with no alert.
+  reason: Self-hosted plans have no vendor SLOs (Immich test).
+- op: set
+  target: xl
+  id: XL-OPS-005
+  path: query_hint
+  value: Skip when area_reliability.availability_slos does not apply (vendor does not operate production). Otherwise the set difference between critical journeys and SLO journeys must be empty.
+  reason: Self-hosted plans have no vendor SLOs (Immich test).
+- op: set
+  target: xl
+  id: XL-OPS-003
+  path: query_hint
+  value: Skip when area_observability.alert_rules does not apply. Otherwise validate required keys (owner, runbook) on each alert row.
+  reason: Alert slots are vendor-operated only.
+- op: set
+  target: xl
+  id: XL-OPS-006
+  path: query_hint
+  value: If any background_job exists and the vendor operates production, area_observability.job_monitoring and area_reliability.dead_letter_handling are filled (not 'not needed'); for self-hosted plans
+    area_admin.in_product_health_checks must cover workers instead.
+  reason: Job monitoring is vendor-operated; self-hosted uses in-product health checks.

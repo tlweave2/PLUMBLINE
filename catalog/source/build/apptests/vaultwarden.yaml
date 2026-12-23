@@ -1,0 +1,605 @@
+app: Vaultwarden (unofficial Rust server for the Bitwarden password manager) + Bitwarden clients (web vault, browser extension, desktop, mobile, CLI)
+repo: https://github.com/dani-garcia/vaultwarden
+docs_urls:
+  - https://github.com/dani-garcia/vaultwarden/blob/main/THREAT_MODEL.md
+  - https://github.com/dani-garcia/vaultwarden/blob/main/SECURITY.md
+  - https://github.com/dani-garcia/vaultwarden/blob/main/src/config.rs
+  - https://github.com/dani-garcia/vaultwarden/tree/main/src/api/core
+  - https://github.com/dani-garcia/vaultwarden/tree/main/src/db/models
+  - https://github.com/dani-garcia/vaultwarden/tree/main/src/static/templates/email
+  - https://bitwarden.com/help/bitwarden-security-white-paper/
+  - https://eprint.iacr.org/2026/058   # Scarlata et al., Zero Knowledge (About) Encryption (USENIX Security 2026)
+  - https://www.usenix.org/system/files/conference/usenixsecurity26/sec26_prepub_scarlata.pdf
+  - https://flashpoint.io/blog/bitwarden-password-pilfering/
+  - https://kb.cert.org/vuls/id/516608
+method: >
+  Shallow clone of dani-garcia/vaultwarden (main, Dec 2026) read locally: THREAT_MODEL.md (actor table, out-of-scope list,
+  severity scale), 315 Rocket routes grepped from src/api, db models (user, cipher, collection, membership, org_policy,
+  emergency_access, send, auth_request, device, two_factor, webauthn_credential, event), config.rs (env options and cron
+  schedules), mail.rs (33 email senders). Bitwarden security white paper via WebFetch for the client-side crypto. The
+  ETH Zurich malicious-server paper (12 Bitwarden attacks BW01-BW12) for zero-knowledge specifics. Advisories via osv.dev,
+  GitLab advisory DB, Debian tracker, FreeBSD vuxml (the GitHub API for this repo was not reachable from this session).
+  Catalog greps run before each misfit: 'end.to.end', 'zero.knowledge', 'kdf', 'argon', 'pbkdf', 'key wrap', 'master
+  password', 'vault', 'public key', 'emergency', 'autofill', 'clipboard', 'biometric', 'pin', 'lock', 'enumerat',
+  'policies', 'membership', 'hint', 'access count', 'device approval', 'fingerprint' - all 0 hits or only unrelated
+  hits unless noted.
+
+items_mapped: 90
+items:
+  # roles (THREAT_MODEL actor table)
+  - "Anonymous visitor (login, prelogin, register, public Send access, icons) -> user_role kind=anonymous_visitor: action.public_reason per public route"
+  - "Registered user (owns personal vault) -> user_role kind=end_user: provisioning_method=self_sign_up|invitation"
+  - "Org Owner -> user_role kind=tenant_owner: last_holder_protection, rank_order"
+  - "Org Admin -> user_role kind=tenant_admin: rank_order, explicitly_denied (Owners, unenrolled personal vaults)"
+  - "Org Manager (legacy, shown as Custom; access_all flag) -> user_role kind=tenant_member privileged: partition_implicit_access; MISFIT per-grant manage flag"
+  - "Org User (assigned collections, read_only / hide_passwords / manage per collection) -> user_role kind=tenant_member: tenant_scope=per_partition"
+  - "Invited / Accepted (not yet Confirmed) member -> user_role kind=guest_collaborator (closest); MISFIT membership states carry key custody"
+  - "Revoked member -> user_role (no kind fits); MISFIT membership state with retained key material"
+  - "Emergency access grantee -> user_role kind=end_user; MISFIT missing_kind delegated_emergency_access"
+  - "Send recipient (holds link, no account) -> user_role kind=anonymous_visitor: feature/public_share_links"
+  - "Admin panel operator (single ADMIN_TOKEN, no user account) -> user_role kind=platform_operator_admin: area_admin.operator_access_path; VAGUE operator_mfa"
+  - "Org API key holder (directory import only) -> user_role kind=api_client: credential_scopes"
+  - "Host operator (DB + data folder) -> user_role kind=platform_operator_admin; THREAT_MODEL says unlimited"
+  # data entities (db/models + 61 migrations)
+  - "User (email, password_hash = server re-hash of client auth hash, salt, password_iterations, password_hint, akey = wrapped user key, private_key (encrypted), public_key, client_kdf_type/iter/memory/parallelism, security_stamp, api_key, totp_recover, signed_public_key, security_state, security_version) -> data_entity kind=living: data_field.encryption (hashed_one_way for password_hash; MISFIT client-encrypted fields have no enum value), data_field.loggable=never"
+  - "Cipher (type login/note/card/identity/ssh-key; data = encrypted JSON blob; key = per-item key; reprompt; org_uuid; deleted_at; archived) -> data_entity: delete_mode=soft_delete_then_purge, purge_after, tenant_scope; MISFIT client_encrypted field value"
+  - "Attachment (file_name encrypted, akey per-attachment key, file_size plaintext) -> data_entity: storage_location=object_storage, access_inherited_from=Cipher, possession_token_rules (1-2 min download token)"
+  - "Folder (name encrypted, per user) -> data_entity owned_by user"
+  - "Favorite (user x cipher) -> data_entity kind=association"
+  - "Organization (name, billing_email, private_key encrypted, public_key) -> data_entity: tenant root; MISFIT org public key authenticity"
+  - "Membership (user x org: akey = org key wrapped to member's RSA public key, status -1..2, atype 0..4, access_all, reset_password_key, external_id) -> data_entity kind=association: statuses, status_transitions; MISFIT key-bearing membership"
+  - "Collection (name encrypted with org key, external_id) -> data_entity: scoped_by Organization; MISFIT server-only partition inside one shared key"
+  - "CollectionUser / CollectionGroup (read_only, hide_passwords, manage) -> data_entity kind=association: feature.acl_permission_levels (no 'use without reveal' level)"
+  - "Group / GroupUser -> data_entity: feature/resource_sharing_acl acl_permission_combination"
+  - "OrgPolicy (17 supported types: 2FA, master password, generator, single org, personal ownership, disable send, send options, reset password, remove PIN unlock, restricted item types, URI match defaults...) -> data_entity kind=configuration; MISFIT missing_kind tenant_security_policies"
+  - "EmergencyAccess (grantor, grantee, atype View|Takeover, status Invited..RecoveryApproved, wait_time_days, key_encrypted, recovery_initiated_at, last_notification_at) -> data_entity: statuses; MISFIT delegated_emergency_access"
+  - "Send (atype text|file, auth_type email|password|none, data/akey encrypted, password_hash/salt/iter, max_access_count, access_count, emails, expiration_date, deletion_date, disabled, hide_email) -> data_entity: feature/public_share_links; MISFIT missing slots"
+  - "SendOTP (email code for Send auth) -> data_entity kind=transaction: purge job"
+  - "AuthRequest (login-with-device: request_device_identifier, public_key, access_code, enc_key, approved, request_ip) -> data_entity; MISFIT missing_kind device_approval_login"
+  - "Device (type, push_uuid, push_token, refresh_token, twofactor_remember token) -> data_entity: feature.session_list_revoke"
+  - "TwoFactor (totp, email, duo, yubikey, webauthn, recovery code), TwoFactorIncomplete, TwoFactorDuoContext -> data_entity: feature.mfa_factors, mfa_code_rules"
+  - "WebAuthnCredential (passkey login with PRF-wrapped user key) -> data_entity: feature/sign_in_passkey; MISFIT PRF key unwrapping has no slot"
+  - "UserSignatureKeyPair (v2 accounts: signing keys, signed public key) -> data_entity; MISFIT public key authenticity"
+  - "Event (org audit events, retention EVENTS_DAYS_RETAIN) -> data_entity kind=chronicle + feature/audit_log: retention_period, append_only"
+  - "SsoAuth (OIDC state, PKCE verifier) -> data_entity kind=transaction: purge job"
+  # features
+  - "Account registration with email verification (SIGNUPS_VERIFY, domain whitelist) -> feature/sign_up + email_verification: signup_allowed_domains, verification_prehijack"
+  - "Master password sign-in (client derives master key with KDF, sends auth hash; server re-hashes with PBKDF2) -> feature/sign_in_password; MISFIT e2ee: password never reaches server, so password_min_length/blocklist are client-enforced only"
+  - "Prelogin (returns KDF params for any email, deterministic fake for unknown) -> action kind=http_endpoint authentication=none_public; MISFIT account_enumeration_resistance"
+  - "No master password reset (forgotten master password = vault lost unless org account recovery or emergency takeover) -> CONFLICT with CR-G1-AUTH-001 (sign_in_password -> password_reset)"
+  - "Password hint (stored plaintext, emailed on request, PASSWORD_HINTS_ALLOWED / SHOW_PASSWORD_HINT) -> CONFLICT with feature.no_security_questions"
+  - "Change master password (re-wrap user key; optional key rotation re-encrypts vault) -> feature/password_change: password_change_other_sessions (deauth via security_stamp); MISFIT key rotation"
+  - "Change KDF settings -> feature/account_settings; MISFIT no slot for KDF params"
+  - "Two-step login: TOTP, email, Duo, YubiKey OTP, FIDO2/WebAuthn, recovery code -> feature/mfa: mfa_factors, mfa_remember_device (DISABLE_2FA_REMEMBER), mfa_all_auth_paths"
+  - "2FA recovery code (single code disables all 2FA) -> feature/mfa_recovery: recovery_codes_count=1; support cannot reset (recovery_support_process=none)"
+  - "Incomplete 2FA login alert (password OK but 2FA not finished in N minutes -> email) -> notification; MISFIT missing_rule"
+  - "New device logged-in email -> notification + feature.signin_new_device_alert"
+  - "New-device email verification before login (REQUIRE_DEVICE_EMAIL) -> MISFIT device_approval_login"
+  - "Passkey login (WebAuthn + PRF decrypts vault) -> feature/sign_in_passkey: passkey_fallback, passkey_management"
+  - "SSO via OIDC (SSO_ONLY, SSO_SIGNUPS_MATCH_EMAIL, PKCE, trusted device encryption) -> feature/sign_in_enterprise_sso: sso_protocols=oidc; MISFIT SSO authenticates but cannot unlock the E2EE vault"
+  - "Personal API key (client_credentials, skips 2FA by design) -> feature/api_keys"
+  - "Sessions: access token + refresh token (30d/90d mobile), deauthorize sessions -> feature/session_management: session_list_revoke, session_admin_revoke"
+  - "Vault items CRUD, folders, favorites, clone, move to org (share = re-encrypt item key with org key) -> feature/user_generated_content (closest); MISFIT e2ee sharing"
+  - "Organizations, collections, groups -> feature/teams_orgs + resource_sharing_acl: org_creation (ORG_CREATION_USERS), org_isolation, acl_permission_levels"
+  - "Member invite -> accept -> confirm (confirming admin wraps org key for member's public key) -> feature/invitations: invite_accept_flow, invite_expiry; MISFIT confirm step and fingerprint check"
+  - "Revoke / restore member -> feature/teams_orgs org_member_removal; MISFIT org key not rotated (CVE-2024-39925)"
+  - "Org policies (require 2FA removes non-compliant members and emails them; single org; personal ownership...) -> MISFIT tenant_security_policies"
+  - "Account recovery (admin password reset with org-wrapped user key, auto-enroll policy) -> MISFIT key escrow in e2ee kinds; approval_workflow does not fit"
+  - "Emergency access (invite, accept, confirm, initiate, approve/reject, wait-time auto-approve, view, takeover, reminders) -> MISFIT missing_kind delegated_emergency_access"
+  - "Send: text or file, max access count, expiry, deletion date, password or email OTP, hide email, key in URL fragment -> feature/public_share_links: share_link_token, share_link_expiry, share_link_revocation; MISFIT missing slots"
+  - "Trash with auto-delete (TRASH_AUTO_DELETE_DAYS) and Archive -> feature/trash_restore: purge_after, trash_who_sees"
+  - "Vault export (plain JSON/CSV or password-protected encrypted JSON, org export) -> feature/data_export: export_format; MISFIT export encryption + client-side build"
+  - "Import from other password managers (client-side parsing) -> feature/import_csv: import_preview_mapping, import_duplicate_rule"
+  - "Org event logs -> feature/audit_log"
+  - "Directory import via org API key (SCIM-like) -> feature/sign_in_enterprise_sso sso_protocols=scim_provisioning (closest)"
+  - "Website icons (server fetches favicons; ICON_SERVICE, icon blacklist, block non-global IPs) -> integration: ssrf_protection, data_field.ssrf_controls; MISFIT URL leak of decrypted item (BW06)"
+  - "Password health reports (exposed via HIBP k-anonymity, reused, weak, unsecure URI, inactive 2FA) and data breach report (HIBP_API_KEY) -> MISFIT missing_kind credential_health_reports"
+  - "Password / passphrase / username generator with org policy rules -> no kind (client-only utility; folded into tenant_security_policies)"
+  - "Browser extension autofill (URI match base-domain/host/exact/regex/starts-with/never, equivalent domains, autofill on page load, inline menu, iframes) -> client_app kind=browser_extension: ext_page_injection, ext_message_trust, extension_host_permissions; MISFIT missing_kind credential_autofill"
+  - "Mobile autofill (Android Autofill service / accessibility, iOS AutoFill credential provider, passkey provider) -> client_app kind=android_app/ios_app; MISFIT credential_autofill"
+  - "Vault timeout + lock vs log out, unlock with PIN / biometrics, master password reprompt per item, clipboard clear -> client_app.local_data_store (partial); MISFIT missing_kind local_vault_lock"
+  - "Live sync over WebSocket notifications hub + mobile push relay -> feature/realtime_updates + action kind=websocket_channel: realtime_auth (token in query string; THREAT_MODEL notes proxy logs); integration push relay"
+  - "Admin panel: users (disable, deauth, remove 2FA, delete, resend invite), orgs, config editing, SMTP test, DB backup, diagnostics -> feature/admin_console: operator_access_path, operator_action_audit; MISFIT config settings that run commands (CVE-2025-24364)"
+  - "Change email (token mail, SSO change email) -> feature/email_change"
+  - "Delete account (with emailed token) -> feature/account_deletion"
+  # notifications (33 senders in mail.rs)
+  - "Org invite, invite accepted, invite confirmed -> notification channel=email: addressed_to, links_to"
+  - "Emergency access: invite, accepted, confirmed, recovery initiated, reminder, approved, rejected, timed out -> notification x8 (chain of the missing kind)"
+  - "2FA email code, recover twofactor, incomplete 2FA login, new device logged in, protected action token, Send OTP, register verify, password hint (some/none), 2FA removed from org, single-org removed, admin account recovery -> notification channel=email"
+  - "SMTP or sendmail delivery, SMTP_ACCEPT_INVALID_CERTS -> area_email_delivery + integration category=email"
+  # background jobs (config.rs schedules)
+  - "send_purge (hourly) -> background_job job_kind=retention_delete: retention_rule"
+  - "trash_purge (daily) -> background_job job_kind=retention_delete"
+  - "incomplete_2fa (every minute) -> background_job job_kind=notification_send"
+  - "emergency_notification_reminder + emergency_request_timeout (hourly, auto-approves after wait time) -> background_job; MISFIT delegated_emergency_access timeout semantics"
+  - "event_cleanup, auth_request_purge, duo_context_purge, purge_incomplete_sso_auth, purge_sends_otp -> background_job job_kind=cleanup_maintenance"
+  # ops / distribution
+  - "Docker image, single binary, SQLite/MySQL/Postgres backends -> area_distribution install_methods, supported_backing_services"
+  - "First run: open signups by default, admin token unset disables panel -> area_distribution.first_run_setup, secure_defaults"
+  - "IP_HEADER + IP_HEADER_TRUSTED_PROXIES -> area_hosting.trusted_proxies"
+  - "Login / admin / unauthenticated rate limits (in-memory per IP) -> area_security.signin_throttling, rate_limiting"
+  - "HTTP_REQUEST_BLOCK_NON_GLOBAL_IPS / BLOCK_REGEX for all outbound -> area_security.outbound_allowlist"
+  - "S3 storage, push relay, Yubico, Duo, SSO provider -> integration nodes: secret_rotation, egress_allowlist"
+  - "THREAT_MODEL.md + SECURITY.md (severity scale, out of scope) -> area_security.vuln_disclosure_policy, area_distribution.own_advisory_publication"
+  - "Bundled web vault from upstream Bitwarden (server can serve modified JS) -> client_app (web bundle); MISFIT e2ee web client integrity"
+
+mapping_sample:
+  - "Cipher -> data_entity: delete_mode=soft_delete_then_purge, purge_after=30d, tenant_scope=row_scoped_tenant_id, owned_by=User|Organization (MISFIT data_field.encryption has no client_encrypted value)"
+  - "Membership -> data_entity kind=association: statuses=[revoked,invited,accepted,confirmed], status_transitions (MISFIT: which state holds the org key)"
+  - "Org member invite/accept/confirm -> feature/invitations: invite_who_can=[Owner,Admin,Manager], invite_expiry=5 days, invite_accept_flow"
+  - "Two-step login -> feature/mfa: mfa_factors=[totp_app,email_code,hardware_security_key,webauthn_passkey,recovery_codes], mfa_remember_device=30d, mfa_all_auth_paths"
+  - "Recovery code -> feature/mfa_recovery: recovery_codes_count=1, recovery_support_process=none (operator remove-2FA in admin panel)"
+  - "Deauthorize sessions -> feature/session_management: session_list_revoke=false, session_admin_revoke=true"
+  - "Collections and groups -> feature/resource_sharing_acl: acl_permission_levels=[view,edit,manage_sharing], acl_permission_combination=most_permissive_wins"
+  - "Send -> feature/public_share_links: share_link_token=random id + key in URL fragment, share_link_expiry=expiration_date + optional password, share_link_revocation=disable/delete"
+  - "Trash -> feature/trash_restore: purge_after=TRASH_AUTO_DELETE_DAYS, trash_who_sees=item owner / org members with access"
+  - "Admin panel -> feature/admin_console + area_admin: operator_access_path=/admin with Argon2 PHC ADMIN_TOKEN, admin rate limit 3 per 5 min"
+  - "Icon fetcher -> integration: user_supplied_urls=true, ssrf_protection=block non-global IPs + regex + DNS re-check, egress_allowlist"
+  - "Notifications hub -> action kind=websocket_channel: realtime_auth=access_token query param, realtime_channel_authz=per user"
+  - "send_purge job -> background_job job_kind=retention_delete: schedule='0 5 * * * *', retention_rule=deletion_date passed"
+  - "Invite accepted email -> notification channel=email: addressed_to=org admins, links_to=member list screen"
+  - "Docker deployment -> area_distribution: install_methods=[single_container], first_run_setup=open signup + admin token, secure_defaults"
+
+misfits:
+  # ---------------- new feature kinds (the main gap: zero-knowledge E2EE) ----------------
+  - type: missing_kind
+    proposed_id: end_to_end_encryption
+    description: >
+      The whole product rests on client-side, zero-knowledge encryption and the catalog has no word for it (0 hits for
+      end-to-end, zero knowledge, kdf, argon, pbkdf, key wrap, master password, public key). data_field.encryption and
+      area_security.field_level_encryption assume the SERVER encrypts with keys it holds, which is the opposite trust
+      model. A plan for any E2EE app (password manager, private notes, E2EE chat, encrypted backup) must state:
+      SLOTS: feature.e2ee_threat_model (enum: server_honest_but_curious | server_fully_malicious | operator_trusted;
+      the ETH paper shows Bitwarden claimed zero knowledge but only resisted the curious server);
+      feature.e2ee_key_hierarchy (text: password -> KDF -> master key -> HKDF stretched key -> wrapped user key -> per-item
+      keys -> RSA keypair for sharing);
+      feature.e2ee_kdf (enum + params: pbkdf2_sha256 600000 | argon2id m=64MiB t=3 p=4 ...; with client-side minimums);
+      feature.e2ee_kdf_params_authenticated (bool: client refuses server-supplied KDF params below minimum or not bound
+      to the account; BW07);
+      feature.e2ee_auth_secret_separation (text: what is sent to log in is derived separately from the encryption key and
+      the server re-hashes it);
+      feature.e2ee_server_visible_metadata (json: everything stored in plaintext: emails, names, item types, URIs for
+      icons, sizes, timestamps, hints, who-shares-with-whom; Vaultwarden THREAT_MODEL lists these);
+      feature.e2ee_ciphertext_binding (text: AEAD with associated data binding each ciphertext to item id, field and
+      version so the server cannot swap fields or items; BW04/BW05/BW06);
+      feature.e2ee_downgrade_protection (text: legacy unauthenticated formats rejected, encryption-type flags
+      authenticated; BW10/BW11/BW12);
+      feature.e2ee_key_rotation (text: how a user rotates their account key and what gets re-encrypted);
+      feature.e2ee_forgotten_secret_outcome (enum: data_lost | recovery_key | org_admin_escrow | trusted_contact |
+      device_backup);
+      feature.e2ee_web_client_integrity (text: how users know the served web client is unmodified, e.g. browser
+      extension or signed bundle; THREAT_MODEL says a server operator can serve a modified web vault);
+      feature.e2ee_external_review (text: independent cryptography audit and cadence).
+      COMPANION RULES: (1) e2ee -> replaces CR-G1-AUTH-001 'password sign-in needs password reset' with
+      e2ee_forgotten_secret_outcome (today the catalog would push a reset that either loses the vault or breaks zero
+      knowledge); (2) e2ee -> area_security.password_* become client-enforced: ask which minimums the client enforces;
+      (3) e2ee -> feature/search must be client-side (no server search over ciphertext); (4) e2ee -> data_export is
+      built on the client and offers an encrypted export; (5) e2ee -> check kind=security 'malicious server test'
+      (server swaps fields, lowers KDF, injects keys; client must refuse); (6) e2ee -> client_app.credential_storage
+      must say where unwrapped keys live and when they are wiped.
+    evidence_url: https://bitwarden.com/help/bitwarden-security-white-paper/
+    suggested_source: "Bitwarden Security Whitepaper; OWASP ASVS 5.0 V11 (cryptography); NIST SP 800-132 and SP 800-63B-4 (password-based KDF); RFC 9106 (Argon2); Scarlata et al. USENIX Security 2026"
+  - type: missing_kind
+    proposed_id: e2ee_group_sharing
+    description: >
+      Sharing encrypted records with a team when the server cannot read them: a group key wrapped to each member's
+      public key. resource_sharing_acl covers who may see, but not key custody. Real Vaultwarden facts that no slot
+      holds: a member gets the org key only when an admin CONFIRMS them; every confirmed member holds the same key for
+      the whole org, so the server alone separates collections; a revoked member keeps the key and their synced copy;
+      the org key cannot be rotated.
+      SLOTS: feature.group_key_distribution (text: who wraps the group key for a new member and when);
+      feature.member_key_verification (enum: fingerprint_phrase_compared | signed_key_directory | trust_on_first_use |
+      none; BW08 org injection);
+      feature.group_public_key_authenticity (text: how a client knows the org public key it encrypts to is the org's;
+      BW01/BW02);
+      feature.partition_within_shared_key (text: what stops a member decrypting collections not assigned to them, given
+      they hold the key; an answer of 'server-side only' must be stated);
+      feature.offboarding_key_rotation (enum: rotate_group_key_and_reencrypt | not_rotated_accepted_risk);
+      feature.admin_key_escrow (enum: none | opt_in_account_recovery | auto_enroll_policy) with
+      feature.escrow_enrollment_consent (text);
+      feature.member_state_key_custody (json: which membership states hold the key: invited no, accepted no, confirmed
+      yes, revoked 'may still hold').
+      COMPANION RULES: e2ee_group_sharing -> invitations must have a confirm step after key exchange; -> crosslink:
+      every action on a collection checks server-side membership because the key does not; -> check: a revoked member
+      gets nothing from the server (CVE-2024-39925).
+    evidence_url: https://github.com/dani-garcia/vaultwarden/blob/main/THREAT_MODEL.md
+    suggested_source: "Bitwarden Security Whitepaper (organizations, account recovery); Scarlata et al. 2026 (BW01, BW02, BW08, BW09); practice"
+  - type: missing_kind
+    proposed_id: delegated_emergency_access
+    description: >
+      A trusted contact can request access to a user's account; access is granted when the owner approves or after a
+      waiting period with no answer (dead man's switch / legacy contact; also Apple Legacy Contact, Google Inactive
+      Account Manager). Not approval_workflow (the second party is the requester and the default outcome on silence is
+      GRANT) and not impersonation. Vaultwarden has 14 routes, 8 email templates and 2 cron jobs for it.
+      SLOTS: feature.ea_access_levels (enum_list: view_only | takeover_reset_password);
+      feature.ea_wait_period (duration range the owner may choose, e.g. 1-90 days);
+      feature.ea_owner_notifications (text: emails on request, reminders while waiting, on auto-approve);
+      feature.ea_silence_means (enum: auto_grant_after_wait | expire_after_wait);
+      feature.ea_grantee_cannot_change_terms (bool: only the grantor can change level or wait time; CVE-2024-39924);
+      feature.ea_revocation (text: owner can reject during the wait and revoke after grant);
+      feature.ea_key_handling (text: owner's key wrapped to grantee's public key at confirm time, unusable until
+      granted);
+      feature.ea_takeover_effects (text: what takeover changes: new master password, 2FA removed, org memberships
+      revoked, sessions ended);
+      feature.ea_policy_interaction (text: org policies the grantee sees or that block takeover).
+      COMPANION RULES: -> background_job for wait-period expiry and reminders (owner_recheck each run); -> notification
+      chain (invite, accepted, confirmed, initiated, reminder, approved, rejected, timed out); -> audit_log events;
+      -> step_up_reauth for the grantor's approve and revoke.
+    evidence_url: https://github.com/dani-garcia/vaultwarden/blob/main/src/api/core/emergency_access.rs
+    suggested_source: "Bitwarden Help: Emergency Access; Apple Legacy Contact docs; practice"
+  - type: missing_kind
+    proposed_id: credential_autofill
+    description: >
+      A client fills stored credentials into other parties' login forms (browser extension, Android Autofill service,
+      iOS credential provider, passkey provider). client_app.ext_page_injection is generic; nothing asks the questions
+      behind the real Bitwarden incidents (Flashpoint 2023 iframe and base-domain issues; CERT VU#516608 DOM
+      clickjacking, 2025).
+      SLOTS: feature.autofill_uri_match_default (enum: base_domain | host | exact | starts_with | regex | never) and
+      feature.autofill_public_suffix_handling (text: how shared-hosting subdomains are kept from matching);
+      feature.autofill_cross_origin_frames (enum: never | ask | same_site_only | allow);
+      feature.autofill_trigger (enum: user_gesture_only | on_page_load_opt_in | on_page_load_default);
+      feature.autofill_injected_ui_protection (text: closed shadow DOM, top layer, visibility and opacity checks so a page
+      cannot hide the menu under a decoy);
+      feature.autofill_insecure_page_warning (bool: warn before filling on http or where the origin differs from the
+      saved URI);
+      feature.autofill_equivalent_domains (text: who maintains the list of domains treated as one);
+      feature.autofill_os_frameworks (enum_list: android_autofill_service | android_accessibility_fallback |
+      ios_credential_provider | passkey_provider);
+      feature.autofill_reprompt (text: items that need the master password again before fill);
+      feature.autofill_totp_copy (bool).
+      COMPANION RULES: -> tenant_security_policies may set the URI default; -> check: test page with cross-origin
+      iframe, lookalike subdomain and hidden-overlay clickjack, fill must not happen; -> client_app.ext_user_data_use
+      must state which page data is read.
+    evidence_url: https://flashpoint.io/blog/bitwarden-password-pilfering/
+    suggested_source: "W3C WebAuthn Level 3 (passkey provider); Android Autofill framework docs; Apple AuthenticationServices docs; CERT VU#516608"
+  - type: missing_kind
+    proposed_id: local_vault_lock
+    description: >
+      Client-side lock that keeps the account signed in but throws away decryption keys, with quick unlock. Distinct
+      from session_management (server sessions) and idle sign-out.
+      SLOTS: feature.lock_timeout_options (text: immediately, 1-240 min, on system lock, on browser restart, never);
+      feature.lock_timeout_action (enum: lock_keep_session | log_out);
+      feature.lock_unlock_methods (enum_list: master_password | pin | biometrics | passkey_prf | sso_trusted_device);
+      feature.lock_pin_key_storage (enum: memory_only_until_restart | persisted_encrypted);
+      feature.lock_key_wipe (text: what is purged from memory on lock);
+      feature.lock_reprompt_items (bool);
+      feature.lock_clipboard_clear (duration);
+      feature.lock_screen_capture_block (bool, mobile);
+      feature.lock_max_timeout_policy (text: can a tenant cap it).
+      COMPANION RULES: -> requires end_to_end_encryption or local encryption; -> tenant_security_policies (remove PIN
+      unlock, maximum vault timeout); -> check: after lock no key in memory dump / devtools; biometric unlock falls back
+      after N failures.
+    evidence_url: https://bitwarden.com/help/bitwarden-security-white-paper/
+    suggested_source: "OWASP MASVS 2.0 (MASVS-STORAGE, MASVS-AUTH local authentication); Bitwarden Security Whitepaper (memory clearing on lock)"
+  - type: missing_kind
+    proposed_id: tenant_security_policies
+    description: >
+      Tenant admins switch on security rules that bind their members (Vaultwarden OrgPolicyType has 17 supported values:
+      require 2FA, master password strength, password generator rules, single org, personal ownership, disable Send,
+      Send options, account recovery auto-enroll, remove PIN unlock, restricted item types, URI match defaults...).
+      feature.mfa_enforcement has only 'tenant_admin_can_enforce' for one policy. Same pattern in Google Workspace,
+      Slack, GitHub orgs.
+      SLOTS: feature.tenant_policy_list (json: each policy and its options);
+      feature.tenant_policy_enforcement_point (json per policy: server_enforced | client_only; THREAT_MODEL says
+      client-only ones are not security boundaries);
+      feature.tenant_policy_noncompliant_members (text: what happens to members who already break a newly enabled
+      policy: removed + emailed, blocked until fixed, warned);
+      feature.tenant_policy_conflicts (text: a user in two orgs with conflicting policies; single-org policy);
+      feature.tenant_policy_who_sets (ref_list);
+      feature.tenant_policy_audit (bool);
+      feature.tenant_policy_authenticity (text: for E2EE apps, how the client knows a policy came from the org and not
+      the server; BW01 auto-enroll).
+      COMPANION RULES: -> notification to removed members (send_2fa_removed_from_org, send_single_org_removed_from_org);
+      -> audit_log; -> check per server-enforced policy.
+    evidence_url: https://github.com/dani-garcia/vaultwarden/blob/main/src/db/models/org_policy.rs
+    suggested_source: "practice (Bitwarden, Google Workspace, GitHub organization security policies)"
+  - type: missing_kind
+    proposed_id: device_approval_login
+    description: >
+      A new device signs in by asking an already signed-in device (or an admin) to approve it; the approver sends the
+      decryption key wrapped to the requester's one-time public key, and both screens show a fingerprint phrase to
+      compare (Bitwarden 'log in with device', trusted device encryption; also Signal/WhatsApp linked devices, Google
+      sign-in prompts). Also covers 'new device must verify by email' (REQUIRE_DEVICE_EMAIL).
+      SLOTS: feature.device_approval_approvers (enum_list: own_signed_in_devices | tenant_admins);
+      feature.device_approval_expiry (duration; Bitwarden 15 min for devices, 1 week for admin approval);
+      feature.device_approval_fingerprint (bool: same phrase shown on both devices);
+      feature.device_approval_payload (text: what is transferred, e.g. wrapped user key, never the password);
+      feature.device_approval_request_limits (text: requests per account per hour, prompt fatigue);
+      feature.device_approval_trusted_device_storage (text: device key never leaves the device);
+      feature.new_device_email_verification (bool).
+      COMPANION RULES: -> push or realtime notification to approvers; -> background_job purge of expired requests;
+      -> audit event; -> check: denied or expired request yields no key.
+    evidence_url: https://github.com/dani-garcia/vaultwarden/blob/main/src/db/models/auth_request.rs
+    suggested_source: "Bitwarden Security Whitepaper (trusted devices, auth requests); NIST SP 800-63B-4 (authenticator binding)"
+  - type: missing_kind
+    proposed_id: credential_health_reports
+    description: >
+      The app checks the user's stored secrets for weak, reused or breached passwords and missing 2FA, and checks
+      emails against breach data, without revealing the secrets (HIBP range API sends only a 5-character SHA-1 prefix).
+      area_security.password_blocklist is about the app's own sign-in passwords, not the user's stored ones.
+      SLOTS: feature.health_checks (enum_list: exposed_passwords | reused | weak | unsecured_uri | inactive_2fa |
+      email_breach); feature.health_computed_where (enum: client_only | server); feature.health_k_anonymity (text:
+      what leaves the device); feature.health_breach_provider (ref integration); feature.health_org_reports (bool:
+      can admins see member item health, and how without decrypting).
+      COMPANION RULES: -> integration with a privacy-preserving query; -> with e2ee, computed client-side.
+    evidence_url: https://github.com/dani-garcia/vaultwarden/blob/main/src/config.rs
+    suggested_source: "Have I Been Pwned Pwned Passwords range API (k-anonymity); NIST SP 800-63B-4 (compromised password check)"
+  # ---------------- missing slots ----------------
+  - type: missing_slot
+    proposed_id: data_field.encryption enum value client_encrypted_opaque (+ data_field.encryption_key_holder)
+    description: >
+      data_field.encryption enum is plain_with_storage_encryption | field_encrypted | hashed_one_way | tokenized_by_provider.
+      None says 'encrypted on the client with a key the server never sees; the server stores an opaque string'. Every
+      Cipher, Folder, Collection name, Send and Attachment field needs this, and derived rules (server search, sort,
+      validation, max length, normalization) must switch off for it.
+    evidence_url: https://github.com/dani-garcia/vaultwarden/blob/main/src/db/models/cipher.rs
+    suggested_source: "Bitwarden Security Whitepaper"
+  - type: missing_slot
+    proposed_id: area_security.account_enumeration_resistance
+    description: >
+      0 hits for 'enumerat' in the catalog. Vaultwarden prelogin returns deterministic fake KDF params for unknown
+      emails, change-email to an existing address sends a different mail to that address instead of an error, and the
+      threat model rates 'other ways to tell whether an email has an account' as Low. A slot should ask which flows
+      (sign-in, sign-up, reset, prelogin, invite, email change) give the same answer for known and unknown accounts.
+    evidence_url: https://github.com/dani-garcia/vaultwarden/blob/main/THREAT_MODEL.md
+    suggested_source: "OWASP ASVS 5.0 V6 (authentication, user enumeration); OWASP WSTG-IDNT-04"
+  - type: missing_slot
+    proposed_id: action.authz_context_source + action.referenced_ids_same_scope
+    description: >
+      Three Vaultwarden advisories and one Airbyte advisory share a root cause no slot names: the server decides which
+      tenant to authorize against from a caller-chosen value (header/path/body org id) and then acts on a record or
+      related ids that belong to a different tenant. CVE-2025-24365 (OrgHeaders variable confusion -> owner of another
+      org), CVE-2026-43912 (group id and collection ids from different orgs bound together), CVE-2024-39925 (org data
+      by orgId for non-members). action.tenant_scoping asks 'is every query limited' but not 'where does the tenant id
+      come from, and does every id in the request belong to it'. Slots: action.authz_context_source (enum:
+      derived_from_target_record | path_param_checked_against_record | caller_header_untrusted) and
+      action.referenced_ids_same_scope (text: every foreign id in the body is checked to belong to the authorized
+      tenant). Crosslink: actions with writable reference fields must state the check.
+    evidence_url: https://osv.dev/vulnerability/CVE-2026-43912
+    suggested_source: "OWASP API Security Top 10 2023 API1 (BOLA); CWE-639"
+  - type: missing_slot
+    proposed_id: feature.acl_use_without_reveal (+ feature.acl_level_per_action_check)
+    description: >
+      Collections grant read_only, hide_passwords (can autofill but not view or copy the secret) and manage flags.
+      acl_permission_levels has view, comment, edit, manage_sharing, owner; no level for 'use a secret without seeing
+      it'. THREAT_MODEL notes hide_passwords is client-enforced only (the client already holds plaintext), which a plan
+      must say honestly. Also missing: feature.acl_level_per_action_check stating which level each mutating action
+      requires (three manager advisories were endpoints that skipped the manage check).
+    evidence_url: https://github.com/dani-garcia/vaultwarden/blob/main/src/db/models/collection.rs
+    suggested_source: "practice"
+  - type: missing_slot
+    proposed_id: feature.org_membership_states
+    description: >
+      teams_orgs has creation, roles, removal, transfer but no membership lifecycle: invited -> accepted -> confirmed,
+      revoked (restorable), removed, each with different reach (THREAT_MODEL rows: invited/accepted see only org name,
+      public key and policies; revoked sees nothing, even data they once read). Ask: which states exist, what each may
+      read and do, and who moves a member between them.
+    evidence_url: https://github.com/dani-garcia/vaultwarden/blob/main/src/db/models/organization.rs
+    suggested_source: "practice"
+  - type: missing_slot
+    proposed_id: config_setting.runs_program_or_path + config_setting.editable_in_ui
+    description: >
+      CVE-2025-24364: an admin-panel setting (sendmail command) named a program the server executes; combined with an
+      uploaded favicon it gave RCE. config_setting has validation and changed_by but no slot asking whether a setting
+      names a program, command line, file path, URL or regex the server will run/read/call, and whether such settings
+      are blocked from the web UI (env only). Same class: SMTP_ACCEPT_INVALID_CERTS, ICON_SERVICE URL template.
+    evidence_url: https://osv.dev/vulnerability/CVE-2025-24364
+    suggested_source: "CWE-15 (external control of system or configuration setting); CWE-78"
+  - type: missing_slot
+    proposed_id: feature.share_link_access_count_limit, feature.share_link_deletion_date, feature.share_link_key_in_fragment, feature.share_link_recipient_verification, feature.share_link_hide_sender
+    description: >
+      Send is a self-destructing E2EE share. public_share_links has token, expiry, password, revocation but not: max
+      access count (and how concurrent opens are counted), a hard deletion date separate from expiry (purge job), a
+      decryption key carried in the URL fragment so the server never gets it, a recipient email OTP gate, and hiding the
+      sender's email from recipients (org policy can forbid hiding).
+    evidence_url: https://github.com/dani-garcia/vaultwarden/blob/main/src/db/models/send.rs
+    suggested_source: "Bitwarden Help: Send encryption; practice"
+  - type: missing_slot
+    proposed_id: feature.export_encryption
+    description: >
+      data_export asks scope, format, delivery, deadline, limits. For a secrets app the critical facts are whether the
+      export is plaintext or encrypted (password-protected vs account-restricted), whether the tenant may forbid
+      personal export (policy 10), and that plaintext CSV exports carry formula-injection risk
+      (action.export_formula_injection exists for server exports only; here the export is built in the browser).
+    evidence_url: https://github.com/dani-garcia/vaultwarden/blob/main/THREAT_MODEL.md
+    suggested_source: "practice"
+  - type: missing_slot
+    proposed_id: feature.sso_vault_unlock_model
+    description: >
+      sign_in_enterprise_sso assumes SSO completes sign-in. In an E2EE app SSO only authenticates; the vault still needs
+      a key from the master password, a trusted device, a key connector or admin approval. THREAT_MODEL: a linked SSO
+      identity still logs in after a master password change but cannot unlock. Slot: how is the decryption key obtained
+      after SSO (enum: master_password_after_sso | trusted_device_encryption | key_connector_self_hosted | not_applicable).
+    evidence_url: https://github.com/dani-garcia/vaultwarden/blob/main/src/config.rs
+    suggested_source: "Bitwarden Help: Trusted Device Encryption, Key Connector"
+  # ---------------- missing rules ----------------
+  - type: missing_rule
+    proposed_id: CR-AUTH-incomplete-2fa-alert
+    description: >
+      When the password step succeeds but the second factor is not completed within N minutes, email the user that
+      someone knows their password (Vaultwarden incomplete_2fa job + template, INCOMPLETE_2FA_TIME_LIMIT). No companion
+      on feature/mfa prompts this; signin_new_device_alert only fires after a full sign-in.
+    evidence_url: https://github.com/dani-garcia/vaultwarden/blob/main/src/static/templates/email/incomplete_2fa_login.hbs
+    suggested_source: "practice"
+  - type: missing_rule
+    proposed_id: CR-AUTH-reset-exception-e2ee
+    description: >
+      CR-G1-AUTH-001 (sign_in_password -> password_reset, severity must) is wrong for zero-knowledge apps: a server
+      reset either destroys the vault or proves the server could decrypt. Needs a condition 'not exists feature.kind =
+      end_to_end_encryption' and a replacement rule requiring e2ee_forgotten_secret_outcome to be stated and shown to
+      users at sign-up ('we cannot recover your master password').
+    evidence_url: https://bitwarden.com/help/bitwarden-security-white-paper/
+    suggested_source: "Bitwarden Security Whitepaper"
+  - type: missing_rule
+    proposed_id: CR-TENANT-policy-noncompliant-members
+    description: >
+      Turning on a tenant policy that members already violate (require 2FA, single org) removes them; Vaultwarden emails
+      each removed member. No rule links a tenant-enforced requirement to handling existing non-compliant members.
+    evidence_url: https://github.com/dani-garcia/vaultwarden/blob/main/src/static/templates/email/send_2fa_removed_from_org.hbs
+    suggested_source: "practice"
+  - type: missing_rule
+    proposed_id: XL-ACL-write-actions-name-level
+    description: >
+      Crosslink: every action that writes to a record governed by resource_sharing_acl must name the ACL level it
+      requires, and its check must exist (CVE-2026-27802, CVE-2026-27803, GHSA-r32r-j5jq-3w4m: manager endpoints for
+      update, user assignment, delete and bulk permission skipped the manage check). XL-151 'authorization matrix covers
+      every action and role' works at role level, not per-record grant level.
+    evidence_url: https://advisories.gitlab.com/cargo/vaultwarden/CVE-2026-27803/
+    suggested_source: "OWASP ASVS 5.0 V8 (authorization)"
+  - type: missing_rule
+    proposed_id: XL-sibling-endpoint-parity
+    description: >
+      CVE-2026-33420 and CVE-2026-26012: a 'details' sibling endpoint skipped the has_full_access check its plain twin
+      performed. Crosslink: actions that read the same entity at different detail levels must have equal or stricter
+      permission than the least detailed one (compare action.permission across actions with reads -> same entity).
+    evidence_url: https://www.tenable.com/cve/CVE-2026-33420
+    suggested_source: "practice"
+  - type: missing_rule
+    proposed_id: CR-BULK-per-item-authz
+    description: >
+      CVE-2026-27802: a bulk permission update applied to collections the manager was not assigned to. bulk_actions has
+      no slot or rule saying every target in a bulk request is authorized individually with the same check as the
+      single-record action.
+    evidence_url: https://security-tracker.debian.org/tracker/CVE-2026-27802
+    suggested_source: "OWASP API Security Top 10 2023 API1 (BOLA)"
+  - type: missing_rule
+    proposed_id: CR-OUTBOUND-fetch-of-decrypted-values
+    description: >
+      BW06: the client decrypted a value the server had swapped into the URI field and sent it to the icon server.
+      Rule: any feature that sends a client-decrypted value to a server (icon fetch, link preview, breach check) needs
+      a stated minimisation (hash prefix, domain only, client-side cache) and e2ee_ciphertext_binding.
+    evidence_url: https://www.usenix.org/system/files/conference/usenixsecurity26/sec26_prepub_scarlata.pdf
+    suggested_source: "Scarlata et al. 2026"
+  # ---------------- missing links ----------------
+  - type: missing_link
+    proposed_id: wraps_key_for (data_field -> user_role|data_entity|client_app)
+    description: >
+      The checker cannot express key custody: Membership.akey wraps the org key for a user, EmergencyAccess.key_encrypted
+      wraps the grantor key for the grantee, Membership.reset_password_key wraps a user key for the org (escrow),
+      AuthRequest.enc_key wraps for a device. A 'wraps_key_for' link would let a program list everyone who can decrypt a
+      record (the real access list in an E2EE app) and compare it with the declared allowed_for/owned_by.
+    evidence_url: https://github.com/dani-garcia/vaultwarden/tree/main/src/db/models
+    suggested_source: "practice"
+  # ---------------- vague slots ----------------
+  - type: vague_slot
+    proposed_id: feature.no_security_questions
+    description: >
+      'Is the app free of password hints and secret questions?' Vaultwarden keeps a plaintext master password hint
+      (sent by email, optionally shown) because the password cannot be reset. The bool cannot record 'yes by design,
+      operator can turn it off (PASSWORD_HINTS_ALLOWED), not shown on the page by default'. Needs a conditional
+      exception for E2EE or a text slot.
+    evidence_url: https://github.com/dani-garcia/vaultwarden/blob/main/src/config.rs
+    suggested_source: "NIST SP 800-63B-4 (no hints) vs practice for E2EE"
+  - type: vague_slot
+    proposed_id: area_admin.operator_mfa
+    description: >
+      Assumes operators have accounts. The Vaultwarden admin panel uses one shared Argon2-hashed token, no accounts, no
+      MFA, sessions valid until expiry even after logout. The bool cannot say 'single shared secret; panel disabled by
+      leaving the token unset'.
+    evidence_url: https://github.com/dani-garcia/vaultwarden/blob/main/THREAT_MODEL.md
+    suggested_source: "practice"
+  - type: vague_slot
+    proposed_id: area_security.password_min_length / password_blocklist
+    description: >
+      'on every path that sets one' - in an E2EE app the server never sees the password, so only the client can check;
+      the honest answer is 'client-enforced, bypassable by a modified client, server cannot verify'. Needs an
+      enforcement-point value.
+    evidence_url: https://github.com/dani-garcia/vaultwarden/blob/main/THREAT_MODEL.md
+    suggested_source: "practice"
+  - type: vague_slot
+    proposed_id: user_role.kind for invited-but-unconfirmed and revoked members
+    description: >
+      No kind fits a member who exists in the tenant but must reach nothing (revoked) or only org name, public key and
+      policies (invited/accepted). guest_collaborator implies some access to content.
+    evidence_url: https://github.com/dani-garcia/vaultwarden/blob/main/THREAT_MODEL.md
+    suggested_source: "practice"
+
+bug_history:
+  - id_or_title: CVE-2025-24365 (OrgHeaders variable confusion -> owner rights in another org)
+    url: https://osv.dev/vulnerability/CVE-2025-24365
+    summary: An owner/admin of any org (anyone can create one) could gain owner rights in a victim org by knowing its id; fixed 1.33.0.
+    covered_by: [action.tenant_scoping, feature.org_isolation, CR-DATA-023]
+    proposed: "Partly covered. Add action.authz_context_source (where the org id used for authorization comes from) and action.referenced_ids_same_scope; a check that sends a mismatched org header and target."
+  - id_or_title: CVE-2026-43912 / GHSA-569v-845w-g82p (group and collection ids from different orgs)
+    url: https://osv.dev/vulnerability/CVE-2026-43912
+    summary: Admin of org A bound their membership in org B into an org A group, gaining read and later write on org B vault data; fixed 1.35.5.
+    covered_by: null
+    proposed: "action.referenced_ids_same_scope: every id in the request body must belong to the authorized tenant; crosslink on actions whose writable_fields include references."
+  - id_or_title: CVE-2026-26012 / GHSA-h265-g7rm-h337 (/ciphers/organization-details ignored collection permissions)
+    url: https://osv.dev/vulnerability/CVE-2026-26012
+    summary: Any org member could fetch all org ciphers regardless of collection assignment; fixed 1.35.3.
+    covered_by: [action.object_authz_rule, enforces link, feature.acl_permission_levels]
+    proposed: "Covered in principle; add XL-sibling-endpoint-parity and, for E2EE, e2ee_group_sharing.partition_within_shared_key (members hold the key, so server filtering is the only barrier)."
+  - id_or_title: CVE-2026-33420 (collections/details missing has_full_access)
+    url: https://www.tenable.com/cve/CVE-2026-33420
+    summary: Manager without assignments saw all collection names and user/group mappings via the details endpoint that its sibling protected; fixed 1.35.5.
+    covered_by: [action.permission, XL-151]
+    proposed: "XL-sibling-endpoint-parity (same entity, different detail level, permission must not weaken)."
+  - id_or_title: CVE-2026-27803 / GHSA-h4hq-rgvh-wh27 (manager with manage=false could update, reassign, delete collection)
+    url: https://advisories.gitlab.com/cargo/vaultwarden/CVE-2026-27803/
+    summary: Three collection-mutating endpoints did not check the per-collection manage flag; fixed 1.35.4.
+    covered_by: [feature.acl_who_can_grant]
+    proposed: "feature.acl_level_per_action_check and XL-ACL-write-actions-name-level."
+  - id_or_title: CVE-2026-27802 / GHSA-r32r-j5jq-3w4m (bulk permission update to unassigned collections)
+    url: https://security-tracker.debian.org/tracker/CVE-2026-27802
+    summary: Manager escalated via bulk permission update on collections not assigned to them; fixed 1.35.4.
+    covered_by: [feature/bulk_actions]
+    proposed: "CR-BULK-per-item-authz: bulk actions re-check authorization for every target."
+  - id_or_title: GHSA-w9f8-m526-h7fh (access another user's cipher by UUID)
+    url: https://vuxml.freebsd.org/freebsd/4594110e-1151-11f1-b3f8-8447094a420f.html
+    summary: Knowing another user's cipher UUID gave access to that (still encrypted) cipher; fixed 1.35.4.
+    covered_by: [action.object_authz_rule, action.target_scope, check.security_scope=object_level_authz]
+    proposed: null
+  - id_or_title: CVE-2024-39924 (emergency access grantee could change own access level and wait time)
+    url: https://osv.dev/vulnerability/CVE-2024-39924
+    summary: Endpoint modifying emergency access metadata lacked authorization; a view-only grantee could make themselves takeover and skip the wait; fixed 1.32.0.
+    covered_by: null
+    proposed: "delegated_emergency_access kind with feature.ea_grantee_cannot_change_terms; action.writable_fields would only catch it if the kind existed."
+  - id_or_title: CVE-2024-39925 (org key not rotated on offboarding + org encrypted data readable by non-members)
+    url: https://security-tracker.debian.org/tracker/CVE-2024-39925
+    summary: A departed member keeps the org key; combined with a server flaw exposing any org's encrypted data by orgId, they could decrypt it.
+    covered_by: [feature.org_member_removal, feature.acl_revocation_effect]
+    proposed: "e2ee_group_sharing.offboarding_key_rotation and member_state_key_custody; check that revoked/removed members get no org ciphertext."
+  - id_or_title: CVE-2025-24364 (admin panel RCE via sendmail command + crafted favicon)
+    url: https://osv.dev/vulnerability/CVE-2025-24364
+    summary: Admin could set mail to sendmail with a shell command and trigger it with a crafted icon; fixed 1.33.0.
+    covered_by: [config_setting.validation, area_admin.operator_access_path]
+    proposed: "config_setting.runs_program_or_path and editable_in_ui (settings that execute or reach paths are env-only, never admin-UI editable)."
+  - id_or_title: ETH Zurich BW07 (server removes KDF iterations)
+    url: https://www.usenix.org/system/files/conference/usenixsecurity26/sec26_prepub_scarlata.pdf
+    summary: KDF params stored unauthenticated; a malicious server lowers iterations to make the master password brute-forceable.
+    covered_by: null
+    proposed: "end_to_end_encryption: e2ee_kdf with client minimums and e2ee_kdf_params_authenticated."
+  - id_or_title: ETH Zurich BW01/BW02/BW08 (malicious auto-enrolment, key rotation to server key, organisation injection)
+    url: https://eprint.iacr.org/2026/058
+    summary: Unauthenticated org public keys and policies let the server substitute its own key and receive user keys, or add users to arbitrary orgs.
+    covered_by: null
+    proposed: "e2ee_group_sharing.group_public_key_authenticity, member_key_verification; tenant_security_policies.tenant_policy_authenticity."
+  - id_or_title: ETH Zurich BW04/BW05/BW06/BW11/BW12 (unauthenticated metadata, field swapping, icon URL leak, CBC downgrade)
+    url: https://www.usenix.org/system/files/conference/usenixsecurity26/sec26_prepub_scarlata.pdf
+    summary: Ciphertexts not bound to their field/item and legacy unauthenticated types accepted, letting the server swap, leak via icon fetch, or downgrade.
+    covered_by: null
+    proposed: "e2ee_ciphertext_binding, e2ee_downgrade_protection, CR-OUTBOUND-fetch-of-decrypted-values; e2ee companion check 'malicious server test'."
+  - id_or_title: Flashpoint 2023 Bitwarden autofill into cross-origin iframes and base-domain URI matching
+    url: https://flashpoint.io/blog/bitwarden-password-pilfering/
+    summary: Extension filled credentials into embedded third-party iframes (even on page load) and matched any subdomain under shared hosting.
+    covered_by: [client_app.ext_page_injection]
+    proposed: "credential_autofill: autofill_cross_origin_frames, autofill_uri_match_default, autofill_public_suffix_handling, autofill_trigger."
+  - id_or_title: CERT VU#516608 DOM-based extension clickjacking (2025)
+    url: https://kb.cert.org/vuls/id/516608
+    summary: Pages could make the injected autofill UI invisible and trick a click into filling or revealing credentials; Bitwarden listed.
+    covered_by: null
+    proposed: "credential_autofill.autofill_injected_ui_protection and a check with a hidden-overlay test page."
+
+verdict: >
+  The catalog maps Vaultwarden's ordinary SaaS shape well: accounts, MFA factors, sessions, orgs, invites, ACL'd
+  collections, trash, export, admin console, cron jobs, SSRF on the icon fetcher, distribution and threat model all
+  land in existing slots (90 parts mapped). It fails on what makes the app a password manager. There is no feature kind
+  or slot for client-side, zero-knowledge encryption (0 hits for kdf, master password, key wrap, public key), so a plan
+  could not state the key hierarchy, KDF minimums, what the server sees, ciphertext binding, downgrade resistance or
+  the recovery trade-off, and one existing must-rule (password sign-in needs password reset) would push the wrong
+  design. Key custody in shared orgs, emergency access, autofill, local vault lock, tenant security policies, device
+  approval and credential health each need a kind (8 proposed). Of 15 bug-history items, 1 is fully covered, 8 partly
+  and 6 not; every uncovered one is either E2EE-specific (ETH Zurich BW attacks, emergency access terms, autofill
+  clickjacking) or the recurring 'caller-chosen tenant id / ids from another tenant' pattern, which needs
+  action.authz_context_source, referenced_ids_same_scope and the two crosslink rules proposed.
