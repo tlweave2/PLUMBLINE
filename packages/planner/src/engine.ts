@@ -5,9 +5,10 @@ import { CallImage, ModelClient, NeedsManualAnswer, anthropicClient, manualClien
 import { Prompt, loadPrompt, loadTemplateFile } from "./prompts.js";
 import { extractJson } from "./json.js";
 import { Catalog, CatalogAddition, loadCatalog, normalise, questionsFor } from "./catalog.js";
+import { answerText, factsFrom, intakeRequirementAnswers, renderRequirements, requirementsToAsk, type Requirements } from "./requirements.js";
 import { Finding, blocking, lintPlanFiles } from "./lint.js";
 import { Item, Outline, collectItems, validateOutline } from "./collect.js";
-import { Choice, appendDecisions, coverLeftovers, parseAnswers, renderAnswers, resolve, validateChoices } from "./choices.js";
+import { Choice, appendDecisions, coverLeftovers, withRecommended, parseAnswers, renderAnswers, resolve, validateChoices } from "./choices.js";
 import { PLAN_FILE_NAMES, PlanFiles, backticked, decisionIds, looksLikePath, parseSteps } from "./planfiles.js";
 import { IntentDraft, Preview, exampleIds, ideaSentences, lintTrace, numbered, parseIntentAnswers, parsePreviewAnswers, renderIntentAnswers, renderPreviewAnswers, validateIntent, writeIntentFiles } from "./intent.js";
 import { ReviseAnswer, applyReviseAnswer } from "./revise.js";
@@ -53,7 +54,7 @@ export interface State {
   /** Set for a replan started by a person changing one locked decision. */
   change?: { from: string; to: string; why: string };
   /** Exact versions that made this plan, so it can be re-checked under newer rules. */
-  record: { prompts: Record<string, { file: string; sha256: string }>; catalogVersion: number; catalogSha256: string; catalogFile?: string; models: Record<string, string> };
+  record: { prompts: Record<string, { file: string; sha256: string }>; catalogVersion: number; catalogSha256: string; catalogFile?: string; catalogSource?: "postgres" | "file"; requirementsVersion?: string; models: Record<string, string> };
   createdAt: string;
   updatedAt: string;
 }
@@ -72,6 +73,8 @@ export interface Deps {
   env?: NodeJS.ProcessEnv;
   today?: () => string;
   catalogFile?: string;
+  /** The requirements catalog, when it is loaded somewhere (Postgres on the website). Read once, for the draft; none means only the file's questions. */
+  requirements?: () => Promise<Requirements | undefined>;
   promptsDir?: string;
   /** Where the run's files live. Defaults to a folder on disk at dir (FsStore). */
   store?: RunStore;
@@ -491,6 +494,11 @@ export class PlanRun {
     const existing = this.exists("input/existing-plan.json") ? (JSON.parse(this.read("input/existing-plan.json")) as Record<string, string>) : {};
     const importing = Object.keys(existing).length > 0;
     const questions = questionsFor(this.catalog, this.state.source.buildTypes);
+    const requirements = await this.deps.requirements?.();
+    const asked = requirements ? requirementsToAsk(requirements, factsFrom(this.state.source.buildTypes)) : [];
+    this.state.record.catalogSource = requirements ? "postgres" : "file";
+    if (requirements) this.state.record.requirementsVersion = requirements.version;
+    const mustAnswer = [...questions.map((q) => q.id), ...asked.filter((a) => a.required).map((a) => a.q.id)];
     const templates = ["SPEC.md.tmpl", "BUILD_STEPS.md.tmpl", "AGENTS.md.tmpl", "DECISIONS.md.tmpl"]
       .map((t) => `### ${t}\n\n${loadTemplateFile(t)}`)
       .join("\n\n");
@@ -507,6 +515,7 @@ export class PlanRun {
       ...intentParts,
       `## Build types detected\n${this.state.source.buildTypes.join(", ") || "none detected"}`,
       `## Catalog questions (answer every one)\n${questions.map((q) => `- ${q.id}: ${q.question}`).join("\n")}`,
+      ...(asked.length ? [renderRequirements(asked)] : []),
       `## Templates\n\n${templates}`,
       importing
         ? `## Repo files\n${this.state.source.tree.slice(0, 600).join("\n")}\n\n## Existing plan files\n\n${Object.entries(existing).map(([k, v]) => `===== FILE: ${k} =====\n${v}`).join("\n\n")}`
@@ -521,7 +530,7 @@ export class PlanRun {
       if (!Array.isArray(d?.catalog)) errs.push('"catalog" must list every catalog question with its status.');
       else {
         const got = new Set(d.catalog.map((c) => c.id));
-        const missing = questions.filter((q) => !got.has(q.id)).map((q) => q.id);
+        const missing = mustAnswer.filter((id) => !got.has(id));
         if (missing.length) errs.push(`These catalog questions have no entry: ${missing.join(", ")}.`);
       }
       if (!errs.length) {
@@ -538,7 +547,7 @@ export class PlanRun {
     };
     const d = await this.callJson<Draft>(name, this.deps.config.drafter, user, validate);
     if (intake) {
-      const answers = intakeQuestionAnswers(intake.form);
+      const answers = { ...intakeQuestionAnswers(intake.form), ...intakeRequirementAnswers(intake.form) };
       const uiTypes = this.state.source.buildTypes.some((t) => ["web", "mobile", "game"].includes(t));
       const UI_IDS = new Set(["pages", "design_source", "accessibility", "browsers", "styling", "device_features", "controls"]);
       for (const c of d.catalog) {
@@ -554,10 +563,19 @@ export class PlanRun {
       }
     }
     this.savePlan(toFiles(d));
-    this.write(`${this.roundDir()}/draft-catalog.json`, j(d.catalog));
+    const about = (id: string) => {
+      const a = asked.find((x) => x.q.id === id);
+      return a ? { question: a.q.question, ...(a.pick ? { reason: a.pick.reason } : {}) } : {};
+    };
+    this.write(`${this.roundDir()}/draft-catalog.json`, j(d.catalog.map((c) => ({ ...c, ...about(c.id) }))));
     const items: Omit<Item, "id">[] = d.catalog
       .filter((c) => c.status !== "answered")
-      .map((c) => ({ source: "catalog" as const, models: [this.deps.config.drafter], text: `${questions.find((q) => q.id === c.id)?.question ?? c.id}${c.where ? ` (${c.where})` : ""}` }));
+      .map((c) => {
+        const a = asked.find((x) => x.q.id === c.id);
+        const decision = a?.pick && (answerText(a.q, a.pick) ?? (c.answer?.trim() ? `${a.q.name}: ${c.answer.trim()}` : undefined));
+        const text = `${a?.q.question ?? questions.find((q) => q.id === c.id)?.question ?? c.id}${c.where ? ` (${c.where})` : ""}`;
+        return { source: "catalog" as const, models: [this.deps.config.drafter], text, ...(decision ? { recommended: { decision, reason: a!.pick!.reason } } : {}) };
+      });
     for (const it of d.interpretations ?? []) items.push({ source: "catalog", models: [this.deps.config.drafter], text: `Import interpreted ${it.where}: ${it.note}` });
     if (intake) {
       for (const it of intakeItems(intake.form, this.state.source.buildTypes)) items.push({ source: "intake", models: [], topic: it.topic, text: `Intake: ${it.text}` });
@@ -601,13 +619,13 @@ export class PlanRun {
       if (dec && c.kind !== "answered_by_plan") {
         return { ...c, kind: "answered_by_plan" as const, proposed_decision: `See ${dec.id}: ${dec.text}`, reason: `Stated by the person at intake (${dec.id}).`, topic };
       }
-      return c;
+      return withRecommended(c, covered);
     });
   }
 
   private async doSort(): Promise<RunResult | undefined> {
     const items = JSON.parse(this.read(`${this.roundDir()}/items.json`)) as Item[];
-    const user = `${this.fullPlanText(this.planFiles())}${await this.repoContext(this.planFiles())}\n\n## Items\n${items.map((i) => `- ${i.id} [${i.source}${i.models.length ? `; ${i.models.join(", ")}` : ""}${i.step ? `; step ${i.step}` : ""}]: ${i.text}`).join("\n")}`;
+    const user = `${this.fullPlanText(this.planFiles())}${await this.repoContext(this.planFiles())}\n\n## Items\n${items.map((i) => `- ${i.id} [${i.source}${i.models.length ? `; ${i.models.join(", ")}` : ""}${i.step ? `; step ${i.step}` : ""}]: ${i.text}${i.recommended ? ` Recommended: ${i.recommended.decision}. ${i.recommended.reason}` : ""}`).join("\n")}`;
     let choices: Choice[];
     try {
       const raw = await this.callJson<unknown>("sort", this.deps.config.sorter, user, (x) => validateChoices(x, items).errors.filter((e) => !e.startsWith("Every item")));
@@ -935,7 +953,7 @@ export function runLog(s: State, cfg?: PlanConfig): string {
 Source: ${s.source.kind} ${s.source.path}
 Build types: ${s.source.buildTypes.join(", ") || "none detected"}
 Phase: ${s.phase}, round ${s.round}${s.onlySteps.length ? `, outlining steps ${s.onlySteps.join(", ")}` : ""}
-Catalog: version ${s.record.catalogVersion} (${s.record.catalogSha256.slice(0, 12)})
+Catalog: version ${s.record.catalogVersion} (${s.record.catalogSha256.slice(0, 12)})${s.record.requirementsVersion ? `, requirements ${s.record.requirementsVersion} from ${s.record.catalogSource}` : ""}
 Prompts: ${Object.entries(s.record.prompts).map(([k, v]) => `${v.file} (${v.sha256.slice(0, 12)})`).join(", ") || "none used yet"}
 Models: ${Object.entries(s.record.models).map(([k, v]) => `${k} = ${v}`).join(", ")}
 ${(s.notes ?? []).map((n) => `Note: ${n}`).join("\n")}

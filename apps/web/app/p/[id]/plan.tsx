@@ -3,6 +3,7 @@ import { exampleIds } from "@onplan/planner";
 import { getHub } from "../../../lib/hub";
 import { githubFor } from "../../../lib/services";
 import { Notice } from "../../../components/notice";
+import { Assumed } from "../../../components/assumed";
 import { Hint } from "../../../components/hint";
 import { Start } from "./start";
 import { Waiting } from "./waiting";
@@ -86,6 +87,8 @@ export async function Plan({ id, user, now: { job, view }, q }: { id: string; no
     );
   }
 
+  const assumed = view && ["answer", "done", "stopped"].includes(phase ?? "") ? await json("rounds/00/draft-catalog.json") : undefined;
+
   return (
     <>
       <h1>{team.name}</h1>
@@ -93,6 +96,7 @@ export async function Plan({ id, user, now: { job, view }, q }: { id: string; no
       {!q.err && job?.status === "failed" && job.message && <p role="alert" data-notice="job" className="card flag">Error: {jobMessage(job)}</p>}
       <NewChoices items={(view && (await json("rounds/00/items.json"))) || []} />
       {step}
+      <Assumed items={assumed ?? []} />
       <p className="mute small">
         {`AI spend: ${view ? `$${view.row.spentUsd.toFixed(2)} of $${info.budgetUsd.toFixed(2)} on this plan, ` : ""}${month}. Models: drafter ${info.planModel}, outliner ${info.outlineModel}${info.secondModel ? `, second ${info.secondModel}` : ""}.${view && info.note ? ` ${info.note}` : ""} `}<a href={`/dashboard/${id}`}>Project settings</a>
       </p>

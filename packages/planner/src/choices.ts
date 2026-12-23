@@ -1,4 +1,5 @@
 import type { Item } from "./collect.js";
+import { normalise } from "./catalog.js";
 import { decisionIds } from "./planfiles.js";
 
 export type ChoiceKind = "person" | "default" | "find_out" | "answered_by_plan" | "not_a_choice";
@@ -57,6 +58,22 @@ export function coverLeftovers(choices: Choice[], items: Item[]): Choice[] {
     out.push({ id: `C${out.length + 1}`, item_ids: [it.id], question: it.text, steps: it.step ? [it.step] : [], kind: "person", options: [], reason: "The sorter didn't place this item; write the decision in your own words." });
   }
   return out;
+}
+
+/**
+ * A choice made only of catalog questions takes the catalog's pre-picked answer: as the proposal, or, when the sorter
+ * says a person should decide, as the option that is already selected.
+ */
+export function withRecommended(c: Choice, covered: Item[]): Choice {
+  if (!covered.length || !covered.every((i) => i.recommended) || !["person", "default", "find_out"].includes(c.kind)) return c;
+  const decision = covered.map((i) => i.recommended!.decision).join("; ");
+  const reason = covered.map((i) => i.recommended!.reason).join(" ");
+  if (c.kind !== "person") return { ...c, kind: "default", proposed_decision: decision, reason };
+  const options = c.options ?? [];
+  const answer = normalise(decision.replace(/^[^:]*:/, ""));
+  const same = options.findIndex((o) => normalise(o.label) === answer || normalise(o.decision) === answer || normalise(o.decision) === normalise(decision));
+  if (same >= 0) return { ...c, recommended: same, reason };
+  return { ...c, options: [{ label: "Recommended", decision, changes: "" }, ...options], recommended: 0, reason };
 }
 
 export type Answer =

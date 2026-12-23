@@ -31,6 +31,8 @@ export interface Item {
   /** Topic hint for intake/change items (stack, hosting, users, look, data, cost, other). */
   topic?: string;
   text: string;
+  /** The catalog's pre-picked answer to this question. */
+  recommended?: { decision: string; reason: string };
 }
 
 export function validateOutline(o: unknown): string[] {

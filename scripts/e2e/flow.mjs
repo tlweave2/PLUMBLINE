@@ -198,6 +198,8 @@ must(decodeURIComponent(r.headers.get("location") ?? "").includes("no answer yet
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "intent-answer", intent_P1_ok: "1", intent_P1_text: "", intent_E1_ok: "1", intent_E2_ok: "1", intent_E3_ok: "1" }));
 planPage = await waitPage(`/p/${qid}`, "Your choices", "intent answers saved and choices shown");
 must(planPage.includes("Which TypeScript version?") && planPage.includes("We picked: Pin typescript 5.7.2.") && planPage.includes("Confirm these") && planPage.includes("These change cost, who it's for, or how it's built") && planPage.includes("Which test framework?") && planPage.includes("Recommended"), "every choice arrives picked, and the sensitive ones sit under one Confirm these box");
+if (process.env.E2E_DATABASE_URL) must(planPage.includes("What onplan assumed (") && planPage.includes("Will anyone pay money through the product?"), "with the requirements catalog in Postgres, the page lists what onplan assumed");
+else must(!planPage.includes("What onplan assumed"), "without the requirements catalog nothing is listed as assumed");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "answer", answer_C2: "1" }));
 must(decodeURIComponent(r.headers.get("location") ?? "").includes("C1: no answer yet"), "a stack default is not silently accepted");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "answer", has_sensitive: "1", answer_C2: "1" }));

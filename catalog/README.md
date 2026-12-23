@@ -43,7 +43,7 @@ select * from onplan_catalog.v_xl_all      where plan_id = 1;  -- 34 core checks
 select * from onplan_catalog.v_xl_more_all where plan_id = 1;  -- 201 more checks
 ```
 
-The questions, defaults, inheritance and companion rules run in `source/build/tools/check_plan.py` for now (`python3 -I tools/check_plan.py . good --pg "<psql args>"` from `source/build`). The web planner does not read the catalog yet; wiring it in is the next step.
+The questions, defaults, inheritance and companion rules run in `source/build/tools/check_plan.py` for now (`python3 -I tools/check_plan.py . good --pg "<psql args>"` from `source/build`). The web planner asks the questions with their pre-picked answers (`readRequirements` in `packages/server/src/catalog.ts`, `packages/planner/src/requirements.ts`); companion rules and cross-link checks are not wired in yet.
 
 ## Changing the catalog
 

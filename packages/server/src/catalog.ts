@@ -2,6 +2,8 @@ import { readFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
 import { readEnv } from "@onplan/core";
+import type { Requirements } from "@onplan/planner";
+import type { Db } from "./db.js";
 
 /**
  * The requirements catalog (catalog/db/*.sql): node types, slots, companion rules and cross-link checks,
@@ -127,4 +129,43 @@ export async function loadCatalogFromEnv(e: Record<string, string | undefined> =
 
 export function describeCatalogLoad(r: CatalogLoadResult): string {
   return `[catalog] ${r.status}${r.version ? ` ${r.version}` : ""}${r.reason ? `: ${r.reason}` : ""}${r.ms !== undefined ? ` (${r.ms} ms)` : ""}`;
+}
+
+/**
+ * The questions the catalog asks (policy "ask", or "derive" that falls back to asking) with their pre-picked answers,
+ * for the planner. Undefined when the catalog isn't loaded or can't be read: a plan never waits on it.
+ */
+export async function readRequirements(db: Pick<Db, "query">): Promise<Requirements | undefined> {
+  try {
+    const [found] = await db.query<{ slot: string | null }>("select to_regclass('onplan_catalog.slot')::text as slot");
+    if (!found?.slot) {
+      console.log("[catalog] not in this database; planning with the gap catalog file only");
+      return undefined;
+    }
+    const rows = await db.query(
+      `select id, node_type_id, name, question, guidance, applies_when, catalog_version, extra->'recommended' as recommended, extra->'enum_labels' as labels
+         from onplan_catalog.slot
+        where deprecated_in is null and (default_policy = 'ask' or (default_policy = 'derive' and extra->>'derive_fallback' = 'ask'))
+        order by id`,
+    );
+    if (!rows.length) return undefined;
+    const json = (v: unknown) => (typeof v === "string" ? JSON.parse(v) : v);
+    return {
+      version: rows[0].catalog_version,
+      questions: rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        question: r.question,
+        guidance: r.guidance ?? undefined,
+        nodeType: r.node_type_id,
+        appliesWhen: r.applies_when,
+        labels: json(r.labels) ?? undefined,
+        recommended: json(r.recommended) ?? [],
+        sources: [],
+      })),
+    };
+  } catch (e) {
+    console.error(`[catalog] could not be read; planning with the gap catalog file only: ${e instanceof Error ? e.message : String(e)}`);
+    return undefined;
+  }
 }
