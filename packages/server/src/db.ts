@@ -228,6 +228,7 @@ const SCHEMA = [
      version int not null,
      pr_url text not null
    )`,
+  `alter table plan_locks add column if not exists run_id text`,
   `create table if not exists repo_state (
      team_id text primary key,
      data text,

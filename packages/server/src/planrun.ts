@@ -388,7 +388,7 @@ export async function lockPlanRun(hub: Hub, teamId: string, github?: GithubApi, 
     if (!/^\.onplan\/?\s*$/m.test(gi)) gi = `${gi.trimEnd()}${gi.trim() ? "\n" : ""}.onplan/\n`;
     files[".gitignore"] = gi;
   }
-  const { prUrl, committed, version } = await lockPlan(teamId, files, { hub, github });
+  const { prUrl, committed, version } = await lockPlan(teamId, files, { hub, github, runId: (await activeRun(hub.db, teamId))?.id });
   const team = await hub.teamById(teamId);
   if (team) await hub.pushPlan(team, files["BUILD.md"]);
   await savePlanSession(hub, teamId, { state: committed ? "locked" : "checked", docs: files });

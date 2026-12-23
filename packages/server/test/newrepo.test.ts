@@ -141,7 +141,7 @@ test("merging onplan's own plan PR locks the plan, though GitHub calls its autho
   assert.equal((await planLockState(hub, team.id)).state, "pr", "another bot's PR changes nothing");
   await merge("https://github.com/ana/todo/pull/1");
   assert.equal((await planLockState(hub, team.id)).state, "locked");
-  assert.equal((await planLockState(hub, team.id, "2999-01-01T00:00:00Z")).state, "none", "a newer run still has to be saved");
+  assert.equal((await planLockState(hub, team.id, { id: "run_2", createdAt: "2999-01-01T00:00:00Z" })).state, "none", "a newer run still has to be saved");
 });
 
 test("repo names come from project names", () => {

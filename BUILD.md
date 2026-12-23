@@ -48,6 +48,7 @@ Keep small teams and their coding agents building the same thing. One plan file 
 - **D20** (2026-12-05) GitHub sign-in uses the existing GitHub App's user authorization; the user token is stored encrypted, expires with GitHub's 8-hour limit, and is used only to list repos and read the repo they pick. Email sign-up stays.
 - **D21** (2026-12-05) The daily digest is built from plan, log and drift facts only (no model call), goes only to a channel the project owner configured (Slack webhook or member email), and is triggered by an external scheduler.
 - **D22** (2026-12-23) The website has one path: Idea, Check, Choices, Look, Repo, Build, on one page per project (`/p/[id]`). Everything else is settings. Quick start and the "have AI write the plan" checkbox are retired; both now lead to New project and the planner, so D11's AI draft comes from the planner. Reason: Tim asked for a front end flow rewrite on Dec 23.
+- **D23** (2026-12-23) When a person presses the button that names it, onplan also uses their GitHub token to make a private repo on their account and add it to their App installation. This widens D20. A repo with no commits gets the plan as its first commits; every repo with commits still gets a pull request. Reason: Tim asked for a Repo step in the front end flow rewrite on Dec 23.
 
 ## Out of scope
 

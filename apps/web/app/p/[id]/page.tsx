@@ -17,7 +17,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const now = await planNow(hub, id);
   const phase = now.view?.state.phase;
   const starting = phase === undefined && ["queued", "running"].includes(now.job?.status ?? "");
-  const locked = (await planLockState(hub, id, now.view?.row.createdAt)).state === "locked";
+  const locked = (await planLockState(hub, id, now.view?.row)).state === "locked";
   return (
     <>
       <StepBar current={stepFor(starting ? "intent" : phase, locked && (phase === undefined || phase === "done" || phase === "stopped"))} />

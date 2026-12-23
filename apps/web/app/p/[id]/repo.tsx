@@ -11,13 +11,13 @@ const WEB = () => process.env.GITHUB_WEB_URL ?? "https://github.com";
 const RefreshOnReturn = () => <script dangerouslySetInnerHTML={{ __html: `document.addEventListener("visibilitychange",function(){if(!document.hidden)location.replace(location.pathname)})` }} />;
 
 /** Where the code lives: make a repo or pick one, give onplan access, save the plan in it. */
-export async function RepoStep({ action, team: given, user, runCreatedAt, refusedName }: { action: string; team: Team; user: User; runCreatedAt?: string; refusedName?: string }) {
+export async function RepoStep({ action, team: given, user, run, refusedName }: { action: string; team: Team; user: User; run: { id: string; createdAt: string }; refusedName?: string }) {
   const hub = await getHub();
   const app = !!appDeps();
   // Coming back from GitHub's install page: connect the App now instead of waiting for a webhook.
   if (app && given.repo && !given.installationId) await connectApp(hub, user.id, given.id, given.repo);
   const team = (await hub.teamById(given.id))!;
-  const lock = await planLockState(hub, team.id, runCreatedAt);
+  const lock = await planLockState(hub, team.id, run);
   const cfg = ghAuth();
   const login = await githubLogin(hub, user.id);
   const token = login ? await githubToken(hub, user.id, sessionSecret()) : undefined;

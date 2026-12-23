@@ -75,7 +75,7 @@ export async function Plan({ id, user, now: { job, view }, q }: { id: string; no
     step = (
       <>
         <Done action={action} stopped={phase === "stopped"} reason={state.exit?.reason} leftovers={await file("final/LEFTOVERS.md")} files={files} decisions={decisions} owner={await isOwner(hub, user.id, id)}>
-          <RepoStep action={action} team={team} user={user} runCreatedAt={view.row.createdAt} refusedName={q.name} />
+          <RepoStep action={action} team={team} user={user} run={view.row} refusedName={q.name} />
         </Done>
         {decisionsError && <p className="card flag">Couldn't read the decisions: {decisionsError}. Reload the page to try again.</p>}
       </>

@@ -16,7 +16,7 @@ const waitPage = async (path, text, label) => {
   }
 };
 /** The page once no job is running and it asks something, or the plan is done. */
-const waitStep = async (path) => { for (let i = 0; i < 250; i++) { const h = await (await req(path)).text(); if (!h.includes("This can take a few minutes") && /The plan is ready|Your choices|Round \d+:|A first look/.test(h)) return h; await new Promise((r) => setTimeout(r, 120)); } console.error("FAIL: no next step at", path); process.exit(1); };
+const waitStep = async (path) => { for (let i = 0; i < 250; i++) { const h = await (await req(path)).text(); if (!h.includes("This can take a few minutes") && /The plan is ready|Your choices|Round \d+:|A first look/.test(h)) return h; await new Promise((r) => setTimeout(r, 120)); } const last = await (await req(path)).text(); console.error("FAIL: no next step at", path, "\n" + last.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 900)); process.exit(1); };
 /** What a browser sends when nothing on the step is changed: hidden fields and picked options. */
 const allOk = (html) => Object.fromEntries([...html.matchAll(/<input[^>]*>/g)].map(([t]) => [/name="([^"]+)"/.exec(t)?.[1], /value="([^"]*)"/.exec(t)?.[1], t]).filter(([n, , t]) => /^(answer|preview)_/.test(n ?? "") && (t.includes('type="hidden"') || t.includes("checked"))).map(([n, v]) => [n, v]));
 

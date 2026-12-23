@@ -29,15 +29,17 @@ Without 1 to 3 nothing breaks: the page says what GitHub refused and shows the m
 - onplan stores the agent token as the repo's `ONPLAN_TOKEN` secret when it may. Otherwise it shows that as one step by hand.
 - If GitHub refuses to make the repo, its message is shown, with a link to make it on GitHub.
 - Signing in with GitHub while logged in adds GitHub to your account.
+- A finished plan no longer gets stuck on "This plan stopped partway".
 
 ## How
 
 - `packages/server/src/newrepo.ts`: make the repo, give the App access, store the secret. `firstCommit` in `github.ts` refuses any repo that has a branch.
-- `apps/web/app/p/[id]/repo.tsx`: the step. DEC-96.
+- `apps/web/app/p/[id]/repo.tsx`: the step. DEC-96, and D23 in BUILD.md, which widens D20 (what your GitHub token is used for).
 - New dependency: `libsodium-wrappers` (ISC), the library GitHub's docs use to encrypt secrets.
 
 ## Changes to know about
 
+- **A bug from before this rewrite, found while testing this branch.** The planner saves its files over several database connections at once. Now and then the older of two saves landed last, so a finished plan said "This plan stopped partway" for good. Saves of one file now go in order (`runstore.ts`, with a test that fails without the fix). It only happens on Postgres, so the live site can have it. A plan already stuck this way continues with **Try again**.
 - **Two commits, not one.** GitHub's Git data API refuses empty repos (409), so the first file goes in through the contents API and a second commit adds the rest.
 - **The first lock makes a new agent token.** Only a hash is stored, so an existing token can't be put in the secret. This happens only when onplan may write secrets, and the new one is shown once.
 - **The manifest gets only `secrets`.** GitHub's docs list no manifest key for the other two, so they're ticked by hand.
@@ -49,10 +51,11 @@ Without 1 to 3 nothing breaks: the page says what GitHub refused and shows the m
 
 | Command | Result |
 |---|---|
-| `npm test` | core 158, mcp 35, server 164, planner 55 pass, 1 skipped; 0 fail |
+| `npm test` | core 158, mcp 35, server 166, planner 55 pass, 1 skipped; 0 fail |
 | `npm run build:web` | passes |
 | `npm run e2e` | 131 checks pass, on PGlite and Postgres |
 | `npm run e2e:browser` | 25 of 25 pass |
+| `npm run e2e` in a loop on Postgres, under load | failed once in 8 runs before the save-order fix, 0 in 22 after |
 | `npm run plan -- --check` | the plan and the code agree |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
