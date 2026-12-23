@@ -22,6 +22,7 @@ Keep small teams and their coding agents building the same thing. One plan file 
 - [x] **M14** Multi-model runs — owner: tim — done when: `onplan-mcp race` runs one step with Claude Code and Codex and the project page shows the scoreboard
 - [x] **M15** Planning workflow — owner: tim — done when: a person goes from a description to a locked plan through intake, AI draft, open choices they decide, a completeness check and a lock PR (docs/PLANNING-WORKFLOW.md)
 - [x] **M16** Plan upgrades — owner: tim — done when: two-model outline differences, acceptance criteria per step and lessons from earlier builds feed the planning workflow
+- [ ] **M17** Front end rewrite — owner: tim — check: `npm run build:web && npm run e2e` — done when: a person goes from one idea box to a plan their agent can build, on one page per project, with every failure shown
 
 ## Decisions
 
@@ -46,6 +47,7 @@ Keep small teams and their coding agents building the same thing. One plan file 
 - **D19** (2026-12-05) Agent instruction files come from one source: whichever of CLAUDE.md or AGENTS.md the repo already has. The rest (Copilot, Cursor, the other of the pair) are generated and marked as generated, never edited by hand.
 - **D20** (2026-12-05) GitHub sign-in uses the existing GitHub App's user authorization; the user token is stored encrypted, expires with GitHub's 8-hour limit, and is used only to list repos and read the repo they pick. Email sign-up stays.
 - **D21** (2026-12-05) The daily digest is built from plan, log and drift facts only (no model call), goes only to a channel the project owner configured (Slack webhook or member email), and is triggered by an external scheduler.
+- **D22** (2026-12-23) The website has one path: Idea, Check, Choices, Look, Repo, Build, on one page per project (`/p/[id]`). Everything else is settings. Quick start and the "have AI write the plan" checkbox are retired; both now lead to New project and the planner, so D11's AI draft comes from the planner. Reason: Tim asked for a front end flow rewrite on Dec 23.
 
 ## Out of scope
 
@@ -93,3 +95,4 @@ Keep small teams and their coding agents building the same thing. One plan file 
 - [2026-12-23T07:27:12Z] **claude-code** M10 — Fixed the workflow onplan adds to a user's repo: milestone checks now check out the repo and run npm ci when there is a package-lock.json; the tool ref fallback is main instead of the v0.1.0 tag that was never cut (DEC-86 updated). (files: templates/agent-files/files/plan-check.yml.tmpl, .github/workflows/plan-check.yml, packages/core/src/templates.ts, packages/core/test/templates.test.ts, packages/planner/test/maintain.test.ts, DECISIONS.md, docs/DEPLOY.md)
 - [2026-12-23T09:00:00Z] **claude-code** M10 — Fixed the bugs found by walking the live site (docs/LIVE-BUGS.md): www sign-in, silent and bare form failures, form logging, stuck jobs, Mission control reasons; added Playwright tests on Postgres and a CI job (files: apps/web/proxy.ts, apps/web/lib/form.ts, apps/web/app, packages/server/src/jobs.ts, packages/server/src/hub.ts, packages/server/src/mission.ts, tests/browser, .github/workflows/ci.yml)
 - [2026-12-23T08:24:29Z] **claude-code** M10 — Unhide errors: App installation found when a repo is set, e2e on Postgres in CI, tests for the public-address redirect (files: packages/server/src/installation.ts, packages/core/src/canonical.ts, apps/web/lib/services.ts, .github/workflows/ci.yml, scripts/e2e/run.mjs)
+- [2026-12-23T08:30:17Z] **claude-code** M17 — One path through the site: idea box on the home page, New project, one plan page per project with a step bar, help page; quick start and AI-plan checkbox retired (files: apps/web/app/page.tsx, apps/web/app/new, apps/web/app/p, apps/web/app/help, apps/web/app/api/new, apps/web/lib/startplan.ts, scripts/e2e/flow.mjs, tests/browser)

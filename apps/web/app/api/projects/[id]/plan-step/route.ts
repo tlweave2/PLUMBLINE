@@ -1,9 +1,8 @@
-import { enqueueJob, jobLabel, buildPlanAnswers, lockPlanRun, activeJob, activeRun, createDbStore, saveRunMeta, validateUploads, saveUpload, uploadPath, startDecisionChange } from "@onplan/server";
-import { normaliseIntake, type IntakeForm } from "@onplan/planner";
+import { enqueueJob, jobLabel, buildPlanAnswers, lockPlanRun, activeJob, activeRun, saveRunMeta, startDecisionChange } from "@onplan/server";
 import { getHub } from "../../../../../lib/hub";
 import { memberOf, redirect } from "../../../../../lib/auth";
 import { githubFor } from "../../../../../lib/services";
-import { rateLimit } from "../../../../../lib/ratelimit";
+import { readPlanForm, startPlan } from "../../../../../lib/startplan";
 import { formRoute, userMessage } from "../../../../../lib/form";
 
 export const dynamic = "force-dynamic";
@@ -17,55 +16,13 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
   if (m instanceof Response) return m;
   const { team, user } = m;
   const hub = await getHub();
-  const back = (msg: string, err = false) => redirect(`/dashboard/${id}/plan?${err ? "err" : "msg"}=${encodeURIComponent(msg)}`, req);
-  const contentType = req.headers.get("content-type") ?? "";
-  let f: URLSearchParams;
-  let files: File[] = [];
-  if (contentType.includes("multipart/form-data")) {
-    const fd = await req.formData();
-    f = new URLSearchParams();
-    for (const [k, v] of fd.entries()) {
-      if (typeof v === "string") f.append(k, v);
-      else if (k === "images" && v.size > 0) files.push(v as File);
-    }
-  } else {
-    f = new URLSearchParams(await req.text());
-  }
+  const back = (msg: string, err = false) => redirect(`/p/${id}?${err ? "err" : "msg"}=${encodeURIComponent(msg)}`, req);
+  const { f, files } = await readPlanForm(req);
   const step = f.get("step") ?? "";
   try {
     if (step === "start") {
-      if (!process.env.ANTHROPIC_API_KEY) return back("AI plan generation needs ANTHROPIC_API_KEY on the server.", true);
-      const idea = (f.get("idea") ?? "").trim();
-      const useRepo = f.get("use_repo") === "1";
-      if (!idea && !useRepo) return back("Write the idea first.", true);
-      if (useRepo && !team.repo) return back("Link a GitHub repo first.", true);
-      if (await activeJob(hub, id)) return back("A plan step is already running for this project.", true);
-      const intake: IntakeForm = normaliseIntake({
-        users: { who: f.get("users_who") ?? "", howMany: f.get("users_how_many") ?? "", technical: f.get("users_technical") ?? "" },
-        mustHave: f.get("must_have") ?? "",
-        mustNotHave: f.get("must_not_have") ?? "",
-        stack: { language: f.get("stack_language") ?? "", framework: f.get("stack_framework") ?? "", database: f.get("stack_database") ?? "" },
-        hosting: f.get("hosting") ?? "",
-        budget: { hostingPerMonth: f.get("budget_hosting") ?? "", aiPerMonth: f.get("budget_ai") ?? "" },
-        look: { references: f.get("look_references") ?? "", images: [] },
-      });
-      let uploads: Awaited<ReturnType<typeof validateUploads>>["accepted"] = [];
-      if (files.length) {
-        if (!rateLimit(`plan-upload:${id}`, 10, 60_000)) return back("Too many image uploads. Try again later.", true);
-        const checked = await validateUploads(hub, id, await Promise.all(files.map(async (file) => ({ name: file.name, bytes: Buffer.from(await file.arrayBuffer()) }))));
-        if (checked.errors.length) return back(checked.errors.join(" "), true);
-        uploads = checked.accepted;
-      }
-      const store = await createDbStore(hub.db, id);
-      try {
-        for (const u of uploads) await saveUpload(hub, id, store.runId, u);
-        intake.look.images = uploads.map((u) => uploadPath(u.sha256));
-        const job = await enqueueJob(hub, id, "plan-run", { start: true, runId: store.runId, idea, useRepo, intake });
-        return back(`Working: ${jobLabel(job)}. This page refreshes by itself.`);
-      } catch (e) {
-        await saveRunMeta(hub.db, id, store.runId, { phase: "intent", round: 0, spentUsd: 0, status: "archived" }).catch(() => {});
-        throw e;
-      }
+      const job = await startPlan(hub, team, { idea: (f.get("idea") ?? "").trim(), useRepo: f.get("use_repo") === "1", f, files });
+      return back(`Working: ${jobLabel(job)}. This page refreshes by itself.`);
     }
     if (step === "intent-answer" || step === "answer" || step === "preview-answer") {
       const phase = PHASE[step];

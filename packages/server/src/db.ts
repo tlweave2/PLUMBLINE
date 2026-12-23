@@ -124,6 +124,7 @@ const SCHEMA = [
   `alter table users add column if not exists github_login text`,
   `alter table users add column if not exists gh_token_enc text`,
   `alter table users add column if not exists gh_token_exp text`,
+  `alter table users add column if not exists intro_seen_at text`,
   `create unique index if not exists users_github_id on users (github_id)`,
   `create table if not exists memberships (
      user_id text not null references users(id),

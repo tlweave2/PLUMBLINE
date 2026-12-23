@@ -1,7 +1,7 @@
 // One test per bug in docs/LIVE-BUGS.md. Each one failed before its fix.
 import { test, expect } from "@playwright/test";
 import pg from "pg";
-import { BASE, WWW, PASSWORD, uniq, newVisitor, signUp, alertBox, newProject, quickStart, createProject, expectLogged, serverLog } from "./helpers.mjs";
+import { BASE, WWW, PASSWORD, uniq, newVisitor, signUp, alertBox, newProject, startProject, createProject, expectLogged, serverLog } from "./helpers.mjs";
 
 test("bug 1: signing up from the www address ends signed in, on the main address", async ({ page }) => {
   await signUp(page, WWW);
@@ -9,9 +9,9 @@ test("bug 1: signing up from the www address ends signed in, on the main address
   const name = uniq("From www");
   await page.goto(`${WWW}/dashboard?x=1`);
   expect(page.url()).toBe(`${BASE}/dashboard?x=1`);
-  await newProject(page).locator("[name=name]").fill(name);
-  await newProject(page).locator("[name=generate]").uncheck();
-  await newProject(page).getByRole("button").click();
+  await page.goto(`${WWW}/new`);
+  await newProject(page).locator("[name=idea]").fill(name);
+  await newProject(page).getByRole("button", { name: "Start" }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
   await page.goto(`${WWW}/mission`);
   await expect(page.getByText(name)).toBeVisible();
@@ -19,9 +19,8 @@ test("bug 1: signing up from the www address ends signed in, on the main address
 
 test("bug 2: Create project works with only a description", async ({ page }) => {
   await signUp(page);
-  await newProject(page).locator("[name=description]").fill("A todo app for students who forget homework");
-  await newProject(page).getByRole("button").click();
-  await page.waitForURL("**/dashboard/t_**");
+  await startProject(page, "A todo app for students who forget homework");
+  await page.waitForURL("**/p/t_**");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/todo app/i);
   await page.goto(`${BASE}/mission`);
   await expect(page.locator("tbody tr")).toHaveCount(1);
@@ -29,9 +28,9 @@ test("bug 2: Create project works with only a description", async ({ page }) => 
 
 test("bug 2b: Create project with nothing filled in says what is missing and logs it", async ({ page }) => {
   await signUp(page);
-  await newProject(page).getByRole("button").click();
-  await expect(alertBox(page)).toContainText("project name");
-  await expectLogged("/api/projects", "err=");
+  await startProject(page, "");
+  await expect(alertBox(page)).toContainText("say what you're building");
+  await expectLogged("/api/new", "err=");
 });
 
 test("bug 3: GitHub links are accepted the way people paste them", async ({ page }) => {
@@ -46,31 +45,34 @@ test("bug 3: GitHub links are accepted the way people paste them", async ({ page
 
 test("bug 4: a refused form keeps what was typed and shows the reason", async ({ page }) => {
   await signUp(page);
+  await page.goto(`${BASE}/new`);
   const f = newProject(page);
-  await f.locator("[name=name]").fill("Keep me");
+  await f.locator("[name=idea]").fill("Everything I typed about the idea");
+  await f.getByText("Start from an existing repo instead").click();
   await f.locator("[name=repo]").fill("not a repo");
-  await f.locator("[name=description]").fill("Everything I typed about the idea");
-  await f.locator("[name=generate]").uncheck();
-  await f.getByRole("button").click();
+  await f.getByText("More options").click();
+  await f.locator("[name=must_have]").fill("Keep me");
+  await f.getByRole("button", { name: "Start" }).click();
   await expect(alertBox(page)).toContainText("owner/name");
-  await expect(f.locator("[name=name]")).toHaveValue("Keep me");
-  await expect(f.locator("[name=description]")).toHaveValue("Everything I typed about the idea");
-  await expect(f.locator("[name=generate]")).not.toBeChecked();
+  await expect(f.locator("[name=idea]")).toHaveValue("Everything I typed about the idea");
+  await expect(f.locator("[name=repo]")).toHaveValue("not a repo");
+  await expect(f.locator("[name=must_have]")).toHaveValue("Keep me");
+  await expect(f.locator("[name=must_have]")).toBeVisible();
 });
 
 test("bug 5: creating a project after the session ended says nothing was saved and keeps the text", async ({ page, context }) => {
   const email = await signUp(page);
-  await newProject(page).locator("[name=name]").fill("Signed out");
-  await newProject(page).locator("[name=description]").fill("Typed before the session ended");
+  await page.goto(`${BASE}/new`);
+  await newProject(page).locator("[name=idea]").fill("Typed before the session ended");
   await context.clearCookies();
-  await newProject(page).getByRole("button").click();
+  await newProject(page).getByRole("button", { name: "Start" }).click();
   await page.waitForURL("**/login**");
   await expect(alertBox(page)).toContainText("nothing was saved");
-  await expectLogged("/api/projects", "session=no");
+  await expectLogged("/api/new", "session=no");
   await page.fill("[name=email]", email);
   await page.fill("[name=password]", PASSWORD);
   await page.click("form button");
-  await expect(newProject(page).locator("[name=description]")).toHaveValue("Typed before the session ended");
+  await expect(newProject(page).locator("[name=idea]")).toHaveValue("Typed before the session ended");
 });
 
 test("bug 6: a project button pressed after the session ended shows a page, not bare text", async ({ page, context }) => {
@@ -84,19 +86,20 @@ test("bug 6: a project button pressed after the session ended shows a page, not 
 
 test("bug 7: a refused cross-site check comes back to the page with a message", async ({ page }) => {
   await signUp(page);
+  await page.goto(`${BASE}/new`);
   // What privacy add-ons do: with no referrer allowed, the browser sends "Origin: null".
   await page.evaluate(() => { const m = document.createElement("meta"); m.name = "referrer"; m.content = "no-referrer"; document.head.append(m); });
-  await newProject(page).locator("[name=name]").fill("Refused");
-  await newProject(page).getByRole("button").click();
+  await newProject(page).locator("[name=idea]").fill("Refused");
+  await newProject(page).getByRole("button", { name: "Start" }).click();
   await expect(alertBox(page)).toContainText("Reload the page");
-  await expect(page.getByRole("heading", { name: "Your projects" })).toBeVisible();
-  await expectLogged("/api/projects", "same_origin=no", "origin=null");
+  await expect(page.getByRole("heading", { name: "New project" })).toBeVisible();
+  await expectLogged("/api/new", "same_origin=no", "origin=null");
 });
 
 test("bug 8: quick start for a repo that can't be read says so and leaves no broken project", async ({ page }) => {
   await signUp(page);
-  await quickStart(page).locator("[name=repo]").fill(`nobody/${uniq("missing")}`);
-  await quickStart(page).getByRole("button").click();
+  await page.goto(`${BASE}/new?repo=${encodeURIComponent(`nobody/${uniq("missing")}`)}`);
+  await newProject(page).getByRole("button", { name: "Start" }).click();
   await expect(alertBox(page)).toContainText("on GitHub");
   await page.goto(`${BASE}/mission`);
   await expect(page.getByText("No projects yet")).toBeVisible();
@@ -106,10 +109,11 @@ test("bug 9: starting again with a repo you already use opens that project", asy
   await signUp(page);
   const repo = `octo/${uniq("again")}`;
   const id = await createProject(page, "First", repo);
-  await page.goto(`${BASE}/dashboard`);
-  await quickStart(page).locator("[name=repo]").fill(repo);
-  await quickStart(page).getByRole("button").click();
-  await page.waitForURL(`**/dashboard/${id}**`);
+  await page.goto(`${BASE}/new`);
+  await newProject(page).getByText("Start from an existing repo instead").click();
+  await newProject(page).locator("[name=repo]").fill(repo);
+  await newProject(page).getByRole("button", { name: "Start" }).click();
+  await page.waitForURL(`**/p/${id}**`);
   await expect(alertBox(page)).toContainText("already");
 });
 
@@ -117,23 +121,21 @@ test("bug 10: the Working message goes away when the job ends, and other people'
   const slow = await (await browser.newContext()).newPage();
   const quick = await (await browser.newContext()).newPage();
   await Promise.all([signUp(slow), signUp(quick)]);
-  const create = async (p, text) => { await newProject(p).locator("[name=name]").fill(uniq("Job")); await newProject(p).locator("[name=description]").fill(text); await newProject(p).getByRole("button").click(); await p.waitForURL("**/dashboard/t_**"); };
-  await create(slow, "SLOWAI a slow idea");
-  await expect(slow.getByText("Working: writing the plan")).toHaveCount(1);
-  await create(quick, "A quick idea");
-  await expect(quick.getByText("Plan written by AI")).toBeVisible({ timeout: 10_000 });
+  await startProject(slow, "SLOWAI a slow idea");
+  await expect(slow.getByText("Working: starting the plan run")).toHaveCount(1);
+  await startProject(quick, "A quick idea");
+  await expect(quick.getByRole("heading", { name: "Is this what you're building?" })).toBeVisible({ timeout: 10_000 });
   await expect(quick.getByText("Working:")).toHaveCount(0);
-  await expect(slow.getByText("Working: writing the plan")).toHaveCount(1);
-  await expect(slow.getByText("Plan written by AI")).toBeVisible({ timeout: 20_000 });
+  await expect(slow.getByText("Working: starting the plan run")).toHaveCount(1);
+  await expect(slow.getByRole("heading", { name: "Is this what you're building?" })).toBeVisible({ timeout: 20_000 });
   await expect(slow.getByText("Working:")).toHaveCount(0);
 });
 
 test("bug 11: text typed while a job runs is not wiped by the page refresh", async ({ page }) => {
   await signUp(page);
-  await newProject(page).locator("[name=name]").fill("Typing");
-  await newProject(page).locator("[name=description]").fill("SLOWAI typing while it works");
-  await newProject(page).getByRole("button").click();
-  await page.waitForURL("**/dashboard/t_**");
+  await startProject(page, "SLOWAI typing while it works");
+  await page.waitForURL("**/p/t_**");
+  await page.goto(page.url().replace("/p/", "/dashboard/"));
   const slack = page.locator("[name=slack]");
   await slack.fill("https://hooks.slack.com/services/typed");
   await expect(page.getByText("This step finished")).toBeVisible({ timeout: 25_000 });
@@ -154,20 +156,21 @@ test("bug 12: Mission control says why a row is empty and links to the project",
   await expect(page.getByRole("row", { name: /Bad repo/ })).toContainText("GitHub App is not set up on this server");
   await expect.poll(() => serverLog()).toContain("[mission]");
   await page.getByRole("link", { name: "No repo here" }).click();
-  await page.waitForURL(`**/dashboard/${id}`);
+  await page.waitForURL(`**/p/${id}`);
 });
 
 test("bug 13: a slow button says Working and can't be pressed twice", async ({ page }) => {
   await signUp(page);
   let posts = 0;
   // 204 keeps the page open, like a server that has not answered yet.
-  await page.route("**/api/projects", (route) => { posts++; return route.fulfill({ status: 204 }); });
-  await newProject(page).locator("[name=name]").fill("Once");
+  await page.route("**/api/new", (route) => { posts++; return route.fulfill({ status: 204 }); });
+  await page.goto(`${BASE}/new`);
+  await newProject(page).locator("[name=idea]").fill("Once");
   const b = newProject(page).locator("button");
   await b.click();
   await expect(b).toHaveText("Working…");
   await expect(b).toBeDisabled();
-  await newProject(page).locator("[name=name]").press("Enter");
+  await newProject(page).evaluate((f) => f.requestSubmit());
   await page.waitForTimeout(300);
   expect(posts).toBe(1);
 });
@@ -185,7 +188,7 @@ test("bug 14: unknown pages and projects explain themselves and link home", asyn
 test("bug 15: messages in the planner are written for the website, not the command line", async ({ page }) => {
   await signUp(page);
   const id = await createProject(page, "Planner words");
-  await page.goto(`${BASE}/dashboard/${id}/plan`);
+  await page.goto(`${BASE}/p/${id}`);
   await page.fill("[name=idea]", "A tool that counts words in a file.");
   await page.getByRole("button", { name: "Start the plan" }).click();
   await expect(page.getByRole("heading", { name: "Is this what you're building?" })).toBeVisible({ timeout: 20_000 });
@@ -214,20 +217,20 @@ test("bug 16: every form post is logged without secrets", async ({ page }) => {
 
 test("bug 17: a crash inside a form shows a message on the page and is logged", async ({ page }) => {
   await signUp(page);
-  await page.goto(`${BASE}/dashboard`);
+  await page.goto(`${BASE}/new`);
   // Postgres refuses a zero byte in text, which used to end in a bare 500 or a raw database error.
-  await page.evaluate(() => { document.querySelector('form[action="/api/projects"] [name=name]').value = "x"; document.querySelector('form[action="/api/projects"]').addEventListener("formdata", (e) => e.formData.set("name", "bad\u0000name")); });
-  await newProject(page).getByRole("button").click();
+  await page.evaluate(() => { document.querySelector('form[action="/api/new"] [name=idea]').value = "x"; document.querySelector('form[action="/api/new"]').addEventListener("formdata", (e) => e.formData.set("idea", "bad\u0000name")); });
+  await newProject(page).getByRole("button", { name: "Start" }).click();
   await expect(alertBox(page)).toContainText("Something went wrong on the server");
   await expect(alertBox(page)).not.toContainText("encoding");
-  await expectLogged("/api/projects", "err=\"Something went wrong");
+  await expectLogged("/api/new", "err=\"Something went wrong");
   expect(serverLog()).toContain("[error] error: invalid byte sequence");
 });
 
 test("bug 18: settings left blank, as in .env.example, use their defaults", async ({ page }) => {
   await signUp(page);
   const id = await createProject(page, "Blank budget");
-  await page.goto(`${BASE}/dashboard/${id}/plan`);
+  await page.goto(`${BASE}/p/${id}`);
   await page.fill("[name=idea]", "A tool that counts words in a file.");
   await page.getByRole("button", { name: "Start the plan" }).click();
   await expect(page.getByText(/Spend on this run: \$0\.\d\d of \$20\.00/)).toBeVisible({ timeout: 20_000 });
@@ -251,7 +254,7 @@ test("bug 19: a job cut off by a restart is picked up again instead of locking e
 test("bug 20: a plan that fails partway can be tried again or started over", async ({ page }) => {
   await signUp(page);
   const id = await createProject(page, "Partway");
-  const plan = `${BASE}/dashboard/${id}/plan`;
+  const plan = `${BASE}/p/${id}`;
   for (const button of ["Try again", "Start over"]) {
     await page.goto(plan);
     await page.fill("[name=idea]", `A tool that counts words in a file. FAILONCE-${uniq("x").replace(/-/g, "")}`);
@@ -271,7 +274,7 @@ test("bug 20: a plan that fails partway can be tried again or started over", asy
 test("bug 21: a choice the plan already answered can be kept, and the way to do it is visible", async ({ page }) => {
   await signUp(page);
   const id = await createProject(page, "Already answered");
-  await page.goto(`${BASE}/dashboard/${id}/plan`);
+  await page.goto(`${BASE}/p/${id}`);
   await page.fill("[name=idea]", "A tool that counts words in a file.");
   await page.getByRole("button", { name: "Start the plan" }).click();
   await expect(page.getByRole("heading", { name: "Is this what you're building?" })).toBeVisible({ timeout: 20_000 });

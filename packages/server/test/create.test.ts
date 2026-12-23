@@ -1,6 +1,6 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { openPglite, migrate, Hub, signUp, createProject, isOwner, projectsFor, parseRepoInput, nameFromIdea, planModelInfo, buildMissionRows } from "../src/index.js";
+import { openPglite, migrate, Hub, signUp, createProject, isOwner, introSeen, markIntroSeen, projectsFor, parseRepoInput, nameFromIdea, planModelInfo, buildMissionRows } from "../src/index.js";
 
 const dbs: { close(): Promise<void> }[] = [];
 after(async () => { for (const d of dbs) await d.close(); });
@@ -46,4 +46,12 @@ test("mission rows carry the GitHub error and whether agent files were ever chec
   const broken = rows.find((r) => r.project === "Broken")!;
   assert.deepEqual([broken.read, broken.error, broken.agentFilesChecked], [false, "GitHub repo 404", false]);
   assert.equal(rows.find((r) => r.project === "No repo")!.repo, null);
+});
+
+test("first-run cards stay hidden for one person after Got it", async () => {
+  const h = await hub();
+  const [a, b] = [await signUp(h, "a@example.com", "a long password"), await signUp(h, "b@example.com", "a long password")];
+  assert.equal(await introSeen(h, a.id), false);
+  await markIntroSeen(h, a.id);
+  assert.deepEqual([await introSeen(h, a.id), await introSeen(h, b.id)], [true, false]);
 });
