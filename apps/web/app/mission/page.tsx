@@ -46,7 +46,7 @@ export default async function Mission({ searchParams }: { searchParams: Promise<
         <tbody>
           {rows.map((r) => (
             <tr key={r.id} style={{ borderTop: "1px solid var(--line)" }}>
-              <td><a href={`/dashboard/${r.id}`}>{r.project}</a></td>
+              <td><a href={`/p/${r.id}`}>{r.project}</a></td>
               <td>{r.defaultBranch}</td>
               <td>{!r.read ? "—" : `${r.openPrs} open${(r.stale ?? 0) + (r.unmergeable ?? 0) + (r.failingCi ?? 0) + (r.drift ?? 0) > 0 ? ` (${r.stale ?? 0} stale, ${r.unmergeable ?? 0} unmergeable, ${r.failingCi ?? 0} failing CI, ${r.drift ?? 0} drift)` : ""}`}</td>
               <td>{r.live.length ? r.live.map((d, i) => <div key={i}>{d.environment}: {d.commit.slice(0, 7)} · {d.status} · behind by {d.behindBy}</div>) : "—"}</td>

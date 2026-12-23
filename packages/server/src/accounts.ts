@@ -51,6 +51,14 @@ export async function userById(hub: Hub, id: string): Promise<User | undefined> 
   return rows[0] ? { id: rows[0].id, email: rows[0].email } : undefined;
 }
 
+/** Whether this person has dismissed the first-run cards. */
+export async function introSeen(hub: Hub, userId: string): Promise<boolean> {
+  return !!(await hub.db.query(`select intro_seen_at from users where id = $1`, [userId]))[0]?.intro_seen_at;
+}
+export async function markIntroSeen(hub: Hub, userId: string): Promise<void> {
+  await hub.db.query(`update users set intro_seen_at = coalesce(intro_seen_at, $2) where id = $1`, [userId, iso()]);
+}
+
 /* ------------------------------ sessions ------------------------------ */
 
 export const SESSION_COOKIE = "plm_session";

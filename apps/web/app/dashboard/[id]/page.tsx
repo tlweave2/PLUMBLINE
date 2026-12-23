@@ -60,7 +60,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
       <JobStatus job={job} active={active} quiet={!!q.err || (!!q.msg && !q.msg.startsWith("Working:"))} />
       <p className="mute">AI spend this month: {"$" + spent.toFixed(2)} of {"$" + budget.toFixed(2)}</p>
       {p && <p className="mute">{p.done} of {p.total} milestones done · <a href={`/t/${team.slug}`}>public read-only page</a></p>}
-      <p><a href={`/dashboard/${id}/plan`}><b>Plan with onplan</b></a> <span className="mute">— intake, AI draft, open choices, check and lock</span></p>
+      <p><a href={`/p/${id}`}><b>Open the plan</b></a></p>
 
       <h2>1 · Connect Claude</h2>
       <div className="card">
@@ -164,22 +164,10 @@ export default async function Manage({ params, searchParams }: { params: Promise
           )}
         </div>
       )}
-      {planSession && !team.planMd.trim() ? (
+      {!team.planMd.trim() && (
         <div className="card">
-          <b>Finish the plan workflow</b>
-          <p className="mute">This project has a plan in progress. Finish the plan workflow and lock it to write BUILD.md.</p>
-          <p><a href={`/dashboard/${id}/plan`}>Open the plan workflow</a></p>
+          <p>No plan yet. onplan can write one with you, or paste your own below. <a href={`/p/${id}`}>Open the plan</a></p>
         </div>
-      ) : (
-        <form method="post" action={`/api/projects/${id}/generate`} className="card">
-          <p><b>{team.planMd.trim() ? "Redraft the Design with AI" : "Draft the Design with AI"}</b> {!ai && <span className="mute">(needs ANTHROPIC_API_KEY on this server)</span>}</p>
-          <p><textarea name="description" rows={3} placeholder="What are you building, and for whom?" style={{ width: "100%" }} /></p>
-          <p>
-            <label><input type="checkbox" name="from_repo" value="1" defaultChecked={!!team.repo} /> Read the linked repo ({team.repo ?? "none linked"})</label>
-            {team.planMd.trim() && <><br /><label><input type="checkbox" name="overwrite" value="1" /> Replace the existing plan</label></>}
-          </p>
-          <button disabled={busy || !ai}>Generate</button>
-        </form>
       )}
       <form method="post" action={`/api/projects/${id}/plan`} className="card">
         <p><b>BUILD.md</b> <span className="mute">Edit freely. Agents see changes right away.</span></p>

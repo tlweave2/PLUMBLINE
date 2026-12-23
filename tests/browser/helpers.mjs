@@ -27,19 +27,28 @@ export async function signUp(page, base = BASE) {
 
 /** The message at the top of the page (Next adds an empty alert of its own, so role alone is not enough). */
 export const alertBox = (page) => page.locator('[data-notice="err"][role="alert"]');
-export const newProject = (page) => page.locator('form[action="/api/projects"]');
-export const quickStart = (page) => page.locator('form[action="/api/quickstart"]');
+export const newProject = (page) => page.locator('form[action="/api/new"]');
 
-/** Create a project without AI and end on its page. Returns the project id. */
+/** Open New project, say what to build and press Start. */
+export async function startProject(page, idea) {
+  await page.goto(`${BASE}/new`);
+  await newProject(page).locator("[name=idea]").fill(idea);
+  await newProject(page).getByRole("button", { name: "Start" }).click();
+}
+
+/** Create a project without a plan and open its settings page. Returns the project id. */
 export async function createProject(page, name = uniq("Project"), repo) {
   await page.goto(`${BASE}/dashboard`);
-  const f = newProject(page);
-  await f.locator("[name=name]").fill(name);
-  if (repo) await f.locator("[name=repo]").fill(repo);
-  await f.locator("[name=generate]").uncheck();
-  await f.getByRole("button").click();
+  // Posted from the page, as a form would be; there is no button for this any more.
+  await page.evaluate((fields) => {
+    const f = Object.assign(document.createElement("form"), { method: "post", action: "/api/projects" });
+    for (const [k, v] of Object.entries(fields)) f.append(Object.assign(document.createElement("input"), { name: k, value: v }));
+    document.body.append(f);
+    f.submit();
+  }, { name, ...(repo ? { repo } : {}) });
   await page.waitForURL("**/dashboard/t_**");
-  return /t_[\w-]+/.exec(page.url())[0];
+  const id = /t_[\w-]+/.exec(page.url())[0];
+  return id;
 }
 
 export const serverLog = () => readFileSync(process.env.E2E_APP_LOG, "utf8");

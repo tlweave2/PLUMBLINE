@@ -11,12 +11,15 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       <h1>{signup ? "Create your account" : "Log in"}</h1>
       <Notice err={q.err ?? q.error} />
       {ghAuth() && (
-        <p><a href={`/api/auth/github?next=${encodeURIComponent(q.next ?? "/dashboard")}`}><button type="button">Continue with GitHub</button></a> <span className="mute">or use email below</span></p>
+        <>
+          <p><a className="btn" href={`/api/auth/github?next=${encodeURIComponent(q.next ?? "/dashboard")}`}>Continue with GitHub</a></p>
+          <p className="mute">or use email</p>
+        </>
       )}
       <form method="post" action={`/api/auth/${signup ? "signup" : "login"}`} className="card">
         <input type="hidden" name="next" value={q.next ?? "/dashboard"} />
-        <p><input name="email" type="email" placeholder="Email" required autoComplete="email" style={{ width: "100%" }} /></p>
-        <p><input name="password" type="password" placeholder={signup ? "Password (10+ characters)" : "Password"} required minLength={signup ? 10 : 1} autoComplete={signup ? "new-password" : "current-password"} style={{ width: "100%" }} /></p>
+        <p><input name="email" aria-label="Email" type="email" placeholder="Email" required autoComplete="email" style={{ width: "100%" }} /></p>
+        <p><input name="password" aria-label="Password" type="password" placeholder={signup ? "Password (10+ characters)" : "Password"} required minLength={signup ? 10 : 1} autoComplete={signup ? "new-password" : "current-password"} style={{ width: "100%" }} /></p>
         <button>{signup ? "Sign up" : "Log in"}</button>
       </form>
       <p className="mute">

@@ -19,16 +19,19 @@ GET and HEAD requests on any host other than the one in `ONPLAN_PUBLIC_URL` answ
 | POST | `/api/auth/signup`, `/api/auth/login`, `/api/auth/logout` | form post | Email and password accounts (scrypt), session cookie. |
 | GET | `/api/auth/github` | none | Starts Sign in with GitHub (GitHub App user authorization). |
 | GET | `/api/auth/github/callback` | GitHub | Finishes GitHub sign-in. |
+| POST | `/api/start` | same origin | The home page's box: keeps `idea` in the HttpOnly cookie `plm_idea` (2 KB, 30 minutes) and redirects to `/new`, by way of sign-up when signed out. |
+| POST | `/api/intro` | session, same origin | Hides the first-run cards on `/new` for this account. |
 | POST | `/api/invite/[token]` | session | Joins a project with a one-time invite. |
 
 ## Projects
 | Method | Path | Auth | What it does |
 |---|---|---|---|
-| POST | `/api/projects` | session | Creates a project from any of a name, a description and a repo (a GitHub link or `owner/name`). With no name, one is made from the repo or the description. A repo already linked to one of your projects redirects to that project. |
+| POST | `/api/new` | session | The New project page: makes a project from `idea` and/or `repo` (or `repo_pick`), with the optional intake fields and `images` of `plan-step` `start`, starts the planner and redirects to `/p/[id]`. If the planner can't start, the project is not kept. |
+| POST | `/api/projects` | session | Creates a project without a plan, for scripts and tests; `generate=1` with a description or repo redirects to `/new` with both filled in. Takes any of a name, a description and a repo (a GitHub link or `owner/name`). With no name, one is made from the repo or the description. A repo already linked to one of your projects redirects to that project. |
 | POST | `/api/projects/[id]/[action]` | session, member | `plan` save, `generate` AI plan, `rotate` agent token, `repo` link (also connects the GitHub App at once when it is installed there and the person's GitHub sign-in can push to the repo; the same happens for a repo given to `/api/projects` and `/api/quickstart`), `apply` or `dismiss` a proposal, `review` AI plan review, `invite`, `remove-member`, `delete`, `digest-setting`, `digest-test`, `writeback-setting`, `writeback`, `propose-fix`, `source-setting`, `deploy-setting`, `url-checks`. |
 | POST | `/api/projects/[id]/plan-step` | session, member | Planner engine actions: `start` (idea, optional intake fields and image files), `intent-answer`, `answer`, `preview-answer`, `change-decision` (owner), `lock`, `resume` (run the failed step again), `start-over` (drop an unfinished run). Form posts become the shared answers.md text and parser errors show on the page. |
 | GET | `/api/projects/[id]/uploads/[sha]` | session, member | Serves a project's uploaded look image with the sniffed type, `X-Content-Type-Options: nosniff` and `Content-Disposition: inline`. Never public. |
-| POST | `/api/quickstart` | session | Creates a project from a repo, writes the plan with AI, checks recent PRs. Refuses a repo it can't read, without creating anything; a repo you already use redirects to its project. |
+| POST | `/api/quickstart` | session | Retired: redirects to `/new` with the repo filled in. |
 | POST | `/api/teams` | open only when `ONPLAN_OPEN_TEAMS=1` | Anonymous team creation for scripts and local tests. |
 | GET, PUT | `/api/plan` | agent token | Read or replace the hosted BUILD.md (CLI `push` and `pull`). |
 | POST | `/api/races` | agent token | Upload race results `{ results: RaceResult[] }` for the project's Scoreboard. |
@@ -59,6 +62,7 @@ GET and HEAD requests on any host other than the one in `ONPLAN_PUBLIC_URL` answ
 ## Public pages and feeds
 | Method | Path | Auth | What it does |
 |---|---|---|---|
+| GET | `/help` | none | How it works. |
 | GET | `/t/[slug]` | none | Public team page. |
 | GET | `/t/[slug]/feed.xml` | none | Atom feed of the agent log, drift flags and questions. |
 | GET | `/demo` | none | Read-only demo project. |

@@ -1,7 +1,7 @@
 /**
  * The site's only browser script. Forms work without it. It:
  * - shows "Working…" on a pressed button and ignores a second press,
- * - puts typed text back when a form is refused or the session ended (kept in this tab only, never passwords or files),
+ * - puts typed text back when a form is refused, a data-keep button was pressed or the session ended (kept in this tab only, never passwords or files),
  * - reloads a page while a job runs, unless something has been typed on it.
  */
 export const clientScript = `(function(){
@@ -12,19 +12,19 @@ function skip(el){return !el.name||el.type==="password"||el.type==="file"||el.ty
 function tick(el){return el.type==="checkbox"||el.type==="radio"}
 function store(v){try{v?sessionStorage.setItem(KEY,JSON.stringify(v)):sessionStorage.removeItem(KEY)}catch(e){}}
 function load(){try{return JSON.parse(sessionStorage.getItem(KEY)||"null")}catch(e){return null}}
-function save(f){var a=f.getAttribute("action")||"";if(a==="/api/auth/logout")return store(null);if(a.indexOf("/api/auth/")===0)return;
+function save(f,b){var a=f.getAttribute("action")||"";if(a==="/api/auth/logout")return store(null);if(a.indexOf("/api/auth/")===0)return;
 var v=[];each(f.elements,function(el){if(!skip(el))v.push([el.name,tick(el)?el.value:"",tick(el)?el.checked:el.value])});
-store({action:a,index:same(f).indexOf(f),at:Date.now(),values:v})}
+store({action:a,index:same(f).indexOf(f),at:Date.now(),values:v,keep:!!(b&&b.getAttribute("data-keep"))})}
 function restore(){var s=load();if(!s)return;if(Date.now()-s.at>18e5)return store(null);
 if(location.pathname==="/login"){s.login=true;return store(s)}
-if(!s.login&&!new URLSearchParams(location.search).get("err"))return store(null);
+if(!s.login&&!s.keep&&!new URLSearchParams(location.search).get("err"))return store(null);
 var f=Array.prototype.filter.call(document.forms,function(x){return x.getAttribute("action")===s.action})[s.index];if(!f)return;
-s.values.forEach(function(v){each(f.elements,function(el){if(el.name!==v[0]||skip(el))return;if(tick(el)){if(el.value===v[1])el.checked=v[2]}else el.value=v[2]})});
+s.values.forEach(function(v){each(f.elements,function(el){if(el.name!==v[0]||skip(el))return;if(!tick(el)&&v[2]&&el.closest("details"))el.closest("details").open=true;if(tick(el)){if(el.value===v[1])el.checked=v[2]}else el.value=v[2]})});
 store(null)}
 function idle(f){f.removeAttribute("data-busy");each(f.querySelectorAll("button[data-label]"),function(b){b.textContent=b.getAttribute("data-label");b.removeAttribute("data-label");b.disabled=false})}
 document.addEventListener("submit",function(e){var f=e.target;if(e.defaultPrevented)return;
 if(f.getAttribute("data-busy")){e.preventDefault();return}
-f.setAttribute("data-busy","1");save(f);var b=e.submitter||f.querySelector("button");
+f.setAttribute("data-busy","1");var b=e.submitter||f.querySelector("button");save(f,b);
 setTimeout(function(){if(b){b.setAttribute("data-label",b.textContent);b.textContent="Working\\u2026";b.disabled=true}},0);
 setTimeout(function(){idle(f)},9e4)});
 window.addEventListener("pageshow",function(e){if(e.persisted)each(document.querySelectorAll("form[data-busy]"),idle)});

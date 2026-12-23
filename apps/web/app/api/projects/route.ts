@@ -1,9 +1,10 @@
-import { createProject, enqueueJob, nameFromIdea, parseRepoInput } from "@onplan/server";
+import { createProject, nameFromIdea, parseRepoInput } from "@onplan/server";
 import { getHub } from "../../../lib/hub";
 import { redirect, sameOrigin, userFromRequest } from "../../../lib/auth";
-import { connectApp, getLlm } from "../../../lib/services";
+import { connectApp } from "../../../lib/services";
 import { repoTaken } from "../../../lib/repos";
 import { rateLimit } from "../../../lib/ratelimit";
+import { toNew } from "../../../lib/idea";
 import { formRoute, userMessage, withError, SIGNED_OUT } from "../../../lib/form";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ export const POST = formRoute(async (req: Request) => {
   const repo = parseRepoInput(typedRepo) ?? "";
   if (typedRepo && !repo) return fail("Project not created: the repo must look like owner/name or a GitHub link.");
   const description = (f.get("description") ?? "").trim();
+  if (f.get("generate") === "1" && (description || repo)) return toNew(req, description, repo); // plans start on the New project page
   const name = (f.get("name") ?? "").trim() || repo.split("/")[1] || nameFromIdea(description);
   if (!name) return fail("Project not created: write a project name, or a line about what you're building.");
   const hub = await getHub();
@@ -33,19 +35,7 @@ export const POST = formRoute(async (req: Request) => {
   }
   const { team, token } = created;
   if (repo) await connectApp(hub, user.id, team.id, repo);
-  let note = "";
-  if (f.get("generate") === "1" && (description || repo)) {
-    const llm = getLlm();
-    if (!llm) note = "Project created. AI plan generation needs ANTHROPIC_API_KEY on the server, so write the plan yourself below.";
-    else
-      try {
-        await enqueueJob(hub, team.id, "generate-plan", { description, fromRepo: !!repo && f.get("from_repo") === "1" });
-        note = "Working: writing the plan. This page refreshes by itself.";
-      } catch (e: any) {
-        note = `Project created, but the AI plan failed: ${userMessage(e)}`;
-      }
-  }
-  return redirect(`/dashboard/${team.id}?msg=${encodeURIComponent(note || "Project created.")}`, req, {
+  return redirect(`/dashboard/${team.id}?msg=${encodeURIComponent("Project created.")}`, req, {
     "set-cookie": `plm_flash=${encodeURIComponent(token)}; Path=/dashboard; HttpOnly; SameSite=Lax; Max-Age=120`,
   });
 });

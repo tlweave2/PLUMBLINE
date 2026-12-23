@@ -1,22 +1,21 @@
-import { currentUser } from "../lib/auth";
+import { Notice } from "../components/notice";
 
 export const dynamic = "force-dynamic";
 
-export default async function Home() {
-  const user = await currentUser();
+export default async function Home({ searchParams }: { searchParams: Promise<{ err?: string; msg?: string }> }) {
+  const q = await searchParams;
   return (
     <>
-      <h1>onplan</h1>
-      <p>One shared build plan for your team and everyone's coding agents. Sign up, create a project, and AI drafts the plan (<code>BUILD.md</code>) from your idea or your existing repo. Then onplan keeps checking that the plan is complete and that the work follows it: agents read it at the start of a session and log at the end, claim milestones so they don't collide, and pull requests that drift get a comment citing the decision they break.</p>
-      <p>Works as a <b>custom connector in Claude</b> and with Claude Code, Cursor and any MCP client. Free and open source; it only ever asks to read repo contents and comment on pull requests.</p>
-      <p>{user ? <a href="/dashboard"><button>Open your projects</button></a> : <><a href="/login?mode=signup"><button>Sign up</button></a> <a href="/login">Log in</a></>} <a href="/demo">See a live demo (no sign-up)</a></p>
-      <h2>How it works</h2>
-      <ol>
-        <li>Create a project. AI writes <code>BUILD.md</code>: goal, milestones, decisions, out of scope.</li>
-        <li>Add the connector in Claude (just the URL, then log in) or give agents a token.</li>
-        <li>Agents call <code>get_plan</code>, <code>claim_milestone</code>, <code>log_change</code>; merges update the plan; a read-only page shows everyone where it stands.</li>
-      </ol>
-      <p className="mute"><a href="https://github.com/tlweave2/PLUMBLINE">Source on GitHub</a></p>
+      <h1>onplan turns your idea into a build plan</h1>
+      <p>Coding agents follow the plan, and onplan checks that they do.</p>
+      <Notice msg={q.msg} err={q.err} />
+      <form method="post" action="/api/start" className="card">
+        <p><label htmlFor="idea"><b>What are you building, and for whom?</b></label></p>
+        <p><textarea id="idea" name="idea" rows={4} maxLength={2000} style={{ width: "100%" }} placeholder="A to-do app for students who forget homework." /></p>
+        <button>Start</button>
+      </form>
+      <p><a href="/demo">See a live demo</a> · <a href="/help">How it works</a></p>
+      <p className="mute">Free and open source. <a href="https://github.com/tlweave2/PLUMBLINE">Source on GitHub</a></p>
     </>
   );
 }
