@@ -15,6 +15,7 @@ Merge in this order. Each branch is stacked on the one before.
 | 5 | `overnight/flow-3-catalog` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/flow-3-catalog?expand=1) | docs/pull-requests/5-flow-3-catalog.md | Planner asks the requirements catalog's questions with recommended answers |
 | 6 | `overnight/flow-4-repo` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/flow-4-repo?expand=1) | docs/pull-requests/6-flow-4-repo.md | Repo step: makes a private repo or uses yours, saves the plan in it, stores the agent token. Also fixes finished plans stuck on "stopped partway" |
 | 7 | `overnight/flow-5-build` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/flow-5-build?expand=1) | docs/pull-requests/7-flow-5-build.md | Build view with one command to copy, a Settings page, old project page removed |
+| 8 | `overnight/flow-6-docs` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/flow-6-docs?expand=1) | docs/pull-requests/8-flow-6-docs.md | Docs say main, describe the new flow, and add docs/USING.md |
 
 ### Tests run
 
@@ -27,6 +28,7 @@ Merge in this order. Each branch is stacked on the one before.
 | `overnight/flow-3-catalog` | cd5f1fc | core 158, mcp 35, server 156, planner 55 pass; 1 skipped; 0 fail | pass | 124 checks pass, on PGlite and Postgres | 25 of 25 pass |
 | `overnight/flow-4-repo` | 21ff46a | core 158, mcp 35, server 166, planner 55 pass; 1 skipped; 0 fail | pass | 131 checks pass, on PGlite and Postgres | 25 of 25 pass |
 | `overnight/flow-5-build` | 5454426 | core 156, mcp 35, server 163, planner 55 pass; 1 skipped; 0 fail (6 tests of removed code gone, 1 new) | pass | 134 checks pass, on PGlite and Postgres | 26 of 26 pass |
+| `overnight/flow-6-docs` | ab22aa0 | core 156, mcp 35, server 163, planner 55 pass; 1 skipped; 0 fail | pass | 134 checks pass | 26 of 26 pass |
 
 ### Needs Tim
 
