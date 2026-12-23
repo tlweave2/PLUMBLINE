@@ -81,7 +81,7 @@ Not yet done: running live on real repos (M10), and requirements R4 onward.
 - Drafting and approval rule: the AI drafts the Design section first and asks about every unclear point; milestones are not written until the person answers the questions and approves the Design. Only then does the AI write the milestones. The model never approves a Design or completes a milestone.
 - Milestone check and deliver rule: a milestone is done only when its runnable check passes and the design items it lists under `delivers:` exist. A failed check leaves it open. Model merge proposals never complete a milestone.
 - PR check `breaks_design`: the drift check reads the Design section; a change that breaks a design item gets verdict `breaks_design`, names the exact item (`this breaks S#`) and is commented only with high confidence. A PR that edits the Design section is flagged as a design change that only counts after the project owner approves and merges it.
-- Project page Design block: `/dashboard/[id]` shows a `Design` block listing each design item as `built` or `not built`, plus the Design draft, question, approve and redraft forms.
+- Project page Design block: the Build view at `/p/[id]` lists each design item as `built` or `not built`.
 - Legacy prompt: old plans without a Design section keep working; `get_plan` and the project page tell the reader to add a `## Design` section with numbered S1, S2... items.
 
 ## Out of scope
@@ -109,7 +109,7 @@ Not yet done: running live on real repos (M10), and requirements R4 onward.
 
 - Language and framework: TypeScript, Node 22, Next.js 16 (`apps/web`), node:test.
 - Data: Postgres 18 in production (Coolify resource), PGlite locally and in tests.
-- Hosting and deploy target: Coolify on Tim's Contabo VPS (8 cores, 24 GB), Railpack build, domains https://onplan.dev and https://www.onplan.dev, deploying from branch `claude/lucid-mayer-p3san4`. Anthropic and DeepSeek keys are environment variables set in Coolify.
+- Hosting and deploy target: Coolify on Tim's Contabo VPS (8 cores, 24 GB), Railpack build, domains https://onplan.dev and https://www.onplan.dev, deploying from branch `main`. Anthropic and DeepSeek keys are environment variables set in Coolify.
 - Key libraries: `@modelcontextprotocol/sdk` (MCP), `pg` and `@electric-sql/pglite` (storage), `next` and `react` and `react-dom` (web), `zod` (validation), `typescript` (build and types), `@anthropic-ai/sdk` (model calls).
 - Planning engine: `packages/planner` (`npm run plan`, `--check`, `--replan`), the backend the website runs and the PR check.
 
@@ -129,7 +129,7 @@ Every dependency in every `package.json`, at the version its manifest pins:
 
 ## Pages
 
-- `/` home, `/login` sign-up and log-in, `/dashboard` project list, `/dashboard/[id]` project (plan, health, members, settings; gains Agent files, Propose fix, Scoreboard, and the Design block with draft and approve forms), `/dashboard/[id]/plan` plan workflow page (new, R16 to R22), `/t/[slug]` public team page, `/invite/[token]`, `/demo`, `/oauth/authorize` consent screen. New: `/mission` mission control.
+- `/` home with one idea box, `/login` sign-up and log-in, `/new` New project, `/dashboard` project list, `/p/[id]` project (one page that shows the step it is on: Idea, Check, Choices, Look, Repo, Build), `/p/[id]/settings` project settings (agent tokens, other agents, people, digest, GitHub, deploy source, BUILD.md, decisions, AI review, danger zone), `/help` how it works, `/mission` mission control, `/t/[slug]` public team page, `/invite/[token]`, `/demo`, `/oauth/authorize` consent screen. `/dashboard/[id]` and `/dashboard/[id]/plan` redirect to `/p/[id]`.
 - Design source: none; plain pages that work on a phone.
 - Accessibility target: WCAG 2.1 AA. Supported browsers: current Chrome, Safari, Firefox and Edge.
 
@@ -162,7 +162,7 @@ Every dependency in every `package.json`, at the version its manifest pins:
 
 - Local: `npm run dev`, PGlite, no keys needed.
 - Tests: PGlite and mock servers (`scripts/e2e/mocks.mjs`).
-- Production: Coolify on Tim's Contabo VPS at https://onplan.dev from branch `claude/lucid-mayer-p3san4`, with `ANTHROPIC_API_KEY` and `DEEPSEEK_API_KEY` set as environment variables there. There is no staging.
+- Production: Coolify on Tim's Contabo VPS at https://onplan.dev from branch `main`, with `ANTHROPIC_API_KEY` and `DEEPSEEK_API_KEY` set as environment variables there. There is no staging.
 - Health check: `GET /api/health` (booleans only; R1 adds the commit).
 - Backups: none yet for the server or Postgres (Contabo auto backup is off). Tim should turn on Coolify's scheduled Postgres backups before real users arrive.
 - Env var names set in Coolify (values are Tim's and never in the repo): `DATABASE_URL` (set), `ONPLAN_PUBLIC_URL` (set), `ONPLAN_MODEL` (set), and still empty: `ONPLAN_SESSION_SECRET`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `ONPLAN_ADMIN_TOKEN`, `RESEND_API_KEY`, `DIGEST_FROM`.
@@ -190,7 +190,7 @@ Every dependency in every `package.json`, at the version its manifest pins:
 - `packages/server/src/hub.ts`: `applyProposal` refuses a `complete_milestone` proposal until the milestone check passed and its design items exist (DEC-83).
 - `packages/mcp/src/server.ts`: `get_plan` adds `Next:` and `Design:` lines; `log_change` adds a `Still left:` reply (DEC-83).
 - `apps/web/app/api/projects/[id]/[action]/route.ts`: actions `design-draft`, `design-answer` and `design-approve` (DEC-83).
-- `apps/web/app/dashboard/[id]/page.tsx`: `Design` block, draft and approve forms, and the old-plan Design prompt (DEC-83).
+- `apps/web/app/p/[id]/build.tsx`: the Build view with the `Design` list and the old-plan Design prompt (DEC-83, DEC-97).
 
 ## Exact strings
 

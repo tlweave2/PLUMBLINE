@@ -51,7 +51,7 @@ The plan lock pull request adds `.claude/hooks/onplan-stop.mjs` and a Stop hook 
 
 ## Revoking
 
-Disconnect the connector in Claude, or rotate the project's agent token from the project page. Revoked or expired access tokens stop working immediately.
+Disconnect the connector in Claude, or rotate the project's agent token in the project's Settings. Revoked or expired access tokens stop working immediately.
 
 ## Troubleshooting
 
@@ -60,4 +60,4 @@ Disconnect the connector in Claude, or rotate the project's agent token from the
 | Claude can't connect at all | The URL isn't public HTTPS, or `ONPLAN_PUBLIC_URL` is wrong so the metadata points somewhere else. Run `check-live.mjs`. |
 | Login page loops | `ONPLAN_SESSION_SECRET` is unset or changes between restarts. |
 | "Create a project first" on the consent screen | You have no project yet; create one, then reconnect. |
-| Connected but `get_plan` says no BUILD.md | The project has no plan: generate one or save one on the project page. |
+| Connected but `get_plan` says no BUILD.md | The project has no plan: make one on the project page, or paste one in its Settings. |

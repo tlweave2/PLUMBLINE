@@ -18,7 +18,7 @@ onplan already has the pieces for one shared plan, agent logging, milestone clai
 
 **`npm run plan -- --check`.** `checkRepo` and `formatFindings` in `packages/planner/src/maintain.ts` compare a locked plan with the code: files a done step lists exist, interfaces named on Interfaces lines are exported, done rows in `PROGRESS.md` name real commits, every dependency is pinned as the plan says, the plan's own lint rules pass, blocked notes become questions, and stale prompt/catalog versions are flagged. `packages/planner/src/cli.ts` prints `The plan and the code agree.` or the findings. Step 28 adds `templates/agent-files/files/plan-check.yml.tmpl` (run it on every PR, `--json`, post to `POST /api/plan-check`) and stores reports in `plan_checks` for the dashboard. **Gaps:** it checks structure and traceability, not runtime behavior; it does not require a doc change when code adds something new; and it is not required by branch protection.
 
-**The planning workflow and other built pieces.** `packages/core/src/intake.ts`, `packages/core/src/planflow.ts` and `packages/server/src/plansession.ts` run intake, draft/import, choices and decide, check (agentLint plus stranger read), acceptance criteria and lock as one PR (`apps/web/app/dashboard/[id]/plan/page.tsx`). `packages/core/src/agentlint.ts` checks agent files deterministically. `packages/server/src/mission.ts` and `deploys.ts` cache repo state and read live deployments for `/mission`. `packages/mcp/src/race.ts` runs one step with several agents and uploads scores to `/api/races`.
+**The planning workflow and other built pieces.** `packages/core/src/intake.ts`, `packages/core/src/planflow.ts` and `packages/server/src/plansession.ts` run intake, draft/import, choices and decide, check (agentLint plus stranger read), acceptance criteria and lock as one PR (now `apps/web/app/p/[id]`). `packages/core/src/agentlint.ts` checks agent files deterministically. `packages/server/src/mission.ts` and `deploys.ts` cache repo state and read live deployments for `/mission`. `packages/mcp/src/race.ts` runs one step with several agents and uploads scores to `/api/races`.
 
 **The 7-day stall warning.** `packages/core/src/lint.ts` warns when an open question is older than 7 days or when nothing has been logged for 7 days (`quiet`). `agentlint.ts` has the same 7-day question rule (S7) and a 3-day progress rule (P7). `mission.ts` counts pull requests untouched for 7 days as stale. **Gap:** these are warnings only. Nothing changes a milestone's state, notifies anyone reliably, or names the next action.
 
@@ -36,8 +36,8 @@ onplan already has the pieces for one shared plan, agent logging, milestone clai
 idea / existing repo
       │
       ▼
-planning loop (intake → draft → choices → decide → check → acceptance)
-      │  lock PR: SPEC, BUILD_STEPS, DECISIONS, AGENTS, PROGRESS, ACCEPTANCE
+website: Idea → Check → Choices → Look → Repo → Build, then Settings
+      │  Repo saves the plan: first commits in a new repo, one lock PR in any other
       ▼
 locked plan in repo  ──►  agent calls get_plan  ──►  next failing check / next step
       │                                              │

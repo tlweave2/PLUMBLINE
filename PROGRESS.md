@@ -30,14 +30,15 @@ Merge in this order. Each branch is stacked on the one before.
 
 ### Needs Tim
 
-1. Open the pull requests from the table. CI runs only once they are open, so the new `browser` CI job has not run yet.
-2. Merge, then redeploy the onplan app in Coolify. No agent did either.
-3. Coolify, onplan app, Environment Variables: set `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` and `GITHUB_APP_SLUG` (docs/COOLIFY.md). Without them GitHub sign-in, private repos, Lock and PR checks stay off.
-4. GitHub, Settings, Developer settings, GitHub Apps, onplan, Permissions & events: add **Secrets** (read and write), **Repository creation** (read and write) and **GitHub App installation repository access** (read and write). Then accept them under Settings, Applications, Installed GitHub Apps, onplan, and sign in to onplan with GitHub again (docs/DEPLOY.md, section 6). Without them the Repo step asks people to do those parts by hand.
+1. Open the pull requests from the table and merge them in order. CI runs only once they are open, so it has not run on any of this.
+2. Coolify, onplan app, Configuration, General: check that the branch is `main`, then redeploy. The docs now say `main`; no agent could see what Coolify is set to.
+3. Coolify, onplan app, Environment Variables: set `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` and `GITHUB_APP_SLUG` (docs/COOLIFY.md). Without them GitHub sign-in, private repos, the Repo step and PR checks stay off.
+4. GitHub, Settings, Developer settings, GitHub Apps, onplan, Permissions & events: add **Secrets**, **Repository creation** and **GitHub App installation repository access**, each read and write. Then accept them under Settings, Applications, Installed GitHub Apps, onplan, and sign in to onplan with GitHub again (docs/DEPLOY.md, section 6). Without them the Repo step asks people to do those parts by hand.
 5. After the deploy, log in once on https://onplan.dev if you normally use www.
-6. GitHub, repo Settings, General, Default branch: change `claude/lucid-mayer-p3san4` to `main`.
-7. AGENTS.md still names `claude/lucid-mayer-p3san4` as the deploy and default branch; agents may not edit it.
-8. The live walk left test accounts named `test+<number>@example.com` in the production database. Their projects are deleted.
+6. Try one throwaway project from idea to repo. The new planner questions and repo creation have only run against stand-ins, never a real model or real GitHub.
+7. GitHub, repo Settings, General, Default branch: change `claude/lucid-mayer-p3san4` to `main`.
+8. AGENTS.md lines 47, 55 and 103 still name `claude/lucid-mayer-p3san4`; agents may not edit it. New text is in docs/pull-requests/8-flow-6-docs.md.
+9. The live walk left test accounts named `test+<number>@example.com` in the production database. Their projects are deleted.
 
 ## Earlier
 

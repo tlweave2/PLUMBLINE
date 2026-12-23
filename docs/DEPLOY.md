@@ -11,7 +11,7 @@ Variable names use the `ONPLAN_` prefix. The old `PLUMBLINE_` names are still re
 ## What you need
 
 - A Contabo VPS with Coolify installed and ports 80 and 443 reachable from the internet.
-- The GitHub repo `tlweave2/PLUMBLINE` and the branch to deploy (`claude/overnight-build` now, or `main` after merge).
+- The GitHub repo `tlweave2/PLUMBLINE` and the branch to deploy (`main`).
 - The domain `onplan.dev` at your registrar.
 - An Anthropic API key (Claude Sonnet 5.6 writes plans, Claude Haiku 5.5 runs outline checks) and a DeepSeek API key (second outline model). Both go in Coolify as environment variables: `ANTHROPIC_API_KEY` and `DEEPSEEK_API_KEY`.
 - Optional: a Resend API key and verified sender for email digests.
@@ -152,7 +152,7 @@ For the Repo step (making a private repo for a new project) three more are neede
 
 After changing an App that already exists, its owner opens GitHub, Settings, Applications, Installed GitHub Apps, onplan, and accepts the new permissions. People who signed in with GitHub before should sign in again. Without these permissions nothing breaks: onplan says what GitHub refused, offers to create the repo on GitHub instead, and shows the secret as one step to do by hand.
 7. Click **Create GitHub App**. Copy the **App ID** to `GITHUB_APP_ID`. Generate a **Private key** and paste it into `GITHUB_APP_PRIVATE_KEY` (with literal `\n` if needed). Copy the **Client ID** and generate a **Client secret** for `GITHUB_APP_CLIENT_ID` and `GITHUB_APP_CLIENT_SECRET`. Copy the App's URL slug into `GITHUB_APP_SLUG`.
-8. In the App → **Install App**, install it on `tlweave2/PLUMBLINE` (and any repo you want onplan to read). Then link the repo (`owner/name`) on the project page in onplan.
+8. In the App → **Install App**, install it on `tlweave2/PLUMBLINE` (and any repo you want onplan to read). Then link the repo (`owner/name`) in the project's Settings in onplan.
 9. Save and redeploy the app in Coolify so the new environment variables take effect.
 10. **Claude connector**: follow [CONNECTOR.md](CONNECTOR.md). The connector URL is `https://onplan.dev/mcp`; it needs `ONPLAN_PUBLIC_URL`, `ONPLAN_SESSION_SECRET`, the GitHub OAuth variables and HTTPS. Claude Code pulls the next step from the locked plan through this connector.
 11. **`--check` GitHub Action**: the plan lock pull request adds `.github/workflows/onplan.yml` for you (copy of `templates/agent-files/files/plan-check.yml.tmpl`). With the App's Secrets permission onplan also stores the agent token as the `ONPLAN_TOKEN` Actions secret. Without it, add a GitHub Actions repository secret named `ONPLAN_TOKEN` holding that project's agent token; the project page shows this step with a link to the repo's Actions secrets page until the first plan-check report arrives. The workflow runs `npm run plan -- --check` on every pull request and posts drift to `POST /api/plan-check` on the site. It checks out the tool at `${{ vars.ONPLAN_TOOL_REF }}` with a default of `main` and installs only `packages/core` and `packages/planner`. To pin it, set the repository variable `ONPLAN_TOOL_REF` to a tag or commit. The `milestone-checks` job checks out the repo and runs `npm ci` when there is a `package-lock.json`; other ecosystems' checks must install their own dependencies. A repo locked before this change keeps its old `.github/workflows/onplan.yml` until you copy the new one in.

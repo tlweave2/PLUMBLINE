@@ -39,7 +39,7 @@ Models and keys: Claude Sonnet 5.6 writes plans, Claude Haiku 5.5 and DeepSeek o
 
 ## Planning workflow (web)
 
-Open a project on the dashboard and click **Plan with onplan** (`/dashboard/[id]/plan`): intake questions by build type, an AI draft of SPEC.md/BUILD_STEPS.md/AGENTS.md, open choices on a Decide screen that writes DECISIONS.md, a check (lint plus a stranger read), acceptance criteria and test stubs, and Lock, which sends all plan files as one pull request. Two-model outlines compare the plan model with a second model (`ONPLAN_SECOND_*`). Lessons from a locked plan's build questions come back in the same owner's next intake.
+Describe your idea on the home page and press **Start**. One page per project (`/p/[id]`) takes you through Idea, Check, Choices, Look, Repo and Build: onplan plays the idea back, picks an answer for every open question for you to confirm, shows rough layouts, then saves the plan in a new private repo or one you have. The Build step gives you one command for your agent. Step by step: [docs/USING.md](docs/USING.md).
 
 ## Mission control and scoreboard
 
@@ -47,7 +47,7 @@ Open a project on the dashboard and click **Plan with onplan** (`/dashboard/[id]
 
 ## Sharing it with your team
 
-Run the web app (see [docs/DEPLOY.md](docs/DEPLOY.md)), create a project, then each teammate adds the Claude connector or runs the one `claude mcp add --transport http ...` line the project page shows. `onplan-mcp push` uploads `BUILD.md`; everyone's log entries and questions land on one page.
+Run the web app (see [docs/DEPLOY.md](docs/DEPLOY.md)), create a project, then each teammate adds the Claude connector or runs the one `claude mcp add --transport http ...` line the project page or its Settings show. `onplan-mcp push` uploads `BUILD.md`; everyone's log entries and questions land on one page.
 
 ## The hosted product
 
