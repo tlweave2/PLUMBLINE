@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
-import { findCatalogDir, readCatalog, loadCatalog, loadCatalogFromEnv, describeCatalogLoad, type CatalogRunner } from "../src/index.js";
+import { PlanRun, canRead, fakeClient, sourceFromIdea, type CallRequest, type Requirements } from "@onplan/planner";
+import { findCatalogDir, readCatalog, loadCatalog, loadCatalogFromEnv, readRequirements, describeCatalogLoad, type CatalogRunner } from "../src/index.js";
 
 function runner(pg: PGlite): CatalogRunner {
   return {
@@ -30,6 +34,36 @@ test("loadCatalogFromEnv skips when turned off or when there is no Postgres URL"
   assert.match(describeCatalogLoad(none), /^\[catalog\] skipped: no DATABASE_URL/);
 });
 
+/** The to-do app from catalog/README.md: a drafter that follows its instructions leaves no catalog question for the person. */
+async function todoAppExample(reqs: Requirements) {
+  const dir = mkdtempSync(join(tmpdir(), "onplan-todo-"));
+  let drafted: { id: string; status: string; answer?: string }[] = [];
+  const answer = (req: CallRequest): string => {
+    const tag = /^\[onplan:(\w+)\]/.exec(req.system)?.[1];
+    if (tag === "intent") return JSON.stringify({ playback: { for_whom: "People with errands", problem: "Forgetting things", flows: ["Add a task"], out_of_scope: ["Sharing"], assumptions: ["One list", "Web only", "Email sign-in"] }, examples: [1, 2, 3].map((n) => ({ id: `E${n}`, flow: "Add a task", kind: n === 3 ? "error" : "normal", given: `task ${n}`, then: `shows ${n}` })) });
+    if (tag !== "draft") throw new Error(`stop at ${tag}`);
+    const must = req.user.split("## Requirement questions")[1].split("## More requirement questions")[0];
+    drafted = [...must.matchAll(/^- ([a-z_.0-9]+): (.*)$/gm)].map(([, id, text]) => {
+      const a = /(?:Recommended|Write): (.+)\.$/.exec(text)?.[1];
+      return a ? { id, status: "answered", answer: id === "product.name" ? "Taskpad" : a, where: "recommended" } : { id, status: "open" };
+    });
+    const file = [...req.user.split("## Requirement questions")[0].matchAll(/^- ([a-z_]+): /gm)].map(([, id]) => ({ id, status: "answered", answer: "x", where: "LOOK.md" }));
+    return JSON.stringify({ spec_md: "# Taskpad spec\n\n" + ["Purpose", "Requirements", "Interfaces", "Exact strings", "Data shapes", "Edge cases and failure modes"].map((h) => `## ${h}\n\nNone.\n`).join("\n"), build_steps_md: "# Taskpad build steps\n\n## Step 1: Start\n" + ["Goal", "Covers", "Decisions", "Files", "Interfaces", "Do", "Check", "Tests", "Safe to repeat", "Needs a person"].map((k) => `- **${k}:** ${k === "Files" ? "`src/app.ts`" : k === "Check" ? "`npm test`" : "none"}`).join("\n"), agents_md: "# Taskpad\n\n## Commands\n- Test: `npm test`\n", decisions_md: "# Taskpad decisions\n", catalog: [...file, ...drafted] });
+  };
+  const spec = { id: "a", api: "fake" as const };
+  const config = { drafter: "a", sorter: "a", reviser: "a", generalizer: "a", outliners: ["a"], models: [spec], maxRounds: 4, whenKeyMissing: "error" as const, budgetUsd: 20 };
+  const run = PlanRun.start(join(dir, "run"), sourceFromIdea("A to-do web app where people sign in with email and keep a list of tasks."), { config, clients: { a: fakeClient(spec, answer) }, env: {}, requirements: async () => reqs });
+  await run.run();
+  run.write("intent/answers.md", run.read("intent/answers.md").replace(/^Answer:.*$/gm, "Answer: ok"));
+  await run.apply().catch((e: Error) => assert.match(e.message, /stop at (sort|outline)/)); // only the draft is under test
+  assert.ok(drafted.length >= 23, `the to-do app gets its questions, got ${drafted.length}`);
+  assert.deepEqual(drafted.filter((d) => d.status === "open"), [], "every question arrives with an answer");
+  const items = JSON.parse(run.read("rounds/00/items.json")) as { source: string }[];
+  assert.deepEqual(items.filter((i) => i.source === "catalog"), [], "no catalog question is left open");
+  assert.equal(run.state.record.catalogSource, "postgres");
+  assert.equal(run.state.record.requirementsVersion, reqs.version);
+}
+
 test("loads the whole catalog, skips when unchanged, refuses bad plan data and keeps a catalog that has plans", { timeout: 600_000 }, async () => {
   const pg = new PGlite();
   const db = runner(pg);
@@ -48,6 +82,12 @@ test("loads the whole catalog, skips when unchanged, refuses bad plan data and k
           and jsonb_array_length(coalesce(extra->'recommended', '[]'::jsonb)) = 0`,
     );
     assert.equal(unpicked, 0, "every question in the catalog has a pre-picked answer");
+
+    const reqs = (await readRequirements(db))!;
+    assert.ok(reqs.questions.length > 200, `the planner reads every question, got ${reqs.questions.length}`);
+    const conditions = reqs.questions.flatMap((q) => [q.appliesWhen, ...q.recommended.flatMap((r) => (r.when ? [r.when] : []))]);
+    assert.deepEqual(conditions.filter((c) => !canRead(c)), [], "the planner can read every condition");
+    await todoAppExample(reqs);
 
     const again = await loadCatalog(db, dir);
     const why = JSON.stringify({ meta: await db.query("select version, sha256 from public.onplan_catalog_meta"), path: await db.query("show search_path") });

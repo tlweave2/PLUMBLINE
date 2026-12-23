@@ -171,11 +171,11 @@ http.createServer(async (req, res) => {
     if (tag("preview")) return reply(PLANNER_PREVIEW);
     if (tag("generalize")) return reply(PLANNER_GENERALIZE);
     if (tag("draft") || tag("import")) {
-      const ids = [...userText.matchAll(/^- ([a-z_]+): /gm)].map((m) => m[1]);
+      const ids = [...userText.matchAll(/^- ([a-z_.0-9]+): /gm)].map((m) => m[1]);
       const keep = [...userText.matchAll(/^- \*\*DEC-\d+\*\*.*$/gm)].map((m) => m[0]);
       const decisions_md = keep.length ? `# Decisions\n\n## Stated by the person at intake (2026-12-22)\n\n${keep.join("\n")}\n` : PLANNER_DECISIONS;
       const ui = new Set(["pages", "design_source", "accessibility", "browsers", "styling", "device_features", "controls"]);
-      const catalog = ids.map((q) => (q === "versions" ? { id: q, status: "open", where: "the idea leaves this open" } : q === "styling" ? { id: q, status: "answered", answer: "x", where: "idea" } : ui.has(q) ? { id: q, status: "answered", answer: "x", where: "LOOK.md" } : { id: q, status: "answered", answer: "x", where: "idea" }));
+      const catalog = ids.map((q) => (q === "product.name" ? { id: q, status: "answered", answer: userText.includes("NAMEME") ? "Lap Counter" : "", where: "recommended" } : q === "product.paid" ? { id: q, status: "answered", answer: "no", where: "recommended" } : q === "versions" ? { id: q, status: "open", where: "the idea leaves this open" } : q === "styling" ? { id: q, status: "answered", answer: "x", where: "idea" } : ui.has(q) ? { id: q, status: "answered", answer: "x", where: "LOOK.md" } : { id: q, status: "answered", answer: "x", where: "idea" }));
       return reply(JSON.stringify({ spec_md: PLANNER_SPEC, build_steps_md: PLANNER_STEPS, agents_md: PLANNER_AGENTS, decisions_md, catalog }));
     }
     if (tag("sort")) {

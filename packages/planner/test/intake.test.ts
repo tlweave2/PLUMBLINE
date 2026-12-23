@@ -46,7 +46,7 @@ function brain(calls: CallRequest[], opts: { screens?: boolean; sortMode?: "pers
     }
     if (tag === "preview") return fence({ previews: [1, 2, 3].map((n) => ({ example: `E${n}`, output: `words: ${n}` })), ...(opts.screens === false ? {} : { screens: [SCREEN] }) });
     if (tag === "draft" || tag === "import") {
-      const ids = [...req.user.matchAll(/^- ([a-z_]+): /gm)].map((m) => m[1]);
+      const ids = [...req.user.matchAll(/^- ([a-z_.0-9]+): /gm)].map((m) => m[1]);
       const keep = [...req.user.matchAll(/^- \*\*DEC-\d+\*\*.*$/gm)].map((m) => m[0]);
       const decisions_md = keep.length ? `# Decisions\n\n## Stated by the person at intake (2026-12-22)\n\n${keep.join("\n")}\n` : DECISIONS;
       const ui = new Set(["pages", "design_source", "accessibility", "browsers", "styling", "device_features", "controls"]);

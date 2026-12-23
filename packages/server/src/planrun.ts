@@ -1,4 +1,6 @@
 import { latestJob } from "./jobs.js";
+import { readRequirements } from "./catalog.js";
+import { nameFromIdea } from "./accounts.js";
 import { readEnv, buildMdFromPlanFiles, TEMPLATES } from "@onplan/core";
 import {
   PlanRun,
@@ -128,6 +130,7 @@ export interface PlanRunJobDeps {
   readRepoFile?: (rel: string) => string | undefined | Promise<string | undefined>;
   loadImage?: (path: string) => import("@onplan/planner").CallImage | undefined | Promise<import("@onplan/planner").CallImage | undefined>;
   today?: () => string;
+  requirements?: typeof readRequirements;
 }
 
 async function baseDeps(hub: Hub, team: Team, opts: PlanRunJobDeps) {
@@ -160,11 +163,22 @@ function withStore(hub: Hub, team: Team, base: Awaited<ReturnType<typeof baseDep
       if (!mediaType) return undefined;
       return { path: p, mediaType, data: up.bytes.toString("base64"), sha256: sha };
     });
-  return { config: base.config, clients: base.clients, store, readRepoFile: base.readRepoFile, today: opts.today, env: base.env, loadImage };
+  return { config: base.config, clients: base.clients, store, readRepoFile: base.readRepoFile, today: opts.today, env: base.env, loadImage, requirements: () => (opts.requirements ?? readRequirements)(hub.db) };
+}
+
+/** A project named from the first words of its idea takes the product name the draft settled on. A name a person typed stays. */
+async function nameFromDraft(hub: Hub, teamId: string, store: DbStore): Promise<void> {
+  if (!store.exists("rounds/00/draft-catalog.json") || !store.exists("input/source.txt")) return;
+  const drafted = (JSON.parse(store.read("rounds/00/draft-catalog.json")) as { id: string; answer?: string }[]).find((c) => c.id === "product.name")?.answer;
+  const name = (drafted ?? "").replace(/\s+/g, " ").replace(/^["'“]+|["'”.]+$/g, "").trim();
+  const team = await hub.teamById(teamId);
+  if (!team || !name || name.length > 60 || team.name !== nameFromIdea(store.read("input/source.txt"))) return;
+  await hub.rename(teamId, name);
 }
 
 async function finishRun(hub: Hub, teamId: string, run: PlanRun, store: DbStore, config: PlanConfig, result: RunResult): Promise<RunResult> {
   await run.flush();
+  await nameFromDraft(hub, teamId, store);
   await saveRunMeta(hub.db, teamId, store.runId, { phase: run.state.phase, round: run.state.round, spentUsd: costOf(run.state, config) });
   return result;
 }

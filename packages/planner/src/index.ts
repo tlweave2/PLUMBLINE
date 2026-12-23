@@ -3,6 +3,7 @@ export * from "./models.js";
 export * from "./prompts.js";
 export * from "./json.js";
 export * from "./catalog.js";
+export * from "./requirements.js";
 export * from "./planfiles.js";
 export * from "./lint.js";
 export * from "./collect.js";

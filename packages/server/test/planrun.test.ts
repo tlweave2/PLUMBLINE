@@ -20,7 +20,10 @@ import {
   saveRunMeta,
   planNow,
   enqueueJob,
+  nameFromIdea,
+  readRequirements,
   type GithubApi,
+  type PlanRunJobDeps,
 } from "../src/index.js";
 import { fakeClient, loadPrompt, loadCatalog, loadTemplateFile, type CallRequest, type ModelClient, type PlanConfig } from "@onplan/planner";
 
@@ -91,7 +94,7 @@ function brain(id: string, calls: CallRequest[]) {
     }
     if (tag === "preview") return fence({ previews: [1, 2, 3].map((n) => ({ example: `E${n}`, output: `words: ${n}` })) });
     if (tag === "draft" || tag === "import") {
-      const ids = [...req.user.matchAll(/^- ([a-z_]+): /gm)].map((m) => m[1]);
+      const ids = [...req.user.matchAll(/^- ([a-z_.0-9]+): /gm)].map((m) => m[1]);
       return fence({ spec_md: SPEC, build_steps_md: STEPS, agents_md: AGENTS, decisions_md: DECISIONS, catalog: ids.map((q) => (q === "versions" ? { id: q, status: "open", where: "the idea names no versions" } : { id: q, status: "answered", answer: "x", where: "idea" })) });
     }
     if (tag === "sort") {
@@ -273,5 +276,43 @@ test("a job that ends while the page loads never makes a finished plan look stop
     };
     const now = await planNow(new Hub({ query, close: async () => {} }), team.id);
     assert.ok(now.job?.status === "running" || now.view?.state.phase === "done", `ended after read ${gap}: job ${now.job?.status}, plan at ${now.view?.state.phase}`);
+  }
+});
+
+test("the requirements catalog reaches the drafter, names the project, and a missing catalog falls back to the file", async () => {
+  const h = await hub();
+  const idea = "A command-line tool that counts words in a file.";
+  const slots = [
+    { id: "product.name", node_type_id: "product", name: "Product name", question: "What is the product called?", applies_when: "always", catalog_version: "9.9", recommended: [{ draft: "a short name", reason: "Easy to change." }] },
+    { id: "product.setup", node_type_id: "product", name: "Setup", question: "How is it installed?", applies_when: "always", catalog_version: "9.9", recommended: [{ when: "product.platforms has 'web'", value: "nothing", reason: "" }, { when: "product.platforms has 'cli'", value: "npm", reason: "It is a command." }, { value: "download", reason: "" }] },
+  ];
+  const fakeDb = { query: async (sql: string) => (/to_regclass/.test(sql) ? [{ slot: "onplan_catalog.slot" }] : slots) as any[] };
+  const start = async (name: string, requirements?: PlanRunJobDeps["requirements"]) => {
+    const { team } = await h.createTeam(name);
+    const calls: CallRequest[] = [];
+    const base = clients(calls);
+    const named: Record<string, ModelClient> = { ...base, a: { ...base.a, call: async (req) => { const r = await base.a.call(req); return { ...r, text: r.text.replace(/("id": "product.name",\s+"status": "answered",\s+"answer": )"x"/, '$1"Wordy"') }; } } };
+    const opts = { config, clients: named, today: () => "2026-12-19", env: {}, requirements };
+    await runPlanStartJob(h, team.id, { start: true, idea }, opts);
+    await runPlanApplyJob(h, team.id, { phase: "intent_answer", values: { P1: "ok", E1: "ok", E2: "ok", E3: "ok" } }, opts);
+    const store = await DbStore.open(h.db, team.id, (await activeRun(h.db, team.id))!.id);
+    return { draft: calls.find((c) => c.system.startsWith("[onplan:draft]"))!.user, record: JSON.parse(store.read("state.json")).record, name: (await h.teamById(team.id))!.name };
+  };
+
+  const auto = await start(nameFromIdea(idea), () => readRequirements(fakeDb));
+  assert.match(auto.draft, /^- product\.name: What is the product called\? Write: a short name\.$/m);
+  assert.match(auto.draft, /^- product\.setup: How is it installed\? Recommended: npm\.$/m);
+  assert.equal(auto.record.catalogSource, "postgres");
+  assert.equal(auto.record.requirementsVersion, "9.9");
+  assert.equal(auto.name, "Wordy", "a name made from the idea becomes the drafted product name");
+
+  assert.equal((await start("My own name", () => readRequirements(fakeDb))).name, "My own name", "a typed name stays");
+
+  for (const requirements of [undefined, () => readRequirements({ query: async () => { throw new Error("database is away"); } })]) {
+    const file = await start(nameFromIdea(idea), requirements);
+    assert.doesNotMatch(file.draft, /Requirement questions/);
+    assert.match(file.draft, /^- versions: /m);
+    assert.equal(file.record.catalogSource, "file");
+    assert.equal(file.name, nameFromIdea(idea));
   }
 });

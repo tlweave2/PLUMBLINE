@@ -37,7 +37,7 @@ function brain(id: string, calls: CallRequest[]) {
     }
     if (tag === "preview") return fence({ previews: [1, 2, 3].map((n) => ({ example: `E${n}`, output: `words: ${n}` })) });
     if (tag === "draft") {
-      const ids = [...req.user.matchAll(/^- ([a-z_]+): /gm)].map((m) => m[1]);
+      const ids = [...req.user.matchAll(/^- ([a-z_.0-9]+): /gm)].map((m) => m[1]);
       return fence({ spec_md: SPEC, build_steps_md: STEPS, agents_md: AGENTS, decisions_md: DECISIONS, catalog: ids.map((q) => (q === "versions" ? { id: q, status: "open", where: "the idea names no versions" } : { id: q, status: "answered", answer: "x", where: "idea" })) });
     }
     if (tag === "sort") {
@@ -158,7 +158,7 @@ test("a draft with an empty slot is refused after one retry", async () => {
   const idea = path.join(dir, "demo.md");
   fs.writeFileSync(idea, "A command-line tool.");
   const bad = (req: CallRequest) => {
-    const ids = [...req.user.matchAll(/^- ([a-z_]+): /gm)].map((m) => m[1]);
+    const ids = [...req.user.matchAll(/^- ([a-z_.0-9]+): /gm)].map((m) => m[1]);
     return fence({ spec_md: SPEC, build_steps_md: STEPS.replace(/- \*\*Files:\*\*.*\n/, ""), agents_md: AGENTS, decisions_md: DECISIONS, catalog: ids.map((q) => ({ id: q, status: "answered", answer: "x", where: "idea" })) });
   };
   const calls: CallRequest[] = [];

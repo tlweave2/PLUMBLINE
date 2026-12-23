@@ -79,6 +79,10 @@ export class Hub {
     const rows = await this.db.query(`select * from teams where slug = $1`, [slug]);
     return rows[0] ? rowToTeam(rows[0]) : undefined;
   }
+  async rename(teamId: string, name: string): Promise<void> {
+    await this.db.query(`update teams set name = $2 where id = $1`, [teamId, name]);
+  }
+
   async teamById(id: string): Promise<Team | undefined> {
     const rows = await this.db.query(`select * from teams where id = $1`, [id]);
     return rows[0] ? rowToTeam(rows[0]) : undefined;
