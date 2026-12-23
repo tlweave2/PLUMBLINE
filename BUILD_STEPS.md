@@ -594,7 +594,7 @@ The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, th
 ## Phase 14: Intake, look and feel, screen sketches and decision changes
 
 ## Step 41: Ask the right things up front, sketch the screens, and let people change decisions later
-- **Goal:** runs take an optional intake before the idea, turn stated answers into decisions, keep sensitive defaults unanswered, turn references and images into LOOK.md, sketch each main screen from validated layout trees, and let the owner change a locked decision through a replan and an update PR.
+- **Goal:** runs take an intake before the idea, turn stated answers into decisions, keep sensitive defaults unanswered, turn references and images into LOOK.md, sketch each main screen from validated layout trees, and let the owner change a locked decision through a replan and an update PR.
 - **Covers:** R37
 - **Decisions:** DEC-88
 - **Files:** `packages/planner/src/intake.ts` (new), `packages/planner/src/layout.ts` (new), `packages/planner/src/images.ts` (new), `packages/planner/src/models.ts`, `packages/planner/src/choices.ts`, `packages/planner/src/intent.ts`, `packages/planner/src/collect.ts`, `packages/planner/src/source.ts`, `packages/planner/src/engine.ts`, `packages/planner/src/cli.ts`, `packages/planner/src/index.ts`, `packages/planner/prompts/intent.v2.md` (new), `packages/planner/prompts/draft.v3.md` (new), `packages/planner/prompts/sort.v2.md` (new), `packages/planner/prompts/preview.v2.md` (new), `packages/planner/prompts/look.v1.md` (new), `packages/planner/test/intake.test.ts` (new), `packages/server/src/db.ts`, `packages/server/src/uploads.ts` (new), `packages/server/src/planrun.ts`, `packages/server/src/accounts.ts`, `packages/server/src/index.ts`, `packages/server/test/intake.test.ts` (new), `apps/web/app/dashboard/[id]/plan/page.tsx`, `apps/web/app/api/projects/[id]/plan-step/route.ts`, `apps/web/app/api/projects/[id]/uploads/[sha]/route.ts` (new), `scripts/e2e/mocks.mjs`, `scripts/e2e/flow.mjs`, `docs/ONPLAN.md`.
@@ -602,5 +602,21 @@ The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, th
 - **Do:** add intake parsing/rendering and decision writing before intent; map intake fields to catalog ids and force open intake items to person choices; add upload storage, sniffing, limits, member-only serving and rate limiting; add image blocks to model clients and sha256-only call records; add `look.v1.md` and LOOK.md; add choice topics and sensitive default rendering; add screen layout validation, rendering and preview parsing; add the decision change path on website and CLI with replacing DECs and onlySteps; add tests and e2e coverage.
 - **Check:** `npm test && npm run build:web && npm run e2e && npm run plan -- --check .` exits 0 and prints `The plan and the code agree.`
 - **Tests:** `packages/planner/test/intake.test.ts` covers intake round-trip, intake DECs before intent, images by sha256, LOOK.md in final, you choose person choices, answered_by_plan, sensitive defaults and old choices, layout validation/rendering and wrong screens, change-decision replacing DECs and onlySteps, and CLI flags; `packages/server/test/intake.test.ts` covers upload limits and serving, non-owner refusal and the Plan: update 1 PR; `scripts/e2e/flow.mjs` drives intake with an image, a sensitive default, a screen sketch and a decision change.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
+
+---
+
+## Phase 15: One plan
+
+## Step 42: One plan (BUILD.md), so the connector and PR check work
+- **Goal:** the plan workflow produces one BUILD.md, adds it to the lock PR and stores it as the hosted plan, so MCP get_plan, milestones and PR drift checks work on a project planned on the website.
+- **Covers:** R38
+- **Decisions:** DEC-89
+- **Files:** `packages/core/src/buildmd.ts` (new), `packages/core/src/index.ts`, `packages/core/test/buildmd.test.ts` (new), `packages/server/src/planrun.ts`, `packages/server/test/oneplan.test.ts` (new), `apps/web/app/dashboard/[id]/page.tsx`, `scripts/e2e/flow.mjs`, `docs/ONPLAN.md`.
+- **Interfaces:** `buildMdFromPlanFiles({ specMd, buildStepsMd, decisionsMd, today })` returns `{ md, gaps }`; `lockPlanRun` adds `BUILD.md`, pushes the hosted plan and refuses blocking gaps.
+- **Do:** add the pure conversion in core; add BUILD.md to the lock PR and push it to the hosted plan keeping log and questions; show the Finish the plan workflow link on the project page; add tests and the e2e get_plan check.
+- **Check:** `npm test && npm run build:web && npm run e2e && npm run plan -- --check .` exits 0 and prints `The plan and the code agree.`
+- **Tests:** `packages/core/test/buildmd.test.ts` covers conversion, missing checks and Design items; `packages/server/test/oneplan.test.ts` covers lock BUILD.md, hosted plan, get_plan before/after merge, blocking gaps and drift on a workflow project; `scripts/e2e/flow.mjs` checks get_plan after lock.
 - **Safe to repeat:** yes.
 - **Needs a person:** none.

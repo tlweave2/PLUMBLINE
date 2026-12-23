@@ -1,4 +1,5 @@
 export * from "./plan.js";
+export * from "./buildmd.js";
 export * from "./llm.js";
 export * from "./lint.js";
 export * from "./generate.js";

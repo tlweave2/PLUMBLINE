@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { isMember, isOwner, listMembers, loadDesignDraft, latestJob, jobLabel, spentThisMonth, budgetUsd } from "@onplan/server";
+import { isMember, isOwner, listMembers, loadDesignDraft, latestJob, jobLabel, spentThisMonth, budgetUsd, loadPlanSession } from "@onplan/server";
 import { codexToml, designProgress, isFixable, mcpConfigs, progress } from "@onplan/core";
 import { getHub, baseUrl } from "../../../lib/hub";
 import { currentUser } from "../../../lib/auth";
@@ -33,6 +33,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
   const warns = view.health.filter((f) => f.level === "warn");
   const agent = await hub.agentFilesSummary(team.id);
   const planCheck = await hub.latestPlanCheck(team.id);
+  const planSession = await loadPlanSession(hub, team.id);
   const blockFindings = agent.findings.filter((f) => f.level === "block");
   const warnFindings = agent.findings.filter((f) => f.level === "warn");
   const moreFindings = Math.max(0, blockFindings.length - 10) + Math.max(0, warnFindings.length - 10);
@@ -144,15 +145,23 @@ export default async function Manage({ params, searchParams }: { params: Promise
           )}
         </div>
       )}
-      <form method="post" action={`/api/projects/${id}/generate`} className="card">
-        <p><b>{team.planMd.trim() ? "Redraft the Design with AI" : "Draft the Design with AI"}</b> {!ai && <span className="mute">(needs ANTHROPIC_API_KEY on this server)</span>}</p>
-        <p><textarea name="description" rows={3} placeholder="What are you building, and for whom?" style={{ width: "100%" }} /></p>
-        <p>
-          <label><input type="checkbox" name="from_repo" value="1" defaultChecked={!!team.repo} /> Read the linked repo ({team.repo ?? "none linked"})</label>
-          {team.planMd.trim() && <><br /><label><input type="checkbox" name="overwrite" value="1" /> Replace the existing plan</label></>}
-        </p>
-        <button disabled={busy || !ai}>Generate</button>
-      </form>
+      {planSession && !team.planMd.trim() ? (
+        <div className="card">
+          <b>Finish the plan workflow</b>
+          <p className="mute">This project has a plan in progress. Finish the plan workflow and lock it to write BUILD.md.</p>
+          <p><a href={`/dashboard/${id}/plan`}>Open the plan workflow</a></p>
+        </div>
+      ) : (
+        <form method="post" action={`/api/projects/${id}/generate`} className="card">
+          <p><b>{team.planMd.trim() ? "Redraft the Design with AI" : "Draft the Design with AI"}</b> {!ai && <span className="mute">(needs ANTHROPIC_API_KEY on this server)</span>}</p>
+          <p><textarea name="description" rows={3} placeholder="What are you building, and for whom?" style={{ width: "100%" }} /></p>
+          <p>
+            <label><input type="checkbox" name="from_repo" value="1" defaultChecked={!!team.repo} /> Read the linked repo ({team.repo ?? "none linked"})</label>
+            {team.planMd.trim() && <><br /><label><input type="checkbox" name="overwrite" value="1" /> Replace the existing plan</label></>}
+          </p>
+          <button disabled={busy || !ai}>Generate</button>
+        </form>
+      )}
       <form method="post" action={`/api/projects/${id}/plan`} className="card">
         <p><b>BUILD.md</b> <span className="mute">Edit freely. Agents see changes right away.</span></p>
         <textarea name="plan" rows={22} style={{ width: "100%", fontFamily: "ui-monospace,Menlo,monospace", fontSize: 13 }} defaultValue={team.planMd} />

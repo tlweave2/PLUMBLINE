@@ -1,4 +1,4 @@
-import { readEnv } from "@onplan/core";
+import { readEnv, buildMdFromPlanFiles } from "@onplan/core";
 import {
   PlanRun,
   BudgetReached,
@@ -352,7 +352,12 @@ export async function lockPlanRun(hub: Hub, teamId: string, github?: GithubApi):
   const files: Record<string, string> = {};
   for (const n of names) if (store.exists(`final/${n}`)) files[n] = store.read(`final/${n}`);
   if (!files["SPEC.md"]) throw new Error("No final plan files to lock.");
+  const built = buildMdFromPlanFiles({ specMd: files["SPEC.md"] ?? "", buildStepsMd: files["BUILD_STEPS.md"] ?? "", decisionsMd: files["DECISIONS.md"] ?? "", today: hub.today() });
+  if (built.gaps.length) throw new Error(`Blocking gaps:\n${built.gaps.map((g) => `- ${g}`).join("\n")}`);
+  files["BUILD.md"] = built.md;
   const { prUrl } = await lockPlan(teamId, files, { hub, github });
+  const team = await hub.teamById(teamId);
+  if (team) await hub.pushPlan(team, built.md);
   await savePlanSession(hub, teamId, { state: "checked", docs: files });
   await hub.event(teamId, "plan_lock", { prUrl });
   return { prUrl, files, message: `Opened a pull request: ${prUrl}. The plan stays unlocked until the pull request is merged.` };
