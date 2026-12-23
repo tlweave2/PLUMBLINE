@@ -9,12 +9,14 @@ Merge in this order. Each branch is stacked on the one before.
 | # | Branch | Open the PR | PR text | What it does |
 |---|---|---|---|---|
 | 1 | `overnight/fix-live-bugs` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/fix-live-bugs?expand=1) | docs/pull-requests/1-fix-live-bugs.md | Fixes 21 bugs found on the live site (docs/LIVE-BUGS.md) |
+| 2 | `overnight/flow-0b-errors` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/flow-0b-errors?expand=1) | docs/pull-requests/2-flow-0b-errors.md | Connects the GitHub App when a repo is set; e2e on Postgres in CI |
 
 ### Tests run
 
 | Branch | Commit | `npm test` | `npm run build:web` | `npm run e2e` | `npm run e2e:browser` |
 |---|---|---|---|---|---|
 | `overnight/fix-live-bugs` | 21d4c2a | core 155, mcp 35, server 144, planner 51 pass; 1 skipped (needs a real key); 0 fail | pass | 105 checks pass | 25 of 25 pass |
+| `overnight/flow-0b-errors` | a51075a | core 158, mcp 35, server 148, planner 51 pass; 1 skipped; 0 fail | pass | 106 checks pass, on PGlite and Postgres | 25 of 25 pass |
 
 ### Needs Tim
 
