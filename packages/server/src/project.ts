@@ -118,6 +118,7 @@ export async function writebackPlan(hub: Hub, team: Team, github: GithubApi, bas
   const fresh = (await hub.teamById(team.id)) ?? team;
   if (!fresh.writeback) throw new Error("Write-back is off for this project");
   if (!fresh.repo) throw new Error("No GitHub repo linked");
+  if (!fresh.planMd.trim()) throw new Error("This project has no plan yet. Write or generate one first.");
   const { md } = await hub.merged(fresh);
   const base = baseBranch ?? (await repoDefaultBranch(github, fresh.repo));
   const url = await github.proposePlanPr(fresh.repo, base, md, "Update BUILD.md from onplan", "onplan proposes this update to the shared plan after recent merges. Review it like any other change; nothing is applied until you merge.");

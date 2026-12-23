@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const skip = new Set(["node_modules", "dist", ".next", ".git", "coverage", ".onplan"]);
 const dirs = ["packages/core/src", "packages/server/src", "packages/mcp/src", "packages/planner/src", "apps/web/app", "apps/web/lib", "scripts"];
-const allow = new Set(["E2E_BASE"]); // test-only override used by the e2e scripts
+const allow = new Set(["E2E_BASE", "E2E_DATABASE_URL", "MOCK_PORT"]); // test-only overrides used by the e2e scripts
 
 function walk(rel: string, out: string[] = []): string[] {
   const abs = path.join(root, rel);

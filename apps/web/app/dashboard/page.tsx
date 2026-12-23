@@ -3,6 +3,7 @@ import { githubLogin, githubToken, projectsFor, userRepos } from "@onplan/server
 import { parsePlan, progress } from "@onplan/core";
 import { getHub } from "../../lib/hub";
 import { currentUser, sessionSecret } from "../../lib/auth";
+import { Notice } from "../../components/notice";
 import { getLlm, ghAuth } from "../../lib/services";
 
 export const dynamic = "force-dynamic";
@@ -27,8 +28,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <div><h1>Your projects</h1><p><a href="/mission"><b>Mission control</b></a> <span className="mute">— every repo, open PRs and what is live</span></p></div>
         <form method="post" action="/api/auth/logout"><span className="mute">{user.email} </span><button className="ghost">Log out</button></form>
       </div>
-      {q.err && <p style={{ color: "var(--warn)" }}>{q.err}</p>}
-      {q.msg && <p className="done">{q.msg}</p>}
+      <Notice msg={q.msg} err={q.err} />
       {projects.map((p) => {
         const pr = p.planMd.trim() ? progress(parsePlan(p.planMd)) : undefined;
         return (
@@ -50,15 +50,15 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <p><button disabled={!ai}>Set it up</button> {!ai && <span className="mute">Needs ANTHROPIC_API_KEY on this server.</span>}</p>
         <p className="mute">
           {linked ? `Signed in with GitHub as ${linked}. ` : cfg ? <><a href="/api/auth/github?next=/dashboard">Sign in with GitHub</a> to pick from your repos. </> : ""}
-          {app ? <>Private repo? <a href={`https://github.com/apps/${app}/installations/new`}>Install the GitHub App</a> on it first.</> : "Public repos work as they are; private repos need the GitHub App installed."}
+          {app ? <>Private repo? <a href={`https://github.com/apps/${app}/installations/new`}>Install the GitHub App</a> on it first.</> : "Public repos work as they are; private repos can't be read here yet, because the GitHub App is not set up on this server."}
         </p>
       </form>
 
       <h2>New project</h2>
       <form method="post" action="/api/projects" className="card">
-        <p><input name="name" placeholder="Project name" required maxLength={80} style={{ width: "100%" }} /></p>
-        <p><input name="repo" placeholder="GitHub repo, e.g. acme/app (optional)" style={{ width: "100%" }} /></p>
-        <p><textarea name="description" placeholder="What are you building, and for whom? (the AI uses this to draft your plan)" rows={4} style={{ width: "100%" }} /></p>
+        <p><input name="name" aria-label="Project name" placeholder="Project name (optional: we can take it from your description)" maxLength={80} style={{ width: "100%" }} /></p>
+        <p><input name="repo" aria-label="GitHub repo" placeholder="GitHub repo or link, e.g. acme/app (optional)" style={{ width: "100%" }} /></p>
+        <p><textarea name="description" aria-label="What are you building" placeholder="What are you building, and for whom? (the AI uses this to draft your plan)" rows={4} style={{ width: "100%" }} /></p>
         <p>
           <label><input type="checkbox" name="generate" value="1" defaultChecked={ai} /> Have AI write the plan {ai ? "" : "(needs ANTHROPIC_API_KEY on this server)"}</label><br />
           <label><input type="checkbox" name="from_repo" value="1" /> …and read the repo above to ground it (public repos, or where the GitHub App is installed)</label>

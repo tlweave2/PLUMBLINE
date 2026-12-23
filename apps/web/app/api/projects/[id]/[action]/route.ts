@@ -1,13 +1,14 @@
-import { sendDigest, validWebhook, createInvite, deleteProject, removeMember, reviewProject, rotateToken, writebackPlan, readAgentInput, proposeAgentFix, savePlan, saveDeploySetting, repoDefaultBranch, enqueueJob, jobLabel, runUrlChecks } from "@onplan/server";
+import { sendDigest, validWebhook, createInvite, deleteProject, removeMember, reviewProject, rotateToken, parseRepoInput, writebackPlan, readAgentInput, proposeAgentFix, savePlan, saveDeploySetting, repoDefaultBranch, enqueueJob, jobLabel, runUrlChecks } from "@onplan/server";
 import { baseUrl, getHub } from "../../../../../lib/hub";
 import { rateLimit } from "../../../../../lib/ratelimit";
 import { memberOf, redirect, sessionSecret } from "../../../../../lib/auth";
 import { appConfigured, digestDeps, getLlm, githubFor } from "../../../../../lib/services";
+import { formRoute, userMessage } from "../../../../../lib/form";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-export async function POST(req: Request, { params }: { params: Promise<{ id: string; action: string }> }) {
+export const POST = formRoute(async (req: Request, { params }: { params: Promise<{ id: string; action: string }> }) => {
   const { id, action } = await params;
   const m = await memberOf(req, id);
   if (m instanceof Response) return m;
@@ -53,8 +54,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         return back("New agent token created. The old one no longer works.", false, { "set-cookie": `plm_flash=${encodeURIComponent(token)}; Path=/dashboard; HttpOnly; SameSite=Lax; Max-Age=120` });
       }
       case "repo": {
-        const repo = (f.get("repo") ?? "").trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$/, "");
-        if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return back("Repo must look like owner/name", true);
+        const repo = parseRepoInput(f.get("repo"));
+        if (!repo) return back("Repo must look like owner/name, or be a GitHub link", true);
         await hub.setRepo(id, repo);
         return back("Repo linked.");
       }
@@ -94,6 +95,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
       case "digest-test": {
         if (!rateLimit(`digest:${id}`, 5, 3_600_000)) return back("Too many test sends. Try again later.", true);
+        if (!team.digestSlack && team.digestEmail && !(process.env.RESEND_API_KEY && process.env.DIGEST_FROM)) return back("This server has no email sender set up, so the digest can't be emailed. Add a Slack webhook URL instead.", true);
         const r = await sendDigest(hub, team, digestDeps(baseUrl(req)), true);
         return r.sent.length ? back(`Sent to ${r.sent.join(" and ")}.${r.errors.length ? " Problems: " + r.errors.join("; ") : ""}`) : back(r.errors.join("; ") || r.skipped || "Nothing was sent.", true);
       }
@@ -123,6 +125,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         await hub.setWriteback(id, f.get("on") === "1");
         return back(f.get("on") === "1" ? "Write-back on. It needs the GitHub App to have Contents: write." : "Write-back off.");
       case "writeback": {
+        if (!team.installationId || !appConfigured()) return back("This needs the onplan GitHub App installed on the repo, with Contents: write.", true);
         const url = await writebackPlan(hub, team, githubFor(team));
         return back(`Opened a pull request: ${url}`);
       }
@@ -133,7 +136,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
     }
   } catch (e: any) {
-    return back(e.message, true);
+    return back(userMessage(e), true);
   }
   return new Response("Not found", { status: 404 });
-}
+});

@@ -21,7 +21,9 @@ export async function openPglite(dataDir?: string): Promise<Db> {
 
 export async function openPostgres(connectionString: string): Promise<Db> {
   const { default: pg } = await import("pg");
-  const pool = new pg.Pool({ connectionString, max: 5, ssl: /sslmode=disable|localhost|127\.0\.0\.1/.test(connectionString) ? undefined : { rejectUnauthorized: false } });
+  const pool = new pg.Pool({ connectionString, max: 5, connectionTimeoutMillis: 10_000, ssl: /sslmode=disable|localhost|127\.0\.0\.1/.test(connectionString) ? undefined : { rejectUnauthorized: false } });
+  // Without a listener, Postgres closing an idle connection (a restart, for example) would crash the process.
+  pool.on("error", (e: Error) => console.error(`[db] connection lost: ${e.message}`));
   return {
     async query(sql, params) {
       const r = await pool.query(sql, params as any[]);

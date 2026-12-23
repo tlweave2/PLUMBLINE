@@ -1,8 +1,9 @@
 import { notFound, redirect } from "next/navigation";
-import { isMember, isOwner, loadPlanSession, latestJob, jobLabel, spentThisMonth, budgetUsd, activeRunView, getRunFile, listRunPaths, planModelInfo, isOldWorkflowSession, loadLockedDecisions, parseDecisions } from "@onplan/server";
+import { isMember, isOwner, loadPlanSession, latestJob, spentThisMonth, budgetUsd, activeRunView, getRunFile, listRunPaths, planModelInfo, isOldWorkflowSession, loadLockedDecisions, parseDecisions } from "@onplan/server";
 import { SENSITIVE_TOPICS, renderLayoutHtml } from "@onplan/planner";
 import { getHub } from "../../../../lib/hub";
 import { currentUser } from "../../../../lib/auth";
+import { JobStatus, Notice } from "../../../../components/notice";
 import { githubFor } from "../../../../lib/services";
 
 export const dynamic = "force-dynamic";
@@ -99,12 +100,9 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
     <>
       <p className="mute"><a href={`/dashboard/${id}`}>← {team.name}</a></p>
       <h1>Plan with onplan</h1>
-      {active && <meta httpEquiv="refresh" content="5" />}
-      {q.msg && <p className="done">{q.msg}</p>}
-      {q.err && <p className="card flag" style={{ color: "var(--warn)" }}>{q.err}</p>}
-      {active && <p className="card"><b>Working: {jobLabel(active)}. This page refreshes by itself.</b></p>}
-      {job && !active && job.message && <p className={job.status === "failed" ? "card flag" : "done"}>{job.status === "failed" ? `Error: ${job.message}` : job.message}</p>}
-      <p className="mute mute">AI spend this month: ${spent.toFixed(2)} of ${monthly.toFixed(2)}</p>
+      <Notice msg={q.msg} err={q.err} />
+      <JobStatus job={job} active={active} quiet={!!q.err || (!!q.msg && !q.msg.startsWith("Working:"))} />
+      <p className="mute">AI spend this month: ${spent.toFixed(2)} of ${monthly.toFixed(2)}</p>
     </>
   );
 
@@ -234,10 +232,11 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
                   </>
                 )}
                 {c.kind === "answered_by_plan" && (
-                  <details>
+                  <details open={sensitive}>
                     <summary>Already answered by the plan</summary>
                     <p>{c.proposed_decision}</p>
                     <p className="mute">{c.reason}</p>
+                    {sensitive && <p><label><input type="checkbox" name={`accept_${c.id}`} value="accept" /> Keep the plan's answer</label></p>}
                     <p><label><input type="checkbox" name={`dismiss_${c.id}`} value="1" /> Dismiss (not a real choice)</label></p>
                   </details>
                 )}
@@ -333,7 +332,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
             <input type="hidden" name="step" value="lock" />
             <p><label><input type="checkbox" name="stop_hook" value="1" defaultChecked /> Block the agent from finishing while the check fails</label></p>
             <button disabled={busy || !team.repo}>Lock the plan</button>
-            {!team.repo && <span className="mute"> Link a GitHub repo first.</span>}
+            {!team.repo && <span className="mute"> Link a GitHub repo first, under GitHub on <a href={`/dashboard/${id}`}>the project page</a>.</span>}
           </form>
           {session?.state === "locked" && <p className="done">The plan is locked.</p>}
         </div>
@@ -370,7 +369,13 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       {header}
       {summary}
       {newChoices}
-      <p className="card">The run is at phase {phase}. <a href={`/dashboard/${id}/plan`}>Refresh</a></p>
+      {!busy && (
+        <div className="card">
+          <p><b>This plan stopped partway.</b> <span className="mute">Your answers so far are kept. Try again picks up where it stopped.</span></p>
+          <form method="post" action={ACTION(id)} style={{ display: "inline" }}><input type="hidden" name="step" value="resume" /><button disabled={!ai}>Try again</button></form>{" "}
+          <form method="post" action={ACTION(id)} style={{ display: "inline" }}><input type="hidden" name="step" value="start-over" /><button className="ghost">Start over</button></form>
+        </div>
+      )}
     </>
   );
 }

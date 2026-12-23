@@ -10,7 +10,11 @@ export function getHub(): Promise<Hub> {
     await migrate(db);
     loadCatalogOnce();
     return new Hub(db);
-  })();
+  })().catch((e) => {
+    g.__onplan = undefined; // try again on the next request instead of failing until a restart
+    console.error(`[db] not ready: ${e instanceof Error ? e.message : String(e)}`);
+    throw e;
+  });
   return g.__onplan;
 }
 

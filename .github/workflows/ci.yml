@@ -13,3 +13,22 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build:web
+  # The same browser walk as `npm run e2e:browser`: real Postgres, NODE_ENV=production, no GitHub App settings.
+  browser:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env: { POSTGRES_PASSWORD: e2e }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:web
+      - run: npm run e2e:browser
+        env:
+          E2E_DATABASE_URL: postgres://postgres:e2e@127.0.0.1:5432/postgres

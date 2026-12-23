@@ -1,16 +1,17 @@
-import { enqueueJob, jobLabel, buildPlanAnswers, lockPlanRun, activeJob, createDbStore, saveRunMeta, validateUploads, saveUpload, uploadPath, startDecisionChange } from "@onplan/server";
+import { enqueueJob, jobLabel, buildPlanAnswers, lockPlanRun, activeJob, activeRun, createDbStore, saveRunMeta, validateUploads, saveUpload, uploadPath, startDecisionChange } from "@onplan/server";
 import { normaliseIntake, type IntakeForm } from "@onplan/planner";
 import { getHub } from "../../../../../lib/hub";
 import { memberOf, redirect } from "../../../../../lib/auth";
 import { githubFor } from "../../../../../lib/services";
 import { rateLimit } from "../../../../../lib/ratelimit";
+import { formRoute, userMessage } from "../../../../../lib/form";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const PHASE: Record<string, string> = { "intent-answer": "intent_answer", answer: "answer", "preview-answer": "preview_answer" };
 
-export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export const POST = formRoute(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;
   const m = await memberOf(req, id);
   if (m instanceof Response) return m;
@@ -102,9 +103,20 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         }
       }
       const built = await buildPlanAnswers(hub, id, phase, values, { acceptAllOther: f.get("accept_all_other") === "1" });
-      if (built.errors.length) return back(`The answers file isn't finished: ${built.errors.join("; ")}`, true);
+      if (built.errors.length) return back(`Not sent yet. Still to answer: ${built.errors.map((e) => e.replace(/\.$/, "")).join("; ")}.`, true);
       const job = await enqueueJob(hub, id, "plan-apply", { phase, text: built.text });
       return back(`Working: ${jobLabel(job)}. This page refreshes by itself.`);
+    }
+    if (step === "resume") {
+      if (await activeJob(hub, id)) return back("A plan step is already running for this project.", true);
+      const job = await enqueueJob(hub, id, "plan-run", {});
+      return back(`Working: ${jobLabel(job)}. This page refreshes by itself.`);
+    }
+    if (step === "start-over") {
+      if (await activeJob(hub, id)) return back("Wait for the running step to finish, then start over.", true);
+      const run = await activeRun(hub.db, id);
+      if (run) await saveRunMeta(hub.db, id, run.id, { phase: run.phase, round: run.round, spentUsd: run.spentUsd, status: "archived" });
+      return back("Ready for a new plan. The old run is kept but no longer shown.");
     }
     if (step === "change-decision") {
       await startDecisionChange(hub, team, user.id, (f.get("decision_id") ?? "").trim(), f.get("new_decision") ?? "", f.get("why") ?? "", { github: githubFor(team) });
@@ -117,6 +129,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
     return back("This plan used the old workflow. Start a new run.", true);
   } catch (e: any) {
-    return back(e?.message ?? String(e), true);
+    return back(userMessage(e), true);
   }
-}
+});

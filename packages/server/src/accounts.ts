@@ -88,10 +88,21 @@ export const clearSessionCookie = (secure: boolean) => `${SESSION_COOKIE}=; Path
 
 /* ------------------------------ projects ------------------------------ */
 
+/** "owner/name" from whatever people paste: a GitHub link with or without https, a trailing slash, .git, a branch path or an ssh address. */
+export function parseRepoInput(input: string | null | undefined): string | undefined {
+  const s = (input ?? "").trim().replace(/^git@github\.com:/i, "").replace(/^(https?:\/\/)?(www\.)?github\.com\//i, "").replace(/[?#].*$/, "");
+  const m = /^([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/.*)?$/.exec(s);
+  return m && !/^\.+$/.test(m[2]) && !/github\.com$/i.test(m[1]) ? `${m[1]}/${m[2]}` : undefined;
+}
+
+/** A project name from the first words of the idea. */
+export function nameFromIdea(idea: string): string {
+  const words = idea.trim().split(/[\n.!?]/)[0].replace(/^(an?|the)\s+/i, "").split(/\s+/).filter(Boolean).slice(0, 6).join(" ").slice(0, 60);
+  return words ? words[0].toUpperCase() + words.slice(1) : "";
+}
+
 export async function createProject(hub: Hub, userId: string, name: string, repo?: string): Promise<{ team: Team; token: string }> {
-  const r = await hub.createTeam(name, repo);
-  await hub.db.query(`insert into memberships (user_id, team_id, role) values ($1,$2,'owner')`, [userId, r.team.id]);
-  return r;
+  return hub.createTeam(name, repo, { ownerId: userId });
 }
 
 export async function projectsFor(hub: Hub, userId: string): Promise<Team[]> {
