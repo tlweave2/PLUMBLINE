@@ -6,15 +6,17 @@
     "active": true
   },
   "redirect_url": "https://YOUR-DEPLOYMENT/",
-  "public": false,
+  "public": true,
   "default_permissions": {
-    "contents": "read",
+    "contents": "write",
     "pull_requests": "write",
+    "workflows": "write",
     "metadata": "read"
   },
   "default_events": [
     "pull_request",
-    "push"
+    "push",
+    "installation_repositories"
   ],
   "callback_urls": [
     "https://YOUR-DEPLOYMENT/api/auth/github/callback"

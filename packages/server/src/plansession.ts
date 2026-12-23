@@ -387,7 +387,8 @@ export async function lockPlan(
   const version = Number(prev[0]?.n ?? 0) + 1;
   const title = version === 1 ? "Plan: lock" : `Plan: update ${version - 1}`;
   const base = deps.base ?? (await repoDefaultBranch(deps.github, team.repo));
-  const prUrl = await deps.github.proposeFilesPr(team.repo, base, files, title, "onplan locks this plan in git. Review it like any other change.");
+  const prFiles: Record<string, string | null> = { ...files, ".github/workflows/onplan.yml": TEMPLATES["plan-check.yml.tmpl"] };
+  const prUrl = await deps.github.proposeFilesPr(team.repo, base, prFiles, title, "onplan locks this plan in git. Review it like any other change.");
   await deps.hub.db.query(`insert into plan_locks (team_id, created_at, version, pr_url) values ($1,$2,$3,$4)`, [projectId, iso(deps.hub.now()), version, prUrl]);
   return { prUrl };
 }

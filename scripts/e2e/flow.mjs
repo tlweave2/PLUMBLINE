@@ -164,7 +164,7 @@ const lockPrs = allWrites.filter((w) => w.url.endsWith("/repos/acme/agents/pulls
 must(lockPrs.length === 1, "mock GitHub received one Plan: lock pull request");
 const lockTree = allWrites.find((w) => w.url.endsWith("/repos/acme/agents/git/trees") && w.body?.tree?.some((e) => e.path === "ACCEPTANCE.md"));
 const lockPaths = (lockTree?.body?.tree ?? []).map((e) => e.path).sort();
-const seven = ["ACCEPTANCE.md", "AGENTS.md", "BUILD_STEPS.md", "CLAUDE.md", "DECISIONS.md", "PROGRESS.md", "SPEC.md"];
+const seven = [".github/workflows/onplan.yml", "ACCEPTANCE.md", "AGENTS.md", "BUILD_STEPS.md", "CLAUDE.md", "DECISIONS.md", "PROGRESS.md", "SPEC.md"];
 must(JSON.stringify(lockPaths) === JSON.stringify(seven), "lock PR has the seven plan files: " + lockPaths.join(", "));
 must(!allWrites.some((w) => w.body?.ref === "refs/heads/main" || w.body?.branch === "main" || w.url.includes("refs/heads/main")), "no plan write to the base branch");
 

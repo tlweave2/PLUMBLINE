@@ -556,3 +556,19 @@ The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, th
 - **Tests:** `packages/core/test/llm.test.ts` and `packages/core/test/max-tokens.test.ts` cover streaming, the max_tokens error and per-call limits; `packages/server/test/usage.test.ts` covers pricing, budget refusal and drift skipping; `packages/server/test/jobs.test.ts` covers one job at a time, heartbeat and stale resume.
 - **Safe to repeat:** yes.
 - **Needs a person:** setting `ONPLAN_PROJECT_BUDGET_USD` and `ONPLAN_PRICES` in Coolify if the defaults need changing.
+
+---
+
+## Phase 12: GitHub App and deploy safety
+
+## Step 39: Make the GitHub App and deploy safe for other users
+- **Goal:** the GitHub App can open plan and fix pull requests for any user, production refuses to start on local PGlite by accident, `/health` reports which features are on without values, and the plan-check workflow pins the tool ref and installs only what `--check` needs.
+- **Covers:** R35
+- **Decisions:** DEC-86
+- **Files:** `github-app-manifest.json`, `packages/server/src/db.ts`, `packages/server/src/health.ts` (new), `packages/server/src/index.ts`, `packages/server/src/plansession.ts`, `packages/server/test/deploy-safety.test.ts` (new), `packages/server/test/plansession.test.ts`, `packages/planner/test/maintain.test.ts`, `apps/web/app/api/health/route.ts`, `apps/web/app/health/route.ts`, `apps/web/app/dashboard/[id]/page.tsx`, `templates/agent-files/files/plan-check.yml.tmpl`, `.github/workflows/plan-check.yml`, `packages/core/src/templates.ts`, `scripts/check-live.mjs`, `scripts/e2e/flow.mjs`, `docs/DEPLOY.md`.
+- **Interfaces:** `healthFeatures(env?)` in `packages/server/src/health.ts` returns booleans and labels for the enabled features; `openFromEnv` throws `DATABASE_URL must be set in production` without `DATABASE_URL` or `ONPLAN_DATA_DIR`; `lockPlan` adds `.github/workflows/onplan.yml` to the plan PR.
+- **Do:** update the manifest permissions, events and visibility; add the production database guard; return feature flags from both health routes; pin the workflow template to `ONPLAN_TOOL_REF` with default `v0.1.0`, cache npm and install only the core and planner workspaces; add the workflow file to the lock PR; show the ONPLAN_TOKEN secret step on the project page until a plan-check report arrives; document the permission change and tag in `docs/DEPLOY.md`.
+- **Check:** `npm test && npm run build:web && npm run e2e && npm run plan -- --check .` exits 0 and prints `The plan and the code agree.`
+- **Tests:** `packages/server/test/deploy-safety.test.ts` covers the manifest, the production DB guard and health fields with no secrets; `packages/server/test/plansession.test.ts` and `scripts/e2e/flow.mjs` cover the lock PR file list including the workflow; `packages/planner/test/maintain.test.ts` covers the pinned ref and limited install.
+- **Safe to repeat:** yes.
+- **Needs a person:** changing permissions on an existing GitHub App and accepting them in each install; cutting the `v0.1.0` tag.

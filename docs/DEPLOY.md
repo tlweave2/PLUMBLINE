@@ -22,7 +22,7 @@ Variable names use the `ONPLAN_` prefix. The old `PLUMBLINE_` names are still re
 - Build: `npm run build:web` (builds `packages/core`, `packages/mcp`, `packages/server`, `packages/planner` and then `apps/web`).
 - Start: `npm run start -w apps/web` (Next.js `next start`), listening on the `PORT` environment variable (Coolify sets `PORT=3000` for the app; Next.js reads it directly).
 - Database: `DATABASE_URL` points at Coolify's Postgres resource. Tables are created and updated on server start by `apps/web/instrumentation.ts` (it calls `migrate` in `packages/server/src/db.ts`, which only uses `create table if not exists` and `alter table ... add column if not exists`).
-- Health: `GET /health` opens the database, returns `{"status":"ok","ok":true}` with status 200, and returns 503 if the database cannot be reached. `GET /api/health` lists which features are configured (booleans only, never values).
+- Health: `GET /health` opens the database, returns `{"status":"ok","ok":true,...}` with status 200, and returns 503 if the database cannot be reached. Both `/health` and `/api/health` list which features are configured (`database`, `ai`, `secondModel`, `githubApp`, `githubSignIn`, `sessionSecret`, `publicUrl`, `adminToken`, `commit`: booleans and labels only, never values).
 
 ## 1. DNS records at the registrar
 
@@ -135,13 +135,15 @@ Click **Save**. Coolify redeploys when environment variables change.
 2. **Homepage URL**: `https://onplan.dev`.
 3. **Callback URL** (for "Continue with GitHub" sign-in): `https://onplan.dev/api/auth/github/callback`.
 4. **Webhook URL**: `https://onplan.dev/api/github`. Create a random **Webhook secret** and copy it to `GITHUB_WEBHOOK_SECRET`.
-5. **Permissions**: Repository permissions → **Contents: Read**, **Pull requests: Write**, **Metadata: Read**. Add **Contents: Write** only if you want plan write-back and fixes as pull requests.
-6. **Subscribe to events**: **Pull request** (and **Push** if you want hosted checks on pushes, DEC-31).
+5. **Permissions**: Repository permissions → **Contents: Write**, **Pull requests: Write**, **Workflows: Write**, **Metadata: Read**. The App must be **public** so any GitHub user can install it.
+6. **Subscribe to events**: **Pull request**, **Push** and **Installation repositories**.
+
+An App that already exists needs these permissions changed in its GitHub settings, and each existing installation has to accept the new permissions before plan PRs and fixes work.
 7. Click **Create GitHub App**. Copy the **App ID** to `GITHUB_APP_ID`. Generate a **Private key** and paste it into `GITHUB_APP_PRIVATE_KEY` (with literal `\n` if needed). Copy the **Client ID** and generate a **Client secret** for `GITHUB_APP_CLIENT_ID` and `GITHUB_APP_CLIENT_SECRET`. Copy the App's URL slug into `GITHUB_APP_SLUG`.
 8. In the App → **Install App**, install it on `tlweave2/PLUMBLINE` (and any repo you want onplan to read). Then link the repo (`owner/name`) on the project page in onplan.
 9. Save and redeploy the app in Coolify so the new environment variables take effect.
 10. **Claude connector**: follow [CONNECTOR.md](CONNECTOR.md). The connector URL is `https://onplan.dev/mcp`; it needs `ONPLAN_PUBLIC_URL`, `ONPLAN_SESSION_SECRET`, the GitHub OAuth variables and HTTPS. Claude Code pulls the next step from the locked plan through this connector.
-11. **`--check` GitHub Action**: in the repo being checked, copy `templates/agent-files/files/plan-check.yml.tmpl` to `.github/workflows/plan-check.yml`, and add a GitHub Actions repository secret named `ONPLAN_TOKEN` holding that project's agent token. The workflow runs `npm run plan -- --check` on every pull request and (with step 28) posts drift to `POST /api/plan-check` on the site.
+11. **`--check` GitHub Action**: the plan lock pull request adds `.github/workflows/onplan.yml` for you (copy of `templates/agent-files/files/plan-check.yml.tmpl`). Add a GitHub Actions repository secret named `ONPLAN_TOKEN` holding that project's agent token; the project page shows this step with a link to the repo's Actions secrets page until the first plan-check report arrives. The workflow runs `npm run plan -- --check` on every pull request and posts drift to `POST /api/plan-check` on the site. It checks out the tool at `${{ vars.ONPLAN_TOOL_REF }}` with a default of the `v0.1.0` tag and installs only `packages/core` and `packages/planner`. Cut the `v0.1.0` tag on the onplan repo before relying on the default (a person does this; agents do not create tags), or set the repository variable `ONPLAN_TOOL_REF` to another ref.
 
 Tune the PR check before trusting it: `ANTHROPIC_API_KEY=... node scripts/drift-eval.mjs`.
 
