@@ -572,3 +572,19 @@ The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, th
 - **Tests:** `packages/server/test/deploy-safety.test.ts` covers the manifest, the production DB guard and health fields with no secrets; `packages/server/test/plansession.test.ts` and `scripts/e2e/flow.mjs` cover the lock PR file list including the workflow; `packages/planner/test/maintain.test.ts` covers the pinned ref and limited install.
 - **Safe to repeat:** yes.
 - **Needs a person:** changing permissions on an existing GitHub App and accepting them in each install; cutting the `v0.1.0` tag.
+
+---
+
+## Phase 13: The real planner engine behind the website
+
+## Step 40: Put the real planner engine behind the website
+- **Goal:** the website runs `packages/planner`'s `PlanRun` through stored runs and background jobs, shows one screen per phase built from the run's files, locks final/ as one PR, keeps learning admin-only and routes drift-raised choices to a replan run.
+- **Covers:** R36
+- **Decisions:** DEC-87
+- **Files:** `packages/planner/src/store.ts` (new), `packages/planner/src/engine.ts`, `packages/planner/src/source.ts`, `packages/planner/src/prompts.ts`, `packages/planner/src/index.ts`, `packages/planner/test/store.test.ts` (new), `packages/planner/test/live.test.ts` (new), `packages/server/src/runstore.ts` (new), `packages/server/src/planrun.ts` (new), `packages/server/src/db.ts`, `packages/server/src/plansession.ts`, `packages/server/src/webhook.ts`, `packages/server/src/jobs.ts`, `packages/server/src/accounts.ts`, `packages/server/src/index.ts`, `packages/server/test/planrun.test.ts` (new), `packages/server/test/plansession.test.ts`, `apps/web/lib/jobs.ts`, `apps/web/app/dashboard/[id]/plan/page.tsx`, `apps/web/app/api/projects/[id]/plan-step/route.ts`, `apps/web/app/admin/catalog/page.tsx` (new), `apps/web/next.config.mjs`, `scripts/e2e/mocks.mjs`, `scripts/e2e/flow.mjs`, `scripts/e2e/run.mjs`, `docs/ONPLAN.md`, `docs/DEPLOY.md`, `.env.example`, `docs/COOLIFY.md`.
+- **Interfaces:** `RunStore` and `FsStore` in `packages/planner/src/store.ts`; `sourceFromIdea`, `sourceFromSnapshot`, `readRepoFileFromDir` in `source.ts`; `DbStore`, `createDbStore`, `activeRun`, `latestRun`, `saveRunMeta` in `packages/server/src/runstore.ts`; `planModelInfo`, `buildPlanConfig`, `buildPlanClients`, `runPlanStartJob`, `runPlanApplyJob`, `buildPlanAnswers`, `activeRunView`, `getRunFile`, `getRunFiles`, `listRunPaths`, `lockPlanRun`, `adoptReplanRun`, `listCatalogAdditions` in `packages/server/src/planrun.ts`; tables `plan_runs` and `plan_run_files`.
+- **Do:** move PlanRun file access behind RunStore; add DbStore and the two tables; add source helpers and injected repo file reading; build the website config and metered clients from env; run plan-run/plan-apply jobs; rebuild the plan page per phase with shared parsers and error display; lock final/ through lockPlan; add the admin catalog page; route drift choices to adopt; remove the old runPlanStep steps and old route fields; add the live model test and docs.
+- **Check:** `npm test && npm run build:web && npm run e2e && npm run plan -- --check .` exits 0 and prints `The plan and the code agree.`
+- **Tests:** `packages/planner/test/store.test.ts` covers FsStore and the source helpers; `packages/server/test/planrun.test.ts` covers DbStore, the full website run, one outliner, BudgetReached, restart reuse, parser errors, old sessions and catalog additions; `scripts/e2e/flow.mjs` drives the new screens; `packages/planner/test/live.test.ts` runs the real-model test only when `ONPLAN_LIVE_TEST=1` and `ANTHROPIC_API_KEY` are set.
+- **Safe to repeat:** yes.
+- **Needs a person:** running the live model test with a real key.

@@ -289,6 +289,24 @@ const SCHEMA = [
      heartbeat_at text
    )`,
   `create index if not exists jobs_team_idx on jobs(team_id, id)`,
+  `create table if not exists plan_runs (
+     id text primary key,
+     team_id text not null references teams(id),
+     created_at text not null,
+     phase text not null default 'intent',
+     round int not null default 0,
+     spent_usd double precision not null default 0,
+     status text not null default 'active'
+   )`,
+  `create index if not exists plan_runs_team_idx on plan_runs(team_id, created_at)`,
+  `create table if not exists plan_run_files (
+     team_id text not null references teams(id),
+     run_id text not null,
+     path text not null,
+     body text not null,
+     updated_at text not null,
+     primary key (team_id, run_id, path)
+   )`,
 ];
 
 export async function migrate(db: Db): Promise<void> {

@@ -75,6 +75,31 @@ export function detectFromText(text: string): string[] {
   return Object.entries(TYPE_WORDS).filter(([, re]) => re.test(text)).map(([k]) => k);
 }
 
+/** Read a repo file from a local folder, for the command-line engine. */
+export function readRepoFileFromDir(dir: string): (rel: string) => string | undefined {
+  return (rel) => {
+    try {
+      return fs.readFileSync(path.join(dir, rel), "utf8");
+    } catch {
+      return undefined;
+    }
+  };
+}
+
+/** A source from idea text with no file on disk (the website). */
+export function sourceFromIdea(text: string): Source {
+  return { kind: "idea", path: "idea", text, tree: [], existingPlan: {}, buildTypes: detectFromText(text) };
+}
+
+/** A source from a repo snapshot with no folder on disk (the website): same build-type detection as readSource. */
+export function sourceFromSnapshot(tree: string[], files: Record<string, string>, existingPlan: Record<string, string> = {}): Source {
+  const pkg = files["package.json"] ?? "";
+  const types = new Set(TYPE_FILES.filter(([, f]) => f(tree, pkg)).map(([k]) => k));
+  const spec = Object.entries(existingPlan).find(([k]) => path.basename(k) === "SPEC.md")?.[1] ?? "";
+  for (const t of detectFromText(spec.slice(0, 2500))) types.add(t);
+  return { kind: "repo", path: "repo", text: formatSnapshot({ tree, files, commits: [] }), tree, existingPlan, buildTypes: [...types] };
+}
+
 export async function readSource(input: string): Promise<Source> {
   const abs = path.resolve(input);
   const stat = fs.statSync(abs);

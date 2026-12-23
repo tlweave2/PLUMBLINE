@@ -6,7 +6,7 @@
   "license": "MIT",
   "workspaces": ["packages/*", "apps/*"],
   "scripts": {
-    "build": "npm run build -w packages/core && npm run build -w packages/mcp && npm run build -w packages/server && npm run build -w packages/planner",
+    "build": "npm run build -w packages/core && npm run build -w packages/planner && npm run build -w packages/mcp && npm run build -w packages/server",
     "build:web": "npm run build && npm run build -w apps/web",
     "dev": "npm run build && npm run dev -w apps/web",
     "e2e": "node scripts/e2e/run.mjs",

@@ -9,5 +9,7 @@ export * from "./collect.js";
 export * from "./choices.js";
 export * from "./revise.js";
 export * from "./source.js";
+export * from "./store.js";
+export * from "./intent.js";
 export * from "./engine.js";
 export * from "./maintain.js";

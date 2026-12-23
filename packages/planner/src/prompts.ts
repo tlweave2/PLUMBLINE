@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { promptsDir } from "./paths.js";
+import { promptsDir, templatesDir } from "./paths.js";
 
 export interface Prompt {
   name: string;
@@ -24,4 +24,9 @@ export function loadPrompt(name: string, pinnedFile?: string, dir = promptsDir):
   }
   const text = fs.readFileSync(path.join(dir, file), "utf8");
   return { name, file, text, sha256: crypto.createHash("sha256").update(text).digest("hex") };
+}
+
+/** Text of a template file from templates/agent-files/files (package code, not run data). */
+export function loadTemplateFile(name: string): string {
+  return fs.readFileSync(path.join(templatesDir, "files", name), "utf8");
 }

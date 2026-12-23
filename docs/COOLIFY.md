@@ -32,6 +32,8 @@ Variable names use the `ONPLAN_` prefix. The old `PLUMBLINE_` names are still re
 | `ONPLAN_SECOND_BASE_URL` | optional | Second outline model endpoint, e.g. `https://api.deepseek.com/anthropic` (Q7) |
 | `ONPLAN_SECOND_API_KEY` | optional | API key for the second outline endpoint (the DeepSeek key) |
 | `ONPLAN_SECOND_MODEL` | optional | Model name for the second outline endpoint, e.g. `deepseek-chat` |
+| `ONPLAN_PLAN_MAX_ROUNDS` | optional | Maximum outline rounds for one website plan run (default 4) |
+| `ONPLAN_PLAN_RUN_BUDGET_USD` | optional | AI spend limit for one website plan run in US dollars (default 20) |
 | `ONPLAN_PROJECT_BUDGET_USD` | optional | Monthly AI spend limit per project in US dollars (default 25) |
 | `ONPLAN_PRICES` | optional | JSON overrides for USD per million tokens per model |
 | `GITHUB_APP_ID` | required for GitHub features | GitHub App settings → About → App ID |

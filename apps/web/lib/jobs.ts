@@ -1,6 +1,7 @@
 import {
   registerJobHandler,
-  runPlanStep,
+  runPlanStartJob,
+  runPlanApplyJob,
   generateProjectPlan,
   startDesignDraft,
   answerDesignQuestions,
@@ -18,12 +19,17 @@ const aiMissing = "AI plan generation needs ANTHROPIC_API_KEY on the server.";
 
 /** Register every background job kind the website enqueues. */
 export function registerDefaultJobHandlers(hub: Hub): void {
-  registerJobHandler("plan-step", async (job) => {
+  registerJobHandler("plan-run", async (job) => {
     const team = await hub.teamById(job.teamId);
     if (!team) throw new Error("Project not found");
-    const step = String(job.payload.step ?? "");
-    const payload = (job.payload.payload ?? {}) as Record<string, unknown>;
-    const r = await runPlanStep(hub, team.id, step, payload, { github: githubFor(team), llm: getPlanLlm(), secondLlm: getSecondLlm() });
+    const r = await runPlanStartJob(hub, team.id, job.payload, { github: githubFor(team) });
+    return r.message;
+  });
+
+  registerJobHandler("plan-apply", async (job) => {
+    const team = await hub.teamById(job.teamId);
+    if (!team) throw new Error("Project not found");
+    const r = await runPlanApplyJob(hub, team.id, job.payload, { github: githubFor(team) });
     return r.message;
   });
 

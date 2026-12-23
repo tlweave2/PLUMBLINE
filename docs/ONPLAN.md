@@ -1,6 +1,6 @@
 # onplan: everything we know, in one place
 
-Last updated: 2026-12-21. This is the single summary. Details live in the files it links to:
+Last updated: 2026-12-22. This is the single summary. Details live in the files it links to:
 [PLANNING-WORKFLOW.md](PLANNING-WORKFLOW.md) (how the workflow was first done by hand, and the web-app version of it),
 [WORKFLOW-TEST.md](WORKFLOW-TEST.md) (every test and its numbers) and [../DECISIONS.md](../DECISIONS.md) (every pinned build choice).
 
@@ -28,6 +28,22 @@ Each step is plain code unless it says a model call. Every model call uses a ver
 8. **Exit.** The loop stops when an outline round finds no guesses a user or a test would notice, or when the round limit is hit. Either way it lists what's left for the user: every remaining item (missing questions, differences, Files misses, lint findings, unsatisfied examples, and any guesses left at the round limit) goes into `final/LEFTOVERS.md`, the run log's Exit section and the final message. At the round limit the leftovers also go to the person once more and the plan is finished without another outline check.
 9. **Preview (model call `preview`, then the person).** Each confirmed example is rendered with the exact output shapes the plan pins (text, JSON, screens as text mockups). The person writes ok or what's wrong; anything wrong goes back into the loop.
 10. **Lock.** The finished files (SPEC, BUILD_STEPS, AGENTS, DECISIONS, INTENT, EXAMPLES, PREVIEW, CLAUDE.md, PROGRESS.md and `onplan-record.json`) are written to the run's `final/` folder. `--write` copies them into the repo; the person commits them through a pull request.
+
+## The website plan page
+
+The website runs `packages/planner` itself: `PlanRun` reads and writes its files through a `RunStore` (`FsStore` for the CLI folder, `DbStore` for `plan_run_files` / `plan_runs` in Postgres), so the website and `npm run plan` use the same engine, prompts, templates, gap catalog and parsers and give the same result.
+
+- **Start:** the idea text box, plus "Use the linked repo" when a GitHub repo is linked. A new run archives the previous active one. This replaces the old intake/draft/choices/check workflow; projects with an old `plan_sessions` row see "This plan used the old workflow. Start a new run." and can still read their old docs.
+- **intent_answer:** the summary and every confirmed example from `intent/intent-draft.json`, each with "This is right" or a correction box.
+- **answer:** every choice from `rounds/NN/choices.json`. Person choices show their 2 or 3 options with the recommendation marked and "My own answer"; defaults are pre-filled with accept; find-out items ask for the fact; already-answered and not-a-choice items are collapsed with dismiss.
+- **preview_answer:** each confirmed example rendered from `preview/preview.json`, with ok or what's wrong.
+- **done / stopped:** the final files, `final/LEFTOVERS.md`, and the Lock button, which sends `final/` (SPEC, BUILD_STEPS, AGENTS, DECISIONS, INTENT, EXAMPLES, PREVIEW, CLAUDE.md, PROGRESS.md, onplan-record.json) plus `.github/workflows/onplan.yml` through `lockPlan` as one PR. The plan stays unlocked until that PR is merged.
+
+Every screen shows the round, items per round, spend so far against the run budget and which models are set. The website builds the same `answers.md` text the CLI renders and parses it with `parseAnswers`, `parseIntentAnswers` and `parsePreviewAnswers`, so parser errors appear on the page. Runs are background jobs (`plan-run`, `plan-apply`); a job stops at a phase that needs the person or at `budgetUsd`, and every model call is saved by callId in the store so a restart never pays twice. Every call also goes through `recordUsage` and `assertBudget` for the monthly project cap.
+
+Models come from the website's environment, never from `keyEnv`: `ONPLAN_PLAN_MODEL` (default `claude-sonnet-5-6`) drafts, sorts, revises, previews and generalizes; `ONPLAN_MODEL` (default `claude-haiku-5-5`) is the first outliner; `ONPLAN_SECOND_MODEL`, `ONPLAN_SECOND_BASE_URL` and `ONPLAN_SECOND_API_KEY` add the second outliner when all three are set (otherwise the page says "Only one outline model is set, so the cross-company check is off."). `ONPLAN_PLAN_MAX_ROUNDS` (default 4) and `ONPLAN_PLAN_RUN_BUDGET_USD` (default 20) set the loop limits. `@onplan/planner` is listed in `serverExternalPackages` so Next.js finds the prompts, templates and catalog at runtime.
+
+Proposed catalog questions from a finished run are stored as `catalog-additions.json` per run and shown on the admin-only page `/admin/catalog?token=...` (checked against `ONPLAN_ADMIN_TOKEN`) with a "copy as catalog PR text" view; nothing is merged automatically. Drift-raised new choices from a PR webhook start a replan run through `PlanRun.adopt` instead of writing into the old session, and the plan page shows them as "New choices from PR #N".
 
 ## Keeping the plan right during the build (maintain mode)
 

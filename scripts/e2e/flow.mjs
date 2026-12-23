@@ -145,27 +145,34 @@ const agentWrites = writes.filter((w) => w.url.includes("/repos/acme/agents/"));
 must(agentWrites.filter((w) => w.method === "POST" && w.url.endsWith("/pulls")).length === 1, "mock GitHub received one PR from Propose fix");
 must(!agentWrites.some((w) => w.body?.ref === "refs/heads/main" || w.body?.branch === "main" || w.url.includes("refs/heads/main")), "no write to the base branch");
 
-// --- planning workflow: intake, draft, choices, answers, check, lock
-r = await req(`/api/projects/${qid}/plan-step`, form({ step: "intake", description: "a todo web app" }));
-must((r.headers.get("location") ?? "").includes("Working"), "plan intake job started");
-await waitPage(`/dashboard/${qid}/plan`, "Intake saved", "plan intake saved");
-r = await req(`/api/projects/${qid}/plan-step`, form({ step: "draft" }));
-await waitPage(`/dashboard/${qid}/plan`, "Draft written", "plan draft written");
-r = await req(`/api/projects/${qid}/plan-step`, form({ step: "choices" }));
-await waitPage(`/dashboard/${qid}/plan`, "open choices.", "plan choices found");
-r = await req(`/api/projects/${qid}/plan-step`, form({ step: "decide", answer_C1: "1", accept_all: "1" }));
-await waitPage(`/dashboard/${qid}/plan`, "Decisions saved", "person's answers saved as DECISIONS.md");
-r = await req(`/api/projects/${qid}/plan-step`, form({ step: "check" }));
-await waitPage(`/dashboard/${qid}/plan`, "Check passed", "plan check passed");
+// --- planning workflow: planner engine on the website (start, intent, choices, outline rounds, preview, lock)
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "start", idea: "A command-line tool that counts words in a file." }));
+must((r.headers.get("location") ?? "").includes("Working"), "plan run job started");
+let planPage = await waitPage(`/dashboard/${qid}/plan`, "Is this what you're building?", "plan run stops at intent_answer");
+must(planPage.includes("Round 0") && planPage.includes("Models: drafter claude-sonnet-5-6, outliner claude-haiku-5-5, second deepseek-chat"), "plan page shows round, models and spend");
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "intent-answer" }));
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("no answer yet"), "missing intent answers show the parser error");
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "intent-answer", intent_P1_ok: "1", intent_E1_ok: "1", intent_E2_ok: "1", intent_E3_ok: "1" }));
+planPage = await waitPage(`/dashboard/${qid}/plan`, "Round 0: your choices", "intent answers saved and choices shown");
+must(planPage.includes("Which TypeScript version?") && planPage.includes("Recommended"), "person choice shows its options and recommendation");
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "answer", answer_C1: "1" }));
+planPage = await waitPage(`/dashboard/${qid}/plan`, "Round 1: your choices", "round 1 outline guess came back as a choice");
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "answer", answer_C1: "1" }));
+planPage = await waitPage(`/dashboard/${qid}/plan`, "Last look before the plan is done", "outlines agree and preview is shown");
+must(planPage.includes("words: 2"), "preview shows each confirmed example rendered");
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "preview-answer", preview_E1: "ok", preview_E2: "ok", preview_E3: "ok" }));
+planPage = await waitPage(`/dashboard/${qid}/plan`, "The outlines agree", "preview approved and plan finished");
+must(planPage.includes("SPEC.md") && planPage.includes("DECISIONS.md") && planPage.includes("Lock the plan"), "done screen lists final files and the Lock button");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "lock" }));
-await waitPage(`/dashboard/${qid}/plan`, "stays unlocked until the pull request is merged", "plan PR opened and stays unlocked until merged");
+const lockLoc = new URL(r.headers.get("location"));
+await waitPage(lockLoc.pathname + lockLoc.search, "stays unlocked until the pull request is merged", "plan PR opened and stays unlocked until merged");
 const allWrites = (await (await fetch("http://localhost:3222/__writes")).json()).map(parseW);
 const lockPrs = allWrites.filter((w) => w.url.endsWith("/repos/acme/agents/pulls") && w.body?.title === "Plan: lock");
 must(lockPrs.length === 1, "mock GitHub received one Plan: lock pull request");
-const lockTree = allWrites.find((w) => w.url.endsWith("/repos/acme/agents/git/trees") && w.body?.tree?.some((e) => e.path === "ACCEPTANCE.md"));
+const lockTree = allWrites.find((w) => w.url.endsWith("/repos/acme/agents/git/trees") && w.body?.tree?.some((e) => e.path === "onplan-record.json"));
 const lockPaths = (lockTree?.body?.tree ?? []).map((e) => e.path).sort();
-const seven = [".github/workflows/onplan.yml", "ACCEPTANCE.md", "AGENTS.md", "BUILD_STEPS.md", "CLAUDE.md", "DECISIONS.md", "PROGRESS.md", "SPEC.md"];
-must(JSON.stringify(lockPaths) === JSON.stringify(seven), "lock PR has the seven plan files: " + lockPaths.join(", "));
+const expectedLock = [".github/workflows/onplan.yml", "AGENTS.md", "BUILD_STEPS.md", "CLAUDE.md", "DECISIONS.md", "EXAMPLES.md", "INTENT.md", "PREVIEW.md", "PROGRESS.md", "SPEC.md", "onplan-record.json"];
+must(JSON.stringify(lockPaths) === JSON.stringify(expectedLock), "lock PR has the final files and workflow: " + lockPaths.join(", "));
 must(!allWrites.some((w) => w.body?.ref === "refs/heads/main" || w.body?.branch === "main" || w.url.includes("refs/heads/main")), "no plan write to the base branch");
 
 // --- mission control: project and open PR on one page; a localhost Coolify URL is refused

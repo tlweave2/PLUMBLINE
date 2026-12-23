@@ -37,6 +37,72 @@ const STRANGER_ANSWER = "{\"could_build\": true, \"gaps\": []}";
 const OUTLINE_ANSWER = "{\"steps\": [{\"step\": 1, \"files\": [\"src/a.ts\"], \"approach\": \"Write the app.\", \"assumptions\": []}]}";
 const OUTDIFF_ANSWER = "{\"differences\": []}";
 const ACCEPTANCE_ANSWER = "{\"criteria\": [{\"given\": \"a repo\", \"when\": \"the test runs\", \"then\": \"it passes\"}], \"schema\": \"\", \"api\": [], \"open_choices\": []}";
+const PLANNER_SPEC = `# demo spec
+
+## Purpose
+A command-line tool that counts words in a file.
+
+## Requirements
+- **R1** Prints the word count of a file — check: \`test/count.test.ts\`. (S1, E1)
+
+## Interfaces
+- \`countWords(text: string): number\` in \`src/count.ts\`.
+
+## Exact strings
+- Output: "words: N" followed by a newline.
+
+## Data shapes
+- \`Count\`: \`{ words: number }\`
+
+## Edge cases and failure modes
+- An empty file prints "words: 0".
+`;
+const PLANNER_STEPS = `# Build steps
+
+## Step 1: Count words
+- **Goal:** \`countWords\` exists and the CLI prints the count.
+- **Covers:** R1
+- **Decisions:** none
+- **Files:** \`package.json\`, \`package-lock.json\`, \`.gitignore\`, \`tsconfig.json\`, \`src/count.ts\`, \`test/count.test.ts\`
+- **Interfaces:** \`countWords(text: string): number\` in \`src/count.ts\`
+- **Do:** write \`src/count.ts\` and its test.
+- **Check:** \`npm test\` passes
+- **Tests:** \`test/count.test.ts\` (E1, E2, E3)
+- **Safe to repeat:** yes
+- **Needs a person:** none
+`;
+const PLANNER_AGENTS = `# demo
+
+## Commands
+- Test: \`npm test\`
+`;
+const PLANNER_DECISIONS = `# demo build decisions
+
+## Open questions (answer before the run)
+
+None.
+`;
+const PLANNER_INTENT = JSON.stringify({ playback: { for_whom: "Writers", problem: "Knowing a file's length", flows: ["Count the words in a file"], out_of_scope: ["Counting lines"], assumptions: ["Words are split on whitespace", "Output goes to stdout", "Files are UTF-8"] }, examples: [1, 2, 3].map((n) => ({ id: `E${n}`, flow: "Count the words in a file", kind: n === 3 ? "error" : "normal", given: `file ${n}`, then: `words: ${n}` })) });
+const PLANNER_PREVIEW = JSON.stringify({ previews: [1, 2, 3].map((n) => ({ example: `E${n}`, output: `words: ${n}` })) });
+const PLANNER_GENERALIZE = JSON.stringify({ additions: [{ type: "cli", id: "cli_missing_input_code", question: "Which exit code does a missing input file give?", why: "Asked in an outline round." }] });
+const plannerOutlineCalls = {};
+function plannerOutlineAnswer(model, id) {
+  const n = (plannerOutlineCalls[model] = (plannerOutlineCalls[model] ?? 0) + 1);
+  const guesses = n === 1 && model.includes("haiku") ? [{ what: "Exit code when the file is missing", assumed: "1" }] : [];
+  return JSON.stringify({ model, could_build: true, steps: [{ step: 1, files: ["package.json", "package-lock.json", ".gitignore", "tsconfig.json", "src/count.ts", "test/count.test.ts"], libraries: [{ name: "typescript", version: "5.7.2" }], data: [], routes_or_commands: ["demo FILE"], interfaces: [{ name: "countWords", signature: "countWords(text: string): number" }], tests: [{ file: "test/count.test.ts", asserts: "counts" }], guesses }], missing: [], examples: [1, 2, 3].map((n2) => ({ id: `E${n2}`, satisfied: true, output: `words: ${n2}` })) });
+}
+function sse(text, model) {
+  const chunks = [];
+  const push = (event, data) => chunks.push(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  push("message_start", { type: "message_start", message: { id: "msg_e2e", type: "message", role: "assistant", model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 10, output_tokens: 1 } } });
+  push("content_block_start", { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } });
+  push("content_block_delta", { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } });
+  push("content_block_stop", { type: "content_block_stop", index: 0 });
+  push("message_delta", { type: "message_delta", delta: { stop_reason: "end_turn", stop_sequence: null }, usage: { output_tokens: 20 } });
+  push("message_stop", { type: "message_stop" });
+  return chunks.join("");
+}
+
 
 http.createServer(async (req, res) => {
   let body = ""; for await (const c of req) body += c;
@@ -83,27 +149,43 @@ http.createServer(async (req, res) => {
   if (/\/pulls\/6$/.test(u)) return send(200, { title: "Render the todo list", body: "", user: { login: "ana" }, merged: true });
   if (/\/pulls\/6\/files/.test(u)) return send(200, [{ filename: "src/List.tsx", status: "added", additions: 70, deletions: 0, patch: "+export const List = () => null" }]);
   if (u === "/v1/messages") {
-    const j = JSON.parse(body); seen.push({ system: j.system.slice(0, 40), user: j.messages[0].content.slice(0, 2000) });
-    const tag = (t) => j.system.startsWith(`[onplan:${t}]`);
+    const j = JSON.parse(body);
+    const userText = typeof j.messages?.[0]?.content === "string" ? j.messages[0].content : (j.messages?.[0]?.content ?? []).filter((b) => b.type === "text").map((b) => b.text).join("\n");
+    seen.push({ system: String(j.system ?? "").slice(0, 40), user: userText.slice(0, 2000), model: j.model });
+    const tag = (t) => String(j.system ?? "").startsWith(`[onplan:${t}]`);
     if ((tag("draft") || tag("revise") || tag("import")) && !(Number(j.max_tokens) >= 16000)) {
-      return send(400, { type: "error", error: { type: "invalid_request_error", message: `max_tokens ${j.max_tokens} is too small for ${j.system.slice(0, 24)}` } });
+      return send(400, { type: "error", error: { type: "invalid_request_error", message: `max_tokens ${j.max_tokens} is too small for ${String(j.system).slice(0, 24)}` } });
     }
-    if (tag("import")) return send(200, { content: [{ type: "text", text: IMPORT_ANSWER }] });
-    if (tag("draft")) return send(200, { content: [{ type: "text", text: DRAFT_ANSWER }] });
-    if (tag("choices")) return send(200, { content: [{ type: "text", text: CHOICES_ANSWER }] });
-    if (tag("revise")) return send(200, { content: [{ type: "text", text: REVISE_ANSWER }] });
-    if (tag("stranger")) return send(200, { content: [{ type: "text", text: STRANGER_ANSWER }] });
-    if (tag("outline-diff")) return send(200, { content: [{ type: "text", text: OUTDIFF_ANSWER }] });
-    if (tag("outline")) return send(200, { content: [{ type: "text", text: OUTLINE_ANSWER }] });
-    if (tag("acceptance")) return send(200, { content: [{ type: "text", text: ACCEPTANCE_ANSWER }] });
+    const reply = (text) => {
+      if (j.stream) { res.writeHead(200, { "content-type": "text/event-stream" }); return res.end(sse(text, j.model ?? "claude-haiku-5-5")); }
+      return send(200, { content: [{ type: "text", text }], usage: { input_tokens: 10, output_tokens: 20 }, stop_reason: "end_turn", model: j.model });
+    };
+    if (tag("intent")) return reply(PLANNER_INTENT);
+    if (tag("preview")) return reply(PLANNER_PREVIEW);
+    if (tag("generalize")) return reply(PLANNER_GENERALIZE);
+    if (tag("draft") || tag("import")) {
+      const ids = [...userText.matchAll(/^- ([a-z_]+): /gm)].map((m) => m[1]);
+      return reply(JSON.stringify({ spec_md: PLANNER_SPEC, build_steps_md: PLANNER_STEPS, agents_md: PLANNER_AGENTS, decisions_md: PLANNER_DECISIONS, catalog: ids.map((q) => (q === "versions" ? { id: q, status: "open", where: "the idea names no versions" } : { id: q, status: "answered", answer: "x", where: "idea" })) }));
+    }
+    if (tag("sort")) {
+      const items = [...userText.matchAll(/^- (I\d+) \[/gm)].map((m) => m[1]);
+      return reply(JSON.stringify({ choices: [{ item_ids: items, question: "Which TypeScript version?", steps: [1], kind: "person", options: [{ label: "5.7.2", decision: "Pin typescript 5.7.2.", changes: "Newest." }, { label: "5.6.3", decision: "Pin typescript 5.6.3.", changes: "Older." }], recommended: 0, reason: "Newest stable." }] }));
+    }
+    if (tag("revise")) return reply(JSON.stringify({ spec_md: PLANNER_SPEC.replace("## Interfaces", "Pinned: typescript 5.7.2 (DEC-01).\n\n## Interfaces"), build_steps_md: PLANNER_STEPS.replace("**Decisions:** none", "**Decisions:** DEC-01"), agents_md: PLANNER_AGENTS, changes: [] }));
+    if (tag("outline")) return reply(plannerOutlineAnswer(String(j.model ?? ""), String(j.model ?? "")));
+    if (tag("outline-diff")) return reply(OUTDIFF_ANSWER);
+    if (tag("acceptance")) return reply(ACCEPTANCE_ANSWER);
+    if (tag("choices")) return reply(CHOICES_ANSWER);
+    if (tag("stranger")) return reply(STRANGER_ANSWER);
+    if (tag("revise")) return reply(REVISE_ANSWER);
     if (j.system.includes("You draft the Design section")) {
-      const answered = j.messages[0].content.includes("ANSWERS TO EARLIER QUESTIONS");
-      return send(200, { content: [{ type: "text", text: JSON.stringify({ design: [{ text: "Shows a list of todo items on one screen, stored in SQLite." }, { text: "A restart keeps every saved item." }], questions: answered ? [] : ["Which database should store the todos?"] }) }] });
+      const answered = userText.includes("ANSWERS TO EARLIER QUESTIONS");
+      return reply(JSON.stringify({ design: [{ text: "Shows a list of todo items on one screen, stored in SQLite." }, { text: "A restart keeps every saved item." }], questions: answered ? [] : ["Which database should store the todos?"] }));
     }
-    if (j.system.includes("You write BUILD.md")) return send(200, { content: [{ type: "text", text: PLAN }] });
-    if (j.system.includes("MISSING")) return send(200, { content: [{ type: "text", text: JSON.stringify({ items: [{ kind: "milestone", text: "Deploy the todo app to a free host", done_when: "a public URL serves the app" }] }) }] });
-    if (j.system.includes("was just merged")) return send(200, { content: [{ type: "text", text: '{"milestone":"M1","decision":"Render lists with plain DOM, no framework","question":null,"confidence":"high","reason":"The list now renders items."}' }] });
-    return send(200, { content: [{ type: "text", text: '{"verdict":"ok","confidence":"high","reason":"fine"}' }] });
+    if (j.system.includes("You write BUILD.md")) return reply(PLAN);
+    if (j.system.includes("MISSING")) return reply(JSON.stringify({ items: [{ kind: "milestone", text: "Deploy the todo app to a free host", done_when: "a public URL serves the app" }] }));
+    if (j.system.includes("was just merged")) return reply('{"milestone":"M1","decision":"Render lists with plain DOM, no framework","question":null,"confidence":"high","reason":"The list now renders items."}');
+    return reply('{"verdict":"ok","confidence":"high","reason":"fine"}');
   }
   send(404, { error: u });
 }).listen(3222, () => console.log("mocks up"));

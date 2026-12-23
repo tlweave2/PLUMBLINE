@@ -82,6 +82,8 @@ Required for production:
 | `ONPLAN_SECOND_BASE_URL` | `https://api.deepseek.com/anthropic` (second outline model endpoint, Q7) |
 | `ONPLAN_SECOND_API_KEY` | The same DeepSeek key as `DEEPSEEK_API_KEY` |
 | `ONPLAN_SECOND_MODEL` | `deepseek-chat` |
+| `ONPLAN_PLAN_MAX_ROUNDS` | Optional; maximum outline rounds for one website plan run (default 4) |
+| `ONPLAN_PLAN_RUN_BUDGET_USD` | Optional; AI spend limit for one website plan run in US dollars (default 20) |
 | `ONPLAN_PROJECT_BUDGET_USD` | Optional; monthly AI spend limit per project in US dollars (default 25) |
 | `ONPLAN_PRICES` | Optional JSON price overrides per million tokens per model |
 | `GITHUB_APP_ID` | GitHub App settings → About → App ID (step 6) |
@@ -184,3 +186,13 @@ Without `DATABASE_URL` this uses the local PGlite database; to test Postgres loc
 ## Rollback
 
 In Coolify, open the app → **Deployments** → pick the previous successful deployment → **Redeploy**. Database changes are additive (`create table if not exists`, `alter table ... add column if not exists`), so an older app version still runs against the newer schema.
+
+## Live model length test
+
+The planner has a real-model test that runs a tiny idea ("a command-line tool that counts words in a file") through intent and draft with the default models and asserts no `max_tokens` error, valid JSON, every required slot filled and a cost under $1. It is skipped by default so CI and `npm test` stay offline. To run it with a real key:
+
+```bash
+ONPLAN_LIVE_TEST=1 ANTHROPIC_API_KEY=... npm test -w packages/planner
+```
+
+It uses the same default model config as `npm run plan` (Claude Sonnet 5.6 writes, Claude Haiku 5.5 outlines) and prints the run's cost.
