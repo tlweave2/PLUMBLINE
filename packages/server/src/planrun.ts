@@ -1,4 +1,4 @@
-import { readEnv, buildMdFromPlanFiles } from "@onplan/core";
+import { readEnv, buildMdFromPlanFiles, TEMPLATES } from "@onplan/core";
 import {
   PlanRun,
   BudgetReached,
@@ -342,7 +342,7 @@ export async function listRunPaths(hub: Hub, teamId: string, prefix: string): Pr
 }
 
 /** Lock the finished run: send final/ files as one PR, keeping the plan-check workflow file lockPlan adds. */
-export async function lockPlanRun(hub: Hub, teamId: string, github?: GithubApi): Promise<{ prUrl: string; message: string; files: Record<string, string> }> {
+export async function lockPlanRun(hub: Hub, teamId: string, github?: GithubApi, opts: { stopHook?: boolean } = {}): Promise<{ prUrl: string; message: string; files: Record<string, string> }> {
   const row = await activeRun(hub.db, teamId);
   if (!row) throw new Error("Start a plan run first.");
   const store = await DbStore.open(hub.db, teamId, row.id);
@@ -355,6 +355,21 @@ export async function lockPlanRun(hub: Hub, teamId: string, github?: GithubApi):
   const built = buildMdFromPlanFiles({ specMd: files["SPEC.md"] ?? "", buildStepsMd: files["BUILD_STEPS.md"] ?? "", decisionsMd: files["DECISIONS.md"] ?? "", today: hub.today() });
   if (built.gaps.length) throw new Error(`Blocking gaps:\n${built.gaps.map((g) => `- ${g}`).join("\n")}`);
   files["BUILD.md"] = built.md;
+  if (opts.stopHook !== false) {
+    files[".claude/hooks/onplan-stop.mjs"] = TEMPLATES["onplan-stop.mjs"];
+    files[".claude/settings.json"] = TEMPLATES["claude-settings.json.tmpl"];
+    files[".cursor/hooks.json"] = JSON.stringify({ version: 1, hooks: { stop: [{ command: "node .claude/hooks/onplan-stop.mjs --cursor" }] } }, null, 2) + "\n";
+    const lockTeam = await hub.teamById(teamId);
+    let gi = "";
+    if (lockTeam?.repo && github?.getFile) {
+      try {
+        const branch = await repoDefaultBranch(github, lockTeam.repo);
+        gi = (await github.getFile(lockTeam.repo, ".gitignore", branch)) ?? "";
+      } catch {}
+    }
+    if (!/^\.onplan\/?\s*$/m.test(gi)) gi = `${gi.trimEnd()}${gi.trim() ? "\n" : ""}.onplan/\n`;
+    files[".gitignore"] = gi;
+  }
   const { prUrl } = await lockPlan(teamId, files, { hub, github });
   const team = await hub.teamById(teamId);
   if (team) await hub.pushPlan(team, built.md);

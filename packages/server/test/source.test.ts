@@ -48,7 +48,7 @@ test("PR check reads BUILD.md from the base branch in repo mode and the hosted c
   let fileReads = 0;
   const gh: GithubApi = {
     async getFile(_r, path, ref) { fileReads++; return path === "BUILD.md" && ref === "main" ? planMd("Repo decision") : undefined; },
-    async getPull() { return { title: "Change", body: "", files: [{ filename: "src/a.ts", status: "modified", additions: 30, deletions: 0, patch: "+code" }] }; },
+    async getPull() { return { title: "M1: Change", body: "", files: [{ filename: "src/a.ts", status: "modified", additions: 30, deletions: 0, patch: "+code" }] }; },
     async upsertComment() { return "1"; },
     async getRepoSnapshot() { return { tree: [], files: {}, commits: [] }; },
     async proposePlanPr() { return "x"; },

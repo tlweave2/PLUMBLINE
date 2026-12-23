@@ -103,7 +103,7 @@ test("a drift flag that cites a decision starts a replan run with the choice as 
   await savePlanSession(hub, team.id, { state: "locked", choices: [], buildTypes: ["web"], docs: { "SPEC.md": "# S\n", "BUILD_STEPS.md": "# B\n", "AGENTS.md": "# A\n", "DECISIONS.md": "# D\n" } });
   const gh = {
     async getFile() { return undefined; },
-    async getPull() { return { title: "Add Postgres", body: "", files: [{ filename: "a.ts", additions: 90, deletions: 0, patch: "+x" }] }; },
+    async getPull() { return { title: "M1: Add Postgres", body: "", files: [{ filename: "a.ts", additions: 90, deletions: 0, patch: "+x" }] }; },
     async upsertComment() { return "1"; },
   } as unknown as GithubApi;
   const raw = JSON.stringify({ action: "opened", installation: { id: 5 }, repository: { full_name: "acme/drift" }, pull_request: { number: 3, base: { ref: "main" }, head: { sha: "a" }, user: { type: "User" } } });

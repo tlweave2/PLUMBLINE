@@ -31,7 +31,7 @@ test("two laptops, one team: logs and questions land in one merged plan", async 
   await b.callTool({ name: "log_change", arguments: { summary: "from laptop B", author: "ben/cursor" } });
   await b.callTool({ name: "raise_question", arguments: { question: "Which host?", author: "ben/cursor" } });
   const r: any = await a.callTool({ name: "get_plan", arguments: {} });
-  const plan = parsePlan(r.content[0].text.split("\n---\n")[1]);
+  const plan = parsePlan(r.content[0].text.split(/\n---\n/).at(-1));
   assert.deepEqual(plan.log.map((e) => e.author), ["ana/claude", "ben/cursor"]);
   assert.equal(plan.questions[0].text, "Which host?");
   assert.equal(plan.questions[0].raisedBy, "ben/cursor");

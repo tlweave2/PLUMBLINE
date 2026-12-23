@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { isMember, isOwner, listMembers, loadDesignDraft, latestJob, jobLabel, spentThisMonth, budgetUsd, loadPlanSession } from "@onplan/server";
+import { isMember, isOwner, listMembers, loadDesignDraft, latestJob, jobLabel, spentThisMonth, budgetUsd, loadPlanSession, latestAgentReports } from "@onplan/server";
 import { codexToml, designProgress, isFixable, mcpConfigs, progress } from "@onplan/core";
 import { getHub, baseUrl } from "../../../lib/hub";
 import { currentUser } from "../../../lib/auth";
@@ -34,6 +34,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
   const agent = await hub.agentFilesSummary(team.id);
   const planCheck = await hub.latestPlanCheck(team.id);
   const planSession = await loadPlanSession(hub, team.id);
+  const agentReports = await latestAgentReports(hub, team.id);
   const blockFindings = agent.findings.filter((f) => f.level === "block");
   const warnFindings = agent.findings.filter((f) => f.level === "warn");
   const moreFindings = Math.max(0, blockFindings.length - 10) + Math.max(0, warnFindings.length - 10);
@@ -135,7 +136,9 @@ export default async function Manage({ params, searchParams }: { params: Promise
                 {m.check && <> · check: <code>{m.check}</code></>}
                 {" · "}
                 <span className="mute">{m.checkPassed === undefined ? "not run yet" : `last result: ${m.checkPassed ? "pass" : "fail"}${m.checkAt ? ` (${m.checkAt})` : ""}`}</span>
+                {agentReports[m.id] && <> · <span className="mute">{`agent says ${agentReports[m.id].passed ? "pass" : "fail"} (${agentReports[m.id].at.slice(0, 10)})`}</span></>}
                 {m.checkPassed === false && m.checkOutput && <pre>{m.checkOutput}</pre>}
+                {agentReports[m.id]?.passed === false && agentReports[m.id].outputTail && <pre>{agentReports[m.id].outputTail}</pre>}
               </li>
             ))}
           </ul>

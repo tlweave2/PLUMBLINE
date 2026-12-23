@@ -104,3 +104,5 @@ These are not server variables; the `plan-check` and `milestone-checks` workflow
 | `ONPLAN_API_URL` | repo variable | Base URL to post results to; defaults to `https://onplan.dev` |
 | `GITHUB_REPOSITORY` | GitHub Actions | Set automatically |
 | `GITHUB_SHA` | GitHub Actions | Set automatically |
+| `ONPLAN_STOP_TIMEOUT_MS` | stop hook env | Override the 9 minute check timeout in milliseconds (tests only) |
+| `ONPLAN_STOP_HOOK` | stop hook env | Set to `off` to turn off the Stop hook |

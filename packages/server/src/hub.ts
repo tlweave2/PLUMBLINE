@@ -8,6 +8,7 @@ import type { Db } from "./db.js";
 import type { AgentCheckResult } from "./agentcheck.js";
 import type { AgentFinding } from "@onplan/core";
 import type { RaceResult } from "@onplan/mcp";
+import { recordAgentCheckReport } from "./milestones.js";
 
 
 export interface Team {
@@ -480,6 +481,7 @@ export class Hub {
         return s?.state === "locked" ? ({ ...q, stopWork: true } as any) : q;
       },
       claim: (milestone, who, action) => hub.claim(team, milestone, who, action),
+      reportCheck: (report) => recordAgentCheckReport(hub, team.id, report, "agent"),
     };
   }
 }

@@ -3,7 +3,7 @@
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "<your test command> 1>&2 || exit 2" }
+          { "type": "command", "command": "node .claude/hooks/onplan-stop.mjs", "timeout": 600 }
         ]
       }
     ]

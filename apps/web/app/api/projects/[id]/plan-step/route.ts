@@ -112,7 +112,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return back(`Working: ${jobLabel(job)}. This page refreshes by itself.`);
     }
     if (step === "lock") {
-      const r = await lockPlanRun(hub, id, githubFor(team));
+      const r = await lockPlanRun(hub, id, githubFor(team), { stopHook: f.get("stop_hook") === "1" });
       return back(r.message);
     }
     return back("This plan used the old workflow. Start a new run.", true);

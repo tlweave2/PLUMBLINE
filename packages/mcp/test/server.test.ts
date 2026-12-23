@@ -25,7 +25,7 @@ const textOf = (r: any) => r.content[0].text as string;
 test("lists the three tools", async () => {
   const { client } = await setup();
   const names = (await client.listTools()).tools.map((t) => t.name).sort();
-  assert.deepEqual(names, ["get_plan", "log_change", "raise_question"]);
+  assert.deepEqual(names, ["get_plan", "log_change", "raise_question", "report_check"]);
 });
 
 test("get_plan returns summary and markdown", async () => {
@@ -141,5 +141,61 @@ test("an old plan without a Design section keeps working and says how to add one
   assert.match(gp, /Next: Milestone M1 Old/);
   const lc = textOf(await client.callTool({ name: "log_change", arguments: { summary: "work" } }));
   assert.match(lc, /Still left: Milestone M1 Old/);
+  await client.close();
+});
+
+test("get_plan starts with a work order for the next milestone and cuts a huge plan at 30 KB", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "plm-work-"));
+  const file = path.join(dir, "BUILD.md");
+  await writeFile(file, "# Demo\n\n## Goal\n\nA tiny todo app for students.\n\n## Design\n\n- **S1** Shows a list of todos on one screen (D1).\n\n## Milestones\n\n- [ ] **M1** List UI — owner: ana — delivers: S1 — check: `npm test` — done when: items render\n\n## Decisions\n\n- **D1** (2026-12-01) Use SQLite.\n\n## Out of scope\n\n- Login\n");
+  const server = createServer(new PlanStore(file), { defaultAuthor: "tester/agent" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: "t", version: "0" });
+  await Promise.all([server.connect(a), client.connect(b)]);
+  const text = textOf(await client.callTool({ name: "get_plan", arguments: {} }));
+  assert.match(text, /^## Work order\nMilestone: M1 List UI/);
+  assert.match(text, /Delivers Design items:\n- S1: Shows a list of todos/);
+  assert.match(text, /Check: npm test/);
+  assert.match(text, /Decisions:\n- D1: Use SQLite\./);
+  assert.match(text, /Out of scope:\n- Login/);
+  assert.match(text, /Write M1 to \.onplan\/current-milestone/);
+  assert.match(text, /The PR title starts with "M1:"/);
+  assert.match(text, /\n---\n/);
+  await client.close();
+
+  const big = "# Demo\n\n## Goal\n\n" + "x".repeat(35_000) + "\n";
+  const file2 = path.join(dir, "BIG.md");
+  await writeFile(file2, big);
+  const server2 = createServer(new PlanStore(file2), { defaultAuthor: "tester/agent" });
+  const [c, d] = InMemoryTransport.createLinkedPair();
+  const client2 = new Client({ name: "t2", version: "0" });
+  await Promise.all([server2.connect(c), client2.connect(d)]);
+  const text2 = textOf(await client2.callTool({ name: "get_plan", arguments: {} }));
+  assert.match(text2, /cut at 30 KB/);
+  assert.ok(text2.length < 35_000);
+  await client2.close();
+});
+
+test("report_check records an agent-reported result and never ticks a milestone", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "plm-report-"));
+  const file = path.join(dir, "BUILD.md");
+  await writeFile(file, "# Demo\n\n## Goal\n\nA tiny todo app for students.\n\n## Design\n\n- **S1** Shows a list of todos on one screen.\n\n## Milestones\n\n- [ ] **M1** List UI — owner: ana — delivers: S1 — check: `npm test` — done when: items render\n\n## Decisions\n\n- **D1** (2026-12-01) Use SQLite.\n\n## Out of scope\n\n- Login\n");
+  const seen: any[] = [];
+  const backend = {
+    read: async () => { const md = await readFile(file, "utf8"); return { md, plan: parsePlan(md) }; },
+    logChange: async (e: any) => e,
+    raiseQuestion: async (t: string, by: string, date: string) => ({ id: "Q1", number: 1, status: "open" as const, text: t, raisedBy: by, date }),
+    reportCheck: async (r: any) => { seen.push(r); },
+  };
+  const server = createServer(backend as any, { defaultAuthor: "tester/agent" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: "t", version: "0" });
+  await Promise.all([server.connect(a), client.connect(b)]);
+  const r = await client.callTool({ name: "report_check", arguments: { milestone: "M1", command: "npm test", passed: true, outputTail: "ok" } });
+  assert.match(textOf(r), /agent says pass for M1/);
+  assert.deepEqual(seen, [{ milestone: "M1", command: "npm test", passed: true, outputTail: "ok" }]);
+  const bad = await client.callTool({ name: "report_check", arguments: { milestone: "M9", command: "npm test", passed: true } });
+  assert.equal(bad.isError, true);
+  assert.equal(parsePlan(await readFile(file, "utf8")).milestones[0].done, false);
   await client.close();
 });

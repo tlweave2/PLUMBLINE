@@ -148,3 +148,41 @@ export async function runUrlChecks(hub: Hub, teamId: string, deps: { fetchImpl?:
   if (results.length) await applyMilestoneResults(hub, team, "", results, hub.today(), "url");
   return results;
 }
+
+/** Record an agent-reported (or hook-reported) check result. It never ticks a milestone. */
+export async function recordAgentCheckReport(hub: Hub, teamId: string, report: { milestone: string; command: string; passed: boolean; outputTail?: string }, source = "agent"): Promise<void> {
+  await hub.db.query(
+    `insert into milestone_reports (team_id, created_at, milestone, command, passed, output_tail, source) values ($1,$2,$3,$4,$5,$6,$7)`,
+    [teamId, iso(hub.now()), report.milestone, report.command.slice(0, 500), report.passed ? 1 : 0, (report.outputTail ?? "").slice(-2000), source],
+  );
+  await hub.event(teamId, "milestone_report", { milestone: report.milestone, passed: report.passed, source });
+}
+
+/** Latest agent-reported result per milestone. */
+export async function latestAgentReports(hub: Hub, teamId: string): Promise<Record<string, { passed: boolean; command: string; outputTail: string; at: string; source: string }>> {
+  const rows = await hub.db.query(`select * from milestone_reports where team_id = $1 order by id desc`, [teamId]);
+  const out: Record<string, { passed: boolean; command: string; outputTail: string; at: string; source: string }> = {};
+  for (const r of rows) {
+    if (out[r.milestone]) continue;
+    out[r.milestone] = { passed: Number(r.passed) === 1, command: r.command, outputTail: r.output_tail ?? "", at: r.created_at, source: r.source };
+  }
+  return out;
+}
+
+/** POST /api/check-report: the stop hook reports a check result exactly like report_check (never ticks). */
+export async function handleCheckReport(hub: Hub, req: Request): Promise<Response> {
+  const token = agentToken(req);
+  const team = token ? await hub.teamByToken(token) : undefined;
+  if (!team) return Response.json({ error: "unauthorized" }, { status: 401 });
+  let body: any;
+  try {
+    body = await req.json();
+  } catch {
+    return Response.json({ error: "bad json" }, { status: 400 });
+  }
+  if (!body || typeof body.milestone !== "string" || !/^M\d+$/.test(body.milestone) || typeof body.command !== "string" || typeof body.passed !== "boolean") {
+    return Response.json({ error: "body must be { milestone, command, passed, outputTail? }" }, { status: 400 });
+  }
+  await recordAgentCheckReport(hub, team.id, { milestone: body.milestone, command: body.command, passed: body.passed, outputTail: typeof body.outputTail === "string" ? body.outputTail : "" }, "hook");
+  return Response.json({ stored: true });
+}

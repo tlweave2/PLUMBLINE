@@ -163,7 +163,7 @@ test("full connector flow as Claude does it: 401 challenge, discovery, register,
   const init = await mcp(access, { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "claude", version: "1" } } });
   assert.equal(init.status, 200);
   const list: any = await (await mcp(access, { jsonrpc: "2.0", id: 2, method: "tools/list" })).json();
-  assert.deepEqual(list.result.tools.map((t: any) => t.name).sort(), ["claim_milestone", "get_plan", "log_change", "raise_question"]);
+  assert.deepEqual(list.result.tools.map((t: any) => t.name).sort(), ["claim_milestone", "get_plan", "log_change", "raise_question", "report_check"]);
   const got: any = await (await mcp(access, { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "get_plan", arguments: {} } })).json();
   assert.match(got.result.content[0].text, /Todo: 0\/2 milestones/);
   assert.equal((await mcp("plmat_forged", { jsonrpc: "2.0", id: 4, method: "tools/list" })).status, 401);
@@ -331,7 +331,7 @@ test("merge webhook end to end (signed), and a model outage still logs", async (
   await h.pushPlan(team, PLAN);
   const gh = {
     getFile: async () => PLAN,
-    getPull: async () => ({ title: "Persist todos", body: "", author: "ben", files: [{ filename: "src/db.ts", additions: 80, deletions: 0, patch: "+x" }] }),
+    getPull: async () => ({ title: "M1: Persist todos", body: "", author: "ben", files: [{ filename: "src/db.ts", additions: 80, deletions: 0, patch: "+x" }] }),
   } as unknown as GithubApi;
   const deps = { secret: "s", baseUrl: "https://x", llm: (async () => { throw new Error("503"); }) as Llm, github: () => gh };
   const raw = JSON.stringify({ action: "closed", installation: { id: 77 }, repository: { full_name: "acme/todo" }, pull_request: { number: 3, merged: true, user: { type: "User" }, base: { ref: "main" }, head: { sha: "a" } } });
@@ -463,7 +463,7 @@ test("hosted plan, not the repo's stale BUILD.md, is what merges and PRs are jud
   let seen = "";
   const gh = {
     getFile: async () => "# Stale\n\n## Milestones\n\n- [ ] **M1** Wrong thing — owner: x — done when: y\n\n## Decisions\n\n- **D9** nonsense\n",
-    getPull: async () => ({ title: "Persist", body: "", files: [{ filename: "a.ts", additions: 90, deletions: 0, patch: "+x" }] }),
+    getPull: async () => ({ title: "M1: Persist", body: "", files: [{ filename: "a.ts", additions: 90, deletions: 0, patch: "+x" }] }),
     upsertComment: async () => "1",
   } as unknown as GithubApi;
   const raw = JSON.stringify({ action: "opened", installation: { id: 5 }, repository: { full_name: "acme/todo" }, pull_request: { number: 1, base: { ref: "main" }, head: { sha: "a" }, user: { type: "User" } } });

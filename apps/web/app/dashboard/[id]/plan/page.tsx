@@ -331,6 +331,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           <p className="mute">Locking sends the final plan files to {team.repo ?? "the linked repo"} as one pull request. The plan stays unlocked until that pull request is merged.</p>
           <form method="post" action={ACTION(id)}>
             <input type="hidden" name="step" value="lock" />
+            <p><label><input type="checkbox" name="stop_hook" value="1" defaultChecked /> Block the agent from finishing while the check fails</label></p>
             <button disabled={busy || !team.repo}>Lock the plan</button>
             {!team.repo && <span className="mute"> Link a GitHub repo first.</span>}
           </form>

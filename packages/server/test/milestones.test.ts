@@ -1,6 +1,6 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { openPglite, migrate, Hub, handleMilestones, handleMilestoneCheck, runUrlChecks, validateCheckUrl, type GithubApi } from "../src/index.js";
+import { openPglite, migrate, Hub, handleMilestones, handleMilestoneCheck, handleCheckReport, latestAgentReports, runUrlChecks, validateCheckUrl, type GithubApi } from "../src/index.js";
 import { parsePlan } from "@onplan/core";
 
 const dbs: { close(): Promise<void> }[] = [];
@@ -120,4 +120,19 @@ test("URL checks refuse localhost and private addresses and pass on 2xx", async 
   const fresh = (await hub.teamById(team.id))!;
   const m1 = parsePlan(fresh.planMd).milestones.find((m) => m.id === "M1")!;
   assert.equal(m1.done, true);
+});
+
+test("agent-reported check results (report_check and /api/check-report) never tick a milestone", async () => {
+  const { hub, team, token } = await setup();
+  const postReport = (body: unknown, t?: string) => handleCheckReport(hub, new Request("http://x/api/check-report", { method: "POST", headers: { "content-type": "application/json", ...auth(t) }, body: JSON.stringify(body) }));
+  assert.equal((await postReport({ milestone: "M1", command: "npm test", passed: true })).status, 401);
+  assert.equal((await postReport({ milestone: "M1", passed: true }, token)).status, 400);
+  assert.equal((await postReport({ milestone: "M1", command: "npm test", passed: true }, token)).status, 200);
+  assert.equal((await postReport({ milestone: "M1", command: "npm test", passed: false, outputTail: "oops" }, token)).status, 200);
+  const reports = await latestAgentReports(hub, team.id);
+  assert.equal(reports.M1.passed, false);
+  assert.equal(reports.M1.outputTail, "oops");
+  assert.equal(reports.M1.source, "hook");
+  const fresh = (await hub.teamById(team.id))!;
+  assert.equal(parsePlan(fresh.planMd).milestones.find((m) => m.id === "M1")!.done, false);
 });
