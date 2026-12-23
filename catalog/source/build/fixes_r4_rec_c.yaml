@@ -1,0 +1,762 @@
+# Round 4 recommended answers, group c (product and app-wide area questions).
+round: r4
+group: rec_c
+fixes:
+- op: set
+  target: slot
+  id: product.name
+  path: recommended
+  value:
+  - draft: a short, plain product name drawn from the idea, one or two words saying what it does
+    reason: A plain working name is easy to change later and reads well everywhere.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.business_model
+  path: recommended
+  value:
+  - when: product.paid = true
+    draft: one sentence naming who pays, for which plan or item, drawn from the plan's paid features
+    reason: The paid features already show who pays and for what.
+  - when: product.audience has 'internal_tool'
+    value: Internal tool paid for by the organisation that runs it; users do not pay.
+    reason: Staff tools are funded by the organisation, not by their users.
+  - value: 'None for now: free to use, with no ads and no selling of data.'
+    reason: Most new apps start free; no ads keeps it private and simple.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.platforms
+  path: recommended
+  value:
+  - value:
+    - web
+    reason: One responsive web app works on phones and computers with a single build.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.audience
+  path: recommended
+  value:
+  - when: exists feature.kind in ['sign_in_enterprise_sso', 'sign_in_ldap', 'tenant_security_policies']
+    value:
+    - b2b_enterprise
+    reason: Company sign-in features mean the buyers are larger businesses.
+  - value:
+    - consumer
+    reason: Most new apps are for everyday people signing up on their own.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.org_size
+  path: recommended
+  value:
+  - when: product.audience has 'b2b_enterprise' or product.audience has 'public_sector'
+    value: small
+    reason: Selling to big organisations usually needs a small team, not one person.
+  - value: individual_or_micro
+    reason: Most new apps start with one person or a tiny team.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.regions_served
+  path: recommended
+  value:
+  - value:
+    - eu
+    - us_ca
+    - us_other
+    reason: A public web app usually reaches the EU and the whole US, California included.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.min_user_age
+  path: recommended
+  value:
+  - when: product.child_directed = 'primarily_children'
+    value: 6
+    reason: Apps made for children usually start around school age.
+  - when: product.serves_schools in ['k12', 'k12_and_higher_education']
+    value: 5
+    reason: School tools often include the youngest pupils.
+  - value: 16
+    reason: Sixteen avoids child consent rules in the US and every EU country.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.child_directed
+  path: recommended
+  value:
+  - when: product.min_user_age < 13
+    value: mixed_audience
+    reason: Allowing under-13s means children are part of the audience.
+  - value: 'no'
+    reason: Most apps are made for teens and adults, not children.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.has_accounts
+  path: recommended
+  value:
+  - when: product.deployment_model in ['on_device_only', 'static_cdn']
+    value: false
+    reason: On-device tools and static sites usually need no sign-in.
+  - value: true
+    reason: Saving each person's own data needs a simple sign-in.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.handles_health_data
+  path: recommended
+  value:
+  - when: exists feature.kind in ['health_data_interop', 'patient_chart', 'e_prescribing', 'orders_and_results', 'clinical_decision_support', 'medical_claims_billing']
+    value: true
+    reason: Clinical features store medical information about patients.
+  - value: false
+    reason: Most apps do not store medical or health details about people.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.uses_precise_location
+  path: recommended
+  value:
+  - when: exists feature.kind = 'presence_geofencing'
+    value: precise_background
+    reason: Geofencing needs the exact location even when the app is closed.
+  - when: exists feature.kind = 'maps_location'
+    value: precise_foreground
+    reason: Map features need location only while the app is open.
+  - value: 'no'
+    reason: Not asking for location is more private and avoids permission prompts.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.hosts_user_content
+  path: recommended
+  value:
+  - value: false
+    reason: Keeping each person's data private avoids moderation work.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.user_content_visibility
+  path: recommended
+  value:
+  - when: exists feature.kind in ['content_publishing', 'federation', 'reviews_ratings', 'public_share_links']
+    value: public_internet
+    reason: Publishing, reviews and public links reach anyone on the internet.
+  - value: shared_with_invited_people
+    reason: Sharing only with invited people is the safest way to let others see content.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.sells_or_shares_personal_data
+  path: recommended
+  value:
+  - when: product.monetization has 'advertising'
+    value: true
+    reason: Ad networks usually receive personal data for targeting.
+  - value: false
+    reason: Not selling or sharing data keeps users' trust and avoids opt-out rules.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.automated_significant_decisions
+  path: recommended
+  value:
+  - value: false
+    reason: A person, not the software alone, should make decisions that seriously affect people.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.has_ai_features
+  path: recommended
+  value:
+  - value: false
+    reason: Leaving AI out keeps costs and risks low unless the idea needs it.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.safety_critical
+  path: recommended
+  value:
+  - when: product.ships_hardware = true or exists feature.kind in ['device_control', 'device_integration_hub', 'control_dashboards']
+    value: true
+    reason: Controlling physical devices can cause harm if the software fails.
+  - value: false
+    reason: Ordinary apps cannot injure people or damage property if they fail.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.paid
+  path: recommended
+  value:
+  - value: false
+    reason: Starting free avoids payment, tax and refund work.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.monetization
+  path: recommended
+  value:
+  - when: exists feature.kind = 'subscriptions'
+    value:
+    - subscription
+    reason: A subscription feature means plans that renew.
+  - when: exists feature.kind = 'shipping'
+    value:
+    - physical_goods
+    reason: Shipping means the product sells physical goods.
+  - value:
+    - one_time_purchase
+    reason: A single payment is the simplest way to charge.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.sells_digital_goods_in_app
+  path: recommended
+  value:
+  - when: exists feature.kind in ['in_app_purchase', 'subscriptions', 'content_paywall', 'usage_credits', 'virtual_currency', 'paid_random_items']
+    value: true
+    reason: These features unlock paid digital things inside the app.
+  - value: false
+    reason: Selling goods or services outside the app avoids store billing rules.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.has_free_trial_or_auto_renewal
+  path: recommended
+  value:
+  - when: exists feature.kind = 'subscriptions'
+    value: true
+    reason: Subscriptions renew automatically by default.
+  - value: false
+    reason: One-off payments do not renew or start with a trial.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.sends_email
+  path: recommended
+  value:
+  - when: product.has_accounts = true
+    value: true
+    reason: Sign-in needs email for verification and password resets.
+  - value: false
+    reason: Without accounts there is usually no need to send email.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.sends_marketing_messages
+  path: recommended
+  value:
+  - value: false
+    reason: Sending only needed emails avoids consent and unsubscribe rules.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.sends_sms
+  path: recommended
+  value:
+  - value: false
+    reason: Email is cheaper than text messages and needs no phone numbers.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.budget_constraints
+  path: recommended
+  value:
+  - draft: build budget 0 (the owner builds it) and a monthly run ceiling of about USD 25 for hosting and email, in the owner's currency; raise it if AI or text messages are planned
+    reason: Small apps run cheaply on one server with a free email tier.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.brand_visual_style
+  path: recommended
+  value:
+  - draft: three mood words that fit the idea (e.g. calm, clear, friendly), one primary colour with 4.5:1 contrast on white, and the system font stack
+    reason: Calm colours and system fonts look clean and load fast.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_hosting.provider
+  path: recommended
+  value:
+  - when: not product.regions_served in ['eu', 'uk', 'global']
+    value: One small VPS near most users, running Coolify with the app and Postgres in Docker.
+    reason: One small server with Coolify is the cheapest simple setup.
+  - value: One small EU-region VPS running Coolify, with the app and Postgres in Docker.
+    reason: One small EU server is cheap and keeps personal data in the EU.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_hosting.data_residency
+  path: recommended
+  value:
+  - when: product.regions_served has 'uk' and not product.regions_served in ['eu', 'global']
+    value: Store and process personal data in the UK or EU; vendors elsewhere only under an adequacy decision or standard contractual clauses.
+    reason: Keeping UK data in the UK or EU avoids most transfer paperwork.
+  - value: Store and process personal data in the EU; vendors outside it (such as email) only under an adequacy decision or standard contractual clauses.
+    reason: Keeping data in the EU avoids most transfer paperwork for EU users.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_hosting.domain
+  path: recommended
+  value:
+  - draft: the owner's own domain if they have one, else a free subdomain from the chosen host (e.g. <name>.<host>.app); the apex is canonical and www 301-redirects to it; no other subdomains at first
+    reason: One canonical host with a www redirect is simplest to run.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_performance.peak_concurrent_users
+  path: recommended
+  value:
+  - when: product.audience has 'internal_tool' and not product.audience in ['consumer', 'b2b_smb', 'b2b_enterprise', 'public_sector']
+    value: 25
+    reason: Internal tools serve one organisation's staff at a time.
+  - value: 100
+    reason: A new app rarely has more than about 100 people online at once.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_privacy_legal.laws_that_apply
+  path: recommended
+  value:
+  - when: product.regions_served has 'eu' and not product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other']
+    value:
+    - gdpr
+    reason: Personal data of EU users brings the GDPR.
+  - when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other'] and not product.regions_served in ['eu', 'global']
+    value:
+    - caloppa
+    - us_breach_notification
+    reason: US users bring a privacy policy duty and breach notice laws.
+  - value:
+    - gdpr
+    - caloppa
+    - us_breach_notification
+    reason: EU and US users bring the GDPR, a privacy policy and breach notices.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_privacy_legal.operator_legal_name
+  path: recommended
+  value:
+  - draft: the legal name from the owner's account and their country; for an individual, their full legal name
+    reason: The privacy notice and terms must name who runs the app.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_privacy_legal.operator_postal_address
+  path: recommended
+  value:
+  - draft: a mailing address the owner is happy to publish, ideally a PO box or virtual mailbox rather than a home address
+    reason: A PO box or virtual mailbox keeps a home address private.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_privacy_legal.eu_representative
+  path: recommended
+  value:
+  - draft: 'if the operator is based in the EU, ''not needed: established in the EU''; otherwise ''an EU representative service, to be appointed and named before launch'''
+    reason: Non-EU operators with ongoing EU users usually appoint a representative.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_privacy_legal.under_13_handling
+  path: recommended
+  value:
+  - when: product.child_directed = 'primarily_children'
+    value: parental_consent_flow
+    reason: A children's app cannot block its own audience, so parents consent.
+  - value: block
+    reason: Blocking under-13 sign-ups is simplest and avoids collecting children's data.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_privacy_legal.dpia_required
+  path: recommended
+  value:
+  - when: product.handles_health_data = true or product.sells_or_shares_personal_data = true or product.uses_precise_location = 'precise_background'
+    value: true
+    reason: Health data, data sharing or constant tracking count as high risk.
+  - value: false
+    reason: Ordinary account data with no profiling is not high-risk processing.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_privacy_legal.copyright_agent
+  path: recommended
+  value:
+  - draft: the operator, at the published contact email and postal address, registered with the US Copyright Office, shown on the site and renewed every three years
+    reason: The operator acting as its own agent costs only the filing fee.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_role
+  path: recommended
+  value:
+  - when: product.audience has 'consumer' and not product.audience in ['b2b_smb', 'b2b_enterprise', 'internal_tool', 'public_sector']
+    value: not_applicable
+    reason: Apps people use for themselves are not run for health providers or plans.
+  - value: unsure
+    reason: Business health apps may serve providers; plan safely until checked.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_security_official
+  path: recommended
+  value:
+  - draft: the owner or lead developer, by full name
+    reason: In a small team the owner usually holds this role.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_accessibility.ada_title_ii_deadline
+  path: recommended
+  value:
+  - value: '2027-04-26'
+    reason: Planning for the earlier date is safe when the entity's size is unclear.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_billing.pricing_model
+  path: recommended
+  value:
+  - when: product.monetization has 'subscription' or exists feature.kind = 'subscriptions'
+    value:
+    - subscription
+    reason: Subscription plans charge on a regular schedule.
+  - when: product.monetization has 'usage_based' or exists feature.kind = 'usage_credits'
+    value:
+    - usage_based
+    reason: Usage credits charge for what people use.
+  - value:
+    - one_time_purchase
+    reason: A single payment is the simplest way to charge.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_billing.plans
+  path: recommended
+  value:
+  - draft: a free plan if the idea has one, plus one paid plan with name, price, currency, interval, limits and features; mark the default plan
+    reason: One free and one paid plan is the simplest clear offer.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_billing.trial_length
+  path: recommended
+  value:
+  - value: 14d
+    reason: Two weeks is the usual trial length and long enough to decide.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_billing.tax_registrations
+  path: recommended
+  value:
+  - draft: the operator's home country or state only, until sales elsewhere pass that place's registration threshold
+    reason: New sellers usually register only at home at first.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_billing.eu_vat_oss
+  path: recommended
+  value:
+  - when: area_billing.tax_approach = 'merchant_of_record'
+    value: The merchant of record charges and pays EU VAT and keeps the customer country evidence.
+    reason: A merchant of record takes over EU VAT entirely.
+  - value: Sell through a merchant of record that charges and pays EU VAT and keeps country evidence.
+    reason: A merchant of record spares a small seller from VAT registration.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_billing.refund_policy
+  path: recommended
+  value:
+  - value: Full refund on request within 14 days of purchase; shown on the pricing page, at checkout and in the terms.
+    reason: A 14-day refund is simple, fair and matches the EU withdrawal period.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_billing.shipping_charges
+  path: recommended
+  value:
+  - value: A flat rate per order for each shipping zone, shown in the cart before payment.
+    reason: Flat rates are simple to explain and never surprise buyers.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_email_delivery.sends_marketing_email
+  path: recommended
+  value:
+  - value: false
+    reason: Sending only needed emails avoids consent and unsubscribe rules.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_mobile_release.store_accounts
+  path: recommended
+  value:
+  - when: product.org_size in ['small', 'medium', 'large']
+    value:
+    - apple_organization
+    - google_organization
+    reason: Company accounts show the business as the seller.
+  - when: not product.platforms has 'android'
+    value:
+    - apple_individual
+    reason: An individual Apple account is quickest for a solo developer.
+  - when: not product.platforms has 'ios'
+    value:
+    - google_personal
+    reason: A personal Google account is quickest for a solo developer.
+  - value:
+    - apple_individual
+    - google_personal
+    reason: Individual accounts are quickest for a solo developer.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_mobile_release.app_framework
+  path: recommended
+  value:
+  - value: react_native_expo
+    reason: One codebase builds both store apps and avoids web-wrapper rejections.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_distribution.telemetry_consent
+  path: recommended
+  value:
+  - value: no_telemetry
+    reason: Sending no usage data is simplest and most private.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_distribution.project_license
+  path: recommended
+  value:
+  - when: area_distribution.source_model = 'open_source'
+    value: MIT
+    reason: MIT is the simplest widely used open-source licence.
+  - when: area_distribution.source_model = 'source_available'
+    value: 'Functional Source License (FSL-1.1-MIT): source visible, competing use barred, MIT after two years.'
+    reason: FSL shows the code while protecting the business for two years.
+  - value: A proprietary licence agreement (EULA) written for the product.
+    reason: Closed software that customers install usually ships under its own licence.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_distribution.eu_cra_applies
+  path: recommended
+  value:
+  - when: product.deployment_model in ['self_hosted_by_customer', 'on_device_only', 'hybrid', 'byoc_managed_in_customer_cloud'] or product.platforms in ['ios', 'android', 'desktop', 'cli', 'browser_extension']
+    value: applies
+    reason: Installable software offered to EU users is usually covered.
+  - value: unsure
+    reason: Hosted web services fall outside the Act; no listed answer says that.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_security.customer_mandated_auth_rules
+  path: recommended
+  value:
+  - draft: the customer's name, the contract clause and the exact password rule it requires, applied only to that customer's tenant
+    reason: Only the contract itself can say what the customer requires.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.is_game
+  path: recommended
+  value:
+  - value: false
+    reason: Most apps are tools, not games.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.game_input_methods
+  path: recommended
+  value:
+  - when: product.platforms has 'game_console'
+    value:
+    - gamepad
+    reason: Console games are played with a gamepad.
+  - when: product.platforms in ['ios', 'android'] and not product.platforms in ['web', 'desktop']
+    value:
+    - touch
+    reason: Phone games are played by touch.
+  - value:
+    - keyboard_mouse
+    - touch
+    reason: Keyboard, mouse and touch cover computers and phones.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.game_monetization
+  path: recommended
+  value:
+  - when: product.paid = true
+    value:
+    - premium_paid
+    reason: A one-time price is the simplest and fairest way to charge.
+  - value:
+    - none
+    reason: A free game with no ads or loot boxes avoids extra rules.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.game_age_ratings
+  path: recommended
+  value:
+  - when: product.platforms has 'game_console'
+    value:
+    - esrb
+    - pegi
+    - iarc
+    reason: Console stores need ESRB and PEGI; IARC covers digital stores.
+  - when: product.platforms has 'ios'
+    value:
+    - apple_age_rating
+    - iarc
+    reason: Apple uses its own rating; IARC covers Google Play.
+  - when: product.platforms has 'android'
+    value:
+    - iarc
+    reason: Google Play uses the IARC questionnaire.
+  - value:
+    - web_only_none
+    reason: Web-only games need no store age rating.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_performance.frame_rate_target
+  path: recommended
+  value:
+  - value: 60 fps, 1% lows above 45 fps (worst frame 22 ms), on a mid-range phone and a laptop with built-in graphics from about four years ago.
+    reason: Smooth 60 fps on older mid-range devices suits most players.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.ships_hardware
+  path: recommended
+  value:
+  - value: false
+    reason: Most products are software only.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.desktop_operating_systems
+  path: recommended
+  value:
+  - value:
+    - macos
+    - windows
+    reason: Mac and Windows cover most desktop users with two build paths.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_privacy_legal.cfpb_1033_role
+  path: recommended
+  value:
+  - value: authorized_third_party
+    reason: Apps that pull a user's bank data through an aggregator are third parties.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_privacy_legal.psd2_ais_basis
+  path: recommended
+  value:
+  - value: licensed_aggregator_holds_consent
+    reason: A licensed aggregator spares a small app from its own registration.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_privacy_legal.info_blocking_actor
+  path: recommended
+  value:
+  - when: product.audience has 'consumer' and not product.audience in ['b2b_smb', 'b2b_enterprise', 'internal_tool', 'public_sector'] and not exists feature.kind in ['health_data_interop', 'patient_chart',
+      'e_prescribing', 'orders_and_results', 'clinical_decision_support', 'medical_claims_billing']
+    value: none
+    reason: Apps people use for themselves are not health providers or networks.
+  - value: unsure
+    reason: Clinical or business health tools may be covered; check before launch.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_privacy_legal.part2_role
+  path: recommended
+  value:
+  - value: unsure
+    reason: The right role depends on who sends the records; confirm before launch.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.serves_schools
+  path: recommended
+  value:
+  - when: exists feature.kind = 'guardian_observer_access'
+    value: k12
+    reason: Parent or guardian access points to primary and secondary schools.
+  - when: exists feature.kind in ['gradebook', 'lti_interop', 'course_enrolment', 'coursework_submission_marking']
+    value: k12_and_higher_education
+    reason: Course and grading tools are usually sold to schools and colleges.
+  - value: not_schools
+    reason: Learning apps bought by individuals are not run for schools.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_privacy_legal.ferpa_directory_information
+  path: recommended
+  value:
+  - value: Only name and enrolment status can be directory information; opted-out learners are hidden from lists, profiles, search, autocomplete and APIs.
+    reason: The fewest directory fields expose the least about learners.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_privacy_legal.ppra_survey_rules
+  path: recommended
+  value:
+  - value: No surveys on protected topics; if one is added, get prior written parental consent, and never use pupil data for marketing.
+    reason: Avoiding protected-topic surveys removes the consent burden.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.processes_personal_data
+  path: recommended
+  value:
+  - value: true
+    reason: Any hosted app keeps at least emails or IP addresses in logs.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: product.us_privacy_thresholds
+  path: recommended
+  value:
+  - when: product.org_size = 'large'
+    value:
+    - ca_revenue_over_threshold
+    reason: Large companies are almost always above the California revenue figure.
+  - when: product.org_size = 'medium' or product.sells_or_shares_personal_data = true
+    value:
+    - unsure
+    reason: Mid-size firms or data sharing may cross a threshold; check first.
+  - value:
+    - none_of_these
+    reason: A small new app is far below the revenue and user-count thresholds.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: area_privacy_legal.third_party_tracking
+  path: recommended
+  value:
+  - when: product.sells_or_shares_personal_data = true
+    value:
+    - analytics
+    - ad_or_marketing_pixels
+    reason: Sharing data for ads relies on analytics and ad pixels.
+  - value:
+    - none
+    reason: No outside scripts means no cookie banner and better privacy.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'

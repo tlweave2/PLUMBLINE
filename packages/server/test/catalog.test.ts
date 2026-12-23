@@ -42,6 +42,13 @@ test("loads the whole catalog, skips when unchanged, refuses bad plan data and k
     const [{ checks }] = await db.query<{ checks: number }>("select count(*)::int as checks from onplan_catalog.crosslink_rule where implemented_in is not null");
     assert.ok(checks > 200);
 
+    const [{ unpicked }] = await db.query<{ unpicked: number }>(
+      `select count(*)::int as unpicked from onplan_catalog.slot
+        where (default_policy = 'ask' or (default_policy = 'derive' and extra->>'derive_fallback' = 'ask'))
+          and jsonb_array_length(coalesce(extra->'recommended', '[]'::jsonb)) = 0`,
+    );
+    assert.equal(unpicked, 0, "every question in the catalog has a pre-picked answer");
+
     const again = await loadCatalog(db, dir);
     const why = JSON.stringify({ meta: await db.query("select version, sha256 from public.onplan_catalog_meta"), path: await db.query("show search_path") });
     assert.equal(again.status, "up_to_date", why);

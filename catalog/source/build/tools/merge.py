@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Merge catalog fragments, validate every reference, write build/out/merged.json and problems.txt.
 Usage: python3 -I merge.py <build_dir>"""
+STRICT_REC = __import__('os').environ.get('ONPLAN_STRICT_REC', '1') != '0'   # every question must carry a recommended answer
 import sys, os, json, glob, collections, re
 import yaml
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -228,6 +229,29 @@ for sid, s in slots.items():
     for i_, d_ in enumerate(s.get("derive_rules") or []):
         if isinstance(d_, dict) and (d_.get("when") or d_.get("condition")): d_["when_ast"] = check_cond(d_.get("when") or d_.get("condition"), f"{w} derive_rules[{i_}]")
     if s.get("not_needed_allowed_when"): s["not_needed_allowed_when_ast"] = check_cond(s["not_needed_allowed_when"], f"{w} not_needed_allowed_when")
+    # round 4: every question carries a recommended (pre-picked) answer
+    rec_ = s.get("recommended")
+    is_q = s.get("default_policy") == "ask" or (s.get("default_policy") == "derive" and s.get("derive_fallback") == "ask")
+    if is_q and not rec_ and STRICT_REC: P("question_without_recommendation", w)
+    if rec_ is not None:
+        if not isinstance(rec_, list) or not rec_: P("recommended_not_list", w); rec_ = []
+        for i_, e_ in enumerate(rec_):
+            wi = f"{w} recommended[{i_}]"
+            if not isinstance(e_, dict): P("recommended_bad_entry", wi); continue
+            if ("value" in e_) == ("draft" in e_): P("recommended_needs_value_or_draft", wi)
+            if not str(e_.get("reason") or "").strip(): P("recommended_without_reason", wi)
+            elif len(str(e_["reason"]).split()) > 25: P("recommended_reason_too_long", wi)
+            if e_.get("when"): e_["when_ast"] = check_cond(e_["when"], wi)
+            elif i_ != len(rec_) - 1: P("recommended_unconditional_not_last", wi)
+            if i_ == len(rec_) - 1 and e_.get("when"): P("recommended_no_fallback", wi)
+            if "value" in e_:
+                v_, vt_, ev_ = e_["value"], s.get("value_type"), s.get("enum_values")
+                if vt_ == "enum" and ev_ and v_ not in ev_: P("recommended_not_in_enum", f"{wi}: {v_!r}")
+                if vt_ == "enum_list":
+                    if not isinstance(v_, list): P("recommended_enum_list_not_list", f"{wi}: {v_!r}")
+                    elif ev_ and [x for x in v_ if x not in ev_]: P("recommended_not_in_enum", f"{wi}: {[x for x in v_ if x not in ev_]}")
+                if vt_ == "bool" and not isinstance(v_, bool): P("recommended_bool_not_bool", f"{wi}: {v_!r}")
+                if vt_ == "number" and not isinstance(v_, (int, float)): P("recommended_number_not_number", f"{wi}: {v_!r}")
     if s.get("inherits_from") and isinstance(s["inherits_from"], str) and s["inherits_from"] not in slots and "." in s["inherits_from"]:
         P("inherits_unknown_slot", f"{w}: {s['inherits_from']}")
     if s.get("basis") == "source" and s.get("citations") and all(sources.get(c["source"], {}).get("kind") == "internal" for c in s["citations"]):

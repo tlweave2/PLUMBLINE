@@ -142,37 +142,12 @@
    "default_accept": 18
   }
  },
- "ask_questions": [
-  "area_hosting.data_residency",
-  "area_hosting.domain",
-  "area_hosting.provider",
-  "area_performance.peak_concurrent_users",
-  "area_privacy_legal.dpia_required (derive fallback)",
-  "area_privacy_legal.eu_representative",
-  "area_privacy_legal.operator_legal_name",
-  "area_privacy_legal.operator_postal_address",
-  "area_privacy_legal.third_party_tracking",
-  "feature.custom_external_effects",
-  "feature.signup_methods",
-  "integration.monthly_budget",
-  "product.automated_significant_decisions",
-  "product.brand_visual_style",
-  "product.budget_constraints",
-  "product.business_model",
-  "product.is_game (derive fallback)",
-  "product.name",
-  "product.org_size",
-  "product.safety_critical",
-  "product.ships_hardware (derive fallback)",
-  "product.us_privacy_thresholds",
-  "product.uses_precise_location"
- ],
+ "ask_questions": [],
  "rule_questions": [
   "CR-G1-AUTH-006 on f_signin: Password sign-in needs password change",
   "CR-G1-AUTH-021 on f_signin: Sign-in needs session management",
   "CR-G1-ACCT-011 on p: Users in GDPR/CCPA regions can correct their data",
   "CR-G1-ACCT-015 on p: Accounts with owned content need account settings",
-  "CR-LEG-GDPR-009 on p: Non-EU operators need an EU representative or exemption",
   "CR-LEG-AGE-001 on p: Apps with a minimum age need an age screen",
   "CR-PRIV-001 on p: Privacy rights need request handling",
   "CR-TERMS-001 on p: Accounts need terms acceptance"
@@ -201,16 +176,177 @@
   "CR-TRACE-027 on jr_first: Every journey needs an end-to-end check",
   "R1-G6-001 on p: Built routes are compared with planned actions (route inventory)"
  ],
- "questions_total": 31,
+ "questions_total": 0,
+ "rule_picks": [
+  "add what it requires (CR-G1-AUTH-006 on f_signin: Password sign-in needs password change)",
+  "add what it requires (CR-G1-AUTH-021 on f_signin: Sign-in needs session management)",
+  "add what it requires (CR-G1-ACCT-011 on p: Users in GDPR/CCPA regions can correct their data)",
+  "add what it requires (CR-G1-ACCT-015 on p: Accounts with owned content need account settings)",
+  "add what it requires (CR-LEG-AGE-001 on p: Apps with a minimum age need an age screen)",
+  "add what it requires (CR-PRIV-001 on p: Privacy rights need request handling)",
+  "add what it requires (CR-TERMS-001 on p: Accounts need terms acceptance)"
+ ],
+ "to_review_pre_picked": 30,
  "filled_by": {
+  "recommended": 23,
   "default_value": 996,
   "derive": 48,
   "defaults": 11,
   "derive_fallback": 3,
-  "inherit": 150
+  "inherit": 151
  },
+ "pre_picked": [
+  {
+   "slot": "area_hosting.data_residency",
+   "node": "area_hosting",
+   "pick": "Store and process personal data in the EU; vendors outside it (such as email) only under an adequacy decision or standard contractual clauses.",
+   "reason": "Keeping data in the EU avoids most transfer paperwork for EU users."
+  },
+  {
+   "slot": "area_hosting.domain",
+   "node": "area_hosting",
+   "pick": "draft: the owner's own domain if they have one, else a free subdomain from the chosen host (e.g. <name>.<host>.app); the apex is canonical and www 301-redirects to it; no other subdomains at first",
+   "reason": "One canonical host with a www redirect is simplest to run."
+  },
+  {
+   "slot": "area_hosting.provider",
+   "node": "area_hosting",
+   "pick": "One small EU-region VPS running Coolify, with the app and Postgres in Docker.",
+   "reason": "One small EU server is cheap and keeps personal data in the EU."
+  },
+  {
+   "slot": "area_performance.peak_concurrent_users",
+   "node": "area_performance",
+   "pick": 100,
+   "reason": "A new app rarely has more than about 100 people online at once."
+  },
+  {
+   "slot": "area_privacy_legal.dpia_required",
+   "node": "area_privacy_legal",
+   "pick": false,
+   "reason": "Ordinary account data with no profiling is not high-risk processing."
+  },
+  {
+   "slot": "area_privacy_legal.eu_representative",
+   "node": "area_privacy_legal",
+   "pick": "draft: if the operator is based in the EU, 'not needed: established in the EU'; otherwise 'an EU representative service, to be appointed and named before launch'",
+   "reason": "Non-EU operators with ongoing EU users usually appoint a representative."
+  },
+  {
+   "slot": "area_privacy_legal.operator_legal_name",
+   "node": "area_privacy_legal",
+   "pick": "draft: the legal name from the owner's account and their country; for an individual, their full legal name",
+   "reason": "The privacy notice and terms must name who runs the app."
+  },
+  {
+   "slot": "area_privacy_legal.operator_postal_address",
+   "node": "area_privacy_legal",
+   "pick": "draft: a mailing address the owner is happy to publish, ideally a PO box or virtual mailbox rather than a home address",
+   "reason": "A PO box or virtual mailbox keeps a home address private."
+  },
+  {
+   "slot": "area_privacy_legal.third_party_tracking",
+   "node": "area_privacy_legal",
+   "pick": [
+    "none"
+   ],
+   "reason": "No outside scripts means no cookie banner and better privacy."
+  },
+  {
+   "slot": "feature.custom_external_effects",
+   "node": "f_todos",
+   "pick": [
+    "handles_personal_data"
+   ],
+   "reason": "Signed-in features usually store the user's own data."
+  },
+  {
+   "slot": "feature.signup_methods",
+   "node": "f_signup",
+   "pick": [
+    "email_password"
+   ],
+   "reason": "Email and password works for everyone with no outside services."
+  },
+  {
+   "slot": "integration.monthly_budget",
+   "node": "i_email",
+   "pick": "draft: a monthly amount for this service taken from the running budget, with email alerts to the owner at 50/80/100% and a hard cap at the provider where offered",
+   "reason": "Alerts plus a hard cap stop a surprise bill."
+  },
+  {
+   "slot": "product.automated_significant_decisions",
+   "node": "p",
+   "pick": false,
+   "reason": "A person, not the software alone, should make decisions that seriously affect people."
+  },
+  {
+   "slot": "product.brand_visual_style",
+   "node": "p",
+   "pick": "draft: three mood words that fit the idea (e.g. calm, clear, friendly), one primary colour with 4.5:1 contrast on white, and the system font stack",
+   "reason": "Calm colours and system fonts look clean and load fast."
+  },
+  {
+   "slot": "product.budget_constraints",
+   "node": "p",
+   "pick": "draft: build budget 0 (the owner builds it) and a monthly run ceiling of about USD 25 for hosting and email, in the owner's currency; raise it if AI or text messages are planned",
+   "reason": "Small apps run cheaply on one server with a free email tier."
+  },
+  {
+   "slot": "product.business_model",
+   "node": "p",
+   "pick": "None for now: free to use, with no ads and no selling of data.",
+   "reason": "Most new apps start free; no ads keeps it private and simple."
+  },
+  {
+   "slot": "product.is_game",
+   "node": "p",
+   "pick": false,
+   "reason": "Most apps are tools, not games."
+  },
+  {
+   "slot": "product.name",
+   "node": "p",
+   "pick": "draft: a short, plain product name drawn from the idea, one or two words saying what it does",
+   "reason": "A plain working name is easy to change later and reads well everywhere."
+  },
+  {
+   "slot": "product.org_size",
+   "node": "p",
+   "pick": "individual_or_micro",
+   "reason": "Most new apps start with one person or a tiny team."
+  },
+  {
+   "slot": "product.safety_critical",
+   "node": "p",
+   "pick": false,
+   "reason": "Ordinary apps cannot injure people or damage property if they fail."
+  },
+  {
+   "slot": "product.ships_hardware",
+   "node": "p",
+   "pick": false,
+   "reason": "Most products are software only."
+  },
+  {
+   "slot": "product.us_privacy_thresholds",
+   "node": "p",
+   "pick": [
+    "none_of_these"
+   ],
+   "reason": "A small new app is far below the revenue and user-count thresholds."
+  },
+  {
+   "slot": "product.uses_precise_location",
+   "node": "p",
+   "pick": "no",
+   "reason": "Not asking for location is more private and avoids permission prompts."
+  }
+ ],
+ "pre_picked_count": 23,
+ "open_questions_without_pick": [],
  "not_needed_refused": [],
- "companion_firings": 121,
+ "companion_firings": 122,
  "companion_unmet": [
   [
    "CR-G1-AUTH-006",
@@ -283,12 +419,6 @@
    "legal_conditional",
    "p",
    "EU data leaving the EU needs a transfer mechanism"
-  ],
-  [
-   "CR-LEG-GDPR-009",
-   "legal_conditional",
-   "p",
-   "Non-EU operators need an EU representative or exemption"
   ],
   [
    "CR-LEG-AGE-001",

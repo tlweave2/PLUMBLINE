@@ -50,6 +50,11 @@ def first_default(s, n):
         if cond.evaluate(d.get("when_ast") or {"always": True}, plan, n): return d.get("value")
     return None
 filled_by = {}
+pre_picked = {}
+def recommended(s, n):
+    for e in s.get("recommended") or []:
+        if cond.evaluate(e.get("when_ast") or {"always": True}, plan, n): return e
+    return None
 for _ in range(3):
     for n in plan["nodes"]:
         for s in by_type[n["type"]]:
@@ -67,6 +72,11 @@ for _ in range(3):
                 if val is None and s["default_policy"] == "default_accept": val, how = s.get("default_value"), "default_value"
             if val is None and s["default_policy"] == "derive" and s.get("derive_fallback") not in (None, "ask"):
                 val, how = s["derive_fallback"], "derive_fallback"
+            if val is None and s.get("recommended") and (s["default_policy"] == "ask" or (s["default_policy"] == "derive" and s.get("derive_fallback") == "ask")):
+                rec = recommended(s, n)
+                if rec is not None:
+                    val, how = (rec["value"] if "value" in rec else "draft: " + rec["draft"]), "recommended"
+                    pre_picked[(n["id"], key)] = {"slot": s["id"], "node": n["id"], "pick": rec.get("value", "draft: " + str(rec.get("draft"))), "reason": rec.get("reason")}
             if val is not None: n["values"][key] = val; filled_by[(n["id"], key)] = how
 fill_stats = dict(collections.Counter(filled_by.values()))
 
@@ -90,6 +100,7 @@ for n in plan["nodes"]:
         key = s["id"].split(".", 1)[1]; pol = s["default_policy"]
         counts[pol] += 1; per_type[n["type"]][pol] += 1
         if pol in ("ask", "draft") and key not in n["values"] and s.get("inherits_from") and inherited(s, n) is not None: continue
+        if (n["id"], key) in pre_picked: continue
         if pol == "ask" and key not in n["values"]: open_ask.append(s["id"])
         if pol == "derive" and key not in n["values"] and s.get("derive_fallback") == "ask": open_ask.append(s["id"] + " (derive fallback)")
 
@@ -158,8 +169,11 @@ for rid, sev, nid, name in unmet:
 result = {"plan": which, "nodes": len(plan["nodes"]), "links": len(plan["links"]),
           "applicable_slots": dict(counts), "per_type": {k: dict(v) for k, v in per_type.items()},
           "ask_questions": sorted(set(open_ask)), "rule_questions": rule_questions, "build_gaps": build_gaps,
-          "questions_total": len(set(open_ask)) + len(rule_questions),
-          "filled_by": fill_stats, "not_needed_refused": not_needed_refused,
+          "questions_total": len(set(open_ask)),   # questions with no pre-picked answer
+          "rule_picks": [f"add what it requires ({q})" for q in rule_questions],   # a missing companion item is pre-picked as "add it"
+          "to_review_pre_picked": len(pre_picked) + len(rule_questions),
+          "filled_by": fill_stats, "pre_picked": sorted(pre_picked.values(), key=lambda x: x["slot"]),
+          "pre_picked_count": len(pre_picked), "open_questions_without_pick": sorted(set(open_ask)), "not_needed_refused": not_needed_refused,
           "companion_firings": fired, "companion_unmet": unmet, "companion_weak": weak,
           "unknown_slot_keys_in_sample": unknown}
 

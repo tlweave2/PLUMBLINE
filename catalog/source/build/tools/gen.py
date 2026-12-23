@@ -124,7 +124,7 @@ CREATE TABLE slot (
   author_group       text,
   review_group       text,
   inherits_from      text,                 -- app-wide slot this per-item slot overrides
-  extra              jsonb NOT NULL DEFAULT '{}'::jsonb,  -- defaults selectors, derive_rules, derive_fallback, enum_labels, not_needed_allowed_when, duty_holder, tags
+  extra              jsonb NOT NULL DEFAULT '{}'::jsonb,  -- defaults selectors, derive_rules, derive_fallback, recommended (pre-picked answer for questions), enum_labels, not_needed_allowed_when, duty_holder, tags
   introduced_in      text NOT NULL,
   deprecated_in      text,
   replaced_by        text,
@@ -400,9 +400,9 @@ def addcit(obj, col, oid):
 for k in m["feature_kinds"].values(): addcit(k, "feature_kind_id", k["id"])
 for s in m["slots"].values():
     rt = s.get("ref_type"); rts = rt if isinstance(rt, list) else ([rt] if rt else [])
-    EXTRA_KEYS = ("defaults", "derive_rules", "derive_fallback", "enum_labels", "not_needed_allowed_when", "duty_holder", "tags", "bulk_review", "default_is_template")
+    EXTRA_KEYS = ("defaults", "derive_rules", "derive_fallback", "enum_labels", "not_needed_allowed_when", "duty_holder", "tags", "bulk_review", "default_is_template", "recommended")
     ex = {k: s[k] for k in EXTRA_KEYS if k in s}
-    for k in ("defaults", "derive_rules"):
+    for k in ("defaults", "derive_rules", "recommended"):
         if k in ex: ex[k] = [{a: b for a, b in d.items() if a != "when_ast"} if isinstance(d, dict) else d for d in ex[k]]
     L.append("INSERT INTO slot(review_group,inherits_from,extra,introduced_in,id,catalog_version,node_type_id,key,name,question,guidance,value_type,enum_values,ref_types,applies_when,applies_when_ast,not_needed_allowed,default_policy,default_value,check_hint,basis,author_group) VALUES (" + ",".join([
         q(s.get("review_group")), q(s.get("inherits_from") if isinstance(s.get("inherits_from"), str) else (json.dumps(s["inherits_from"]) if s.get("inherits_from") else None)), qj(ex), q(VER),
@@ -450,6 +450,12 @@ def dv(s):
     if s.get("default_policy") == "default_accept":
         v = s.get("default_value"); v = json.dumps(v, ensure_ascii=False) if not isinstance(v, str) else v
         return "default: " + (v[:60] + "…" if len(v) > 60 else v)
+    rec = s.get("recommended") or []
+    if rec:
+        e = rec[-1] if len(rec) == 1 else next((r for r in rec if not r.get("when")), rec[-1])
+        v = ("draft: " + e["draft"]) if "draft" in e else (e["value"] if isinstance(e["value"], str) else json.dumps(e["value"], ensure_ascii=False))
+        more = f" (+{len(rec) - 1} by condition)" if len(rec) > 1 else ""
+        return f"{s.get('default_policy')}, pre-picked: " + (v[:60] + "…" if len(v) > 60 else v) + more
     return s.get("default_policy")
 
 pol = collections.Counter(s["default_policy"] for s in S.values())

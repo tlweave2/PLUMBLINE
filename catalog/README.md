@@ -8,6 +8,14 @@ The hand-written list of everything a plan can need: node types, the slots each 
 - `db/`: Postgres files, loaded in this order: `schema.sql`, `seed.sql`, `checks.sql`, `checks_more.sql`.
 - `source/`: research notes, fragments, fix files, the build tools and every test input and result.
 
+## Pre-picked answers
+
+Every question the catalog asks (228 slots with policy `ask`, or `derive` that falls back to asking) carries a recommended answer in `extra->'recommended'`: a list of `{when, value | draft, reason}`, first matching `when` wins and the last entry is the fallback. `value` is the answer itself; `draft` tells the planner what to draft from the idea or the account (product name, domain, legal name, mailing address). The user only changes what they disagree with. A to-do app with sign-in can be accepted with no changes: 23 pre-picked answers and 7 pre-picked additions, 0 questions left open.
+
+```sql
+select id, question, extra->'recommended' from onplan_catalog.slot where default_policy = 'ask' limit 5;
+```
+
 ## How it gets into the database
 
 On server start, after the app's own migrations, `apps/web/lib/hub.ts` calls `loadCatalogFromEnv` (`packages/server/src/catalog.ts`) in the background:

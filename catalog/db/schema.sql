@@ -81,7 +81,7 @@ CREATE TABLE slot (
   author_group       text,
   review_group       text,
   inherits_from      text,                 -- app-wide slot this per-item slot overrides
-  extra              jsonb NOT NULL DEFAULT '{}'::jsonb,  -- defaults selectors, derive_rules, derive_fallback, enum_labels, not_needed_allowed_when, duty_holder, tags
+  extra              jsonb NOT NULL DEFAULT '{}'::jsonb,  -- defaults selectors, derive_rules, derive_fallback, recommended (pre-picked answer for questions), enum_labels, not_needed_allowed_when, duty_holder, tags
   introduced_in      text NOT NULL,
   deprecated_in      text,
   replaced_by        text,

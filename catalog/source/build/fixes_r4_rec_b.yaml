@@ -1,0 +1,612 @@
+round: r4
+group: rec_b
+fixes:
+- op: set
+  target: slot
+  id: feature.interop_standards
+  path: recommended
+  value:
+  - value:
+    - fhir_r4_us_core
+    - smart_app_launch
+    reason: Modern health systems exchange data through FHIR with SMART sign-in.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.ledger_account_deletion
+  path: recommended
+  value:
+  - value: block_while_entries_exist
+    reason: Blocking keeps past records intact and avoids silent history changes.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.ledger_edit_policy
+  path: recommended
+  value:
+  - value: reversing_entries_only
+    reason: Reversing entries keep a clean, honest history without extra audit work.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.live_captions
+  path: recommended
+  value:
+  - value: automatic_speech_recognition
+    reason: Automatic captions give every viewer captions at low cost.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.lti_role
+  path: recommended
+  value:
+  - value: tool
+    reason: A new learning app is usually launched from schools' existing platforms.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.managed_consent_basis
+  path: recommended
+  value:
+  - when: product.min_user_age >= 18
+    value: adult_accounts_only
+    reason: With only adult users, no child accounts are created.
+  - value: parental_consent_collected
+    reason: Collecting parent consent is the most protective choice for children.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.media_replace_file
+  path: recommended
+  value:
+  - value: 'Not needed: published files cannot be replaced; upload a new item instead.'
+    reason: No replacement means no stale cached or mirrored copies to chase.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.member_key_verification
+  path: recommended
+  value:
+  - value: fingerprint_phrase_compared
+    reason: Comparing a short phrase stops the server from slipping in its own key.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.minor_contact_safeguards
+  path: recommended
+  value:
+  - value: Adults and strangers cannot message minors first; minors report with one tap; staff review reports; messages kept 90 days.
+    reason: Blocking unsolicited contact and easy reporting keep young users safest.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.mkt_charge_type
+  path: recommended
+  value:
+  - value: destination_charges
+    reason: The platform handles refunds and disputes in one place, simplest for sellers.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.mkt_payout_schedule
+  path: recommended
+  value:
+  - value: Weekly payouts, funds held 7 days after the sale, no minimum payout.
+    reason: Short weekly holds cover disputes without keeping seller money long.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.mkt_platform_fee
+  path: recommended
+  value:
+  - draft: the platform's cut per sale (percent and/or fixed amount), who pays provider fees, shown on the seller pricing page before listing
+    reason: The fee is a pricing choice only the owner can make.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.moderation_mode
+  path: recommended
+  value:
+  - value: pre_moderation_new_accounts
+    reason: Checking new accounts first stops most spam; reports catch the rest.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.multiplayer_anti_cheat
+  path: recommended
+  value:
+  - value: The server checks every move; reported players are reviewed, warned, then banned; no client anti-tamper.
+    reason: Server checks catch most cheating without invasive software on players' devices.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.multiplayer_authority
+  path: recommended
+  value:
+  - value: dedicated_authoritative_server
+    reason: A server deciding the game state is the main defence against cheating.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.multiplayer_chat
+  path: recommended
+  value:
+  - when: product.min_user_age < 18
+    value: preset_phrases_only
+    reason: Preset phrases let young players talk without stranger chat risks.
+  - value: text_friends_only
+    reason: Friends-only chat avoids most abuse from strangers.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.multiplayer_turn_structure
+  path: recommended
+  value:
+  - draft: the play style the game idea describes (real-time, clocked turns, correspondence or untimed turns)
+    reason: How the game plays is a design fact only the owner knows.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.oauth_providers
+  path: recommended
+  value:
+  - when: product.audience has 'b2b_smb' or product.audience has 'b2b_enterprise'
+    value:
+    - google
+    - microsoft
+    reason: Business users mostly have Google or Microsoft work accounts.
+  - when: product.platforms has 'ios'
+    value:
+    - google
+    - apple
+    reason: Apple sign-in is expected on iPhone when other social logins exist.
+  - value:
+    - google
+    reason: Google covers most people with one integration to set up.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.observer_link_method
+  path: recommended
+  value:
+  - value:
+    - staff_assigned
+    reason: Staff linking parents is simplest and avoids wrong adults getting access.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.observer_verification
+  path: recommended
+  value:
+  - value: School staff confirm the adult against roster records; unconfirmed links stay inactive.
+    reason: School records are the most reliable proof of who is a guardian.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.observer_visible_data
+  path: recommended
+  value:
+  - value:
+    - grades
+    - attendance
+    - progress
+    reason: Showing only the basics shares the least private learner data.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.offboarding_key_rotation
+  path: recommended
+  value:
+  - value: rotate_and_reencrypt
+    reason: Rotating keys stops removed members reading anything new.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.offline_sync_device_scope
+  path: recommended
+  value:
+  - value: Only records assigned to the user from the last 30 days, capped at 200 MB; oldest evicted first.
+    reason: Keeping only the user's recent records limits device size and data exposure.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.offline_sync_max_offline_period
+  path: recommended
+  value:
+  - value: 7d
+    reason: A week covers most offline work while limiting stale data.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.offline_sync_offline_auth
+  path: recommended
+  value:
+  - value: Device PIN or biometric unlocks the app offline; refresh token lasts 7 days; account status and permissions are checked again on reconnect before upload.
+    reason: Local unlock keeps work going offline; recheck on reconnect keeps it secure.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.orders_patient_release
+  path: recommended
+  value:
+  - value: immediate
+    reason: Prompt release avoids needing a special exception for delays.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.orders_transmission
+  path: recommended
+  value:
+  - value:
+    - hl7_v2_orm_oru
+    reason: Most labs still send and receive orders and results as HL7 v2.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.originality_ai_detection
+  path: recommended
+  value:
+  - value: not_used
+    reason: AI-writing detectors are often wrong, so leaving them out is safest.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.originality_repository
+  path: recommended
+  value:
+  - value: Submissions are not kept for future matching; learner deletion requests are forwarded to the vendor.
+    reason: Not storing copies keeps learners' work private and deletion simple.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.package_external_lrs
+  path: recommended
+  value:
+  - value: 'Not needed: learning records stay in the app.'
+    reason: Keeping records in the app shares no learner data outside.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.package_standards
+  path: recommended
+  value:
+  - value:
+    - scorm_1_2
+    reason: SCORM 1.2 is the format most course content is exported in.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.parental_consent_method
+  path: recommended
+  value:
+  - value: A parent confirms by a small card check or a signed form before any data is collected; sharing with third parties needs a separate yes.
+    reason: These are widely used ways to confirm a real parent agreed.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.peer_review_setup
+  path: recommended
+  value:
+  - value: 'Not needed: there is no peer review.'
+    reason: Most courses start without peer review; it can be added later.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.pipeline_destination_writes
+  path: recommended
+  value:
+  - value: Rows match on a stable external ID; a sync that would change over 10% of records halts; dry run available; rejected rows listed in the run log; tool workflows not triggered.
+    reason: These guards stop one bad sync from wiping customer records.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.pipeline_sync_modes
+  path: recommended
+  value:
+  - value:
+    - full_refresh_overwrite
+    - incremental_dedupe
+    reason: These two cover most needs without duplicate rows.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.practice_difficulty_model
+  path: recommended
+  value:
+  - value: spaced_repetition
+    reason: Spaced repetition is simple, proven and adapts to each learner.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.presence_household_visibility
+  path: recommended
+  value:
+  - value: only_self
+    reason: Location stays private unless the person chooses to share it.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.presence_sources
+  path: recommended
+  value:
+  - when: product.uses_precise_location in ['precise_foreground', 'precise_background']
+    value:
+    - gps
+    - manual
+    reason: The app already uses precise location, so GPS is available.
+  - value:
+    - wifi_network
+    - manual
+    reason: Home Wi-Fi detects presence without tracking precise location.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.radio_protocols
+  path: recommended
+  value:
+  - draft: the radio protocols the product's hardware actually supports
+    reason: Which radios the hardware has is a fact only the owner knows.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.random_items_regions
+  path: recommended
+  value:
+  - value: Turned off in Belgium; a server-side country list, set after legal review, can add more.
+    reason: Belgium treats paid loot boxes as gambling; a switch handles others.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.rating_algorithm
+  path: recommended
+  value:
+  - value: glicko2
+    reason: Glicko-2 is widely used, handles new players well and is free to use.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.rating_outage_policy
+  path: recommended
+  value:
+  - value: Games cut short by a server fault are aborted with no rating change; any points lost are restored.
+    reason: Players should never lose rating because of a server problem.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.reconcile_difference
+  path: recommended
+  value:
+  - value: post_adjustment_entry
+    reason: A visible, audited adjustment lets users finish without hiding the difference.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.recurrence_catch_up
+  path: recommended
+  value:
+  - when: product.handles_financial_data = true
+    value: create_all_missed
+    reason: Money records need every occurrence, created once each.
+  - value: create_latest_only
+    reason: Creating just the latest avoids a flood of stale items.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.recurrence_non_business_day
+  path: recommended
+  value:
+  - when: product.handles_financial_data = true
+    value: move_to_next_business_day
+    reason: Banks move payments falling on weekends or holidays to the next business day.
+  - value: create_anyway
+    reason: Creating it on the day is simplest and what most people expect.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.refund_entitlement_effect
+  path: recommended
+  value:
+  - value: Access ends at once; used credits are not returned; physical goods must be sent back.
+    reason: A refund undoes the purchase, so what was bought goes back.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.release_conditions
+  path: recommended
+  value:
+  - value:
+    - date
+    - completion_of_other_item
+    reason: Dates and finishing earlier items cover most course release needs.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.remote_methods
+  path: recommended
+  value:
+  - value:
+    - vpn_or_overlay
+    reason: A private network keeps the install off the open internet at no cost.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.remote_relay_encryption
+  path: recommended
+  value:
+  - value: end_to_end_tls_to_install
+    reason: End-to-end encryption keeps the relay operator out of the data.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.returns_exchanges_return_shipping_payer
+  path: recommended
+  value:
+  - value: The customer pays return shipping unless the item is faulty or wrong; this is shown before ordering.
+    reason: Common practice, and telling buyers before ordering avoids surprises.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.returns_exchanges_window
+  path: recommended
+  value:
+  - value: 30d
+    reason: Thirty days is common and longer than the EU 14-day minimum.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.role_override_model
+  path: recommended
+  value:
+  - value: no_overrides
+    reason: Fixed roles are simplest to understand and hardest to misconfigure.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.signup_methods
+  path: recommended
+  value:
+  - value:
+    - email_password
+    reason: Email and password works for everyone with no outside services.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.sla_targets
+  path: recommended
+  value:
+  - value:
+      high:
+        first_response: 1h
+        next_response: 4h
+        resolution: 24h
+      normal:
+        first_response: 8h
+        next_response: 1d
+        resolution: 3d
+      low:
+        first_response: 1d
+        next_response: 2d
+        resolution: 7d
+    reason: These are typical targets a small support team can meet.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.sso_protocols
+  path: recommended
+  value:
+  - value:
+    - saml2
+    - oidc
+    - jit_provisioning
+    reason: Most companies need SAML or OIDC; creating users at first sign-in is simplest.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.targeted_tracking_consent
+  path: recommended
+  value:
+  - value: No identifiers are stored by default; a consent hook lets the host app turn storage on after consent.
+    reason: Storing nothing until consent is the safest, most private default.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.targeted_triggers
+  path: recommended
+  value:
+  - value:
+    - page_view
+    - url_match
+    - custom_event
+    reason: These three triggers cover most in-app message needs simply.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.tenant_policy_authenticity
+  path: recommended
+  value:
+  - value: 'Not needed: data is not end-to-end encrypted.'
+    reason: Most apps are not end-to-end encrypted, so this does not apply.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.tournament_creators
+  path: recommended
+  value:
+  - value: operator_only
+    reason: Only the operator creating events avoids abuse and moderation work.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.tournament_formats
+  path: recommended
+  value:
+  - value:
+    - swiss
+    reason: Swiss lets everyone play every round and needs no elimination.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.tournament_prize_rules
+  path: recommended
+  value:
+  - value: Outcome decided by skill only, no entry fee, regions where prize contests are restricted are excluded, official rules on a public rules page.
+    reason: Skill-only, free entry keeps prize events far from gambling.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.tournament_prizes
+  path: recommended
+  value:
+  - value: none
+    reason: No prizes means no prize-competition rules to follow.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.trusted_network_ranges
+  path: recommended
+  value:
+  - draft: the private address range of the user's home or office network (e.g. 192.168.1.0/24), never a proxy or relay range
+    reason: The network range is a fact only the owner knows.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.usage_credits_allotment
+  path: recommended
+  value:
+  - draft: a monthly credit allotment per plan, plus any purchasable packs with sizes and prices
+    reason: How credits are given out is a pricing choice for the owner.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.usage_credits_cost_table
+  path: recommended
+  value:
+  - draft: credits per costly action, based on what each action costs to run
+    reason: Credit costs depend on the owner's prices and provider bills.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.verified_evidence
+  path: recommended
+  value:
+  - value:
+    - email_at_domain
+    reason: A work email proves affiliation without collecting risky ID images.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.video_recording_consent
+  path: recommended
+  value:
+  - value: 'Not needed: meetings are not recorded or transcribed.'
+    reason: Not recording is simplest and avoids consent and storage duties.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.worker_operator_trust
+  path: recommended
+  value:
+  - value:
+    - vendor_operated
+    reason: Running workers yourself keeps private data in your own control.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'

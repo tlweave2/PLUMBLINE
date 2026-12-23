@@ -2183,6 +2183,9 @@ slots:
   - source: VOLERE16
     section: 1 The Purpose of the Project
   review_group: product_scope
+  recommended:
+  - draft: a short, plain product name drawn from the idea, one or two words saying what it does
+    reason: A plain working name is easy to change later and reads well everywhere.
   applies_when_ast:
     always: true
 - id: product.one_line_pitch
@@ -2283,6 +2286,25 @@ slots:
   - source: ISO-29148
     section: 9.4.8 Business model
   review_group: ai
+  recommended:
+  - when: product.paid = true
+    draft: one sentence naming who pays, for which plan or item, drawn from the plan's paid features
+    reason: The paid features already show who pays and for what.
+    when_ast:
+      cmp:
+      - product.paid
+      - '='
+      - true
+  - when: product.audience has 'internal_tool'
+    value: Internal tool paid for by the organisation that runs it; users do not pay.
+    reason: Staff tools are funded by the organisation, not by their users.
+    when_ast:
+      cmp:
+      - product.audience
+      - has
+      - internal_tool
+  - value: 'None for now: free to use, with no ads and no selling of data.'
+    reason: Most new apps start free; no ads keeps it private and simple.
   applies_when_ast:
     always: true
 - id: product.product_perspective
@@ -2400,6 +2422,10 @@ slots:
   - source: PROMISE-NFR
     section: Operational class
   review_group: product_scope
+  recommended:
+  - value:
+    - web
+    reason: One responsive web app works on phones and computers with a single build.
   applies_when_ast:
     always: true
 - id: product.web_is_responsive
@@ -2544,6 +2570,22 @@ slots:
   - source: ADA-T2
     section: 28 CFR 35.200 (2024 final rule) scope
   review_group: product_scope
+  recommended:
+  - when: exists feature.kind in ['sign_in_enterprise_sso', 'sign_in_ldap', 'tenant_security_policies']
+    value:
+    - b2b_enterprise
+    reason: Company sign-in features mean the buyers are larger businesses.
+    when_ast:
+      exists:
+        cmp:
+        - feature.kind
+        - in
+        - - sign_in_enterprise_sso
+          - sign_in_ldap
+          - tenant_security_policies
+  - value:
+    - consumer
+    reason: Most new apps are for everyday people signing up on their own.
   applies_when_ast:
     always: true
 - id: product.org_size
@@ -2570,6 +2612,22 @@ slots:
   - source: DSA
     section: Art. 19(1)-(2) Exemption for micro and small enterprises
   review_group: product_scope
+  recommended:
+  - when: product.audience has 'b2b_enterprise' or product.audience has 'public_sector'
+    value: small
+    reason: Selling to big organisations usually needs a small team, not one person.
+    when_ast:
+      or:
+      - cmp:
+        - product.audience
+        - has
+        - b2b_enterprise
+      - cmp:
+        - product.audience
+        - has
+        - public_sector
+  - value: individual_or_micro
+    reason: Most new apps start with one person or a tiny team.
   applies_when_ast:
     always: true
 - id: product.regions_served
@@ -2609,6 +2667,12 @@ slots:
   - source: DSA
     section: Art. 12(1)-(2) Points of contact for recipients
   review_group: privacy
+  recommended:
+  - value:
+    - eu
+    - us_ca
+    - us_other
+    reason: A public web app usually reaches the EU and the whole US, California included.
   applies_when_ast:
     always: true
 - id: product.eu_consumer_service_sector
@@ -2669,6 +2733,26 @@ slots:
   - source: DSA
     section: Art. 28(1)-(3) Online protection of minors
   review_group: privacy
+  recommended:
+  - when: product.child_directed = 'primarily_children'
+    value: 6
+    reason: Apps made for children usually start around school age.
+    when_ast:
+      cmp:
+      - product.child_directed
+      - '='
+      - primarily_children
+  - when: product.serves_schools in ['k12', 'k12_and_higher_education']
+    value: 5
+    reason: School tools often include the youngest pupils.
+    when_ast:
+      cmp:
+      - product.serves_schools
+      - in
+      - - k12
+        - k12_and_higher_education
+  - value: 16
+    reason: Sixteen avoids child consent rules in the US and every EU country.
   applies_when_ast:
     always: true
 - id: product.youngest_user_band
@@ -2759,6 +2843,17 @@ slots:
   - source: GPLAY
     section: Families Policies (answer 9893335)
   review_group: privacy
+  recommended:
+  - when: product.min_user_age < 13
+    value: mixed_audience
+    reason: Allowing under-13s means children are part of the audience.
+    when_ast:
+      cmp:
+      - product.min_user_age
+      - <
+      - 13
+  - value: 'no'
+    reason: Most apps are made for teens and adults, not children.
   applies_when_ast:
     always: true
 - id: product.has_accounts
@@ -2821,6 +2916,18 @@ slots:
       - - static_cdn
         - on_device_only
   derive_fallback: ask
+  recommended:
+  - when: product.deployment_model in ['on_device_only', 'static_cdn']
+    value: false
+    reason: On-device tools and static sites usually need no sign-in.
+    when_ast:
+      cmp:
+      - product.deployment_model
+      - in
+      - - on_device_only
+        - static_cdn
+  - value: true
+    reason: Saving each person's own data needs a simple sign-in.
   applies_when_ast:
     always: true
 - id: product.account_required_for_core
@@ -2911,6 +3018,24 @@ slots:
   - source: HIPAA-SR
     section: 164.308(a)(1)(ii)(A) Risk analysis
   review_group: privacy
+  recommended:
+  - when: exists feature.kind in ['health_data_interop', 'patient_chart', 'e_prescribing', 'orders_and_results', 'clinical_decision_support',
+      'medical_claims_billing']
+    value: true
+    reason: Clinical features store medical information about patients.
+    when_ast:
+      exists:
+        cmp:
+        - feature.kind
+        - in
+        - - health_data_interop
+          - patient_chart
+          - e_prescribing
+          - orders_and_results
+          - clinical_decision_support
+          - medical_claims_billing
+  - value: false
+    reason: Most apps do not store medical or health details about people.
   applies_when_ast:
     always: true
 - id: product.hipaa_role
@@ -3044,6 +3169,27 @@ slots:
   - source: LIGHTHOUSE
     section: 'best-practices: geolocation-on-start'
   review_group: product_scope
+  recommended:
+  - when: exists feature.kind = 'presence_geofencing'
+    value: precise_background
+    reason: Geofencing needs the exact location even when the app is closed.
+    when_ast:
+      exists:
+        cmp:
+        - feature.kind
+        - '='
+        - presence_geofencing
+  - when: exists feature.kind = 'maps_location'
+    value: precise_foreground
+    reason: Map features need location only while the app is open.
+    when_ast:
+      exists:
+        cmp:
+        - feature.kind
+        - '='
+        - maps_location
+  - value: 'no'
+    reason: Not asking for location is more private and avoids permission prompts.
   applies_when_ast:
     always: true
 - id: product.hosts_user_content
@@ -3087,6 +3233,9 @@ slots:
           - reviews_ratings
   derive_fallback: ask
   review_group: product_scope
+  recommended:
+  - value: false
+    reason: Keeping each person's data private avoids moderation work.
   applies_when_ast:
     always: true
 - id: product.user_content_visibility
@@ -3114,6 +3263,21 @@ slots:
   - source: GDPR
     section: Art. 25(2) Data protection by design and by default
   review_group: product_scope
+  recommended:
+  - when: exists feature.kind in ['content_publishing', 'federation', 'reviews_ratings', 'public_share_links']
+    value: public_internet
+    reason: Publishing, reviews and public links reach anyone on the internet.
+    when_ast:
+      exists:
+        cmp:
+        - feature.kind
+        - in
+        - - content_publishing
+          - federation
+          - reviews_ratings
+          - public_share_links
+  - value: shared_with_invited_people
+    reason: Sharing only with invited people is the safest way to let others see content.
   applies_when_ast:
     cmp:
     - product.hosts_user_content
@@ -3139,6 +3303,17 @@ slots:
   - source: APPLE-ARG
     section: 5.1.2(i) Data Use and Sharing
   review_group: privacy
+  recommended:
+  - when: product.monetization has 'advertising'
+    value: true
+    reason: Ad networks usually receive personal data for targeting.
+    when_ast:
+      cmp:
+      - product.monetization
+      - has
+      - advertising
+  - value: false
+    reason: Not selling or sharing data keeps users' trust and avoids opt-out rules.
   applies_when_ast:
     always: true
 - id: product.automated_significant_decisions
@@ -3161,6 +3336,9 @@ slots:
   - source: GDPR
     section: 'Art. 22(3) Automated decision-making: safeguards'
   review_group: product_scope
+  recommended:
+  - value: false
+    reason: A person, not the software alone, should make decisions that seriously affect people.
   applies_when_ast:
     always: true
 - id: product.has_ai_features
@@ -3204,6 +3382,9 @@ slots:
           - mcp_server
   derive_fallback: ask
   review_group: ai
+  recommended:
+  - value: false
+    reason: Leaving AI out keeps costs and risks low unless the idea needs it.
   applies_when_ast:
     always: true
 - id: product.safety_critical
@@ -3224,6 +3405,25 @@ slots:
   - source: VOLERE16
     section: 12b Safety-Critical Requirements
   review_group: product_scope
+  recommended:
+  - when: product.ships_hardware = true or exists feature.kind in ['device_control', 'device_integration_hub', 'control_dashboards']
+    value: true
+    reason: Controlling physical devices can cause harm if the software fails.
+    when_ast:
+      or:
+      - cmp:
+        - product.ships_hardware
+        - '='
+        - true
+      - exists:
+          cmp:
+          - feature.kind
+          - in
+          - - device_control
+            - device_integration_hub
+            - control_dashboards
+  - value: false
+    reason: Ordinary apps cannot injure people or damage property if they fail.
   applies_when_ast:
     always: true
 - id: product.paid
@@ -3264,6 +3464,9 @@ slots:
           - refunds
   derive_fallback: ask
   review_group: billing
+  recommended:
+  - value: false
+    reason: Starting free avoids payment, tax and refund work.
   applies_when_ast:
     always: true
 - id: product.monetization
@@ -3291,6 +3494,30 @@ slots:
   - source: ISO-29148
     section: 9.4.8 Business model
   review_group: billing
+  recommended:
+  - when: exists feature.kind = 'subscriptions'
+    value:
+    - subscription
+    reason: A subscription feature means plans that renew.
+    when_ast:
+      exists:
+        cmp:
+        - feature.kind
+        - '='
+        - subscriptions
+  - when: exists feature.kind = 'shipping'
+    value:
+    - physical_goods
+    reason: Shipping means the product sells physical goods.
+    when_ast:
+      exists:
+        cmp:
+        - feature.kind
+        - '='
+        - shipping
+  - value:
+    - one_time_purchase
+    reason: A single payment is the simplest way to charge.
   applies_when_ast:
     cmp:
     - product.paid
@@ -3313,6 +3540,24 @@ slots:
   - source: GPLAY
     section: Payments policy, Section 2 (answer 9858738)
   review_group: billing
+  recommended:
+  - when: exists feature.kind in ['in_app_purchase', 'subscriptions', 'content_paywall', 'usage_credits', 'virtual_currency',
+      'paid_random_items']
+    value: true
+    reason: These features unlock paid digital things inside the app.
+    when_ast:
+      exists:
+        cmp:
+        - feature.kind
+        - in
+        - - in_app_purchase
+          - subscriptions
+          - content_paywall
+          - usage_credits
+          - virtual_currency
+          - paid_random_items
+  - value: false
+    reason: Selling goods or services outside the app avoids store billing rules.
   applies_when_ast:
     and:
     - cmp:
@@ -3343,6 +3588,18 @@ slots:
   - source: FTC-DARK
     section: III Lead to unauthorized charges
   review_group: billing
+  recommended:
+  - when: exists feature.kind = 'subscriptions'
+    value: true
+    reason: Subscriptions renew automatically by default.
+    when_ast:
+      exists:
+        cmp:
+        - feature.kind
+        - '='
+        - subscriptions
+  - value: false
+    reason: One-off payments do not renew or start with a trial.
   applies_when_ast:
     cmp:
     - product.paid
@@ -3390,6 +3647,17 @@ slots:
           - invitations
   derive_fallback: ask
   review_group: product_scope
+  recommended:
+  - when: product.has_accounts = true
+    value: true
+    reason: Sign-in needs email for verification and password resets.
+    when_ast:
+      cmp:
+      - product.has_accounts
+      - '='
+      - true
+  - value: false
+    reason: Without accounts there is usually no need to send email.
   applies_when_ast:
     always: true
 - id: product.sends_marketing_messages
@@ -3427,6 +3695,9 @@ slots:
         - email_campaigns
   derive_fallback: ask
   review_group: product_scope
+  recommended:
+  - value: false
+    reason: Sending only needed emails avoids consent and unsubscribe rules.
   applies_when_ast:
     always: true
 - id: product.sends_sms
@@ -3463,6 +3734,9 @@ slots:
           - phone_verification
   derive_fallback: ask
   review_group: product_scope
+  recommended:
+  - value: false
+    reason: Email is cheaper than text messages and needs no phone numbers.
   citations: []
   applies_when_ast:
     always: true
@@ -3887,6 +4161,10 @@ slots:
   - source: MSVC-PRC
     section: Costs
   review_group: ops
+  recommended:
+  - draft: build budget 0 (the owner builds it) and a monthly run ceiling of about USD 25 for hosting and email, in the owner's
+      currency; raise it if AI or text messages are planned
+    reason: Small apps run cheaply on one server with a free email tier.
   applies_when_ast:
     always: true
 - id: product.enterprise_constraints
@@ -4200,6 +4478,10 @@ slots:
   - source: PROMISE-NFR
     section: Look & Feel class
   review_group: product_scope
+  recommended:
+  - draft: three mood words that fit the idea (e.g. calm, clear, friendly), one primary colour with 4.5:1 contrast on white,
+      and the system font stack
+    reason: Calm colours and system fonts look clean and load fast.
   applies_when_ast:
     always: true
 - id: product.design_system
@@ -6799,6 +7081,10 @@ slots:
   - source: APPLE-ARG
     section: 4.8 Login Services
   review_group: identity
+  recommended:
+  - value:
+    - email_password
+    reason: Email and password works for everyone with no outside services.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -7582,6 +7868,35 @@ slots:
   - source: ASVS5
     section: V6.8.1
   review_group: identity
+  recommended:
+  - when: product.audience has 'b2b_smb' or product.audience has 'b2b_enterprise'
+    value:
+    - google
+    - microsoft
+    reason: Business users mostly have Google or Microsoft work accounts.
+    when_ast:
+      or:
+      - cmp:
+        - product.audience
+        - has
+        - b2b_smb
+      - cmp:
+        - product.audience
+        - has
+        - b2b_enterprise
+  - when: product.platforms has 'ios'
+    value:
+    - google
+    - apple
+    reason: Apple sign-in is expected on iPhone when other social logins exist.
+    when_ast:
+      cmp:
+      - product.platforms
+      - has
+      - ios
+  - value:
+    - google
+    reason: Google covers most people with one integration to set up.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -7736,6 +8051,12 @@ slots:
     section: V6.8.1
     note: 'context: SSO assertion security once a protocol is chosen'
   review_group: identity
+  recommended:
+  - value:
+    - saml2
+    - oidc
+    - jit_provisioning
+    reason: Most companies need SAML or OIDC; creating users at first sign-in is simplest.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -9835,6 +10156,10 @@ slots:
   - source: GDPR
     section: Art. 8(2) Child's consent
   review_group: privacy
+  recommended:
+  - value: A parent confirms by a small card check or a signed form before any data is collected; sharing with third parties
+      needs a separate yes.
+    reason: These are widely used ways to confirm a real parent agreed.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -9878,6 +10203,10 @@ slots:
   - source: OSCAL-80053
     section: AC-05 Separation of Duties
   review_group: product_scope
+  recommended:
+  - draft: list the risky actions in this app (refunds or payouts over a set amount, role changes, bulk deletes) with thresholds;
+      the requester never approves their own request
+    reason: Thresholds depend on your business, so start from the riskiest actions.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -17105,6 +17434,9 @@ slots:
   - source: DPV
     section: 'pd: Location'
   review_group: data
+  recommended:
+  - value: City level only (rounded to about 1 km), and never shown to other users.
+    reason: Coarse, private location covers most needs and avoids tracking a person.
   applies_when_ast:
     cmp:
     - data_field.type
@@ -20032,6 +20364,9 @@ slots:
   - source: HIPAA-PR
     section: 164.504(e)(2)(ii)(A)-(J)
   review_group: integrations
+  recommended:
+  - value: Yes. Use only a provider that signs a BAA, and sign it before any health data is sent.
+    reason: Sending health records to a provider without a signed agreement is the risky choice.
   applies_when_ast:
     cmp:
     - integration.personal_data_sent
@@ -20586,6 +20921,10 @@ slots:
     section: COST 1-11
     note: COST03 cost monitoring and attribution
   review_group: integrations
+  recommended:
+  - draft: a monthly amount for this service taken from the running budget, with email alerts to the owner at 50/80/100% and
+      a hard cap at the provider where offered
+    reason: Alerts plus a hard cap stop a surprise bill.
   applies_when_ast:
     always: true
 - id: integration.terms_constraints
@@ -21239,6 +21578,9 @@ slots:
   - source: CANSPAM
     section: Act Sec. 5(a)(5) (15 U.S.C. 7704(a)(5))
   review_group: notifications
+  recommended:
+  - draft: the sender's business address; for an individual, a registered PO box or private mailbox rather than a home address
+    reason: The footer needs a real sender address; a mailbox keeps a home address private.
   applies_when_ast:
     and:
     - cmp:
@@ -21526,6 +21868,9 @@ slots:
   - source: 10DLC
     section: brand + campaign registration
   review_group: notifications
+  recommended:
+  - value: A toll-free number, with toll-free verification done through the SMS provider before launch.
+    reason: Toll-free verification is the simplest route for a small, low-volume sender.
   applies_when_ast:
     cmp:
     - notification.channel
@@ -21699,6 +22044,9 @@ slots:
   - source: FCC-TCPA
     section: 47 CFR 64.1200(a)(2)
   review_group: privacy
+  recommended:
+  - value: Prior express written consent collected in the app before any automated call; no marketing calls.
+    reason: Written consent covers every call type and no marketing calls avoids the strictest rules.
   applies_when_ast:
     cmp:
     - notification.channel
@@ -23830,6 +24178,10 @@ slots:
   - source: NIST-RMF
     section: MAP 3.5
   review_group: ai
+  recommended:
+  - value: A qualified staff member reviews every output before delivery and can edit or reject it; people can contest results
+      and get a human review.
+    reason: A qualified person checking first is the safe norm for high-stakes AI output.
   applies_when_ast:
     cmp:
     - ai_feature.high_risk_domain
@@ -24451,6 +24803,20 @@ slots:
   check_hint: The deploy config in the repo targets this provider and production is reachable there.
   basis: practice
   review_group: ops
+  recommended:
+  - when: not product.regions_served in ['eu', 'uk', 'global']
+    value: One small VPS near most users, running Coolify with the app and Postgres in Docker.
+    reason: One small server with Coolify is the cheapest simple setup.
+    when_ast:
+      not:
+        cmp:
+        - product.regions_served
+        - in
+        - - eu
+          - uk
+          - global
+  - value: One small EU-region VPS running Coolify, with the app and Postgres in Docker.
+    reason: One small EU server is cheap and keeps personal data in the EU.
   citations: []
   applies_when_ast:
     cmp:
@@ -24545,6 +24911,26 @@ slots:
     in ['hosted_saas', 'hybrid']) or ((product.regions_served has 'uk' or product.regions_served has 'global') and product.deployment_model
     in ['hosted_saas', 'hybrid']))
   review_group: ops
+  recommended:
+  - when: product.regions_served has 'uk' and not product.regions_served in ['eu', 'global']
+    value: Store and process personal data in the UK or EU; vendors elsewhere only under an adequacy decision or standard
+      contractual clauses.
+    reason: Keeping UK data in the UK or EU avoids most transfer paperwork.
+    when_ast:
+      and:
+      - cmp:
+        - product.regions_served
+        - has
+        - uk
+      - not:
+          cmp:
+          - product.regions_served
+          - in
+          - - eu
+            - global
+  - value: Store and process personal data in the EU; vendors outside it (such as email) only under an adequacy decision or
+      standard contractual clauses.
+    reason: Keeping data in the EU avoids most transfer paperwork for EU users.
   applies_when_ast:
     and:
     - or:
@@ -25501,6 +25887,10 @@ slots:
     section: 'Ch 27 Reliable Product Launches at Scale, Launch checklist: Integration'
     note: DNS set up
   review_group: ops
+  recommended:
+  - draft: the owner's own domain if they have one, else a free subdomain from the chosen host (e.g. <name>.<host>.app); the
+      apex is canonical and www 301-redirects to it; no other subdomains at first
+    reason: One canonical host with a www redirect is simplest to run.
   applies_when_ast:
     and:
     - or:
@@ -28796,6 +29186,26 @@ slots:
   - source: WITHALL
     section: 'Performance: Dynamic Capacity'
   review_group: ops
+  recommended:
+  - when: product.audience has 'internal_tool' and not product.audience in ['consumer', 'b2b_smb', 'b2b_enterprise', 'public_sector']
+    value: 25
+    reason: Internal tools serve one organisation's staff at a time.
+    when_ast:
+      and:
+      - cmp:
+        - product.audience
+        - has
+        - internal_tool
+      - not:
+          cmp:
+          - product.audience
+          - in
+          - - consumer
+            - b2b_smb
+            - b2b_enterprise
+            - public_sector
+  - value: 100
+    reason: A new app rarely has more than about 100 people online at once.
   applies_when_ast:
     cmp:
     - product.deployment_model
@@ -33930,6 +34340,53 @@ slots:
           - '='
           - operators_operate_installs
   derive_fallback: ask
+  recommended:
+  - when: product.regions_served has 'eu' and not product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other']
+    value:
+    - gdpr
+    reason: Personal data of EU users brings the GDPR.
+    when_ast:
+      and:
+      - cmp:
+        - product.regions_served
+        - has
+        - eu
+      - not:
+          cmp:
+          - product.regions_served
+          - in
+          - - us_ca
+            - us_tx
+            - us_ut
+            - us_la
+            - us_other
+  - when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other'] and not product.regions_served in ['eu',
+      'global']
+    value:
+    - caloppa
+    - us_breach_notification
+    reason: US users bring a privacy policy duty and breach notice laws.
+    when_ast:
+      and:
+      - cmp:
+        - product.regions_served
+        - in
+        - - us_ca
+          - us_tx
+          - us_ut
+          - us_la
+          - us_other
+      - not:
+          cmp:
+          - product.regions_served
+          - in
+          - - eu
+            - global
+  - value:
+    - gdpr
+    - caloppa
+    - us_breach_notification
+    reason: EU and US users bring the GDPR, a privacy policy and breach notices.
   applies_when_ast:
     always: true
 - id: area_privacy_legal.legal_review_status
@@ -33977,6 +34434,9 @@ slots:
   duty_holder: service_operator
   review_group: privacy
   build_owner: service_operator
+  recommended:
+  - draft: the legal name from the owner's account and their country; for an individual, their full legal name
+    reason: The privacy notice and terms must name who runs the app.
   applies_when_ast:
     always: true
 - id: area_privacy_legal.operator_postal_address
@@ -34000,6 +34460,9 @@ slots:
   duty_holder: service_operator
   review_group: privacy
   build_owner: service_operator
+  recommended:
+  - draft: a mailing address the owner is happy to publish, ideally a PO box or virtual mailbox rather than a home address
+    reason: A PO box or virtual mailbox keeps a home address private.
   applies_when_ast:
     and:
     - cmp:
@@ -34130,6 +34593,10 @@ slots:
   duty_holder: service_operator
   review_group: privacy
   build_owner: service_operator
+  recommended:
+  - draft: 'if the operator is based in the EU, ''not needed: established in the EU''; otherwise ''an EU representative service,
+      to be appointed and named before launch'''
+    reason: Non-EU operators with ongoing EU users usually appoint a representative.
   applies_when_ast:
     cmp:
     - area_privacy_legal.laws_that_apply
@@ -36081,6 +36548,17 @@ slots:
   duty_holder: both
   review_group: privacy
   build_owner: both
+  recommended:
+  - when: product.child_directed = 'primarily_children'
+    value: parental_consent_flow
+    reason: A children's app cannot block its own audience, so parents consent.
+    when_ast:
+      cmp:
+      - product.child_directed
+      - '='
+      - primarily_children
+  - value: block
+    reason: Blocking under-13 sign-ups is simplest and avoids collecting children's data.
   applies_when_ast:
     cmp:
     - area_privacy_legal.laws_that_apply
@@ -36395,6 +36873,27 @@ slots:
         - '='
         - true
   derive_fallback: ask
+  recommended:
+  - when: product.handles_health_data = true or product.sells_or_shares_personal_data = true or product.uses_precise_location
+      = 'precise_background'
+    value: true
+    reason: Health data, data sharing or constant tracking count as high risk.
+    when_ast:
+      or:
+      - cmp:
+        - product.handles_health_data
+        - '='
+        - true
+      - cmp:
+        - product.sells_or_shares_personal_data
+        - '='
+        - true
+      - cmp:
+        - product.uses_precise_location
+        - '='
+        - precise_background
+  - value: false
+    reason: Ordinary account data with no profiling is not high-risk processing.
   applies_when_ast:
     or:
     - cmp:
@@ -36798,6 +37297,10 @@ slots:
   duty_holder: service_operator
   review_group: privacy
   build_owner: service_operator
+  recommended:
+  - draft: the operator, at the published contact email and postal address, registered with the US Copyright Office, shown
+      on the site and renewed every three years
+    reason: The operator acting as its own agent costs only the filing fee.
   applies_when_ast:
     and:
     - cmp:
@@ -37094,6 +37597,26 @@ slots:
   duty_holder: service_operator
   review_group: privacy
   build_owner: service_operator
+  recommended:
+  - when: product.audience has 'consumer' and not product.audience in ['b2b_smb', 'b2b_enterprise', 'internal_tool', 'public_sector']
+    value: not_applicable
+    reason: Apps people use for themselves are not run for health providers or plans.
+    when_ast:
+      and:
+      - cmp:
+        - product.audience
+        - has
+        - consumer
+      - not:
+          cmp:
+          - product.audience
+          - in
+          - - b2b_smb
+            - b2b_enterprise
+            - internal_tool
+            - public_sector
+  - value: unsure
+    reason: Business health apps may serve providers; plan safely until checked.
   applies_when_ast:
     cmp:
     - product.handles_health_data
@@ -37162,6 +37685,9 @@ slots:
   duty_holder: service_operator
   review_group: privacy
   build_owner: service_operator
+  recommended:
+  - draft: the owner or lead developer, by full name
+    reason: In a small team the owner usually holds this role.
   applies_when_ast:
     cmp:
     - area_privacy_legal.laws_that_apply
@@ -37800,6 +38326,9 @@ slots:
   - source: ADA-T2
     section: 28 CFR 35.200(b)(2), as amended by 2026 IFR
   review_group: accessibility
+  recommended:
+  - value: '2027-04-26'
+    reason: Planning for the earlier date is safe when the entity's size is unclear.
   applies_when_ast:
     cmp:
     - area_accessibility.legal_drivers
@@ -39121,6 +39650,40 @@ slots:
   check_hint: Billing code paths exist for each listed model.
   basis: practice
   review_group: billing
+  recommended:
+  - when: product.monetization has 'subscription' or exists feature.kind = 'subscriptions'
+    value:
+    - subscription
+    reason: Subscription plans charge on a regular schedule.
+    when_ast:
+      or:
+      - cmp:
+        - product.monetization
+        - has
+        - subscription
+      - exists:
+          cmp:
+          - feature.kind
+          - '='
+          - subscriptions
+  - when: product.monetization has 'usage_based' or exists feature.kind = 'usage_credits'
+    value:
+    - usage_based
+    reason: Usage credits charge for what people use.
+    when_ast:
+      or:
+      - cmp:
+        - product.monetization
+        - has
+        - usage_based
+      - exists:
+          cmp:
+          - feature.kind
+          - '='
+          - usage_credits
+  - value:
+    - one_time_purchase
+    reason: A single payment is the simplest way to charge.
   citations: []
   applies_when_ast:
     and:
@@ -39166,6 +39729,10 @@ slots:
   - source: STRIPE-GOLIVE
     section: Ensure you're not relying on test objects
   review_group: billing
+  recommended:
+  - draft: a free plan if the idea has one, plus one paid plan with name, price, currency, interval, limits and features;
+      mark the default plan
+    reason: One free and one paid plan is the simplest clear offer.
   applies_when_ast:
     and:
     - cmp:
@@ -39342,6 +39909,9 @@ slots:
     section: 17602(a)(1)
     note: 'partial: free-trial terms are part of the automatic renewal offer terms disclosed clearly and conspicuously'
   review_group: billing
+  recommended:
+  - value: 14d
+    reason: Two weeks is the usual trial length and long enough to decide.
   applies_when_ast:
     cmp:
     - area_billing.free_trial
@@ -39679,6 +40249,9 @@ slots:
   - source: STRIPE-TAX
     section: Set up filing
   review_group: billing
+  recommended:
+  - draft: the operator's home country or state only, until sales elsewhere pass that place's registration threshold
+    reason: New sellers usually register only at home at first.
   applies_when_ast:
     cmp:
     - area_billing.tax_approach
@@ -39754,6 +40327,17 @@ slots:
   - source: EU-VAT-OSS
     section: EUR 10,000 threshold
   review_group: billing
+  recommended:
+  - when: area_billing.tax_approach = 'merchant_of_record'
+    value: The merchant of record charges and pays EU VAT and keeps the customer country evidence.
+    reason: A merchant of record takes over EU VAT entirely.
+    when_ast:
+      cmp:
+      - area_billing.tax_approach
+      - '='
+      - merchant_of_record
+  - value: Sell through a merchant of record that charges and pays EU VAT and keeps country evidence.
+    reason: A merchant of record spares a small seller from VAT registration.
   applies_when_ast:
     cmp:
     - area_privacy_legal.laws_that_apply
@@ -40510,6 +41094,9 @@ slots:
   - source: STRIPE-REFUNDS
     section: (intro)
   review_group: billing
+  recommended:
+  - value: Full refund on request within 14 days of purchase; shown on the pricing page, at checkout and in the terms.
+    reason: A 14-day refund is simple, fair and matches the EU withdrawal period.
   applies_when_ast:
     cmp:
     - product.paid
@@ -41014,6 +41601,9 @@ slots:
   - source: FTC-DARK
     section: II
   review_group: billing
+  recommended:
+  - value: A flat rate per order for each shipping zone, shown in the cart before payment.
+    reason: Flat rates are simple to explain and never surprise buyers.
   applies_when_ast:
     exists:
       cmp:
@@ -41384,6 +41974,9 @@ slots:
       - '='
       - false
   derive_fallback: ask
+  recommended:
+  - value: false
+    reason: Sending only needed emails avoids consent and unsubscribe rules.
   applies_when_ast:
     or:
     - exists:
@@ -41967,6 +42560,43 @@ slots:
   check_hint: Accounts exist and are owned by the operator.
   basis: practice
   review_group: release
+  recommended:
+  - when: product.org_size in ['small', 'medium', 'large']
+    value:
+    - apple_organization
+    - google_organization
+    reason: Company accounts show the business as the seller.
+    when_ast:
+      cmp:
+      - product.org_size
+      - in
+      - - small
+        - medium
+        - large
+  - when: not product.platforms has 'android'
+    value:
+    - apple_individual
+    reason: An individual Apple account is quickest for a solo developer.
+    when_ast:
+      not:
+        cmp:
+        - product.platforms
+        - has
+        - android
+  - when: not product.platforms has 'ios'
+    value:
+    - google_personal
+    reason: A personal Google account is quickest for a solo developer.
+    when_ast:
+      not:
+        cmp:
+        - product.platforms
+        - has
+        - ios
+  - value:
+    - apple_individual
+    - google_personal
+    reason: Individual accounts are quickest for a solo developer.
   citations: []
   applies_when_ast:
     or:
@@ -42023,6 +42653,9 @@ slots:
   - source: APPLE-ARG
     section: 4.2 / 4.2.2
   review_group: release
+  recommended:
+  - value: react_native_expo
+    reason: One codebase builds both store apps and avoids web-wrapper rejections.
   applies_when_ast:
     or:
     - cmp:
@@ -47275,6 +47908,9 @@ slots:
   - source: APPLE-ARG
     section: 1.2 User-Generated Content
   review_group: content
+  recommended:
+  - value: pre_moderation_new_accounts
+    reason: Checking new accounts first stops most spam; reports catch the rest.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -48886,6 +49522,9 @@ slots:
   - source: ASVS5
     section: V3.4.6
   review_group: identity
+  recommended:
+  - value: public_content_only
+    reason: Public-only embeds carry no sign-in or token risk.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -51926,6 +52565,9 @@ slots:
     section: summary
     note: connection validation reachable before auth
   review_group: integrations
+  recommended:
+  - value: operator_only
+    reason: Only the operator adding connections keeps the app from reaching unknown hosts.
   applies_when_ast:
     always: true
 - id: data_source.credential_storage
@@ -52813,6 +53455,10 @@ slots:
   - source: TX-CUBI
     section: 503.001(b) (notice and consent)
   review_group: privacy
+  recommended:
+  - value: Off by default; each user opts in for their own face or voice after a written notice of purpose and retention;
+      people who are not users are never recognised.
+    reason: Opt-in per person and leaving non-users out is the most private choice.
   applies_when_ast:
     cmp:
     - ai_feature.biometric_identification
@@ -54173,6 +54819,9 @@ slots:
     section: Art. 13 (unsolicited communications)
     note: direct marketing by email needs prior consent or a customer relationship
   review_group: notifications
+  recommended:
+  - value: false
+    reason: Editorial emails mainly deliver the content people signed up for.
   applies_when_ast:
     cmp:
     - notification.purpose_class
@@ -54311,6 +54960,9 @@ slots:
   - source: ADV-CVE-2022-31017
     section: summary
   review_group: content
+  recommended:
+  - value: history_from_join_only
+    reason: New members seeing only later messages keeps past talk private.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -54811,6 +55463,17 @@ slots:
   - source: STRIPE-HOLD
     section: Place a hold (capture_method=manual); authorization validity window
   review_group: commerce
+  recommended:
+  - when: product.paid = true
+    value: charge_at_booking
+    reason: Charging at booking is simplest and avoids expiring card holds.
+    when_ast:
+      cmp:
+      - product.paid
+      - '='
+      - true
+  - value: none
+    reason: Free bookings need no payment handling.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -54836,6 +55499,17 @@ slots:
   - source: STRIPE-CONNECT-CHARGES
     section: Charge types; liability for refunds and disputes
   review_group: billing
+  recommended:
+  - when: product.monetization has 'marketplace_commission'
+    value: each_host_connected_account
+    reason: Marketplaces pay hosts directly through their own connected accounts.
+    when_ast:
+      cmp:
+      - product.monetization
+      - has
+      - marketplace_commission
+  - value: operator_account
+    reason: One merchant account is simplest when you are the seller.
   applies_when_ast:
     cmp:
     - feature.booking_payment_capture
@@ -55097,6 +55771,9 @@ slots:
   basis: practice
   citations: []
   review_group: content
+  recommended:
+  - value: allowlist_only
+    reason: Start closed and safe; open up once moderation is in place.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -55744,6 +56421,9 @@ slots:
   - source: GDPR
     section: Art. 13(1)(a)-(f)
   review_group: privacy
+  recommended:
+  - value: 'Not needed: meetings are not recorded or transcribed.'
+    reason: Not recording is simplest and avoids consent and storage duties.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -56242,6 +56922,9 @@ slots:
   - source: FDROID-INCL
     section: 'Anti-Features: Tracking'
   review_group: privacy
+  recommended:
+  - value: no_telemetry
+    reason: Sending no usage data is simplest and most private.
   applies_when_ast:
     or:
     - cmp:
@@ -56679,6 +57362,25 @@ slots:
     section: OSPS-LE-02.01
     note: OSI or FSF license, for open source projects
   review_group: release
+  recommended:
+  - when: area_distribution.source_model = 'open_source'
+    value: MIT
+    reason: MIT is the simplest widely used open-source licence.
+    when_ast:
+      cmp:
+      - area_distribution.source_model
+      - '='
+      - open_source
+  - when: area_distribution.source_model = 'source_available'
+    value: 'Functional Source License (FSL-1.1-MIT): source visible, competing use barred, MIT after two years.'
+    reason: FSL shows the code while protecting the business for two years.
+    when_ast:
+      cmp:
+      - area_distribution.source_model
+      - '='
+      - source_available
+  - value: A proprietary licence agreement (EULA) written for the product.
+    reason: Closed software that customers install usually ships under its own licence.
   applies_when_ast:
     or:
     - cmp:
@@ -56761,6 +57463,30 @@ slots:
   - source: EU-CRA
     section: Art. 2 (scope), Art. 71 (dates of application)
   review_group: release
+  recommended:
+  - when: product.deployment_model in ['self_hosted_by_customer', 'on_device_only', 'hybrid', 'byoc_managed_in_customer_cloud']
+      or product.platforms in ['ios', 'android', 'desktop', 'cli', 'browser_extension']
+    value: applies
+    reason: Installable software offered to EU users is usually covered.
+    when_ast:
+      or:
+      - cmp:
+        - product.deployment_model
+        - in
+        - - self_hosted_by_customer
+          - on_device_only
+          - hybrid
+          - byoc_managed_in_customer_cloud
+      - cmp:
+        - product.platforms
+        - in
+        - - ios
+          - android
+          - desktop
+          - cli
+          - browser_extension
+  - value: unsure
+    reason: Hosted web services fall outside the Act; no listed answer says that.
   applies_when_ast:
     or:
     - cmp:
@@ -57708,6 +58434,9 @@ slots:
   - source: EU-CRD
     section: Art 9(1)-(2)(b)
   review_group: commerce
+  recommended:
+  - value: 30d
+    reason: Thirty days is common and longer than the EU 14-day minimum.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -57808,6 +58537,9 @@ slots:
     section: Art 6(1)(i); Art 14(1)
     note: 'UNVERIFIED: paragraph text not read in round 1 (eur-lex rate limited).'
   review_group: commerce
+  recommended:
+  - value: The customer pays return shipping unless the item is faulty or wrong; this is shown before ordering.
+    reason: Common practice, and telling buyers before ordering avoids surprises.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -58358,6 +59090,9 @@ slots:
   basis: practice
   citations: []
   review_group: billing
+  recommended:
+  - draft: credits per costly action, based on what each action costs to run
+    reason: Credit costs depend on the owner's prices and provider bills.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -58376,6 +59111,9 @@ slots:
   basis: practice
   citations: []
   review_group: billing
+  recommended:
+  - draft: a monthly credit allotment per plan, plus any purchasable packs with sizes and prices
+    reason: How credits are given out is a pricing choice for the owner.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -58518,6 +59256,10 @@ slots:
   - source: X402-V2
     section: 1 Overview; 6 Payment Schemes
   review_group: ai
+  recommended:
+  - value:
+    - prepaid_credits
+    reason: Prepaid credits avoid chargebacks and on-chain tax and sanctions duties.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -58538,6 +59280,9 @@ slots:
   - source: X402-V2
     section: 5.1 PaymentRequired
   review_group: ai
+  recommended:
+  - draft: 'a price per request for each paid resource, in the settlement units, e.g. {"default_per_request": 0.01}'
+    reason: Only you know what each resource is worth.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -60135,6 +60880,10 @@ slots:
   note: 'Finding 30: a contract can impose rules the standards advise against; the plan records it instead of breaking the
     enum.'
   review_group: security_baseline
+  recommended:
+  - draft: the customer's name, the contract clause and the exact password rule it requires, applied only to that customer's
+      tenant
+    reason: Only the contract itself can say what the customer requires.
   applies_when_ast:
     or:
     - cmp:
@@ -60673,6 +61422,9 @@ slots:
   - source: STRIPE-CONNECT-CHARGES
     section: Charge types
   review_group: product_scope
+  recommended:
+  - value: destination_charges
+    reason: The platform handles refunds and disputes in one place, simplest for sellers.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -60775,6 +61527,9 @@ slots:
   - source: STRIPE-CONNECT-PAYOUTS
     section: delay_days property
   review_group: commerce
+  recommended:
+  - value: Weekly payouts, funds held 7 days after the sale, no minimum payout.
+    reason: Short weekly holds cover disputes without keeping seller money long.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -60799,6 +61554,10 @@ slots:
     section: Destination charges
     note: the portion left in the platform balance is the platform fee
   review_group: product_scope
+  recommended:
+  - draft: the platform's cut per sale (percent and/or fixed amount), who pays provider fees, shown on the seller pricing
+      page before listing
+    reason: The fee is a pricing choice only the owner can make.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -61124,6 +61883,9 @@ slots:
     section: MASVS-STORAGE-2
     note: prevent leakage of sensitive data
   review_group: product_scope
+  recommended:
+  - value: Only records assigned to the user from the last 30 days, capped at 200 MB; oldest evicted first.
+    reason: Keeping only the user's recent records limits device size and data exposure.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -61383,6 +62145,9 @@ slots:
   basis: practice
   citations: []
   review_group: product_scope
+  recommended:
+  - value: 7d
+    reason: A week covers most offline work while limiting stale data.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -61411,6 +62176,10 @@ slots:
     section: MASVS-AUTH-2
     note: local authentication per platform best practice
   review_group: product_scope
+  recommended:
+  - value: Device PIN or biometric unlocks the app offline; refresh token lasts 7 days; account status and permissions are
+      checked again on reconnect before upload.
+    reason: Local unlock keeps work going offline; recheck on reconnect keeps it secure.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -61543,6 +62312,25 @@ slots:
     section: Guidance
     note: etag-based freshness check for the server side
   review_group: data
+  recommended:
+  - when: data_entity.kind = 'chronicle'
+    value: append_only_no_conflict
+    reason: Log entries are only added, so two devices never clash.
+    when_ast:
+      cmp:
+      - data_entity.kind
+      - '='
+      - chronicle
+  - when: data_entity.kind = 'transaction'
+    value: manual_review_queue
+    reason: Money and approvals should never be silently overwritten.
+    when_ast:
+      cmp:
+      - data_entity.kind
+      - '='
+      - transaction
+  - value: field_level_merge
+    reason: Keeps both changes when two devices edit different fields of a record.
   applies_when_ast:
     and:
     - exists:
@@ -61959,6 +62747,10 @@ slots:
   - source: NIST800-34
     section: 3.4 Develop Recovery Strategies
   review_group: product_scope
+  recommended:
+  - value: 'Short announced downtime: freeze the old system, load the final changes, run a go/no-go count check, and switch
+      back to the old system if checks fail.'
+    reason: A freeze plus rollback is the safest simple switch-over.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -62021,6 +62813,9 @@ slots:
   basis: practice
   citations: []
   review_group: integrations
+  recommended:
+  - value: Match on the external id (or email for people records); matching rows are skipped and listed in the import report.
+    reason: Skipping matches never overwrites data and shows what happened.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -62136,6 +62931,10 @@ slots:
   - source: GPLAY-RTDN
     section: Voided purchases
   review_group: billing
+  recommended:
+  - value: Refunded subscriptions and unlocks lose access at once; unspent consumables are removed; spent items stay, and
+      balances never go below zero.
+    reason: Takes back what can be taken without punishing past use.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -62372,6 +63171,9 @@ slots:
     section: V8.3.3
     note: access based on the originating subject
   review_group: product_scope
+  recommended:
+  - value: personal_only
+    reason: Personal connections never let others act as someone else.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -62584,6 +63386,9 @@ slots:
   basis: practice
   citations: []
   review_group: billing
+  recommended:
+  - value: Access ends at once; used credits are not returned; physical goods must be sent back.
+    reason: A refund undoes the purchase, so what was bought goes back.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -62843,6 +63648,19 @@ slots:
     section: ASI02 Tool misuse
     note: unexpected effects must be declared to be controlled
   review_group: product_scope
+  recommended:
+  - when: product.has_accounts = true
+    value:
+    - handles_personal_data
+    reason: Signed-in features usually store the user's own data.
+    when_ast:
+      cmp:
+      - product.has_accounts
+      - '='
+      - true
+  - value:
+    - none
+    reason: Most simple features have no outside effects.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -62940,6 +63758,17 @@ slots:
     section: V2.2.1
     note: allowlist of values
   review_group: product_scope
+  recommended:
+  - value:
+    - text
+    - long_text
+    - number
+    - date
+    - boolean
+    - single_select
+    - multi_select
+    - url
+    reason: Plain types cover most needs without injection or file risks.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -63093,6 +63922,10 @@ slots:
   basis: practice
   citations: []
   review_group: product_scope
+  recommended:
+  - value: Rename keeps values; type change converts where safe, else is blocked; in-use options cannot be removed; deleting
+      hides the field at once and erases its values, indexes, exports and caches after 30 days.
+    reason: Protects stored values while still letting fields be cleaned up.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -63238,6 +64071,17 @@ slots:
   basis: practice
   citations: []
   review_group: product_scope
+  recommended:
+  - value:
+    - short_text
+    - long_text
+    - single_choice
+    - multiple_choice
+    - dropdown
+    - rating
+    - date
+    - consent
+    reason: Common types cover most forms without upload or address risks.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -63263,6 +64107,17 @@ slots:
   basis: practice
   citations: []
   review_group: product_scope
+  recommended:
+  - when: product.audience has 'internal_tool'
+    value: signed_in_user
+    reason: Internal forms can use the existing staff sign-in.
+    when_ast:
+      cmp:
+      - product.audience
+      - has
+      - internal_tool
+  - value: anonymous
+    reason: Anonymous responses collect the least personal data.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -63291,6 +64146,10 @@ slots:
     section: Art. 5(1)(a)
   review_group: product_scope
   not_needed_allowed_when: not (feature.kind = 'forms_surveys' and (feature.forms_respondent_identity = 'anonymous'))
+  recommended:
+  - value: 'When anonymous: no IP address, user agent, country, contact or account link is stored, and times are kept to the
+      day.'
+    reason: Storing nothing identifying keeps the anonymous promise true.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -63540,6 +64399,12 @@ slots:
   basis: practice
   citations: []
   review_group: product_scope
+  recommended:
+  - value:
+    - page_view
+    - url_match
+    - custom_event
+    reason: These three triggers cover most in-app message needs simply.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -63675,6 +64540,9 @@ slots:
   review_group: privacy
   not_needed_allowed_when: not (feature.kind = 'targeted_in_app_messages' and (area_privacy_legal.laws_that_apply has 'gdpr'
     or area_privacy_legal.laws_that_apply has 'uk_gdpr'))
+  recommended:
+  - value: No identifiers are stored by default; a consent hook lets the host app turn storage on after consent.
+    reason: Storing nothing until consent is the safest, most private default.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -63765,6 +64633,11 @@ slots:
   basis: practice
   citations: []
   review_group: product_scope
+  recommended:
+  - value:
+    - email
+    - web_widget
+    reason: Email and a site widget cover most customers cheaply.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -64001,6 +64874,9 @@ slots:
   basis: practice
   citations: []
   review_group: product_scope
+  recommended:
+  - value: manual_claim_only
+    reason: People claiming their own work is simplest for a small team.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -64130,6 +65006,21 @@ slots:
   basis: practice
   citations: []
   review_group: product_scope
+  recommended:
+  - value:
+      high:
+        first_response: 1h
+        next_response: 4h
+        resolution: 24h
+      normal:
+        first_response: 8h
+        next_response: 1d
+        resolution: 3d
+      low:
+        first_response: 1d
+        next_response: 2d
+        resolution: 7d
+    reason: These are typical targets a small support team can meet.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -64760,6 +65651,10 @@ slots:
     section: V8.1.1
     note: data-specific rules based on resource attributes
   review_group: identity
+  recommended:
+  - value: The project role is capped by the workspace role; workspace admins can see every project; guests see only projects
+      they are added to.
+    reason: Capping by the workspace role is the simplest rule that never grants extra access.
   applies_when_ast:
     or:
     - cmp:
@@ -64856,6 +65751,9 @@ slots:
           - paid_random_items
   derive_fallback: ask
   review_group: product_scope
+  recommended:
+  - value: false
+    reason: Most apps are tools, not games.
   applies_when_ast:
     always: true
 - id: product.game_input_methods
@@ -64880,6 +65778,37 @@ slots:
   - source: XAG
     section: 'Xbox Accessibility Guideline 107: Input'
   review_group: product_scope
+  recommended:
+  - when: product.platforms has 'game_console'
+    value:
+    - gamepad
+    reason: Console games are played with a gamepad.
+    when_ast:
+      cmp:
+      - product.platforms
+      - has
+      - game_console
+  - when: product.platforms in ['ios', 'android'] and not product.platforms in ['web', 'desktop']
+    value:
+    - touch
+    reason: Phone games are played by touch.
+    when_ast:
+      and:
+      - cmp:
+        - product.platforms
+        - in
+        - - ios
+          - android
+      - not:
+          cmp:
+          - product.platforms
+          - in
+          - - web
+            - desktop
+  - value:
+    - keyboard_mouse
+    - touch
+    reason: Keyboard, mouse and touch cover computers and phones.
   applies_when_ast:
     cmp:
     - product.is_game
@@ -64910,6 +65839,19 @@ slots:
   - source: APPLE-ARG
     section: 3.1.1 In-App Purchase
   review_group: billing
+  recommended:
+  - when: product.paid = true
+    value:
+    - premium_paid
+    reason: A one-time price is the simplest and fairest way to charge.
+    when_ast:
+      cmp:
+      - product.paid
+      - '='
+      - true
+  - value:
+    - none
+    reason: A free game with no ads or loot boxes avoids extra rules.
   applies_when_ast:
     cmp:
     - product.is_game
@@ -64944,6 +65886,40 @@ slots:
   - source: PEGI
     section: What do the labels mean
   review_group: release
+  recommended:
+  - when: product.platforms has 'game_console'
+    value:
+    - esrb
+    - pegi
+    - iarc
+    reason: Console stores need ESRB and PEGI; IARC covers digital stores.
+    when_ast:
+      cmp:
+      - product.platforms
+      - has
+      - game_console
+  - when: product.platforms has 'ios'
+    value:
+    - apple_age_rating
+    - iarc
+    reason: Apple uses its own rating; IARC covers Google Play.
+    when_ast:
+      cmp:
+      - product.platforms
+      - has
+      - ios
+  - when: product.platforms has 'android'
+    value:
+    - iarc
+    reason: Google Play uses the IARC questionnaire.
+    when_ast:
+      cmp:
+      - product.platforms
+      - has
+      - android
+  - value:
+    - web_only_none
+    reason: Web-only games need no store age rating.
   applies_when_ast:
     cmp:
     - product.is_game
@@ -64962,6 +65938,10 @@ slots:
   basis: practice
   citations: []
   review_group: ops
+  recommended:
+  - value: 60 fps, 1% lows above 45 fps (worst frame 22 ms), on a mid-range phone and a laptop with built-in graphics from
+      about four years ago.
+    reason: Smooth 60 fps on older mid-range devices suits most players.
   applies_when_ast:
     cmp:
     - product.is_game
@@ -65202,6 +66182,9 @@ slots:
   basis: practice
   citations: []
   review_group: server
+  recommended:
+  - value: dedicated_authoritative_server
+    reason: A server deciding the game state is the main defence against cheating.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -65273,6 +66256,9 @@ slots:
     section: MASVS-RESILIENCE-2
     note: prevent tampering
   review_group: security_baseline
+  recommended:
+  - value: The server checks every move; reported players are reviewed, warned, then banned; no client anti-tamper.
+    reason: Server checks catch most cheating without invasive software on players' devices.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -65302,6 +66288,17 @@ slots:
   - source: COPPA
     section: 16 CFR 312.2
   review_group: content
+  recommended:
+  - when: product.min_user_age < 18
+    value: preset_phrases_only
+    reason: Preset phrases let young players talk without stranger chat risks.
+    when_ast:
+      cmp:
+      - product.min_user_age
+      - <
+      - 18
+  - value: text_friends_only
+    reason: Friends-only chat avoids most abuse from strangers.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -65366,6 +66363,9 @@ slots:
   - source: APPLE-ARG
     section: 3.1.3(b) Multiplatform Services
   review_group: data
+  recommended:
+  - value: Progress follows the signed-in account on every platform; purchased items stay where bought.
+    reason: Account-based saves are simple and respect store purchase rules.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -65476,6 +66476,9 @@ slots:
   - source: PEGI
     section: Paid random items
   review_group: billing
+  recommended:
+  - value: Turned off in Belgium; a server-side country list, set after legal review, can add more.
+    reason: Belgium treats paid loot boxes as gambling; a switch handles others.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -65537,6 +66540,9 @@ slots:
         - device_control
   derive_fallback: ask
   review_group: product_scope
+  recommended:
+  - value: false
+    reason: Most products are software only.
   applies_when_ast:
     always: true
 - id: product.hardware_certifications
@@ -65634,6 +66640,9 @@ slots:
   - source: ETSI-303645
     section: 5.3 Keep software updated
   review_group: release
+  recommended:
+  - value: Security updates for at least five years from the last sale, with the end date shown on the product page and packaging.
+    reason: Five years published at the point of sale meets what buyers and regulators expect.
   applies_when_ast:
     cmp:
     - client_app.kind
@@ -65918,6 +66927,10 @@ slots:
   basis: practice
   citations: []
   review_group: screens
+  recommended:
+  - value: Unlock, open garage or gate, disarm alarm and heat or appliance on need an in-app confirmation; unlock and disarm
+      also need a recent re-sign-in.
+    reason: Confirming risky commands prevents accidental or stolen-phone use.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -66027,6 +67040,9 @@ slots:
   - source: AWS-BL-IDEMP
     section: Making retries safe with idempotent APIs
   review_group: data
+  recommended:
+  - value: idempotent_upsert_merge
+    reason: Upserting on a natural key makes reruns safe without duplicates.
   applies_when_ast:
     cmp:
     - background_job.job_kind
@@ -66135,6 +67151,9 @@ slots:
   - source: SRE-WORKBOOK
     section: Chapter 2 Implementing SLOs
   review_group: data
+  recommended:
+  - value: 1d
+    reason: A daily refresh is enough for most reporting and keeps cost low.
   applies_when_ast:
     cmp:
     - background_job.job_kind
@@ -66226,6 +67245,10 @@ slots:
     section: Art. 32(1)(a)
     note: pseudonymisation
   review_group: privacy
+  recommended:
+  - value: Copy only the fields analysis needs; replace user IDs with pseudonyms and drop names and emails; deletions carry
+      into the warehouse on the next run; access limited to admins.
+    reason: Leaving identity out of the warehouse keeps analysis useful and private.
   applies_when_ast:
     and:
     - cmp:
@@ -66280,6 +67303,10 @@ slots:
   - source: AMO-POLICY
     section: Source code submission; data disclosure
   review_group: release
+  recommended:
+  - value:
+    - chrome_web_store
+    reason: The biggest store, and Edge users can install from it too.
   applies_when_ast:
     cmp:
     - client_app.kind
@@ -66373,6 +67400,10 @@ slots:
   - source: AMO-POLICY
     section: Source code submission; data disclosure
   review_group: privacy
+  recommended:
+  - value: Reads only the current page when the user clicks the extension; used only for its stated purpose, disclosed in
+      the store listing and policy, never sold or shared for ads.
+    reason: Reading the least data on demand keeps users private and passes store review.
   applies_when_ast:
     cmp:
     - client_app.kind
@@ -66540,6 +67571,19 @@ slots:
   - source: APPLE-APPINTENTS
     section: App Intents
   review_group: product_scope
+  recommended:
+  - when: product.platforms has 'ios'
+    value:
+    - apple_app_intents
+    reason: Siri support comes free with the iOS app through App Intents.
+    when_ast:
+      cmp:
+      - product.platforms
+      - has
+      - ios
+  - value:
+    - alexa_skill
+    reason: Alexa is the main open platform for third-party voice apps.
   applies_when_ast:
     cmp:
     - client_app.kind
@@ -66561,6 +67605,10 @@ slots:
   - source: ALEXA-POLICY
     section: 14. Invocation name requirements
   review_group: release
+  recommended:
+  - draft: a short, easy-to-say name of two or three words drawn from the product name, with no wake words or brands you do
+      not own
+    reason: Short, plain names are easy to say and pass Amazon's naming review.
   applies_when_ast:
     and:
     - cmp:
@@ -66657,6 +67705,9 @@ slots:
   - source: GDPR
     section: Art. 5(1)(e)
   review_group: privacy
+  recommended:
+  - value: Receives transcripts only, never audio; uses them to answer the request and does not store them.
+    reason: Not keeping what people say is the most private and simplest option.
   applies_when_ast:
     cmp:
     - client_app.kind
@@ -66828,6 +67879,17 @@ slots:
   basis: practice
   citations: []
   review_group: notifications
+  recommended:
+  - when: product.deployment_model = 'static_cdn'
+    value: A form service emails each submission to the owner's inbox.
+    reason: Static sites need a form service; email is simplest to read.
+    when_ast:
+      cmp:
+      - product.deployment_model
+      - '='
+      - static_cdn
+  - value: Each submission is emailed to the owner's inbox; nothing else is stored.
+    reason: Email only is simplest and keeps little personal data.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -67027,6 +68089,9 @@ slots:
   basis: practice
   citations: []
   review_group: content
+  recommended:
+  - value: markdown_in_repo
+    reason: Markdown in the repo is free, versioned and needs no extra service.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -67199,6 +68264,11 @@ slots:
   - source: ELECTRON-SIGN
     section: macOS notarization, Windows Authenticode
   review_group: product_scope
+  recommended:
+  - value:
+    - macos
+    - windows
+    reason: Mac and Windows cover most desktop users with two build paths.
   applies_when_ast:
     cmp:
     - product.platforms
@@ -67226,6 +68296,9 @@ slots:
   - source: GLICKO2
     section: 'Step 1: initial rating and RD'
   review_group: product_scope
+  recommended:
+  - value: glicko2
+    reason: Glicko-2 is widely used, handles new players well and is free to use.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -67305,6 +68378,9 @@ slots:
   basis: practice
   citations: []
   review_group: ops
+  recommended:
+  - value: Games cut short by a server fault are aborted with no rating change; any points lost are restored.
+    reason: Players should never lose rating because of a server problem.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -67403,6 +68479,9 @@ slots:
   - source: GDPR
     section: Art. 22(3)
   review_group: product_scope
+  recommended:
+  - value: automatic_flag_human_decision
+    reason: 'Software flags, people decide: fewer wrong bans and fairer appeals.'
   applies_when_ast:
     cmp:
     - feature.kind
@@ -67512,6 +68591,10 @@ slots:
   basis: practice
   citations: []
   review_group: product_scope
+  recommended:
+  - value:
+    - swiss
+    reason: Swiss lets everyone play every round and needs no elimination.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -67572,6 +68655,9 @@ slots:
   basis: practice
   citations: []
   review_group: product_scope
+  recommended:
+  - value: operator_only
+    reason: Only the operator creating events avoids abuse and moderation work.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -67632,6 +68718,9 @@ slots:
   basis: practice
   citations: []
   review_group: commerce
+  recommended:
+  - value: none
+    reason: No prizes means no prize-competition rules to follow.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -67652,6 +68741,10 @@ slots:
   basis: practice
   citations: []
   review_group: commerce
+  recommended:
+  - value: Outcome decided by skill only, no entry fee, regions where prize contests are restricted are excluded, official
+      rules on a public rules page.
+    reason: Skill-only, free entry keeps prize events far from gambling.
   applies_when_ast:
     and:
     - cmp:
@@ -67701,6 +68794,9 @@ slots:
   - source: GLICKO2
     section: Glicko-2 rating, deviation and volatility
   review_group: product_scope
+  recommended:
+  - value: spaced_repetition
+    reason: Spaced repetition is simple, proven and adapts to each learner.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -67804,6 +68900,11 @@ slots:
   basis: practice
   citations: []
   review_group: integrations
+  recommended:
+  - value:
+    - push_api
+    - manual_entry
+    reason: Pushed or typed data avoids your server fetching outside URLs.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -67852,6 +68953,9 @@ slots:
   basis: practice
   citations: []
   review_group: product_scope
+  recommended:
+  - value: 15m
+    reason: A short delay stops players getting outside help during play.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -67874,6 +68978,9 @@ slots:
   basis: practice
   citations: []
   review_group: product_scope
+  recommended:
+  - value: operator_only
+    reason: Only you broadcasting avoids review and takedown work.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -67892,6 +68999,9 @@ slots:
   basis: practice
   citations: []
   review_group: content
+  recommended:
+  - draft: name the organiser who gave permission to republish; if none yet, write "permission still needed from the organiser"
+    reason: Only you know whether the organiser agreed.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -68050,6 +69160,17 @@ slots:
   - source: COPPA
     section: 16 CFR 312.5(a)(1)
   review_group: privacy
+  recommended:
+  - when: product.min_user_age >= 18
+    value: adult_accounts_only
+    reason: With only adult users, no child accounts are created.
+    when_ast:
+      cmp:
+      - product.min_user_age
+      - '>='
+      - 18
+  - value: parental_consent_collected
+    reason: Collecting parent consent is the most protective choice for children.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -68095,6 +69216,10 @@ slots:
   - source: GDPR
     section: Art. 5(1)(c)
   review_group: privacy
+  recommended:
+  - value:
+    - email_at_domain
+    reason: A work email proves affiliation without collecting risky ID images.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -68213,6 +69338,9 @@ slots:
   basis: practice
   citations: []
   review_group: content
+  recommended:
+  - value: cc0
+    reason: CC0 is simplest for others to reuse with no terms.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -68254,6 +69382,9 @@ slots:
   basis: practice
   citations: []
   review_group: privacy
+  recommended:
+  - value: none
+    reason: Leaving personal data out avoids privacy duties for published files.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -68277,6 +69408,22 @@ slots:
   - source: GDPR
     section: Art. 17(2)
   review_group: privacy
+  recommended:
+  - when: product.regions_served has 'eu' or product.regions_served has 'uk'
+    value: past_dumps_regenerated
+    reason: Regenerating your hosted dumps honours erasure requests where EU-style privacy rules apply.
+    when_ast:
+      or:
+      - cmp:
+        - product.regions_served
+        - has
+        - eu
+      - cmp:
+        - product.regions_served
+        - has
+        - uk
+  - value: removed_from_future_dumps_only
+    reason: Published copies cannot be recalled, so future dumps is the honest promise.
   applies_when_ast:
     and:
     - cmp:
@@ -68325,6 +69472,9 @@ slots:
   basis: practice
   citations: []
   review_group: product_scope
+  recommended:
+  - draft: the play style the game idea describes (real-time, clocked turns, correspondence or untimed turns)
+    reason: How the game plays is a design fact only the owner knows.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -68476,6 +69626,10 @@ slots:
   - source: HA-QS
     section: discovery
   review_group: integrations
+  recommended:
+  - value:
+    - mdns_zeroconf
+    reason: Most home devices announce themselves this way; one source limits exposure.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -68660,6 +69814,22 @@ slots:
   basis: practice
   citations: []
   review_group: product_scope
+  recommended:
+  - when: product.uses_precise_location in ['precise_foreground', 'precise_background']
+    value:
+    - gps
+    - manual
+    reason: The app already uses precise location, so GPS is available.
+    when_ast:
+      cmp:
+      - product.uses_precise_location
+      - in
+      - - precise_foreground
+        - precise_background
+  - value:
+    - wifi_network
+    - manual
+    reason: Home Wi-Fi detects presence without tracking precise location.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -68724,6 +69894,9 @@ slots:
   - source: UK-AADC
     section: Standard 10 Geolocation
   review_group: privacy
+  recommended:
+  - value: only_self
+    reason: Location stays private unless the person chooses to share it.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -68830,6 +70003,21 @@ slots:
   - source: CISA-321
     section: 3-2-1 rule
   review_group: ops
+  recommended:
+  - when: product.deployment_model = 'hosted_saas'
+    value:
+    - vendor_cloud
+    - download_to_device
+    reason: Hosted backups plus a user download keeps a copy off the server.
+    when_ast:
+      cmp:
+      - product.deployment_model
+      - '='
+      - hosted_saas
+  - value:
+    - local_disk
+    - user_cloud_drive
+    reason: A local copy plus the user's own cloud drive keeps one copy off device.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -68964,6 +70152,10 @@ slots:
   basis: practice
   citations: []
   review_group: server
+  recommended:
+  - value:
+    - vpn_or_overlay
+    reason: A private network keeps the install off the open internet at no cost.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -68987,6 +70179,9 @@ slots:
   - source: ETSI-303645
     section: 5.5 Communicate securely
   review_group: security_baseline
+  recommended:
+  - value: end_to_end_tls_to_install
+    reason: End-to-end encryption keeps the relay operator out of the data.
   applies_when_ast:
     and:
     - cmp:
@@ -69231,6 +70426,9 @@ slots:
   basis: practice
   citations: []
   review_group: integrations
+  recommended:
+  - draft: the radio protocols the product's hardware actually supports
+    reason: Which radios the hardware has is a fact only the owner knows.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -69543,6 +70741,9 @@ slots:
   basis: practice
   citations: []
   review_group: identity
+  recommended:
+  - draft: the private address range of the user's home or office network (e.g. 192.168.1.0/24), never a proxy or relay range
+    reason: The network range is a fact only the owner knows.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -69977,6 +71178,9 @@ slots:
   basis: practice
   citations: []
   review_group: data
+  recommended:
+  - value: reversing_entries_only
+    reason: Reversing entries keep a clean, honest history without extra audit work.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -70038,6 +71242,9 @@ slots:
   basis: practice
   citations: []
   review_group: data
+  recommended:
+  - value: block_while_entries_exist
+    reason: Blocking keeps past records intact and avoids silent history changes.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -70081,6 +71288,10 @@ slots:
   basis: practice
   citations: []
   review_group: product_scope
+  recommended:
+  - value:
+    - spending_limits
+    reason: Spending limits are the simplest and most common budget.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -70140,6 +71351,17 @@ slots:
   basis: practice
   citations: []
   review_group: product_scope
+  recommended:
+  - when: feature.budget_types has 'envelopes_zero_based'
+    value: carry_over_unspent_and_overspent
+    reason: Envelope budgets usually carry both leftovers and overspending forward.
+    when_ast:
+      cmp:
+      - feature.budget_types
+      - has
+      - envelopes_zero_based
+  - value: reset_each_period
+    reason: Resetting each period is simplest to understand.
   applies_when_ast:
     and:
     - cmp:
@@ -70414,6 +71636,17 @@ slots:
   basis: practice
   citations: []
   review_group: product_scope
+  recommended:
+  - when: product.handles_financial_data = true
+    value: move_to_next_business_day
+    reason: Banks move payments falling on weekends or holidays to the next business day.
+    when_ast:
+      cmp:
+      - product.handles_financial_data
+      - '='
+      - true
+  - value: create_anyway
+    reason: Creating it on the day is simplest and what most people expect.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -70458,6 +71691,17 @@ slots:
   basis: practice
   citations: []
   review_group: ops
+  recommended:
+  - when: product.handles_financial_data = true
+    value: create_all_missed
+    reason: Money records need every occurrence, created once each.
+    when_ast:
+      cmp:
+      - product.handles_financial_data
+      - '='
+      - true
+  - value: create_latest_only
+    reason: Creating just the latest avoids a flood of stale items.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -70569,6 +71813,9 @@ slots:
   basis: practice
   citations: []
   review_group: data
+  recommended:
+  - value: original_and_converted_both_stored
+    reason: Keeping both amounts loses nothing if the base currency changes.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -70591,6 +71838,9 @@ slots:
   basis: practice
   citations: []
   review_group: integrations
+  recommended:
+  - value: both
+    reason: Daily fetched rates save typing; users can override with their bank rate.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -70723,6 +71973,9 @@ slots:
   basis: practice
   citations: []
   review_group: data
+  recommended:
+  - value: post_adjustment_entry
+    reason: A visible, audited adjustment lets users finish without hiding the difference.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -70783,6 +72036,10 @@ slots:
   basis: practice
   citations: []
   review_group: integrations
+  recommended:
+  - draft: one aggregator that covers the chosen regions (for example Plaid for US and Canada, GoCardless or Tink for EU and
+      UK), with its regions
+    reason: The right provider depends on where your users bank.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -70849,6 +72106,9 @@ slots:
   basis: practice
   citations: []
   review_group: data
+  recommended:
+  - value: import_booked_only
+    reason: Booked-only imports never create duplicates or vanishing items.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -71023,6 +72283,9 @@ slots:
   - source: CFPB-1033
     section: 1033.401, 1033.421
   review_group: privacy
+  recommended:
+  - value: authorized_third_party
+    reason: Apps that pull a user's bank data through an aggregator are third parties.
   applies_when_ast:
     or:
     - cmp:
@@ -71071,6 +72334,9 @@ slots:
   - source: PSD2
     section: Art. 33, Art. 67
   review_group: privacy
+  recommended:
+  - value: licensed_aggregator_holds_consent
+    reason: A licensed aggregator spares a small app from its own registration.
   applies_when_ast:
     or:
     - cmp:
@@ -71107,6 +72373,9 @@ slots:
   basis: practice
   citations: []
   review_group: security_baseline
+  recommended:
+  - draft: the single most senior admin role only
+    reason: A short list keeps every emergency use easy to review.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -71130,6 +72399,17 @@ slots:
   basis: practice
   citations: []
   review_group: security_baseline
+  recommended:
+  - when: product.handles_health_data = true
+    value: in_context_override_with_reason
+    reason: Care teams need fast access with a reason recorded on the record.
+    when_ast:
+      cmp:
+      - product.handles_health_data
+      - '='
+      - true
+  - value: preprovisioned_disabled_accounts
+    reason: Disabled emergency accounts are simple to control and audit.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -71336,6 +72616,16 @@ slots:
   - source: CFR42-PART2
     section: '2.12'
   review_group: privacy
+  recommended:
+  - value:
+    - substance_use_part2
+    - psychotherapy_notes
+    - reproductive_health
+    - hiv_sti
+    - genetic
+    - adolescent_confidential
+    - behavioral_health
+    reason: Labelling every sensitive type protects records until you rule some out.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -71411,6 +72701,11 @@ slots:
   - source: US-CORE
     section: Conformance requirements
   review_group: integrations
+  recommended:
+  - value:
+    - fhir_r4_us_core
+    - smart_app_launch
+    reason: Modern health systems exchange data through FHIR with SMART sign-in.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -71681,6 +72976,10 @@ slots:
   - source: GDPR
     section: Art. 17(3)(c)
   review_group: privacy
+  recommended:
+  - draft: for each served region, the minimum chart retention (longer for minors), marked "to confirm with a lawyer"; deletion
+      is blocked until the period ends
+    reason: Retention periods differ by place and need local confirmation.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -71721,6 +73020,10 @@ slots:
   basis: practice
   citations: []
   review_group: integrations
+  recommended:
+  - draft: the certified e-prescribing network and intermediary for the served regions (in the US, a Surescripts-certified
+      vendor)
+    reason: The network depends on the country and chosen vendor.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -71772,6 +73075,9 @@ slots:
   basis: practice
   citations: []
   review_group: product_scope
+  recommended:
+  - value: not_supported
+    reason: Skipping controlled substances avoids heavy identity and signing rules.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -71887,6 +73193,10 @@ slots:
   - source: HL7-V2
     section: ORM/ORU messages
   review_group: integrations
+  recommended:
+  - value:
+    - hl7_v2_orm_oru
+    reason: Most labs still send and receive orders and results as HL7 v2.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -71951,6 +73261,9 @@ slots:
   - source: INFO-BLOCK
     section: 171.103, 171.201
   review_group: privacy
+  recommended:
+  - value: immediate
+    reason: Prompt release avoids needing a special exception for delays.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -72014,6 +73327,10 @@ slots:
   basis: practice
   citations: []
   review_group: product_scope
+  recommended:
+  - value:
+    - passive_reminder
+    reason: Passive reminders help without causing alert fatigue.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -72122,6 +73439,10 @@ slots:
   - source: HIPAA-TCS
     section: '162.1102'
   review_group: integrations
+  recommended:
+  - value:
+    - x12_837p
+    reason: Most small practices bill professional claims electronically.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -72140,6 +73461,10 @@ slots:
   basis: practice
   citations: []
   review_group: integrations
+  recommended:
+  - draft: the clearinghouse the practice already uses (or one major clearinghouse), with its credentials encrypted in the
+      server's secret store
+    reason: A clearinghouse reaches most payers with one connection.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -72464,6 +73789,39 @@ slots:
   - source: INFO-BLOCK
     section: 171.102, 171.103
   review_group: privacy
+  recommended:
+  - when: product.audience has 'consumer' and not product.audience in ['b2b_smb', 'b2b_enterprise', 'internal_tool', 'public_sector']
+      and not exists feature.kind in ['health_data_interop', 'patient_chart', 'e_prescribing', 'orders_and_results', 'clinical_decision_support',
+      'medical_claims_billing']
+    value: none
+    reason: Apps people use for themselves are not health providers or networks.
+    when_ast:
+      and:
+      - cmp:
+        - product.audience
+        - has
+        - consumer
+      - not:
+          cmp:
+          - product.audience
+          - in
+          - - b2b_smb
+            - b2b_enterprise
+            - internal_tool
+            - public_sector
+      - not:
+          exists:
+            cmp:
+            - feature.kind
+            - in
+            - - health_data_interop
+              - patient_chart
+              - e_prescribing
+              - orders_and_results
+              - clinical_decision_support
+              - medical_claims_billing
+  - value: unsure
+    reason: Clinical or business health tools may be covered; check before launch.
   applies_when_ast:
     and:
     - cmp:
@@ -72531,6 +73889,9 @@ slots:
   - source: CFR42-PART2
     section: 2.11, 2.12
   review_group: privacy
+  recommended:
+  - value: unsure
+    reason: The right role depends on who sends the records; confirm before launch.
   applies_when_ast:
     or:
     - cmp:
@@ -72581,6 +73942,30 @@ slots:
   - source: CA-SOPIPA
     section: 22584(a)
   review_group: privacy
+  recommended:
+  - when: exists feature.kind = 'guardian_observer_access'
+    value: k12
+    reason: Parent or guardian access points to primary and secondary schools.
+    when_ast:
+      exists:
+        cmp:
+        - feature.kind
+        - '='
+        - guardian_observer_access
+  - when: exists feature.kind in ['gradebook', 'lti_interop', 'course_enrolment', 'coursework_submission_marking']
+    value: k12_and_higher_education
+    reason: Course and grading tools are usually sold to schools and colleges.
+    when_ast:
+      exists:
+        cmp:
+        - feature.kind
+        - in
+        - - gradebook
+          - lti_interop
+          - course_enrolment
+          - coursework_submission_marking
+  - value: not_schools
+    reason: Learning apps bought by individuals are not run for schools.
   applies_when_ast:
     or:
     - exists:
@@ -72621,6 +74006,20 @@ slots:
   check_hint: Each listed method has a code path and a per-course toggle; an unlisted method cannot enrol anyone.
   basis: practice
   review_group: product_scope
+  recommended:
+  - when: product.audience has 'consumer'
+    value:
+    - self_open
+    reason: Consumer learners usually join a course themselves.
+    when_ast:
+      cmp:
+      - product.audience
+      - has
+      - consumer
+  - value:
+    - manual_by_staff
+    - invitation_link
+    reason: Staff adding people or sending links keeps courses controlled.
   citations: []
   applies_when_ast:
     cmp:
@@ -72802,6 +74201,9 @@ slots:
   - source: CS-AUTHZ
     section: Deny by Default
   review_group: security_baseline
+  recommended:
+  - value: no_overrides
+    reason: Fixed roles are simplest to understand and hardest to misconfigure.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -72896,6 +74298,11 @@ slots:
   - source: ASVS5
     section: V8.2.2
   review_group: product_scope
+  recommended:
+  - value:
+    - no_groups
+    - separate_groups
+    reason: Separate groups keep each group's work private when groups are used.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -73113,6 +74520,9 @@ slots:
   - source: ADV-MOODLE
     section: CVE-2025-67857, CVE-2025-3628 (identity via URL and search)
   review_group: privacy
+  recommended:
+  - value: 'Not needed: marking is never anonymous.'
+    reason: Most small course apps mark with names shown.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -73179,6 +74589,9 @@ slots:
   check_hint: Reviewer and author identities are hidden as stated; a reported review can be hidden by staff.
   basis: practice
   review_group: product_scope
+  recommended:
+  - value: 'Not needed: there is no peer review.'
+    reason: Most courses start without peer review; it can be added later.
   citations: []
   applies_when_ast:
     cmp:
@@ -73534,6 +74947,9 @@ slots:
   - source: ONEROSTER12
     section: Gradebook service (results)
   review_group: integrations
+  recommended:
+  - value: 'Not needed: grades stay in the app.'
+    reason: Keeping grades in the app avoids sync failures and duplicates.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -73553,6 +74969,9 @@ slots:
   check_hint: A learner's competency ratings are returned only to the listed viewers.
   basis: practice
   review_group: product_scope
+  recommended:
+  - value: 'Not needed: learners receive grades only.'
+    reason: Grades alone are simplest for most small course apps.
   citations: []
   applies_when_ast:
     cmp:
@@ -73639,6 +75058,9 @@ slots:
   - source: GDPR
     section: Art. 17(2)
   review_group: privacy
+  recommended:
+  - value: Submissions are not kept for future matching; learner deletion requests are forwarded to the vendor.
+    reason: Not storing copies keeps learners' work private and deletion simple.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -73664,6 +75086,9 @@ slots:
   - source: EU-AIA-ANNEX3
     section: Point 3(b)
   review_group: ai
+  recommended:
+  - value: not_used
+    reason: AI-writing detectors are often wrong, so leaving them out is safest.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -73711,6 +75136,9 @@ slots:
   - source: LTI13
     section: Platforms and tools
   review_group: integrations
+  recommended:
+  - value: tool
+    reason: A new learning app is usually launched from schools' existing platforms.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -73889,6 +75317,10 @@ slots:
   - source: ADL-SCORM2004
     section: Content Aggregation Model
   review_group: content
+  recommended:
+  - value:
+    - scorm_1_2
+    reason: SCORM 1.2 is the format most course content is exported in.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -74002,6 +75434,9 @@ slots:
   - source: IEEE-XAPI
     section: Actor (account vs mbox)
   review_group: privacy
+  recommended:
+  - value: 'Not needed: learning records stay in the app.'
+    reason: Keeping records in the app shares no learner data outside.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -74064,6 +75499,11 @@ slots:
   check_hint: Each condition type has a test for met and not met.
   basis: practice
   review_group: product_scope
+  recommended:
+  - value:
+    - date
+    - completion_of_other_item
+    reason: Dates and finishing earlier items cover most course release needs.
   citations: []
   applies_when_ast:
     cmp:
@@ -74147,6 +75587,9 @@ slots:
   check_hint: Completing a fixture course triggers exactly the listed effects.
   basis: practice
   review_group: product_scope
+  recommended:
+  - value: The course shows as complete on the learner's dashboard; nothing else happens.
+    reason: Marking it complete is enough for most small course apps.
   citations: []
   applies_when_ast:
     cmp:
@@ -74176,6 +75619,10 @@ slots:
   - source: W3C-VC2
     section: Basic Concepts
   review_group: content
+  recommended:
+  - value:
+    - pdf_with_verification_code
+    reason: A PDF with a check code is simplest for learners and employers.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -74314,6 +75761,10 @@ slots:
   check_hint: Only listed methods create links; staff can remove any link.
   basis: practice
   review_group: identity
+  recommended:
+  - value:
+    - staff_assigned
+    reason: Staff linking parents is simplest and avoids wrong adults getting access.
   citations: []
   applies_when_ast:
     cmp:
@@ -74335,6 +75786,9 @@ slots:
   - source: US-FERPA
     section: 99.3 (definition of parent)
   review_group: identity
+  recommended:
+  - value: School staff confirm the adult against roster records; unconfirmed links stay inactive.
+    reason: School records are the most reliable proof of who is a guardian.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -74364,6 +75818,12 @@ slots:
   - source: ASVS5
     section: V8.2.2
   review_group: privacy
+  recommended:
+  - value:
+    - grades
+    - attendance
+    - progress
+    reason: Showing only the basics shares the least private learner data.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -74479,6 +75939,10 @@ slots:
   - source: DSA
     section: Art. 28(1)
   review_group: privacy
+  recommended:
+  - value: Adults and strangers cannot message minors first; minors report with one tap; staff review reports; messages kept
+      90 days.
+    reason: Blocking unsolicited contact and easy reporting keep young users safest.
   applies_when_ast:
     and:
     - cmp:
@@ -74519,6 +75983,10 @@ slots:
   - source: EU-AIA-5
     section: Art. 5(1)(f)
   review_group: ai
+  recommended:
+  - value:
+    - support_only
+    reason: Support without deciding avoids high-risk uses and banned emotion reading.
   applies_when_ast:
     cmp:
     - ai_feature.high_risk_domain
@@ -74564,6 +76032,10 @@ slots:
   - source: US-FERPA
     section: '99.37'
   review_group: privacy
+  recommended:
+  - value: Only name and enrolment status can be directory information; opted-out learners are hidden from lists, profiles,
+      search, autocomplete and APIs.
+    reason: The fewest directory fields expose the least about learners.
   applies_when_ast:
     cmp:
     - area_privacy_legal.laws_that_apply
@@ -74611,6 +76083,10 @@ slots:
   - source: US-PPRA
     section: 20 U.S.C. 1232h(c)(2)
   review_group: privacy
+  recommended:
+  - value: No surveys on protected topics; if one is added, get prior written parental consent, and never use pupil data for
+      marketing.
+    reason: Avoiding protected-topic surveys removes the consent burden.
   applies_when_ast:
     cmp:
     - area_privacy_legal.laws_that_apply
@@ -74858,6 +76334,9 @@ slots:
   check_hint: After replacement, the old file is no longer served from any cache or mirror within the stated time.
   basis: practice
   review_group: content
+  recommended:
+  - value: 'Not needed: published files cannot be replaced; upload a new item instead.'
+    reason: No replacement means no stale cached or mirrored copies to chase.
   citations: []
   applies_when_ast:
     cmp:
@@ -75038,6 +76517,9 @@ slots:
   - source: WCAG22
     section: 1.2.4 Captions (Live)
   review_group: accessibility
+  recommended:
+  - value: automatic_speech_recognition
+    reason: Automatic captions give every viewer captions at low cost.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -75211,6 +76693,10 @@ slots:
   check_hint: Unlisted source types are refused.
   basis: practice
   review_group: product_scope
+  recommended:
+  - value:
+    - direct_url
+    reason: Direct links are simplest and avoid scraper and torrent exposure.
   citations: []
   applies_when_ast:
     cmp:
@@ -75301,6 +76787,9 @@ slots:
   check_hint: A sync run stops when the owner loses publishing rights.
   basis: practice
   review_group: product_scope
+  recommended:
+  - value: 'Not needed: sync is not offered.'
+    reason: Skipping sync avoids repeated fetching and rights checks.
   citations: []
   applies_when_ast:
     cmp:
@@ -75387,6 +76876,9 @@ slots:
   check_hint: Generated captions exist for the stated items; the engine runs where stated.
   basis: practice
   review_group: ai
+  recommended:
+  - value: 'Not needed: captions are only uploaded.'
+    reason: Uploaded captions cost nothing and send no audio to others.
   citations: []
   applies_when_ast:
     cmp:
@@ -75638,6 +77130,9 @@ slots:
   check_hint: A transfer to an account without quota is refused; the receiver must accept.
   basis: practice
   review_group: product_scope
+  recommended:
+  - value: 'Not needed: ownership cannot change.'
+    reason: Fixed ownership is simplest and avoids rights disputes.
   citations: []
   applies_when_ast:
     cmp:
@@ -75772,6 +77267,10 @@ slots:
   check_hint: The deployment and data agreements match the listed operators.
   basis: practice
   review_group: privacy
+  recommended:
+  - value:
+    - vendor_operated
+    reason: Running workers yourself keeps private data in your own control.
   citations: []
   applies_when_ast:
     cmp:
@@ -75910,6 +77409,11 @@ slots:
   check_hint: Each listed mode has a fixture sync with expected destination rows.
   basis: practice
   review_group: data
+  recommended:
+  - value:
+    - full_refresh_overwrite
+    - incremental_dedupe
+    reason: These two cover most needs without duplicate rows.
   citations: []
   applies_when_ast:
     cmp:
@@ -76059,6 +77563,10 @@ slots:
   check_hint: A fixture diff that would delete over the threshold stops before writing.
   basis: practice
   review_group: integrations
+  recommended:
+  - value: Rows match on a stable external ID; a sync that would change over 10% of records halts; dry run available; rejected
+      rows listed in the run log; tool workflows not triggered.
+    reason: These guards stop one bad sync from wiping customer records.
   citations: []
   applies_when_ast:
     cmp:
@@ -76483,6 +77991,9 @@ slots:
   - source: ASVS5
     section: V11.1.1
   review_group: security_baseline
+  recommended:
+  - value: passive_server_reader
+    reason: Protecting stored data from readers is achievable and honest for small apps.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -76634,6 +78145,10 @@ slots:
   - source: ASVS5
     section: V6.4.3
   review_group: identity
+  recommended:
+  - value:
+    - recovery_key
+    reason: A saved recovery key restores access without weakening the encryption.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -76671,6 +78186,9 @@ slots:
   check_hint: The security page states the chosen measure.
   basis: practice
   review_group: security_baseline
+  recommended:
+  - value: The web client trusts the server operator, and users are told so plainly.
+    reason: Honest and simple; signed apps can come later.
   citations: []
   applies_when_ast:
     and:
@@ -76697,6 +78215,9 @@ slots:
   - source: ASVS5
     section: V11.2.1
   review_group: security_baseline
+  recommended:
+  - value: None yet; plan one independent review before launch and after major changes.
+    reason: Honest status now, with a review planned before users rely on it.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -76745,6 +78266,9 @@ slots:
   - source: ASVS5
     section: V11.6.2
   review_group: security_baseline
+  recommended:
+  - value: fingerprint_phrase_compared
+    reason: Comparing a short phrase stops the server from slipping in its own key.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -76788,6 +78312,9 @@ slots:
   - source: ADV-VAULTWARDEN
     section: CVE-2024-39925 (revoked members still read org data)
   review_group: security_baseline
+  recommended:
+  - value: rotate_and_reencrypt
+    reason: Rotating keys stops removed members reading anything new.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -76810,6 +78337,17 @@ slots:
   check_hint: Enrolment shows a notice to the member; recovery is logged.
   basis: practice
   review_group: privacy
+  recommended:
+  - when: product.audience has 'b2b_enterprise'
+    value: opt_in
+    reason: Large companies often need recovery; opt-in keeps it visible to members.
+    when_ast:
+      cmp:
+      - product.audience
+      - has
+      - b2b_enterprise
+  - value: none
+    reason: No escrow keeps the promise that only members can read their data.
   citations: []
   applies_when_ast:
     cmp:
@@ -76835,6 +78373,10 @@ slots:
   - source: BW-EMERGENCY
     section: Access levels
   review_group: identity
+  recommended:
+  - value:
+    - view_only
+    reason: View-only access helps in emergencies without taking over the account.
   applies_when_ast:
     cmp:
     - feature.kind
@@ -77254,6 +78796,9 @@ slots:
   check_hint: A server-injected policy without the admin's signature is ignored by the client.
   basis: practice
   review_group: security_baseline
+  recommended:
+  - value: 'Not needed: data is not end-to-end encrypted.'
+    reason: Most apps are not end-to-end encrypted, so this does not apply.
   citations: []
   applies_when_ast:
     cmp:
@@ -77443,6 +78988,9 @@ slots:
   check_hint: Admin reports are built from data the admin is already allowed to decrypt.
   basis: practice
   review_group: privacy
+  recommended:
+  - value: 'Not needed: admins cannot see members'' credential health.'
+    reason: Keeping it private avoids any risk of exposing secrets.
   citations: []
   applies_when_ast:
     cmp:
@@ -77655,6 +79203,9 @@ slots:
   - source: CALOPPA
     section: B&P 22577(a) personally identifiable information
   review_group: privacy
+  recommended:
+  - value: true
+    reason: Any hosted app keeps at least emails or IP addresses in logs.
   applies_when_ast:
     always: true
 - id: product.us_privacy_thresholds
@@ -77686,6 +79237,33 @@ slots:
   - source: IAPP-STATES
     section: overview (applicability thresholds by state)
   review_group: privacy
+  recommended:
+  - when: product.org_size = 'large'
+    value:
+    - ca_revenue_over_threshold
+    reason: Large companies are almost always above the California revenue figure.
+    when_ast:
+      cmp:
+      - product.org_size
+      - '='
+      - large
+  - when: product.org_size = 'medium' or product.sells_or_shares_personal_data = true
+    value:
+    - unsure
+    reason: Mid-size firms or data sharing may cross a threshold; check first.
+    when_ast:
+      or:
+      - cmp:
+        - product.org_size
+        - '='
+        - medium
+      - cmp:
+        - product.sells_or_shares_personal_data
+        - '='
+        - true
+  - value:
+    - none_of_these
+    reason: A small new app is far below the revenue and user-count thresholds.
   applies_when_ast:
     and:
     - cmp:
@@ -77731,6 +79309,20 @@ slots:
   - source: CCPA
     section: Civ. Code 1798.140(ah) definition of share
   review_group: privacy
+  recommended:
+  - when: product.sells_or_shares_personal_data = true
+    value:
+    - analytics
+    - ad_or_marketing_pixels
+    reason: Sharing data for ads relies on analytics and ad pixels.
+    when_ast:
+      cmp:
+      - product.sells_or_shares_personal_data
+      - '='
+      - true
+  - value:
+    - none
+    reason: No outside scripts means no cookie banner and better privacy.
   applies_when_ast:
     cmp:
     - product.platforms

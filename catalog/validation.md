@@ -9,7 +9,7 @@ Catalog version 1.1.0-draft, Dec 23 2026. Files in this folder: `catalog.md` (re
 | Node types | 36 |
 | Link types | 40 |
 | Feature kinds | 206 |
-| Slots | 2,853 |
+| Slots | 2,853 (228 are questions, each with a pre-picked answer) |
 | Companion rules ("if X then you also need Y", with chains) | 589 |
 | Cross-link rules (program checks over the plan graph) | 259, of which 235 run as SQL views |
 | Authoring rules | 28 |
@@ -55,9 +55,10 @@ Two separate runs filled the same 95 ask/draft slots for a habit tracker without
 | Round 0 | about 420 |
 | Round 1 | about 19 |
 | Round 2 | 25 |
-| Final | 31 (23 asks + 8 rule questions), plus 22 build items the planner adds itself |
+| Round 3 | 31 (23 asks + 8 rule questions), plus 22 build items the planner adds itself |
+| Final (pre-picked answers) | 0 questions without an answer: 23 pre-picked answers and 7 pre-picked additions to look over |
 
-Final asks include product name, business model, hosting provider, domain, org size, US privacy thresholds, data residency, legal name and address, third-party tracking. Of about 2,200 applicable slots, the rest are drafted, defaulted (996), derived (48), inherited from app-wide answers (150) or set by conditional defaults (11).
+Every one of the catalog's 228 questions now carries a recommended answer with a one-line reason (`recommended` on the slot: first matching `when` wins, the last entry is the fallback). 27 of them are drafted from the idea or the account instead of fixed, such as the product name, domain, legal name and mailing address. A missing companion item is pre-picked as "add it". For the to-do app the user can accept everything as is; the picks include email and password sign-in, free with no ads, no outside tracking, one small EU server, data kept in the EU, about 100 people online at most, and a PO box for the published address. Of about 2,200 applicable slots, the rest are drafted, defaulted (996), derived (48), inherited from app-wide answers (150) or set by conditional defaults (11).
 
 ### 5. Database test (Postgres 16)
 `schema.sql`, `seed.sql`, `checks.sql`, `checks_more.sql` load cleanly in under 2 seconds.
@@ -69,6 +70,7 @@ Final asks include product name, business model, hosting provider, domain, org s
 - Round 1 (6 parallel revisers): applied 426 app misfits, 80 uncovered advisories, rebuild-test gaps; added 5 node types, 11 link types, the `draft` policy; question count 420 to about 19.
 - Round 2 (fresh-eyes review, 78 findings, 19 high; 4 revisers + engine): rules tied to the node that triggered them, derived law list, conditional defaults, database checks on values and links, saturation apps.
 - Round 3 (fresh-eyes review of round 2, 16 new findings; 3 revisers + engine): 66 new kinds from 8 new domains, HIPAA and CCPA derivation fixed, 15 law values added to the derived law list, 35 duplicate rules removed, inheritance and conditional "not needed" enforced, format guide rewritten.
+- Round 4 (owner's request): a recommended answer with a reason on all 228 questions, so a simple app needs no typed answers.
 - Of round 2's high findings, 8 fully fixed, 10 partly, 1 open after round 3. Review stopped after round 3 at Tim's request; there was no round 4 review.
 
 ## Known gaps

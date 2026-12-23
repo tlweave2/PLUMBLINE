@@ -1,0 +1,619 @@
+round: r4
+group: rec_a
+fixes:
+- op: set
+  target: slot
+  id: feature.admin_key_escrow
+  path: recommended
+  value:
+  - when: product.audience has 'b2b_enterprise'
+    value: opt_in
+    reason: Large companies often need recovery; opt-in keeps it visible to members.
+  - value: none
+    reason: No escrow keeps the promise that only members can read their data.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.agent_payments_pricing
+  path: recommended
+  value:
+  - draft: 'a price per request for each paid resource, in the settlement units, e.g. {"default_per_request": 0.01}'
+    reason: Only you know what each resource is worth.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.agent_payments_protocol
+  path: recommended
+  value:
+  - value:
+    - prepaid_credits
+    reason: Prepaid credits avoid chargebacks and on-chain tax and sanctions duties.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.anonymous_marking
+  path: recommended
+  value:
+  - value: 'Not needed: marking is never anonymous.'
+    reason: Most small course apps mark with names shown.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.approval_items
+  path: recommended
+  value:
+  - draft: list the risky actions in this app (refunds or payouts over a set amount, role changes, bulk deletes) with thresholds; the requester never approves their own request
+    reason: Thresholds depend on your business, so start from the riskiest actions.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.assignment_method
+  path: recommended
+  value:
+  - value: manual_claim_only
+    reason: People claiming their own work is simplest for a small team.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.backup_locations
+  path: recommended
+  value:
+  - when: product.deployment_model = 'hosted_saas'
+    value:
+    - vendor_cloud
+    - download_to_device
+    reason: Hosted backups plus a user download keeps a copy off the server.
+  - value:
+    - local_disk
+    - user_cloud_drive
+    reason: A local copy plus the user's own cloud drive keeps one copy off device.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.bank_feed_pending
+  path: recommended
+  value:
+  - value: import_booked_only
+    reason: Booked-only imports never create duplicates or vanishing items.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.bank_feed_providers
+  path: recommended
+  value:
+  - draft: one aggregator that covers the chosen regions (for example Plaid for US and Canada, GoCardless or Tink for EU and UK), with its regions
+    reason: The right provider depends on where your users bank.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.booking_payment_capture
+  path: recommended
+  value:
+  - when: product.paid = true
+    value: charge_at_booking
+    reason: Charging at booking is simplest and avoids expiring card holds.
+  - value: none
+    reason: Free bookings need no payment handling.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.booking_payment_collector
+  path: recommended
+  value:
+  - when: product.monetization has 'marketplace_commission'
+    value: each_host_connected_account
+    reason: Marketplaces pay hosts directly through their own connected accounts.
+  - value: operator_account
+    reason: One merchant account is simplest when you are the seller.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.break_glass_activation
+  path: recommended
+  value:
+  - when: product.handles_health_data = true
+    value: in_context_override_with_reason
+    reason: Care teams need fast access with a reason recorded on the record.
+  - value: preprovisioned_disabled_accounts
+    reason: Disabled emergency accounts are simple to control and audit.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.break_glass_invokers
+  path: recommended
+  value:
+  - draft: the single most senior admin role only
+    reason: A short list keeps every emergency use easy to review.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.broadcast_creators
+  path: recommended
+  value:
+  - value: operator_only
+    reason: Only you broadcasting avoids review and takedown work.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.broadcast_delay
+  path: recommended
+  value:
+  - value: 15m
+    reason: A short delay stops players getting outside help during play.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.broadcast_rights
+  path: recommended
+  value:
+  - draft: name the organiser who gave permission to republish; if none yet, write "permission still needed from the organiser"
+    reason: Only you know whether the organiser agreed.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.broadcast_source_types
+  path: recommended
+  value:
+  - value:
+    - push_api
+    - manual_entry
+    reason: Pushed or typed data avoids your server fetching outside URLs.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.budget_rollover
+  path: recommended
+  value:
+  - when: feature.budget_types has 'envelopes_zero_based'
+    value: carry_over_unspent_and_overspent
+    reason: Envelope budgets usually carry both leftovers and overspending forward.
+  - value: reset_each_period
+    reason: Resetting each period is simplest to understand.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.budget_types
+  path: recommended
+  value:
+  - value:
+    - spending_limits
+    reason: Spending limits are the simplest and most common budget.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.caption_auto_generation
+  path: recommended
+  value:
+  - value: 'Not needed: captions are only uploaded.'
+    reason: Uploaded captions cost nothing and send no audio to others.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.cds_intervention_types
+  path: recommended
+  value:
+  - value:
+    - passive_reminder
+    reason: Passive reminders help without causing alert fatigue.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.channel_sync
+  path: recommended
+  value:
+  - value: 'Not needed: sync is not offered.'
+    reason: Skipping sync avoids repeated fetching and rights checks.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.channel_transfer
+  path: recommended
+  value:
+  - value: 'Not needed: ownership cannot change.'
+    reason: Fixed ownership is simplest and avoids rights disputes.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.chart_legal_retention
+  path: recommended
+  value:
+  - draft: for each served region, the minimum chart retention (longer for minors), marked "to confirm with a lawyer"; deletion is blocked until the period ends
+    reason: Retention periods differ by place and need local confirmation.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.chat_history_visibility
+  path: recommended
+  value:
+  - value: history_from_join_only
+    reason: New members seeing only later messages keeps past talk private.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.claims_formats
+  path: recommended
+  value:
+  - value:
+    - x12_837p
+    reason: Most small practices bill professional claims electronically.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.claims_submission
+  path: recommended
+  value:
+  - draft: the clearinghouse the practice already uses (or one major clearinghouse), with its credentials encrypted in the server's secret store
+    reason: A clearinghouse reaches most payers with one connection.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.cloud_save_cross_platform
+  path: recommended
+  value:
+  - value: Progress follows the signed-in account on every platform; purchased items stay where bought.
+    reason: Account-based saves are simple and respect store purchase rules.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.connected_accounts_sharing
+  path: recommended
+  value:
+  - value: personal_only
+    reason: Personal connections never let others act as someone else.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.consent_sensitive_segments
+  path: recommended
+  value:
+  - value:
+    - substance_use_part2
+    - psychotherapy_notes
+    - reproductive_health
+    - hiv_sti
+    - genetic
+    - adolescent_confidential
+    - behavioral_health
+    reason: Labelling every sensitive type protects records until you rule some out.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.contact_form_destination
+  path: recommended
+  value:
+  - when: product.deployment_model = 'static_cdn'
+    value: A form service emails each submission to the owner's inbox.
+    reason: Static sites need a form service; email is simplest to read.
+  - value: Each submission is emailed to the owner's inbox; nothing else is stored.
+    reason: Email only is simplest and keeps little personal data.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.container_completion_effect
+  path: recommended
+  value:
+  - value: The course shows as complete on the learner's dashboard; nothing else happens.
+    reason: Marking it complete is enough for most small course apps.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.content_source
+  path: recommended
+  value:
+  - value: markdown_in_repo
+    reason: Markdown in the repo is free, versioned and needs no extra service.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.credential_format
+  path: recommended
+  value:
+  - value:
+    - pdf_with_verification_code
+    reason: A PDF with a check code is simplest for learners and employers.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.custom_external_effects
+  path: recommended
+  value:
+  - when: product.has_accounts = true
+    value:
+    - handles_personal_data
+    reason: Signed-in features usually store the user's own data.
+  - value:
+    - none
+    reason: Most simple features have no outside effects.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.custom_fields_definition_changes
+  path: recommended
+  value:
+  - value: Rename keeps values; type change converts where safe, else is blocked; in-use options cannot be removed; deleting hides the field at once and erases its values, indexes, exports and caches after 30 days.
+    reason: Protects stored values while still letting fields be cleaned up.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.custom_fields_types
+  path: recommended
+  value:
+  - value:
+    - text
+    - long_text
+    - number
+    - date
+    - boolean
+    - single_select
+    - multi_select
+    - url
+    reason: Plain types cover most needs without injection or file risks.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.data_migration_cutover
+  path: recommended
+  value:
+  - value: 'Short announced downtime: freeze the old system, load the final changes, run a go/no-go count check, and switch back to the old system if checks fail.'
+    reason: A freeze plus rollback is the safest simple switch-over.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.device_command_confirmation
+  path: recommended
+  value:
+  - value: Unlock, open garage or gate, disarm alarm and heat or appliance on need an in-app confirmation; unlock and disarm also need a recent re-sign-in.
+    reason: Confirming risky commands prevents accidental or stolen-phone use.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.dump_erasure_effect
+  path: recommended
+  value:
+  - when: product.regions_served has 'eu' or product.regions_served has 'uk'
+    value: past_dumps_regenerated
+    reason: Regenerating your hosted dumps honours erasure requests where EU-style privacy rules apply.
+  - value: removed_from_future_dumps_only
+    reason: Published copies cannot be recalled, so future dumps is the honest promise.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.dump_licence
+  path: recommended
+  value:
+  - value: cc0
+    reason: CC0 is simplest for others to reuse with no terms.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.dump_personal_data
+  path: recommended
+  value:
+  - value: none
+    reason: Leaving personal data out avoids privacy duties for published files.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.e2ee_external_review
+  path: recommended
+  value:
+  - value: None yet; plan one independent review before launch and after major changes.
+    reason: Honest status now, with a review planned before users rely on it.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.e2ee_forgotten_secret_outcome
+  path: recommended
+  value:
+  - value:
+    - recovery_key
+    reason: A saved recovery key restores access without weakening the encryption.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.e2ee_threat_model
+  path: recommended
+  value:
+  - value: passive_server_reader
+    reason: Protecting stored data from readers is achievable and honest for small apps.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.e2ee_web_client_integrity
+  path: recommended
+  value:
+  - value: The web client trusts the server operator, and users are told so plainly.
+    reason: Honest and simple; signed apps can come later.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.ea_access_levels
+  path: recommended
+  value:
+  - value:
+    - view_only
+    reason: View-only access helps in emergencies without taking over the account.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.embed_auth_mode
+  path: recommended
+  value:
+  - value: public_content_only
+    reason: Public-only embeds carry no sign-in or token risk.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.enrol_methods
+  path: recommended
+  value:
+  - when: product.audience has 'consumer'
+    value:
+    - self_open
+    reason: Consumer learners usually join a course themselves.
+  - value:
+    - manual_by_staff
+    - invitation_link
+    reason: Staff adding people or sending links keeps courses controlled.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.erx_controlled_substances
+  path: recommended
+  value:
+  - value: not_supported
+    reason: Skipping controlled substances avoids heavy identity and signing rules.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.erx_network_route
+  path: recommended
+  value:
+  - draft: the certified e-prescribing network and intermediary for the served regions (in the US, a Surescripts-certified vendor)
+    reason: The network depends on the country and chosen vendor.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.fair_play_decision
+  path: recommended
+  value:
+  - value: automatic_flag_human_decision
+    reason: 'Software flags, people decide: fewer wrong bans and fairer appeals.'
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.federation_allowlist_mode
+  path: recommended
+  value:
+  - value: allowlist_only
+    reason: Start closed and safe; open up once moderation is in place.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.forms_anonymity_promise
+  path: recommended
+  value:
+  - value: 'When anonymous: no IP address, user agent, country, contact or account link is stored, and times are kept to the day.'
+    reason: Storing nothing identifying keeps the anonymous promise true.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.forms_question_types
+  path: recommended
+  value:
+  - value:
+    - short_text
+    - long_text
+    - single_choice
+    - multiple_choice
+    - dropdown
+    - rating
+    - date
+    - consent
+    reason: Common types cover most forms without upload or address risks.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.forms_respondent_identity
+  path: recommended
+  value:
+  - when: product.audience has 'internal_tool'
+    value: signed_in_user
+    reason: Internal forms can use the existing staff sign-in.
+  - value: anonymous
+    reason: Anonymous responses collect the least personal data.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.fx_amount_capture
+  path: recommended
+  value:
+  - value: original_and_converted_both_stored
+    reason: Keeping both amounts loses nothing if the base currency changes.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.fx_rate_source
+  path: recommended
+  value:
+  - value: both
+    reason: Daily fetched rates save typing; users can override with their bank rate.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.grade_outcomes_competencies
+  path: recommended
+  value:
+  - value: 'Not needed: learners receive grades only.'
+    reason: Grades alone are simplest for most small course apps.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.grade_passback
+  path: recommended
+  value:
+  - value: 'Not needed: grades stay in the app.'
+    reason: Keeping grades in the app avoids sync failures and duplicates.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.group_modes
+  path: recommended
+  value:
+  - value:
+    - no_groups
+    - separate_groups
+    reason: Separate groups keep each group's work private when groups are used.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.health_admin_reports
+  path: recommended
+  value:
+  - value: 'Not needed: admins cannot see members'' credential health.'
+    reason: Keeping it private avoids any risk of exposing secrets.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.hub_discovery_sources
+  path: recommended
+  value:
+  - value:
+    - mdns_zeroconf
+    reason: Most home devices announce themselves this way; one source limits exposure.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.iap_refund_revocation
+  path: recommended
+  value:
+  - value: Refunded subscriptions and unlocks lose access at once; unspent consumables are removed; spent items stay, and balances never go below zero.
+    reason: Takes back what can be taken without punishing past use.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.import_duplicate_rule
+  path: recommended
+  value:
+  - value: Match on the external id (or email for people records); matching rows are skipped and listed in the import report.
+    reason: Skipping matches never overwrites data and shows what happened.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.import_sources
+  path: recommended
+  value:
+  - value:
+    - direct_url
+    reason: Direct links are simplest and avoid scraper and torrent exposure.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: feature.inbox_channels
+  path: recommended
+  value:
+  - value:
+    - email
+    - web_widget
+    reason: Email and a site widget cover most customers cheaply.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
