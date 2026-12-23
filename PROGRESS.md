@@ -24,7 +24,7 @@ Merge in this order. Each branch is stacked on the one before.
 | `overnight/flow-1-skeleton` | 69c98fc | core 158, mcp 35, server 149, planner 51 pass; 1 skipped; 0 fail | pass | 120 checks pass | 25 of 25 pass |
 | `overnight/flow-2-plan-page` | bbbc6a8 | core 158, mcp 35, server 155, planner 51 pass; 1 skipped; 0 fail | pass | 123 checks pass | 25 of 25 pass |
 | `overnight/flow-3-catalog` | cd5f1fc | core 158, mcp 35, server 156, planner 55 pass; 1 skipped; 0 fail | pass | 124 checks pass, on PGlite and Postgres | 25 of 25 pass |
-| `overnight/flow-4-repo` | 84b47d4 | core 158, mcp 35, server 166, planner 55 pass; 1 skipped; 0 fail | pass | 131 checks pass, on PGlite and Postgres | 25 of 25 pass |
+| `overnight/flow-4-repo` | 21ff46a | core 158, mcp 35, server 166, planner 55 pass; 1 skipped; 0 fail | pass | 131 checks pass, on PGlite and Postgres | 25 of 25 pass |
 
 ### Needs Tim
 
