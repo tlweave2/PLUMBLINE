@@ -85,7 +85,9 @@ test("checkRepo with no plan files returns one finding and --check --json prints
 test("the plan-check workflow template has the trigger, Node 22, fetch-depth 0, the --check command and the token", () => {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
   const t = fs.readFileSync(path.join(root, "templates/agent-files/files/plan-check.yml.tmpl"), "utf8");
-  assert.match(t, /^on: pull_request/m);
+  assert.match(t, /^on:/m);
+  assert.match(t, /  pull_request:/);
+  assert.match(t, /  push:/);
   assert.match(t, /node-version: 22/);
   assert.match(t, /fetch-depth: 0/);
   assert.match(t, /npm run plan --silent -- --check "\$GITHUB_WORKSPACE" --json/);
@@ -96,6 +98,10 @@ test("the plan-check workflow template has the trigger, Node 22, fetch-depth 0, 
   assert.doesNotMatch(t, /claude\/overnight-build/);
   assert.match(t, /npm ci --workspace packages\/core --workspace packages\/planner/);
   assert.match(t, /cache: npm/);
+  assert.match(t, /github.event.repository.default_branch/);
+  assert.match(t, /\/api\/milestones/);
+  assert.match(t, /\/api\/milestone-check/);
+  assert.match(t, /timeout: 600000/);
   const wf = fs.readFileSync(path.join(root, ".github/workflows/plan-check.yml"), "utf8");
   assert.match(wf, /--check/);
   assert.match(wf, /ONPLAN_TOOL_REF/);

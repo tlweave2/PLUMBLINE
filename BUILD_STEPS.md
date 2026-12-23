@@ -620,3 +620,19 @@ The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, th
 - **Tests:** `packages/core/test/buildmd.test.ts` covers conversion, missing checks and Design items; `packages/server/test/oneplan.test.ts` covers lock BUILD.md, hosted plan, get_plan before/after merge, blocking gaps and drift on a workflow project; `scripts/e2e/flow.mjs` checks get_plan after lock.
 - **Safe to repeat:** yes.
 - **Needs a person:** none.
+
+---
+
+## Phase 16: Milestone checks
+
+## Step 43: Milestone checks that actually run, so builds get finished
+- **Goal:** command checks run in the user's GitHub Actions and report results, URL checks run on the server after merges and from the project page, passing checks tick milestones only when Design items exist, and failures show their output tail.
+- **Covers:** R39
+- **Decisions:** DEC-90
+- **Files:** `packages/core/src/plan.ts`, `packages/mcp/src/server.ts`, `packages/mcp/test/server.test.ts`, `packages/server/src/github.ts`, `packages/server/src/milestones.ts` (new), `packages/server/src/webhook.ts`, `packages/server/src/index.ts`, `packages/server/test/milestones.test.ts` (new), `apps/web/app/api/milestones/route.ts` (new), `apps/web/app/api/milestone-check/route.ts` (new), `apps/web/app/api/projects/[id]/[action]/route.ts`, `apps/web/app/dashboard/[id]/page.tsx`, `templates/agent-files/files/plan-check.yml.tmpl`, `.github/workflows/plan-check.yml`, `packages/core/src/templates.ts`, `packages/planner/test/maintain.test.ts`, `scripts/e2e/mocks.mjs`, `scripts/e2e/flow.mjs`, `docs/API.md`, `docs/ONPLAN.md`.
+- **Interfaces:** `handleMilestones`, `handleMilestoneCheck`, `applyMilestoneResults`, `validateCheckUrl`, `runUrlChecks` in `packages/server/src/milestones.ts`; `setMilestoneCheck` takes an output tail; `nextTaskDetail` in core; `GET /api/milestones`, `POST /api/milestone-check`, project action `url-checks`.
+- **Do:** add the two agent-token endpoints and default-branch check; record results on the hosted plan, tick only ready milestones, release claims, log and event; add URL checks with private-host refusal and call them after merges and from a button; add the workflow push job; show results on the project page; include failing output in MCP Next and Still left; add tests and e2e.
+- **Check:** `npm test && npm run build:web && npm run e2e && npm run plan -- --check .` exits 0 and prints `The plan and the code agree.`
+- **Tests:** `packages/server/test/milestones.test.ts` covers auth, repo mismatch, default-branch refusal, pass ticking only with Design items, claims/log, failing output tail and URL refusals; `packages/mcp/test/server.test.ts` covers Next/Still left output; `packages/planner/test/maintain.test.ts` covers the push job; `scripts/e2e/flow.mjs` posts a passing result and checks the page.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.

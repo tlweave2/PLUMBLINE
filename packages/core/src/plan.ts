@@ -31,6 +31,8 @@ export interface Milestone {
   check?: string;
   checkPassed?: boolean;
   checkAt?: string;
+  /** Last failing check output tail (at most 2000 characters). */
+  checkOutput?: string;
 }
 export interface Decision {
   id: string;
@@ -124,11 +126,13 @@ function parseMilestone(raw: string): Milestone | undefined {
     const del = /^(?:delivers|delivers|design items?):\s*(.+)$/i.exec(t);
     const chk = /^check:\s*(.+)$/i.exec(t);
     const res = /^check result:\s*(pass|fail)(?:\s*\((\d{4}-\d{2}-\d{2})\))?/i.exec(t);
+    const out = /^check output:\s*(.*)$/i.exec(t);
     if (o) ms.owner = o[1].trim();
     if (d) ms.doneWhen = d[1].trim();
     if (del) ms.designItems = [...new Set([...del[1].matchAll(/\bS\d+\b/g)].map((x) => x[0]))];
     if (chk) ms.check = chk[1].trim();
     if (res) { ms.checkPassed = res[1].toLowerCase() === "pass"; if (res[2]) ms.checkAt = res[2]; }
+    if (out) ms.checkOutput = out[1].trim();
   }
   return ms;
 }
@@ -277,6 +281,13 @@ export function nextTask(plan: Plan): string {
   return "All milestones and design items are built.";
 }
 
+/** nextTask plus the last failing check's output tail, for agents that need to see why it failed. */
+export function nextTaskDetail(plan: Plan): string {
+  const base = nextTask(plan);
+  const m = plan.milestones.find((x) => !x.done && x.checkPassed === false && x.checkOutput && base.includes(x.id));
+  return m?.checkOutput ? `${base} Last output: ${m.checkOutput}` : base;
+}
+
 /* ------------------------------ writers ------------------------------ */
 
 function getOrCreateSection(doc: RawDoc, key: SectionKey) {
@@ -367,18 +378,21 @@ function formatMilestoneLine(m: Milestone): string {
   if (m.designItems?.length) parts.push(`delivers: ${m.designItems.join(", ")}`);
   if (m.check) parts.push(`check: ${clean(m.check)}`);
   if (m.checkPassed !== undefined) parts.push(`check result: ${m.checkPassed ? "pass" : "fail"}${m.checkAt ? ` (${m.checkAt})` : ""}`);
+  if (m.checkOutput) parts.push(`check output: ${clean(m.checkOutput)}`);
   if (m.doneWhen) parts.push(`done when: ${clean(m.doneWhen)}`);
   return parts.join(" — ");
 }
 
 /** Record a milestone's check result. It is ticked only when the check passed and its design items exist. */
-export function setMilestoneCheck(md: string, id: string, passed: boolean, date = new Date().toISOString().slice(0, 10)): string {
+export function setMilestoneCheck(md: string, id: string, passed: boolean, date = new Date().toISOString().slice(0, 10), outputTail?: string): string {
   const plan = parsePlan(md);
   const m = plan.milestones.find((x) => x.id === id);
   if (!m) throw new Error(`No milestone ${id} in plan`);
   if (!isRunnableCheck(m.check)) throw new Error(`Milestone ${id} has no runnable check`);
   m.checkPassed = passed;
   m.checkAt = date;
+  if (passed) delete m.checkOutput;
+  else if (outputTail !== undefined) m.checkOutput = outputTail.slice(-2000);
   const missingItems = (m.designItems ?? []).filter((d) => !plan.design.some((x) => x.id === d));
   const noItems = plan.design.length > 0 && !(m.designItems ?? []).length;
   m.done = passed && missingItems.length === 0 && !noItems;

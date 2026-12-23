@@ -1,4 +1,4 @@
-import { sendDigest, validWebhook, createInvite, deleteProject, removeMember, reviewProject, rotateToken, writebackPlan, readAgentInput, proposeAgentFix, savePlan, saveDeploySetting, repoDefaultBranch, enqueueJob, jobLabel } from "@onplan/server";
+import { sendDigest, validWebhook, createInvite, deleteProject, removeMember, reviewProject, rotateToken, writebackPlan, readAgentInput, proposeAgentFix, savePlan, saveDeploySetting, repoDefaultBranch, enqueueJob, jobLabel, runUrlChecks } from "@onplan/server";
 import { baseUrl, getHub } from "../../../../../lib/hub";
 import { rateLimit } from "../../../../../lib/ratelimit";
 import { memberOf, redirect, sessionSecret } from "../../../../../lib/auth";
@@ -125,6 +125,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       case "writeback": {
         const url = await writebackPlan(hub, team, githubFor(team));
         return back(`Opened a pull request: ${url}`);
+      }
+      case "url-checks": {
+        const results = await runUrlChecks(hub, id);
+        if (!results.length) return back("No open URL checks to run.");
+        return back(`Ran ${results.length} URL check${results.length === 1 ? "" : "s"}: ${results.filter((r) => r.passed).length} passed, ${results.filter((r) => !r.passed).length} failed.`);
       }
     }
   } catch (e: any) {

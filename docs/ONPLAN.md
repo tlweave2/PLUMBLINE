@@ -68,6 +68,16 @@ The plan never changes silently. `npm run plan -- --replan` takes blocked notes,
 
 To run it on every pull request, copy `templates/agent-files/files/plan-check.yml.tmpl` to `.github/workflows/plan-check.yml` in the repo being built. The action runs `npm run plan -- --check --json` and posts the result to `POST /api/plan-check` with the project's agent token, so drift is reported back to the site as well as failing the job (DEC-82).
 
+## Milestone checks
+
+Milestones are done only when their check passed and their Design items exist. The server never runs a user's code: command checks run in the user's GitHub Actions and URL checks run on the server.
+
+- `GET /api/milestones` (agent token) lists open milestones with `id`, `title` and `check`.
+- `POST /api/milestone-check` (agent token) accepts `{ repo, commit, results: [{ milestone, passed, outputTail }] }` for the project's linked repo, refuses a commit that is not on the default branch when the GitHub App is installed, calls `setMilestoneCheck` on the hosted plan, stores a failing output tail (last 2000 characters), and when `milestoneMissing` is empty ticks the milestone, releases its claims, logs `Check passed for MN at <short sha>` and records an event.
+- URL checks (`http(s)` checks) run after each merge webhook and from the project page's "Run URL checks" button, with a 20 second timeout and the same localhost/private-address refusal as Coolify URLs; 2xx passes.
+- The workflow template's `milestone-checks` job runs on pushes to the default branch: it reads `/api/milestones`, runs each command check with a 10 minute timeout and posts the results to `/api/milestone-check`. The pull-request `plan-check` job stays.
+- The project page shows each milestone's last result and date (and the failing output tail), and `get_plan`'s Next line and `log_change`'s Still left line include the last failing output tail for the next milestone.
+
 ## The gap catalog and how it learns
 
 `templates/agent-files/gap-catalog.json` holds general questions every plan must answer: 33 common ones and 35 for particular build types. It was built from every guess and missing question the four models raised (each question lists its sources). Examples: what happens to non-http links, what a file input's format is, the exit code for each outcome, exact output strings, a lock file and `.gitignore` for a new repo, injectable timeouts for tests, schemas for any data that crosses steps, a library still written as "A or B".

@@ -125,6 +125,23 @@ export default async function Manage({ params, searchParams }: { params: Promise
         </div>
       )}
       {plan && design.length === 0 && <p className="mute" style={{ color: "var(--warn)" }}>This plan has no Design section yet. Add a <code>## Design</code> section with numbered <code>S1</code>, <code>S2</code>... items so checks can follow it.</p>}
+      {plan && plan.milestones.length > 0 && (
+        <div className="card">
+          <h3>Milestones</h3>
+          <ul>
+            {plan.milestones.map((m) => (
+              <li key={m.id}>
+                <b>{m.id}</b> {m.title} <span className={m.done ? "done" : "mute"}>{m.done ? "done" : "open"}</span>
+                {m.check && <> · check: <code>{m.check}</code></>}
+                {" · "}
+                <span className="mute">{m.checkPassed === undefined ? "not run yet" : `last result: ${m.checkPassed ? "pass" : "fail"}${m.checkAt ? ` (${m.checkAt})` : ""}`}</span>
+                {m.checkPassed === false && m.checkOutput && <pre>{m.checkOutput}</pre>}
+              </li>
+            ))}
+          </ul>
+          <form method="post" action={`/api/projects/${id}/url-checks`}><button className="ghost" disabled={busy}>Run URL checks</button></form>
+        </div>
+      )}
       {designDraft && designDraft.status !== "approved" && (
         <div className="card">
           <h3>Design draft</h3>

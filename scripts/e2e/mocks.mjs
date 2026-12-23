@@ -127,6 +127,7 @@ http.createServer(async (req, res) => {
   if (u === "/repos/acme/agents") return send(200, { default_branch: "main" });
   if (u.startsWith("/repos/acme/agents/git/trees/")) return send(200, { tree: [{ type: "blob", path: "AGENTS.md" }] });
   if (u.startsWith("/repos/acme/agents/contents/AGENTS.md")) return send(200, null, "# Agents\n");
+  if (u === "/repos/acme/agents/commits/main") return send(200, { sha: "agents1", commit: { author: { date: "2026-12-21T00:00:00Z" }, message: "main" } });
   if (u === "/repos/acme/agents/git/ref/heads/main") return send(200, { object: { sha: "agents1" } });
   if (u === "/repos/acme/agents/git/commits/agents1") return send(200, { tree: { sha: "tree1" } });
   if (u === "/repos/acme/agents/git/blobs") return send(201, { sha: "blob1" });

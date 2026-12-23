@@ -1,0 +1,150 @@
+import { parsePlan, setMilestoneCheck, setMilestoneDone, milestoneMissing, isRunnableCheck, checkCommand } from "@onplan/core";
+import type { Hub, Team } from "./hub.js";
+import type { GithubApi } from "./github.js";
+import { repoDefaultBranch } from "./github.js";
+import { isPrivateHost } from "./deploys.js";
+
+const iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
+
+function agentToken(req: Request): string {
+  const auth = req.headers.get("authorization") ?? "";
+  return auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+}
+
+/** GET /api/milestones: open milestones with their id, title and check command. */
+export async function handleMilestones(hub: Hub, req: Request): Promise<Response> {
+  const token = agentToken(req);
+  const team = token ? await hub.teamByToken(token) : undefined;
+  if (!team) return Response.json({ error: "unauthorized" }, { status: 401 });
+  const plan = parsePlan(team.planMd);
+  const milestones = plan.milestones
+    .filter((m) => !m.done)
+    .map((m) => ({ id: m.id, title: m.title, check: isRunnableCheck(m.check) ? checkCommand(m.check) : "" }));
+  return Response.json({ milestones });
+}
+
+async function onDefaultBranch(github: GithubApi, repo: string, commit: string): Promise<boolean> {
+  const branch = await repoDefaultBranch(github, repo);
+  const head = github.getBranchHead ? await github.getBranchHead(repo, branch) : undefined;
+  if (!head?.sha) return true; // cannot verify without the branch head
+  if (commit === head.sha) return true;
+  if (github.compareStatus) {
+    const st = await github.compareStatus(repo, commit, head.sha);
+    return st === "ahead" || st === "identical";
+  }
+  if (github.compareAhead) return (await github.compareAhead(repo, commit, head.sha)) > 0;
+  return false;
+}
+
+export interface MilestoneResult {
+  milestone: string;
+  passed: boolean;
+  outputTail?: string;
+  at?: string;
+}
+
+/** Record check results on the hosted plan: a pass ticks a milestone only when its Design items exist. */
+export async function applyMilestoneResults(hub: Hub, team: Team, commit: string, results: MilestoneResult[], date: string, source: "commit" | "url" = "commit"): Promise<void> {
+  let md = (await hub.teamById(team.id))?.planMd ?? team.planMd;
+  const now = iso(hub.now());
+  for (const r of results) {
+    const plan = parsePlan(md);
+    if (!plan.milestones.some((m) => m.id === r.milestone)) continue;
+    md = setMilestoneCheck(md, r.milestone, r.passed, date, r.passed ? undefined : (r.outputTail ?? "").slice(-2000));
+    const after = parsePlan(md);
+    const m = after.milestones.find((x) => x.id === r.milestone)!;
+    if (r.passed && milestoneMissing(after, m).length === 0) {
+      if (!m.done) md = setMilestoneDone(md, r.milestone, true);
+      await hub.db.query(`update claims set released_at = $3 where team_id = $1 and milestone = $2 and released_at is null`, [team.id, r.milestone, now]);
+      const at = source === "url" ? (r.at ?? "url check") : commit.slice(0, 7);
+      await hub.insertLog(team.id, { time: now, author: "onplan", milestone: r.milestone, summary: `Check passed for ${r.milestone} at ${at}`, files: [] });
+      await hub.event(team.id, "milestone_check", { milestone: r.milestone, passed: true, source });
+    } else {
+      await hub.event(team.id, "milestone_check", { milestone: r.milestone, passed: r.passed, source });
+    }
+  }
+  await hub.db.query(`update teams set plan_md = $2, plan_updated_at = $3 where id = $1`, [team.id, md, now]);
+}
+
+/** POST /api/milestone-check: the user's CI reports command check results. */
+export async function handleMilestoneCheck(hub: Hub, req: Request, deps: { github?: GithubApi } = {}): Promise<Response> {
+  const token = agentToken(req);
+  const team = token ? await hub.teamByToken(token) : undefined;
+  if (!team) return Response.json({ error: "unauthorized" }, { status: 401 });
+  let body: any;
+  try {
+    body = await req.json();
+  } catch {
+    return Response.json({ error: "bad json" }, { status: 400 });
+  }
+  if (!body || typeof body.repo !== "string" || typeof body.commit !== "string" || !Array.isArray(body.results)) {
+    return Response.json({ error: "body must be { repo, commit, results }" }, { status: 400 });
+  }
+  for (const r of body.results) {
+    if (!r || typeof r.milestone !== "string" || typeof r.passed !== "boolean") {
+      return Response.json({ error: "each result needs milestone and passed" }, { status: 400 });
+    }
+  }
+  if (!team.repo || body.repo.toLowerCase() !== team.repo.toLowerCase()) {
+    return Response.json({ error: "repo does not match the project's linked repo" }, { status: 400 });
+  }
+  if (deps.github && team.installationId) {
+    try {
+      if (!(await onDefaultBranch(deps.github, team.repo, body.commit))) {
+        return Response.json({ error: "commit is not on the default branch" }, { status: 400 });
+      }
+    } catch (e: any) {
+      return Response.json({ error: `could not check the default branch: ${String(e?.message ?? e).slice(0, 120)}` }, { status: 400 });
+    }
+  }
+  const plan = parsePlan(team.planMd);
+  for (const r of body.results) {
+    if (!plan.milestones.some((m) => m.id === r.milestone)) return Response.json({ error: `unknown milestone ${r.milestone}` }, { status: 400 });
+  }
+  const results: MilestoneResult[] = body.results.map((r: any) => ({ milestone: r.milestone, passed: r.passed, outputTail: typeof r.outputTail === "string" ? r.outputTail : "" }));
+  await applyMilestoneResults(hub, team, body.commit, results, hub.today(), "commit");
+  return Response.json({ stored: results.length });
+}
+
+/** A public http(s) URL that is safe to GET: never localhost, a private address or an internal host. */
+export function validateCheckUrl(raw: string): string {
+  let u: URL;
+  try {
+    u = new URL(String(raw).trim());
+  } catch {
+    throw new Error("URL check must be a valid http or https URL");
+  }
+  if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error("URL check must use http or https");
+  if (u.username || u.password) throw new Error("URL check must not include a username or password");
+  if (isPrivateHost(u.hostname)) throw new Error("URL check must be a public host, not localhost, a private address or an internal host");
+  return u.toString();
+}
+
+/** GET each URL check with a 20 second timeout; 2xx passes. */
+export async function runUrlChecks(hub: Hub, teamId: string, deps: { fetchImpl?: typeof fetch; timeoutMs?: number } = {}): Promise<MilestoneResult[]> {
+  const team = await hub.teamById(teamId);
+  if (!team) throw new Error("Project not found");
+  const plan = parsePlan(team.planMd);
+  const f = deps.fetchImpl ?? fetch;
+  const timeout = deps.timeoutMs ?? 20_000;
+  const results: MilestoneResult[] = [];
+  for (const m of plan.milestones) {
+    if (m.done) continue;
+    if (!m.check || !/^https?:\/\//i.test(m.check.trim())) continue;
+    let url: string;
+    try {
+      url = validateCheckUrl(m.check);
+    } catch (e: any) {
+      results.push({ milestone: m.id, passed: false, outputTail: String(e?.message ?? e).slice(-2000), at: m.check });
+      continue;
+    }
+    try {
+      const res = await f(url, { method: "GET", signal: AbortSignal.timeout(timeout), redirect: "follow" });
+      results.push({ milestone: m.id, passed: res.status >= 200 && res.status < 300, outputTail: res.status >= 200 && res.status < 300 ? "" : `HTTP ${res.status}`, at: url });
+    } catch (e: any) {
+      results.push({ milestone: m.id, passed: false, outputTail: String(e?.message ?? e).slice(-2000), at: url });
+    }
+  }
+  if (results.length) await applyMilestoneResults(hub, team, "", results, hub.today(), "url");
+  return results;
+}

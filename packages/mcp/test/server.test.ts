@@ -113,6 +113,21 @@ test("get_plan returns the next failing check or unbuilt design item, and log_ch
   await client.close();
 });
 
+test("get_plan Next and log_change Still left include the last failing output tail", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "plm-tail-"));
+  const file = path.join(dir, "BUILD.md");
+  await writeFile(file, "# Demo\n\n## Goal\n\nA tiny todo app for students.\n\n## Design\n\n- **S1** Shows a list of todos on one screen.\n\n## Milestones\n\n- [ ] **M1** List UI — owner: ana — delivers: S1 — check: `npm test` — check result: fail (2026-12-22) — check output: TypeError: boom at list.ts:3 — done when: items render\n\n## Decisions\n\n- **D1** (2026-12-01) Use SQLite.\n\n## Out of scope\n\n- Login\n");
+  const server = createServer(new PlanStore(file), { defaultAuthor: "tester/agent" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: "t", version: "0" });
+  await Promise.all([server.connect(a), client.connect(b)]);
+  const gp = textOf(await client.callTool({ name: "get_plan", arguments: {} }));
+  assert.match(gp, /Next: Milestone M1 List UI: check npm test has not passed.*Last output: TypeError: boom at list\.ts:3/);
+  const lc = textOf(await client.callTool({ name: "log_change", arguments: { summary: "tried", milestone: "M1" } }));
+  assert.match(lc, /Still left: Milestone M1 List UI: check npm test has not passed.*Last output: TypeError: boom at list\.ts:3/);
+  await client.close();
+});
+
 test("an old plan without a Design section keeps working and says how to add one", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "plm-old-"));
   const file = path.join(dir, "BUILD.md");
