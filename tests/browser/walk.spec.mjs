@@ -34,8 +34,9 @@ test("full walk: sign up, create a project, plan it to the end, and load every p
   await expect(page.locator(".steps [aria-current=step]")).toContainText("Look");
   await planUntil(page, /^The plan is ready$/);
   await expect(page.locator(".steps [aria-current=step]")).toContainText("Repo");
-  await expect(page.getByRole("button", { name: "Lock the plan" })).toBeDisabled();
-  await expect(page.getByText("Link a GitHub repo first")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Where should the code live?" })).toBeVisible();
+  await expect(page.getByText("The GitHub App is not set up on this server yet")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Lock the plan" })).toHaveCount(0);
 
   for (const [path, heading] of [["/", "onplan"], ["/dashboard", "Your projects"], [`/dashboard/${id}`, name], [`/p/${id}`, name], [`/dashboard/${id}/plan`, name], ["/new", "New project"], ["/help", "How it works"], ["/mission", "Mission control"], ["/demo", "Sample project"], ["/login", "Log in"], ["/login?mode=signup", "Create your account"]]) {
     await page.goto(BASE + path);

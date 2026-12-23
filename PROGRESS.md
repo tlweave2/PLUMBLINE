@@ -13,6 +13,7 @@ Merge in this order. Each branch is stacked on the one before.
 | 3 | `overnight/flow-1-skeleton` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/flow-1-skeleton?expand=1) | docs/pull-requests/3-flow-1-skeleton.md | One path: idea box, New project, one plan page with steps, help |
 | 4 | `overnight/flow-2-plan-page` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/flow-2-plan-page?expand=1) | docs/pull-requests/4-flow-2-plan-page.md | One screen per planner step, every answer pre-picked, live waiting page |
 | 5 | `overnight/flow-3-catalog` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/flow-3-catalog?expand=1) | docs/pull-requests/5-flow-3-catalog.md | Planner asks the requirements catalog's questions with recommended answers |
+| 6 | `overnight/flow-4-repo` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/flow-4-repo?expand=1) | docs/pull-requests/6-flow-4-repo.md | Repo step: makes a private repo or uses yours, saves the plan in it, stores the agent token. Also fixes finished plans stuck on "stopped partway" |
 
 ### Tests run
 
@@ -23,16 +24,18 @@ Merge in this order. Each branch is stacked on the one before.
 | `overnight/flow-1-skeleton` | 69c98fc | core 158, mcp 35, server 149, planner 51 pass; 1 skipped; 0 fail | pass | 120 checks pass | 25 of 25 pass |
 | `overnight/flow-2-plan-page` | bbbc6a8 | core 158, mcp 35, server 155, planner 51 pass; 1 skipped; 0 fail | pass | 123 checks pass | 25 of 25 pass |
 | `overnight/flow-3-catalog` | cd5f1fc | core 158, mcp 35, server 156, planner 55 pass; 1 skipped; 0 fail | pass | 124 checks pass, on PGlite and Postgres | 25 of 25 pass |
+| `overnight/flow-4-repo` | 21ff46a | core 158, mcp 35, server 166, planner 55 pass; 1 skipped; 0 fail | pass | 131 checks pass, on PGlite and Postgres | 25 of 25 pass |
 
 ### Needs Tim
 
 1. Open the pull requests from the table. CI runs only once they are open, so the new `browser` CI job has not run yet.
 2. Merge, then redeploy the onplan app in Coolify. No agent did either.
 3. Coolify, onplan app, Environment Variables: set `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` and `GITHUB_APP_SLUG` (docs/COOLIFY.md). Without them GitHub sign-in, private repos, Lock and PR checks stay off.
-4. After the deploy, log in once on https://onplan.dev if you normally use www.
-5. GitHub, repo Settings, General, Default branch: change `claude/lucid-mayer-p3san4` to `main`.
-6. AGENTS.md still names `claude/lucid-mayer-p3san4` as the deploy and default branch; agents may not edit it.
-7. The live walk left test accounts named `test+<number>@example.com` in the production database. Their projects are deleted.
+4. GitHub, Settings, Developer settings, GitHub Apps, onplan, Permissions & events: add **Secrets** (read and write), **Repository creation** (read and write) and **GitHub App installation repository access** (read and write). Then accept them under Settings, Applications, Installed GitHub Apps, onplan, and sign in to onplan with GitHub again (docs/DEPLOY.md, section 6). Without them the Repo step asks people to do those parts by hand.
+5. After the deploy, log in once on https://onplan.dev if you normally use www.
+6. GitHub, repo Settings, General, Default branch: change `claude/lucid-mayer-p3san4` to `main`.
+7. AGENTS.md still names `claude/lucid-mayer-p3san4` as the deploy and default branch; agents may not edit it.
+8. The live walk left test accounts named `test+<number>@example.com` in the production database. Their projects are deleted.
 
 ## Earlier
 

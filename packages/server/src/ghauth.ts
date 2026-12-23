@@ -76,15 +76,24 @@ export function openToken(sealed: string, secret: string): string | undefined {
 
 /**
  * Find or create the account for a GitHub identity.
+ *  0. Someone already signed in who has no GitHub account yet: add it to their account.
  *  1. Same GitHub id: that account.
  *  2. A verified GitHub email that matches an existing email account: link to it (email stays the way in as well).
  *  3. Otherwise a new account. No usable password, and a noreply address if GitHub shared no verified email.
  */
-export async function signInWithGithub(hub: Hub, p: GhProfile, token: string, expiresInSec: number, secret: string): Promise<User> {
+export async function signInWithGithub(hub: Hub, p: GhProfile, token: string, expiresInSec: number, secret: string, signedInAs?: string): Promise<User> {
   const sealed = sealToken(token, secret);
   const exp = iso(new Date(hub.now().getTime() + expiresInSec * 1000));
   const store = (id: string) => hub.db.query(`update users set github_id = $2, github_login = $3, gh_token_enc = $4, gh_token_exp = $5 where id = $1`, [id, p.id, p.login, sealed, exp]);
   const byId = (await hub.db.query(`select id, email from users where github_id = $1`, [p.id]))[0];
+  if (signedInAs && byId?.id !== signedInAs) {
+    const me = (await hub.db.query(`select id, email, github_id from users where id = $1`, [signedInAs]))[0];
+    if (me && !me.github_id) {
+      if (byId) throw new Error(`The GitHub account ${p.login} already has its own onplan account. Log out, then sign in with GitHub to use it.`);
+      await store(me.id);
+      return { id: me.id, email: me.email };
+    }
+  }
   if (byId) { await store(byId.id); return { id: byId.id, email: byId.email }; }
   if (p.email) {
     const byEmail = (await hub.db.query(`select id, email from users where email = $1`, [p.email]))[0];

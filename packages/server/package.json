@@ -16,6 +16,7 @@
     "@onplan/core": "0.1.0",
     "@onplan/mcp": "0.1.0",
     "@onplan/planner": "0.1.0",
+    "libsodium-wrappers": "^0.9.0",
     "pg": "^8.13.0",
     "zod": "^3.25.0"
   },

@@ -1,8 +1,9 @@
-import { enqueueJob, jobLabel, buildPlanAnswers, lockPlanRun, activeJob, activeRun, saveRunMeta, startDecisionChange, ANSWER_PHASE, isAnswerStep, readAnswerForm } from "@onplan/server";
+import { createPrivateRepo, finalPlanFiles, giveAppAccess, githubLogin, githubToken, parseRepoInput, RepoRefused, shareAgentToken, enqueueJob, jobLabel, buildPlanAnswers, lockPlanRun, activeJob, activeRun, saveRunMeta, startDecisionChange, ANSWER_PHASE, isAnswerStep, readAnswerForm } from "@onplan/server";
 import { getHub } from "../../../../../lib/hub";
-import { memberOf, redirect } from "../../../../../lib/auth";
-import { githubFor } from "../../../../../lib/services";
+import { memberOf, redirect, sessionSecret } from "../../../../../lib/auth";
+import { appDeps, connectApp, githubFor } from "../../../../../lib/services";
 import { readPlanForm, startPlan } from "../../../../../lib/startplan";
+import { rateLimit } from "../../../../../lib/ratelimit";
 import { formRoute, userMessage } from "../../../../../lib/form";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,13 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
   const back = (msg: string, err = false) => redirect(`/p/${id}?${err ? "err" : "msg"}=${encodeURIComponent(msg)}`, req);
   const { f, files } = await readPlanForm(req);
   const step = f.get("step") ?? "";
+  /** Save the plan in the repo. The first time, the repo also gets its agent token. */
+  const lock = async (before = "") => {
+    const github = githubFor(await hub.teamById(id));
+    const r = await lockPlanRun(hub, id, github, { stopHook: f.get("stop_hook") === "1" });
+    const shared = r.version === 1 ? await shareAgentToken(hub, id, github) : undefined;
+    return redirect(`/p/${id}?msg=${encodeURIComponent(before + r.message)}`, req, shared?.token ? { "set-cookie": `plm_flash=${encodeURIComponent(shared.token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=120` } : {});
+  };
   try {
     if (step === "start") {
       const job = await startPlan(hub, team, { idea: (f.get("idea") ?? "").trim(), useRepo: f.get("use_repo") === "1", f, files });
@@ -47,10 +55,42 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
       const job = await enqueueJob(hub, id, "plan-run", { adopted: true });
       return back(`Working: ${jobLabel(job)}. This page refreshes by itself.`);
     }
-    if (step === "lock") {
-      const r = await lockPlanRun(hub, id, githubFor(team), { stopHook: f.get("stop_hook") === "1" });
-      return back(r.message);
+    if (step === "create-repo") {
+      const app = appDeps();
+      const [login, token] = [await githubLogin(hub, user.id), await githubToken(hub, user.id, sessionSecret())];
+      if (!app) return back("No repo created: the GitHub App is not set up on this server yet.", true);
+      if (!login || !token) return back("No repo created: sign in with GitHub first.", true);
+      if (team.repo) return back(`No repo created: this project already uses ${team.repo}.`, true);
+      const name = (f.get("name") ?? "").trim();
+      if (!/^[A-Za-z0-9._-]{1,100}$/.test(name) || /^\.+$/.test(name)) return back("No repo created: a repo name can only have letters, digits, dots, dashes and underscores.", true);
+      if (!rateLimit(`newrepo:${user.id}`, 10, 3_600_000)) return back("No repo created: too many tries. Wait an hour, or create it on GitHub and pick it here.", true);
+      await finalPlanFiles(hub, id); // no repo for a plan that can't be saved
+      let repo;
+      try {
+        repo = await createPrivateRepo(app, token, name);
+      } catch (e) {
+        if (e instanceof RepoRefused) return redirect(`/p/${id}?name=${encodeURIComponent(name)}&err=${encodeURIComponent(e.message)}`, req);
+        throw e;
+      }
+      await hub.setRepo(id, repo.fullName);
+      try {
+        const installation = await giveAppAccess(app, { userToken: token, login, repo });
+        if (!installation) return back(`Created ${repo.fullName}. One step left: give onplan access to it.`);
+        await hub.setInstallation(id, installation);
+        return await lock(`Created ${repo.fullName}. `);
+      } catch (e) {
+        console.error(`[repo] ${repo.fullName}: ${e instanceof Error ? e.message : String(e)}`);
+        return back(`Created ${repo.fullName}, but the plan is not saved in it yet: ${userMessage(e)}`, true);
+      }
     }
+    if (step === "use-repo") {
+      const repo = parseRepoInput(f.get("repo") || f.get("repo_pick"));
+      if (!repo) return back("No repo picked. Choose one, or type owner/name or a GitHub link.", true);
+      await hub.setRepo(id, repo);
+      await connectApp(hub, user.id, id, repo);
+      return back(`This project now uses ${repo}.`);
+    }
+    if (step === "lock") return await lock();
     return back("This plan used the old workflow. Start a new run.", true);
   } catch (e: any) {
     return back(userMessage(e), true);

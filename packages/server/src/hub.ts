@@ -25,6 +25,8 @@ export interface Team {
   digestEmail: boolean;
   lastDigestAt: string | null;
   sourceOfTruth: "hosted" | "repo";
+  /** When onplan last stored the agent token as the repo's ONPLAN_TOKEN secret. */
+  secretSetAt: string | null;
   deployKind: "none" | "coolify" | "github";
   coolifyUrl: string | null;
   coolifyTokenEnc: string | null;
@@ -46,7 +48,7 @@ const iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
 export const MAX_PLAN_BYTES = 200_000;
 
 function rowToTeam(r: any): Team {
-  return { id: r.id, name: r.name, slug: r.slug, repo: r.repo, planMd: r.plan_md, planUpdatedAt: r.plan_updated_at, createdAt: r.created_at, writeback: Number(r.writeback) === 1, installationId: r.installation_id == null ? null : Number(r.installation_id), digestSlack: r.digest_slack ?? null, digestEmail: Number(r.digest_email) === 1, lastDigestAt: r.last_digest_at ?? null, sourceOfTruth: r.source_of_truth === "repo" ? "repo" : "hosted", deployKind: r.deploy_kind === "coolify" ? "coolify" : r.deploy_kind === "github" ? "github" : "none", coolifyUrl: r.coolify_url ?? null, coolifyTokenEnc: r.coolify_token_enc ?? null, coolifyAppUuid: r.coolify_app_uuid ?? null, coolifyHookHash: r.coolify_hook_hash ?? null };
+  return { id: r.id, name: r.name, slug: r.slug, repo: r.repo, planMd: r.plan_md, planUpdatedAt: r.plan_updated_at, createdAt: r.created_at, writeback: Number(r.writeback) === 1, installationId: r.installation_id == null ? null : Number(r.installation_id), digestSlack: r.digest_slack ?? null, digestEmail: Number(r.digest_email) === 1, lastDigestAt: r.last_digest_at ?? null, sourceOfTruth: r.source_of_truth === "repo" ? "repo" : "hosted", secretSetAt: r.secret_set_at ?? null, deployKind: r.deploy_kind === "coolify" ? "coolify" : r.deploy_kind === "github" ? "github" : "none", coolifyUrl: r.coolify_url ?? null, coolifyTokenEnc: r.coolify_token_enc ?? null, coolifyAppUuid: r.coolify_app_uuid ?? null, coolifyHookHash: r.coolify_hook_hash ?? null };
 }
 
 export class Hub {
@@ -79,6 +81,10 @@ export class Hub {
     const rows = await this.db.query(`select * from teams where slug = $1`, [slug]);
     return rows[0] ? rowToTeam(rows[0]) : undefined;
   }
+  async setSecretSet(teamId: string, set: boolean): Promise<void> {
+    await this.db.query(`update teams set secret_set_at = $2 where id = $1`, [teamId, set ? iso(this.now()) : null]);
+  }
+
   async rename(teamId: string, name: string): Promise<void> {
     await this.db.query(`update teams set name = $2 where id = $1`, [teamId, name]);
   }
@@ -94,7 +100,7 @@ export class Hub {
   async setRepo(teamId: string, repo: string) {
     const other = await this.teamByRepo(repo);
     if (other && other.id !== teamId) throw new Error(`${repo} is already linked to another project`);
-    await this.db.query(`update teams set installation_id = case when lower(repo) = lower($2::text) then installation_id end, repo = $2::text where id = $1`, [teamId, repo]);
+    await this.db.query(`update teams set installation_id = case when lower(repo) = lower($2::text) then installation_id end, secret_set_at = case when lower(repo) = lower($2::text) then secret_set_at end, repo = $2::text where id = $1`, [teamId, repo]);
   }
 
   async event(teamId: string | null, type: string, meta: Record<string, unknown> = {}) {

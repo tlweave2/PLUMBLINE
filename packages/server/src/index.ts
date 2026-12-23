@@ -5,6 +5,7 @@ export * from "./mcp-http.js";
 export * from "./drift.js";
 export * from "./github.js";
 export * from "./installation.js";
+export * from "./newrepo.js";
 export * from "./webhook.js";
 export * from "./metrics.js";
 export * from "./accounts.js";

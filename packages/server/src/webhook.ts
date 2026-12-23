@@ -79,6 +79,11 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
 
   if (event !== "pull_request") return json(200, { ignored: event });
   const merged = p.action === "closed" && p.pull_request?.merged === true;
+  // onplan's own plan pull requests come from the App, which GitHub calls a bot: record the merge before bots are ignored.
+  if (merged && p.pull_request?.user?.type === "Bot") {
+    const planTeam = p.repository?.full_name ? await hub.teamByRepo(p.repository.full_name) : undefined;
+    if (planTeam && (await markPlanLockMerged(hub, planTeam.id, String(p.pull_request?.html_url ?? "")))) return json(200, { planLocked: true });
+  }
   if ((!merged && !PR_ACTIONS.has(p.action)) || p.pull_request?.draft || p.pull_request?.user?.type === "Bot") return json(200, { ignored: p.action });
 
   const repo: string | undefined = p.repository?.full_name;

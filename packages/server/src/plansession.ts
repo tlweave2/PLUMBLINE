@@ -141,8 +141,8 @@ export async function runPlanStep(
 export async function lockPlan(
   projectId: string,
   files: Record<string, string>,
-  deps: { hub: Hub; github?: GithubApi; base?: string },
-): Promise<{ prUrl: string }> {
+  deps: { hub: Hub; github?: GithubApi; base?: string; runId?: string },
+): Promise<{ prUrl: string; committed: boolean; version: number }> {
   const team = await deps.hub.teamById(projectId);
   if (!team) throw new Error("Project not found");
   if (!team.repo) throw new Error("Link a GitHub repo first.");
@@ -152,9 +152,24 @@ export async function lockPlan(
   const title = version === 1 ? "Plan: lock" : `Plan: update ${version - 1}`;
   const base = deps.base ?? (await repoDefaultBranch(deps.github, team.repo));
   const prFiles: Record<string, string | null> = { ...files, ".github/workflows/onplan.yml": TEMPLATES["plan-check.yml.tmpl"] };
-  const prUrl = await deps.github.proposeFilesPr(team.repo, base, prFiles, title, "onplan locks this plan in git. Review it like any other change.");
-  await deps.hub.db.query(`insert into plan_locks (team_id, created_at, version, pr_url) values ($1,$2,$3,$4)`, [projectId, iso(deps.hub.now()), version, prUrl]);
-  return { prUrl };
+  // A repo with no commits has nothing to open a pull request against, and nobody's work to overwrite.
+  const empty = !!deps.github.firstCommit && !!deps.github.listBranches && (await deps.github.listBranches(team.repo)).length === 0;
+  const prUrl = empty
+    ? `https://github.com/${team.repo}/commit/${(await deps.github.firstCommit!(team.repo, prFiles as Record<string, string>, title)).sha}`
+    : await deps.github.proposeFilesPr(team.repo, base, prFiles, title, "onplan locks this plan in git. Review it like any other change.");
+  await deps.hub.db.query(`insert into plan_locks (team_id, created_at, version, pr_url, run_id) values ($1,$2,$3,$4,$5)`, [projectId, iso(deps.hub.now()), version, prUrl, deps.runId ?? null]);
+  return { prUrl, committed: empty, version };
+}
+
+/** Where the plan being shown stands: not saved in the repo yet, waiting in a pull request, or locked. */
+export async function planLockState(hub: Hub, teamId: string, run?: { id: string; createdAt: string }): Promise<{ state: "none" | "pr" | "locked"; url?: string }> {
+  const session = await loadPlanSession(hub, teamId);
+  const lock = (await hub.db.query(`select pr_url, created_at, run_id from plan_locks where team_id = $1 order by id desc limit 1`, [teamId]))[0];
+  // A run started after the last lock (a changed decision) still has to be saved.
+  // Locks from before run_id was kept go by time.
+  if (run && !(lock?.run_id ? lock.run_id === run.id : lock && lock.created_at >= run.createdAt)) return { state: "none" };
+  if (session?.state === "locked") return { state: "locked", url: lock?.pr_url };
+  return lock && session?.state === "checked" ? { state: "pr", url: lock.pr_url } : { state: "none" };
 }
 
 /** A plan PR was merged: lock the session only now that the plan is in git (DEC-66). */

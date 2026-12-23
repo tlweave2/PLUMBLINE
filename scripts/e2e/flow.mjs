@@ -3,7 +3,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 const B = process.env.E2E_BASE ?? "http://localhost:3113"; let cookie = ""; const log = (...a) => console.log(...a);
 const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exit(1); } log("ok  ", m); };
-const req = async (path, o = {}) => { const r = await fetch(B + path, { redirect: "manual", ...o, headers: { origin: B, cookie, ...(o.headers ?? {}) } }); const sc = r.headers.getSetCookie?.() ?? []; for (const c of sc) { const kv = c.split(";")[0]; if (kv.endsWith("=")) continue; cookie = [cookie, kv].filter(Boolean).join("; "); } return r; };
+const req = async (path, o = {}) => { const r = await fetch(B + path, { redirect: "manual", ...o, headers: { origin: B, cookie, ...(o.headers ?? {}) } }); const sc = r.headers.getSetCookie?.() ?? []; for (const c of sc) { const kv = c.split(";")[0]; if (kv.endsWith("=")) continue; cookie = [...cookie.split("; ").filter((c) => c && c.split("=")[0] !== kv.split("=")[0]), kv].join("; "); } return r; };
 const form = (o) => ({ method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(o).toString() });
 const waitPage = async (path, text, label) => {
   const end = Date.now() + 30000;
@@ -15,6 +15,10 @@ const waitPage = async (path, text, label) => {
     await new Promise((r) => setTimeout(r, 120));
   }
 };
+/** The page once no job is running and it asks something, or the plan is done. */
+const waitStep = async (path) => { for (let i = 0; i < 250; i++) { const h = await (await req(path)).text(); if (!h.includes("This can take a few minutes") && /The plan is ready|Your choices|Round \d+:|A first look/.test(h)) return h; await new Promise((r) => setTimeout(r, 120)); } const last = await (await req(path)).text(); console.error("FAIL: no next step at", path, "\n" + last.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 900)); process.exit(1); };
+/** What a browser sends when nothing on the step is changed: hidden fields and picked options. */
+const allOk = (html) => Object.fromEntries([...html.matchAll(/<input[^>]*>/g)].map(([t]) => [/name="([^"]+)"/.exec(t)?.[1], /value="([^"]*)"/.exec(t)?.[1], t]).filter(([n, , t]) => /^(answer|preview)_/.test(n ?? "") && (t.includes('type="hidden"') || t.includes("checked"))).map(([n, v]) => [n, v]));
 
 // --- sign up, create project with AI plan from description + repo
 let r = await req("/api/auth/signup", form({ email: `tim${Date.now()}@example.com`, password: "a long password", next: "/dashboard" }));
@@ -269,6 +273,32 @@ const up = await fetch(B + "/api/races", { method: "POST", headers: { authorizat
 must(up.status === 200 && (await up.json()).stored === 1, "race result uploaded with the agent token");
 const racePage = await (await req(`/dashboard/${qid}`)).text();
 must(racePage.includes("Scoreboard") && racePage.includes("race/step-1-claude"), "project page shows the Scoreboard block");
+
+// --- the Repo step: onplan makes a private repo and saves the plan in it
+r = await req("/api/new", form({ idea: "A tool that counts words, made from scratch" }));
+const rid = /p\/(t_[^?]+)/.exec(r.headers.get("location"))[1];
+await waitPage(`/p/${rid}`, "Is this what you're building?", "a project with no repo gets planned");
+await req(`/api/projects/${rid}/plan-step`, form({ step: "intent-answer", intent_P1_ok: "1", intent_E1_ok: "1", intent_E2_ok: "1", intent_E3_ok: "1" }));
+for (let round = 0, page = ""; ; round++) {
+  page = await waitStep(`/p/${rid}`);
+  if (page.includes("The plan is ready")) break;
+  if (round > 8) { console.error("FAIL: the plan never finished"); process.exit(1); }
+  await req(`/api/projects/${rid}/plan-step`, page.includes("A first look") ? form({ step: "preview-answer", ...allOk(page) }) : form({ step: "answer", has_sensitive: "1", confirm_sensitive: "1", ...allOk(page) }));
+}
+let repoPage = await (await req(`/p/${rid}`)).text();
+must(repoPage.includes("Where should the code live?") && repoPage.includes("Create private repo octo-e2e/tool-that-counts-words-made"), "the Repo step names the repo it would create");
+must(!(await (await fetch("http://localhost:3222/__writes")).json()).some((w) => w.url === "/user/repos"), "nothing is created before the button is pressed");
+r = await req(`/api/projects/${rid}/plan-step`, form({ step: "create-repo", name: "taken", stop_hook: "1" }));
+repoPage = await (await req(new URL(r.headers.get("location")).pathname + new URL(r.headers.get("location")).search)).text();
+must(repoPage.includes("already have a repo called taken") && repoPage.includes("/new?name=taken&amp;visibility=private"), "a taken name is explained, with a way to create it on GitHub");
+r = await req(`/api/projects/${rid}/plan-step`, form({ step: "create-repo", name: "word-counter", stop_hook: "1" }));
+must(decodeURIComponent(r.headers.get("location")).includes("Created octo-e2e/word-counter. The plan is saved in octo-e2e/word-counter and locked."), "the repo is made and the plan is locked in one press: " + decodeURIComponent(r.headers.get("location")));
+const madeWrites = (await (await fetch("http://localhost:3222/__writes")).json()).map(parseW).filter((w) => w.url.includes("octo-e2e/word-counter") || w.url.startsWith("/user/"));
+must(JSON.stringify(madeWrites.slice(-7).map((w) => `${w.method} ${w.url.replace("/repos/octo-e2e/word-counter", "")}`)) === JSON.stringify(["POST /user/repos", "PUT /user/installations/9/repositories/700", "PUT /contents/SPEC.md", "POST /git/trees", "POST /git/commits", "PATCH /git/refs/heads/main", "PUT /actions/secrets/ONPLAN_TOKEN"]), "create, give access, first commit, then the secret: " + madeWrites.map((w) => `${w.method} ${w.url}`).join(", "));
+const ownToken = decodeURIComponent((cookie.match(/plm_flash=([^;]+)/) ?? [])[1] ?? "");
+must((await fetch(B + "/api/milestones", { headers: { authorization: `Bearer ${ownToken}` } })).status === 200, "the new agent token works");
+const builtPage = await (await req(`/p/${rid}`)).text();
+must(/aria-current="step"[^>]*>Build/.test(builtPage) && builtPage.includes(ownToken) && !builtPage.includes("One step by hand"), "the project is at Build, with the token shown once and no secret to add by hand");
 
 // an old plan without a Design section keeps working and shows a prompt to add one
 r = await req(`/api/projects/${qid}/source-setting`, form({ source: "hosted" }));

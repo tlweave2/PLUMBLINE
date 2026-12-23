@@ -11,6 +11,7 @@
     "contents": "write",
     "pull_requests": "write",
     "workflows": "write",
+    "secrets": "write",
     "metadata": "read"
   },
   "default_events": [

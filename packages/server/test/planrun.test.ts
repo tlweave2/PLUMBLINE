@@ -14,6 +14,7 @@ import {
   buildPlanConfig,
   planModelInfo,
   markPlanLockMerged,
+  planLockState,
   loadPlanSession,
   isOldWorkflowSession,
   listCatalogAdditions,
@@ -199,6 +200,9 @@ test("one full website run through intent, draft, sort, answer, two outline roun
   }
   assert.equal(await markPlanLockMerged(h, team.id, "https://github.com/acme/demo/pull/1"), true);
   assert.equal((await loadPlanSession(h, team.id))?.state, "locked");
+  const mine = (await activeRun(h.db, team.id))!;
+  assert.equal((await planLockState(h, team.id, mine)).state, "locked");
+  assert.equal((await planLockState(h, team.id, { ...mine, id: "run_next" })).state, "none", "a run started in the same second as the lock still has to be saved");
 });
 
 test("models come from the website env and only one outliner runs when the second model is not set", () => {

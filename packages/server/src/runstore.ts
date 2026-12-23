@@ -21,6 +21,8 @@ const iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
 export class DbStore implements RunStore {
   private files = new Map<string, string>();
   private pending: Promise<void>[] = [];
+  /** The last save of each file. Saves use a connection pool, so an older one could otherwise land after a newer one. */
+  private last = new Map<string, Promise<void>>();
 
   constructor(public readonly db: Db, public readonly teamId: string, public readonly runId: string) {}
 
@@ -38,13 +40,16 @@ export class DbStore implements RunStore {
 
   write(rel: string, text: string): void {
     this.files.set(rel, text);
-    const p = this.db
+    const save = () => this.db
       .query(
         `insert into plan_run_files (team_id, run_id, path, body, updated_at) values ($1,$2,$3,$4,$5)
          on conflict (team_id, run_id, path) do update set body = excluded.body, updated_at = excluded.updated_at`,
         [this.teamId, this.runId, rel, text, iso(new Date())],
       )
       .then(() => undefined);
+    const before = this.last.get(rel);
+    const p = before ? before.then(save, save) : save();
+    this.last.set(rel, p);
     this.pending.push(p);
     void p.catch(() => {});
   }
