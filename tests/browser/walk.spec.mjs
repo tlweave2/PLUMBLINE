@@ -1,6 +1,6 @@
 // The whole path a new person takes, on a production-like server with no GitHub App.
 import { test, expect } from "@playwright/test";
-import { BASE, PASSWORD, newVisitor, planUntil, uniq } from "./helpers.mjs";
+import { BASE, PASSWORD, createProject, newVisitor, planUntil, signUp, uniq } from "./helpers.mjs";
 
 test("full walk: sign up, create a project, plan it to the end, and load every page", async ({ page }) => {
   test.setTimeout(120_000);
@@ -38,13 +38,13 @@ test("full walk: sign up, create a project, plan it to the end, and load every p
   await expect(page.getByText("The GitHub App is not set up on this server yet")).toBeVisible();
   await expect(page.getByRole("button", { name: "Lock the plan" })).toHaveCount(0);
 
-  for (const [path, heading] of [["/", "onplan"], ["/dashboard", "Your projects"], [`/dashboard/${id}`, name], [`/p/${id}`, name], [`/dashboard/${id}/plan`, name], ["/new", "New project"], ["/help", "How it works"], ["/mission", "Mission control"], ["/demo", "Sample project"], ["/login", "Log in"], ["/login?mode=signup", "Create your account"]]) {
+  for (const [path, heading] of [["/", "onplan"], ["/dashboard", "Your projects"], [`/dashboard/${id}`, name], [`/p/${id}/settings`, `${name}`], [`/p/${id}`, name], [`/dashboard/${id}/plan`, name], ["/new", "New project"], ["/help", "How it works"], ["/mission", "Mission control"], ["/demo", "Sample project"], ["/login", "Log in"], ["/login?mode=signup", "Create your account"]]) {
     await page.goto(BASE + path);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(heading);
   }
   await page.goto(`${BASE}/mission`);
   await expect(page.getByRole("link", { name })).toBeVisible();
-  await page.goto(`${BASE}/dashboard/${id}`);
+  await page.goto(`${BASE}/p/${id}/settings`);
   await page.fill("[name=plan]", `# ${name}\n\n## Goal\n\nCount words.\n\n## Milestones\n\n- [ ] **M1** Count — done when: it prints the count\n`);
   await page.getByRole("button", { name: "Save plan" }).click();
   await page.getByRole("link", { name: "public read-only page" }).click();
@@ -53,4 +53,25 @@ test("full walk: sign up, create a project, plan it to the end, and load every p
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
   expect(problems).toEqual([]);
+});
+
+test("Build view: a project with a plan shows the command, the next milestone and a working copy button, on a phone too", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await signUp(page);
+  const id = await createProject(page, "Counter", `octo/${uniq("counter")}`);
+  await page.fill("[name=plan]", "# Counter\n\n## Goal\n\nCount words.\n\n## Milestones\n\n- [ ] **M1** Count — check: `npm test` — done when: it follows D1\n\n## Decisions\n\n- **D1** (2026-12-01) Words are split on spaces.\n");
+  await page.getByRole("button", { name: "Save plan" }).click();
+  await page.waitForURL(`**/p/${id}/settings?**`);
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto(`${BASE}/p/${id}`);
+  await expect(page.locator(".steps [aria-current=step]")).toHaveText("Build");
+  await expect(page.getByRole("region", { name: "Your first build" }).getByRole("listitem")).toHaveCount(4);
+  await expect(page.getByRole("heading", { name: "M1 Count" })).toBeVisible();
+  await expect(page.getByText("Words are split on spaces.")).toBeVisible();
+  await page.getByRole("button", { name: "Copy the command" }).click();
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^git clone https?:\/\/\S+\/octo\/counter\S+\.git\ncd counter\S+\nclaude mcp add .*Bearer plm_\S+"\nclaude$/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing wider than the screen").toBe(true);
+  await page.goto(`${BASE}/p/${id}/settings`);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing wider than the screen").toBe(true);
 });

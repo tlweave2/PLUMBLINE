@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { PLAN } from "./plan.mjs";
 const B = process.env.E2E_BASE ?? "http://localhost:3113"; let cookie = ""; const log = (...a) => console.log(...a);
 const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exit(1); } log("ok  ", m); };
 const req = async (path, o = {}) => { const r = await fetch(B + path, { redirect: "manual", ...o, headers: { origin: B, cookie, ...(o.headers ?? {}) } }); const sc = r.headers.getSetCookie?.() ?? []; for (const c of sc) { const kv = c.split(";")[0]; if (kv.endsWith("=")) continue; cookie = [...cookie.split("; ").filter((c) => c && c.split("=")[0] !== kv.split("=")[0]), kv].join("; "); } return r; };
@@ -27,20 +28,16 @@ r = await req("/api/projects", form({ name: "Todo App", repo: "acme/app", descri
 must(r.headers.get("location").endsWith("/new?repo=acme%2Fapp") && cookie.includes("plm_idea="), "asking /api/projects for a plan goes to New project with the repo and description carried over");
 must((await (await req("/new?repo=acme%2Fapp")).text()).includes("A todo app for students"), "New project shows the carried description");
 r = await req("/api/projects", form({ name: "Todo App", repo: "acme/app" }));
-const manage = r.headers.get("location"); must(manage.includes("/dashboard/t_"), "project created: " + manage);
-const teamId = manage.match(/dashboard\/(t_[^?]+)/)[1];
-await req(`/api/projects/${teamId}/generate`, form({ description: "A todo app for students", from_repo: "1" }));
-await waitPage(`/dashboard/${teamId}`, "Design drafted", "AI drafts the Design from the description and the repo");
-await req(`/api/projects/${teamId}/design-answer`, form({ answers: "Use SQLite." }));
-await waitPage(`/dashboard/${teamId}`, "Design updated", "answering updates the first Design");
-await req(`/api/projects/${teamId}/design-approve`, form({}));
-await waitPage(`/dashboard/${teamId}`, "plan written by AI", "project created, AI wrote the plan");
-const seen = await (await fetch("http://localhost:3222/__seen")).json();
-must(seen[0].user.includes("better-sqlite3") && seen[0].user.includes("init todo app"), "plan prompt included the repo's package.json and commits");
-const html = await waitPage(`/dashboard/${teamId}`, "Persistence", "manage page shows the plan");
+const manage = r.headers.get("location"); must(manage.includes("/p/t_"), "project created: " + manage);
+const teamId = manage.match(/p\/(t_[^?]+)/)[1];
+const token0 = decodeURIComponent((cookie.match(/plm_flash=([^;]+)/) ?? [])[1] ?? "");
+await req(`/api/projects/${teamId}/plan`, form({ plan: PLAN }));
+const html = await waitPage(`/p/${teamId}`, "Persistence", "a project with a plan and no planner run goes straight to Build");
+must(/aria-current="step"[^>]*>Build/.test(html) && html.includes("Your first build") && html.includes("Bearer " + token0) && html.includes("git clone http://localhost:3222/acme/app.git"), "Build view gives one command with the clone and the new token");
+must((await req(`/dashboard/${teamId}?msg=hi`)).headers.get("location").endsWith(`/p/${teamId}?msg=hi`), "the old project address goes to the new page");
 const token = decodeURIComponent((cookie.match(/plm_flash=([^;]+)/) ?? [])[1] ?? "");
 must(token.startsWith("plm_") && html.includes("Persistence"), "manage page shows the plan and the one-time agent token");
-must((await req("/dashboard/t_other", {})).status === 404, "someone else's project id is a 404");
+must((await req("/p/t_other", {})).status === 404 && (await req("/p/t_other/settings", {})).status === 404, "someone else's project id is a 404");
 must((await fetch(B + `/api/projects/${teamId}/plan`, { ...form({ plan: "x" }), headers: { origin: "http://evil.example.com", cookie, "content-type": "application/x-www-form-urlencoded" } })).status === 403, "cross-site form post is refused");
 
 // --- Claude custom connector flow
@@ -74,25 +71,25 @@ const ref = await (await fetch(asm.token_endpoint, form({ grant_type: "refresh_t
 const pay = JSON.stringify({ action: "closed", installation: { id: 42 }, repository: { full_name: "acme/app" }, pull_request: { number: 6, merged: true, user: { type: "User" }, base: { ref: "main" }, head: { sha: "abc" } } });
 const wh = await fetch(B + "/api/github", { method: "POST", headers: { "x-github-event": "pull_request", "x-hub-signature-256": "sha256=" + createHmac("sha256", "whsec").update(pay).digest("hex") }, body: pay });
 const whj = await wh.json(); must(whj.merged && whj.logged && whj.proposals === 1, "merge webhook logged the PR and filed 1 proposal: " + JSON.stringify(whj));
-const m2 = await (await req(`/dashboard/${teamId}`)).text(); must(m2.includes("Record a decision") && m2.includes("PR #6"), "manage page shows the proposal");
+const m2 = await (await req(`/p/${teamId}`)).text(); must(m2.includes("Record a decision") && m2.includes("PR #6"), "manage page shows the proposal");
 const pid = m2.match(/name="proposal" value="(\d+)"/)[1];
 r = await req(`/api/projects/${teamId}/apply`, form({ proposal: pid })); must(decodeURIComponent(r.headers.get("location")).includes("Recorded D2"), "human applies it: decision recorded");
 const gp2 = await claude.callTool({ name: "get_plan", arguments: {} }); must(gp2.content[0].text.includes("0/2 milestones") && gp2.content[0].text.includes("Merged PR #6") && gp2.content[0].text.includes("Next:"), "agents now see the merged PR in the log and the next check");
-const pub = await (await fetch(B + "/t/" + (await (await req(`/dashboard/${teamId}`)).text()).match(/\/t\/([\w-]+)/)[1])).text(); must(pub.includes("Who has what") && pub.includes("claude-code"), "public team page shows claims");
+const pub = await (await fetch(B + "/t/" + (await (await req(`/p/${teamId}`)).text()).match(/\/t\/([\w-]+)/)[1])).text(); must(pub.includes("Who has what") && pub.includes("claude-code"), "public team page shows claims");
 
 // --- teammates, feed, AI review, delete
-const slug = (await (await req(`/dashboard/${teamId}`)).text()).match(/\/t\/([\w-]+)/)[1];
+const slug = (await (await req(`/p/${teamId}`)).text()).match(/\/t\/([\w-]+)/)[1];
 const feed = await fetch(B + `/t/${slug}/feed.xml`); const feedTxt = await feed.text();
 must(feed.headers.get("content-type").includes("atom") && feedTxt.includes("started persistence"), "public Atom feed lists agent activity");
 r = await req(`/api/projects/${teamId}/review`, form({})); must(decodeURIComponent(r.headers.get("location")).includes("missing item"), "AI review proposes missing work");
-const m3 = await (await req(`/dashboard/${teamId}`)).text(); must(m3.includes("Add a milestone") && m3.includes("Deploy the todo app"), "review proposal shown as 'Add a milestone'");
+const m3 = await (await req(`/p/${teamId}`)).text(); must(m3.includes("Add a milestone") && m3.includes("Deploy the todo app"), "review proposal shown as 'Add a milestone'");
 r = await req(`/api/projects/${teamId}/apply`, form({ proposal: m3.match(/name="proposal" value="(\d+)"/)[1] })); must(decodeURIComponent(r.headers.get("location")).includes("M3"), "applying it adds M3 to the plan");
 r = await req(`/api/projects/${teamId}/invite`, form({})); const inv = decodeURIComponent(cookie.match(/plm_invite=([^;]+)/)[1]); must(inv.startsWith("plminv_"), "owner creates a one-time invite");
 const ownerCookie = cookie; cookie = "";
 r = await req("/api/auth/signup", form({ email: `mate${Date.now()}@example.com`, password: "another long password", next: "/dashboard" }));
-r = await req(`/api/invite/${inv}`, form({})); must(r.headers.get("location").includes(`/dashboard/${teamId}`), "teammate joins through the invite");
+r = await req(`/api/invite/${inv}`, form({})); must(r.headers.get("location").includes(`/p/${teamId}`), "teammate joins through the invite");
 r = await req(`/api/invite/${inv}`, form({})); must(r.headers.get("location").includes("err="), "invite cannot be used twice");
-must((await (await req(`/dashboard/${teamId}`)).text()).includes("Todo App"), "teammate sees the shared project");
+must((await (await req(`/p/${teamId}`)).text()).includes("Todo App"), "teammate sees the shared project");
 r = await req(`/api/projects/${teamId}/delete`, form({ confirm: "Todo App" })); must(r.status === 404 || decodeURIComponent(r.headers.get("location") ?? "").includes("owner") || r.status >= 400 || (r.headers.get("location") ?? "").includes("err="), "teammate cannot delete the project");
 cookie = ownerCookie;
 r = await req(`/api/projects/${teamId}/delete`, form({ confirm: "wrong" })); must(decodeURIComponent(r.headers.get("location")).includes("exactly"), "delete needs the project name typed");
@@ -125,28 +122,20 @@ cookie = ""; r = await req("/api/auth/github"); const gl2 = r.headers.get("locat
 r = await req(`/api/auth/github/callback?code=abc&state=${gs2}`); must(r.status === 303 && r.headers.get("location").endsWith("/dashboard") && cookie.includes("plm_session"), "GitHub callback signs the user in");
 const newPage = await (await req("/new")).text();
 must(newPage.includes("octo-e2e") && newPage.includes("acme/app2") && newPage.includes("Start from an existing repo instead"), "New project shows the GitHub login and their repos to pick from");
-r = await req("/api/quickstart", form({ repo_pick: "acme/app2" }));
-must(r.headers.get("location").endsWith("/new?repo=acme%2Fapp2"), "quick start goes to New project with the repo filled in");
 r = await req("/api/projects", form({ repo: "acme/app2" })); const qs2 = decodeURIComponent(r.headers.get("location"));
-must(qs2.includes("/dashboard/t_"), "a repo alone makes a project: " + qs2);
-const qid = qs2.match(/dashboard\/(t_[^?]+)/)[1];
+must(qs2.includes("/p/t_"), "a repo alone makes a project: " + qs2);
+const qid = qs2.match(/p\/(t_[^?]+)/)[1];
 const qtoken = decodeURIComponent((cookie.match(/plm_flash=([^;]+)/) ?? [])[1] ?? "");
-let qpage = await (await req(`/dashboard/${qid}`)).text();
-must(qpage.includes("App installed on this repo"), "a new project finds the App's installation without waiting for a webhook");
-must(qpage.includes("No plan yet"), "a project without a plan says so and links to the planner");
-must(qpage.includes(".cursor/mcp.json") && qpage.includes(".vscode/mcp.json") && qpage.includes("sync-agents"), "project page has the plan and per-agent setup (Cursor, Copilot, Codex)");
-r = await req(`/api/projects/${qid}/generate`, form({ description: "a todo app", overwrite: "1" }));
-must((r.headers.get("location") ?? "").includes("Working"), "design draft job started");
-const draftPage = await waitPage(`/dashboard/${qid}`, "Design drafted", "AI drafts Design and asks unclear points before milestones");
-must(draftPage.includes("Design drafted") && draftPage.includes("Answer 1 question"), "AI drafts Design and asks unclear points before milestones");
-must(draftPage.includes("Design draft") && draftPage.includes("Which database should store the todos?"), "project page shows the Design draft and its questions");
-r = await req(`/api/projects/${qid}/design-answer`, form({ answers: "Use SQLite." }));
-const answeredPage = await waitPage(`/dashboard/${qid}`, "Design updated", "answering updates the Design");
-must(answeredPage.includes("Design updated") && answeredPage.includes("approve the Design"), "answering updates the Design and milestones wait for approval");
-r = await req(`/api/projects/${qid}/design-approve`, form({}));
-const approvedPage = await waitPage(`/dashboard/${qid}`, "Design approved and plan written by AI", "user approval writes the milestones");
-must(approvedPage.includes("Design approved and plan written by AI") && approvedPage.includes("Persistence"), "user approval writes the milestones");
-must(approvedPage.includes("Design") && approvedPage.includes("not built"), "project page shows which Design items are built and not built");
+let qpage = await (await req(`/p/${qid}`)).text();
+must(qpage.includes("Start a plan"), "a project without a plan starts at the idea");
+let qset = await (await req(`/p/${qid}/settings`)).text();
+must(qset.includes("App installed on this repo"), "a new project finds the App's installation without waiting for a webhook");
+must(qset.includes("No plan yet"), "settings of a project without a plan say so and link to the planner");
+must(qset.includes(".cursor/mcp.json") && qset.includes(".vscode/mcp.json") && qset.includes("sync-agents"), "settings have per-agent setup (Cursor, Copilot, Codex)");
+must((await fetch(B + "/api/plan", { method: "PUT", body: PLAN, headers: { authorization: `Bearer ${qtoken}`, "content-type": "text/markdown" } })).ok, "an agent token can push a plan");
+qpage = await (await req(`/p/${qid}`)).text();
+must(qpage.includes("Persistence") && qpage.includes("not built"), "Build view shows which Design items are built and not built");
+must((await (await req(`/p/${qid}?plan=new`)).text()).includes("Start a plan"), "a project with a plan can be planned again");
 
 const demo = await fetch(B + "/demo", { redirect: "manual" }); must(demo.status === 303 && demo.headers.get("location").endsWith("/t/demo"), "/demo redirects to the sample project");
 const dpage = await (await fetch(B + "/t/demo")).text(); must(dpage.includes("sample project") && dpage.includes("ben/cursor") && dpage.includes("Out of scope"), "anyone can click through the demo without signing up");
@@ -164,9 +153,9 @@ r = await req(`/api/projects/${qid}/repo`, form({ repo: "acme/agents" }));
 const agentPush = JSON.stringify({ ref: "refs/heads/main", after: "agents1", installation: { id: 9 }, repository: { full_name: "acme/agents", default_branch: "main" }, commits: [{ added: ["AGENTS.md"], modified: [], removed: [] }] });
 const agentWh = await fetch(B + "/api/github", { method: "POST", headers: { "x-github-event": "push", "x-hub-signature-256": "sha256=" + createHmac("sha256", "whsec").update(agentPush).digest("hex") }, body: agentPush });
 must(agentWh.status === 200 && (await agentWh.json()).agentCheck, "push webhook ran the hosted agent-file check");
-const agentPage = await (await req(`/dashboard/${qid}`)).text();
-must(agentPage.includes("Agent files") && agentPage.includes("Not ready"), "dashboard shows the Agent files block and Not ready");
-must(agentPage.includes("Propose fix"), "dashboard shows the Propose fix button");
+const agentPage = await (await req(`/p/${qid}`)).text();
+must(agentPage.includes("Agent files") && agentPage.includes("Not ready"), "Build view shows the Agent files block and Not ready");
+must(agentPage.includes("Propose fix"), "Build view shows the Propose fix button");
 r = await req(`/api/projects/${qid}/propose-fix`, form({}));
 must(decodeURIComponent(r.headers.get("location") ?? "").includes("Opened a pull request"), "Propose fix opens a pull request");
 const parseW = (w) => ({ ...w, body: typeof w.body === "string" && w.body ? (() => { try { return JSON.parse(w.body); } catch { return w.body; } })() : w.body });
@@ -217,7 +206,7 @@ planPage = await waitPage(`/p/${qid}`, "A first look", "outlines agree and previ
 must(planPage.includes("words: 2") && planPage.includes("rough layouts, not the final style") && planPage.includes("Word count"), "preview shows each confirmed example and the rough screen layout");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "preview-answer", preview_E1: "ok", preview_E2: "ok", preview_E3: "ok", preview_SCR1: "ok" }));
 planPage = await waitPage(`/p/${qid}`, "The plan is ready", "preview approved and plan finished");
-must(planPage.includes("SPEC.md") && planPage.includes("DECISIONS.md") && planPage.includes("Lock the plan") && planPage.includes("Change this decision") && planPage.includes("Block the agent from finishing while the check fails"), "done screen lists final files, decisions, the hook box and the Lock button");
+must(planPage.includes("SPEC.md") && planPage.includes("DECISIONS.md") && planPage.includes("Lock the plan") && planPage.includes("Block the agent from finishing while the check fails"), "done screen lists final files, decisions, the hook box and the Lock button");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "lock", stop_hook: "1" }));
 let lockLoc = new URL(r.headers.get("location"));
 await waitPage(lockLoc.pathname + lockLoc.search, "stays unlocked until the pull request is merged", "plan PR opened and stays unlocked until merged");
@@ -240,8 +229,18 @@ const msJson = await msList.json();
 must(msList.status === 200 && msJson.milestones.some((m) => m.id === "M1" && m.check === "npm test"), "GET /api/milestones lists the open milestone and its check");
 const mc = await fetch(B + "/api/milestone-check", { method: "POST", headers: { authorization: `Bearer ${qtoken}`, "content-type": "application/json" }, body: JSON.stringify({ repo: "acme/agents", commit: "agents1", results: [{ milestone: "M1", passed: true, outputTail: "" }] }) });
 must(mc.status === 200 && (await mc.json()).stored === 1, "POST /api/milestone-check accepts a passing result on the default branch");
-const donePage = await (await req(`/dashboard/${qid}`)).text();
-must(donePage.includes("M1") && donePage.includes("last result: pass") && donePage.includes("built"), "project page shows the milestone done and the Design item built");
+/** onplan's plan PR is merged: GitHub reports it with the App, a bot, as the author. */
+const mergePlanPr = async (loc) => {
+  const body = JSON.stringify({ action: "closed", number: 1, installation: { id: 9 }, repository: { full_name: "acme/agents" }, pull_request: { number: 1, merged: true, html_url: /https?:\S+?(?=\.? |\.?$)/.exec(decodeURIComponent(loc.search.replace(/\+/g, " ")))?.[0], user: { type: "Bot" }, base: { ref: "main" } } });
+  return (await fetch(B + "/api/github", { method: "POST", headers: { "x-github-event": "pull_request", "x-hub-signature-256": "sha256=" + createHmac("sha256", "whsec").update(body).digest("hex") }, body })).json();
+};
+must((await (await req(`/p/${qid}`)).text()).includes("Merge the plan PR on GitHub"), "until the merge the page links to the plan PR");
+must((await mergePlanPr(lockLoc)).planLocked, "merging the plan PR locks the plan");
+const donePage = await (await req(`/p/${qid}`)).text();
+must(donePage.includes("M1") && donePage.includes("last result: pass") && donePage.includes("built"), "Build view shows the milestone done and the Design item built");
+must((await (await req(`/p/${qid}/settings`)).text()).includes("Change this decision"), "settings list the decisions to change");
+r = await fetch(B + "/api/milestone-check", { method: "POST", headers: { authorization: `Bearer ${qtoken}`, "content-type": "application/json" }, body: JSON.stringify({ repo: "acme/agents", commit: "agents1", results: [{ milestone: "M1", passed: false, outputTail: "1 test failed: counts words" }] }) });
+must((await (await req(`/p/${qid}`)).text()).includes("1 test failed: counts words"), "Build view shows a failing check with its output");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "change-decision", decision_id: "DEC-01", new_decision: "Users are editors who write long documents", why: "the product is for editors" }));
 must((r.headers.get("location") ?? "").includes("Working"), "decision change starts a replan run");
 planPage = await waitPage(`/p/${qid}`, "Your choices", "change decision replan asks the person");
@@ -255,6 +254,7 @@ await waitPage(lockLoc.pathname + lockLoc.search, "stays unlocked until the pull
 allWrites = (await (await fetch("http://localhost:3222/__writes")).json()).map(parseW);
 const updatePrs = allWrites.filter((w) => w.url.endsWith("/repos/acme/agents/pulls") && w.body?.title === "Plan: update 1");
 must(updatePrs.length === 1, "mock GitHub received one Plan: update 1 pull request");
+must((await mergePlanPr(lockLoc)).planLocked, "merging the update locks the plan again");
 
 // --- mission control: project and open PR on one page; a localhost Coolify URL is refused
 r = await req(`/api/projects/${qid}/deploy-setting`, form({ kind: "coolify", coolify_url: "http://localhost:3222", coolify_token: "tok", coolify_app_uuid: "app1" }));
@@ -271,7 +271,7 @@ const noAuth = await fetch(B + "/api/races", { method: "POST", headers: { "conte
 must(noAuth.status === 401, "race upload without a token gets 401");
 const up = await fetch(B + "/api/races", { method: "POST", headers: { authorization: `Bearer ${qtoken}`, "content-type": "application/json" }, body: JSON.stringify({ results: [raceRes] }) });
 must(up.status === 200 && (await up.json()).stored === 1, "race result uploaded with the agent token");
-const racePage = await (await req(`/dashboard/${qid}`)).text();
+const racePage = await (await req(`/p/${qid}`)).text();
 must(racePage.includes("Scoreboard") && racePage.includes("race/step-1-claude"), "project page shows the Scoreboard block");
 
 // --- the Repo step: onplan makes a private repo and saves the plan in it
@@ -304,6 +304,6 @@ must(/aria-current="step"[^>]*>Build/.test(builtPage) && builtPage.includes(ownT
 r = await req(`/api/projects/${qid}/source-setting`, form({ source: "hosted" }));
 must(decodeURIComponent(r.headers.get("location") ?? "").includes("Source of truth: the hosted copy"), "source switched to hosted for the old-plan check");
 r = await req(`/api/projects/${qid}/plan`, form({ plan: "# Old\n\n## Goal\n\nA simple old plan with no Design section.\n\n## Milestones\n\n- [ ] **M1** Old — owner: x — done when: y\n\n## Decisions\n\n- **D1** (2026-12-01) Keep it.\n" }));
-const oldPage = await (await req(`/dashboard/${qid}`)).text();
+const oldPage = await (await req(`/p/${qid}`)).text();
 must(oldPage.includes("no Design section yet"), "old plans show a prompt to add a Design section");
 log("\nALL PASSED"); await claude.close(); await code.close();

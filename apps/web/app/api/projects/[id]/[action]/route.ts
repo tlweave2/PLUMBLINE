@@ -1,4 +1,4 @@
-import { sendDigest, validWebhook, createInvite, deleteProject, removeMember, reviewProject, rotateToken, shareAgentToken, parseRepoInput, writebackPlan, readAgentInput, proposeAgentFix, savePlan, saveDeploySetting, repoDefaultBranch, enqueueJob, jobLabel, runUrlChecks } from "@onplan/server";
+import { sendDigest, validWebhook, createInvite, deleteProject, removeMember, reviewProject, rotateToken, shareAgentToken, parseRepoInput, writebackPlan, readAgentInput, proposeAgentFix, savePlan, saveDeploySetting, repoDefaultBranch, runUrlChecks } from "@onplan/server";
 import { baseUrl, getHub } from "../../../../../lib/hub";
 import { rateLimit } from "../../../../../lib/ratelimit";
 import { memberOf, redirect, sessionSecret } from "../../../../../lib/auth";
@@ -8,6 +8,8 @@ import { formRoute, userMessage } from "../../../../../lib/form";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+const BUILD_ACTIONS = new Set(["apply", "dismiss", "propose-fix", "url-checks"]);
+
 export const POST = formRoute(async (req: Request, { params }: { params: Promise<{ id: string; action: string }> }) => {
   const { id, action } = await params;
   const m = await memberOf(req, id);
@@ -15,7 +17,9 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
   const { team, user } = m;
   const hub = await getHub();
   const f = new URLSearchParams(await req.text());
-  const back = (msg: string, err = false, headers: Record<string, string> = {}) => redirect(`/dashboard/${id}?${err ? "err" : "msg"}=${encodeURIComponent(msg)}`, req, headers);
+  // Forms on the Build view go back there; the rest are on Settings.
+  const page = BUILD_ACTIONS.has(action) || f.get("to") === "build" ? `/p/${id}` : `/p/${id}/settings`;
+  const back = (msg: string, err = false, headers: Record<string, string> = {}, to = page) => redirect(`${to}?${err ? "err" : "msg"}=${encodeURIComponent(msg)}`, req, headers);
 
   try {
     switch (action) {
@@ -28,32 +32,11 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
         await hub.setSourceOfTruth(id, source);
         return back(`Source of truth: ${source === "repo" ? "the repo" : "the hosted copy"}.`);
       }
-      case "generate": {
-        if (!getLlm()) return back("AI plan generation needs ANTHROPIC_API_KEY on the server.", true);
-        const job = await enqueueJob(hub, id, "design-draft", {
-          description: (f.get("description") ?? "").trim(),
-          fromRepo: f.get("from_repo") === "1",
-          overwrite: f.get("overwrite") === "1",
-        });
-        return back(`Working: ${jobLabel(job)}. This page refreshes by itself.`);
-      }
-      case "design-answer": {
-        if (!getLlm()) return back("AI plan generation needs ANTHROPIC_API_KEY on the server.", true);
-        const answers = (f.get("answers") ?? "").trim();
-        if (!answers) return back("Write answers to the design questions first", true);
-        const job = await enqueueJob(hub, id, "design-answer", { answers });
-        return back(`Working: ${jobLabel(job)}. This page refreshes by itself.`);
-      }
-      case "design-approve": {
-        if (!getLlm()) return back("AI plan generation needs ANTHROPIC_API_KEY on the server.", true);
-        const job = await enqueueJob(hub, id, "design-approve", {});
-        return back(`Working: ${jobLabel(job)}. This page refreshes by itself.`);
-      }
       case "rotate": {
         const shared = team.secretSetAt ? await shareAgentToken(hub, id, githubFor(team)) : undefined;
         const token = shared?.token ?? (await rotateToken(hub, id));
         if (team.secretSetAt && !shared?.stored) await hub.setSecretSet(id, false);
-        return back(`New agent token created. The old one no longer works.${team.secretSetAt ? (shared?.stored ? ` The ONPLAN_TOKEN secret in ${team.repo} is updated too.` : ` Update the ONPLAN_TOKEN secret in ${team.repo} by hand: GitHub refused the change.`) : ""}`, false, { "set-cookie": `plm_flash=${encodeURIComponent(token)}; Path=/dashboard; HttpOnly; SameSite=Lax; Max-Age=120` });
+        return back(`New agent token created. The old one no longer works.${team.secretSetAt ? (shared?.stored ? ` The ONPLAN_TOKEN secret in ${team.repo} is updated too.` : ` Update the ONPLAN_TOKEN secret in ${team.repo} by hand: GitHub refused the change.`) : ""}`, false, { "set-cookie": `plm_flash=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=120` });
       }
       case "repo": {
         const repo = parseRepoInput(f.get("repo"));
@@ -72,13 +55,13 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
       case "review": {
         const llm = getLlm();
         if (!llm) return back("The plan review needs ANTHROPIC_API_KEY on the server.", true);
-        if (!team.planMd.trim()) return back("Write or generate a plan first.", true);
+        if (!team.planMd.trim()) return back("Write a plan first.", true);
         const r = await reviewProject(hub, team, llm, githubFor(team));
-        return back(r.proposed ? `The review found ${r.proposed} missing item${r.proposed === 1 ? "" : "s"}; see "Keeping up" below.` : "The review found nothing missing.");
+        return back(r.proposed ? `The review found ${r.proposed} missing item${r.proposed === 1 ? "" : "s"}; apply or dismiss ${r.proposed === 1 ? "it" : "them"} below.` : "The review found nothing missing.", false, {}, r.proposed ? `/p/${id}` : page);
       }
       case "invite": {
         const t = await createInvite(hub, user.id, id);
-        return back("Invite link created. It works once and expires in 7 days.", false, { "set-cookie": `plm_invite=${encodeURIComponent(t)}; Path=/dashboard; HttpOnly; SameSite=Lax; Max-Age=120` });
+        return back("Invite link created. It works once and expires in 7 days.", false, { "set-cookie": `plm_invite=${encodeURIComponent(t)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=120` });
       }
       case "remove-member":
         await removeMember(hub, user.id, id, f.get("user") ?? "");
@@ -121,7 +104,7 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
           token: f.get("coolify_token") ?? undefined,
           appUuid: f.get("coolify_app_uuid") ?? undefined,
         }, sessionSecret());
-        const headers: Record<string, string> = r.hookToken ? { "set-cookie": `plm_coolify_hook=${encodeURIComponent(r.hookToken)}; Path=/dashboard; HttpOnly; SameSite=Lax; Max-Age=120` } : {};
+        const headers: Record<string, string> = r.hookToken ? { "set-cookie": `plm_coolify_hook=${encodeURIComponent(r.hookToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=120` } : {};
         return back(kind === "coolify" ? "Coolify deploy settings saved. Copy the notification URL now; it is shown once." : `Deploy source: ${kind}.`, false, headers);
       }
       case "writeback-setting":

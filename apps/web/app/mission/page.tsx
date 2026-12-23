@@ -8,7 +8,7 @@ import { Notice } from "../../components/notice";
 export const dynamic = "force-dynamic";
 
 function status(r: MissionRow) {
-  if (!r.repo) return <><a href={`/dashboard/${r.id}`}>No repo linked</a></>;
+  if (!r.repo) return <><a href={`/p/${r.id}`}>No repo linked</a></>;
   const slug = process.env.GITHUB_APP_SLUG;
   const app = !appConfigured() ? "The GitHub App is not set up on this server, so private repos can't be read." : !r.installed ? "The onplan App is not installed on this repo." : "";
   return (

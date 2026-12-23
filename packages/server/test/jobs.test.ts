@@ -19,7 +19,7 @@ test("enqueueJob refuses a second queued or running job of the same kind for a p
   assert.equal(first.status, "queued");
   assert.equal(jobLabel(first), "drafting the plan");
   await assert.rejects(() => enqueueJob(h, team.id, "plan-step", { step: "draft" }), /A plan step is already running for this project\./);
-  const other = await enqueueJob(h, team.id, "design-draft", {});
+  const other = await enqueueJob(h, team.id, "plan-run", {});
   assert.equal(other.status, "queued");
 });
 

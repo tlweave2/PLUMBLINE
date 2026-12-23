@@ -36,7 +36,7 @@ export async function startProject(page, idea) {
   await newProject(page).getByRole("button", { name: "Start" }).click();
 }
 
-/** Create a project without a plan and open its settings page. Returns the project id. */
+/** Create a project without a plan and open its settings. Returns the project id. */
 export async function createProject(page, name = uniq("Project"), repo) {
   await page.goto(`${BASE}/dashboard`);
   // Posted from the page, as a form would be; there is no button for this any more.
@@ -46,8 +46,9 @@ export async function createProject(page, name = uniq("Project"), repo) {
     document.body.append(f);
     f.submit();
   }, { name, ...(repo ? { repo } : {}) });
-  await page.waitForURL("**/dashboard/t_**");
+  await page.waitForURL("**/p/t_**");
   const id = /t_[\w-]+/.exec(page.url())[0];
+  await page.goto(`${BASE}/p/${id}/settings`);
   return id;
 }
 

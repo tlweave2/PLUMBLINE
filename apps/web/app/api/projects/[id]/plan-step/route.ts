@@ -48,7 +48,7 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
       if (await activeJob(hub, id)) return back("Wait for the running step to finish, then start over.", true);
       const run = await activeRun(hub.db, id);
       if (run) await saveRunMeta(hub.db, id, run.id, { phase: run.phase, round: run.round, spentUsd: run.spentUsd, status: "archived" });
-      return back("Ready for a new plan. The old run is kept but no longer shown.");
+      return redirect(`/p/${id}?plan=new&msg=${encodeURIComponent("Ready for a new plan. The old run is kept but no longer shown.")}`, req);
     }
     if (step === "change-decision") {
       await startDecisionChange(hub, team, user.id, (f.get("decision_id") ?? "").trim(), f.get("new_decision") ?? "", f.get("why") ?? "", { github: githubFor(team) });

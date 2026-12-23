@@ -12,7 +12,7 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
   if (!sameOrigin(req)) return new Response("Cross-site request refused", { status: 403 });
   try {
     const team = await acceptInvite(await getHub(), user.id, token);
-    return redirect(`/dashboard/${team.id}?msg=${encodeURIComponent(`You joined ${team.name}.`)}`, req);
+    return redirect(`/p/${team.id}?msg=${encodeURIComponent(`You joined ${team.name}.`)}`, req);
   } catch (e: any) {
     return redirect(`/dashboard?err=${encodeURIComponent(userMessage(e))}`, req);
   }

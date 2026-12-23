@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { draftPlan, importPlan, findChoices, revisePlan, strangerRead, outlineBuild, outlineDiff, writeAcceptance, generatePlan, draftDesign, completeDesignPlan, type Llm } from "../src/index.js";
+import { draftPlan, importPlan, findChoices, revisePlan, strangerRead, outlineBuild, outlineDiff, writeAcceptance, generatePlan, type Llm } from "../src/index.js";
 
 async function maxTokensOf(run: (llm: Llm) => Promise<unknown>): Promise<number | undefined> {
   let seen: number | undefined;
@@ -28,8 +28,6 @@ test("planflow calls pass the expected maxTokens", async () => {
   assert.equal(await maxTokensOf((llm) => writeAcceptance({ planFiles: {}, step: 1 }, llm)), 8000);
 });
 
-test("generate and design calls pass the larger maxTokens", async () => {
+test("generate calls pass the larger maxTokens", async () => {
   assert.equal(await maxTokensOf((llm) => generatePlan(llm, { description: "x", today: "2026-12-22" })), 8000);
-  assert.equal(await maxTokensOf((llm) => draftDesign(llm, { description: "x", today: "2026-12-22" })), 6000);
-  assert.equal(await maxTokensOf((llm) => completeDesignPlan(llm, { description: "x", today: "2026-12-22" }, [{ id: "S1", number: 1, text: "Shows a todo list screen." }])), 8000);
 });

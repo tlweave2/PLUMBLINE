@@ -29,7 +29,7 @@ export default function Help() {
       <h3>What does it cost?</h3>
       <p>onplan is free. The planner uses AI, and every step shows what has been spent. Each project has a monthly cap on this server.</p>
       <h3>How do I change a decision later?</h3>
-      <p>Open the finished plan, find the decision, and write the new one with a reason. onplan updates the plan and opens a pull request for you to merge.</p>
+      <p>Open the project's Settings, find the decision, and write the new one with a reason. onplan updates the plan and opens a pull request for you to merge.</p>
     </>
   );
 }

@@ -6,6 +6,7 @@ const HINTS = {
   repo: ["Pick where the code lives. A new repo is private and only you can see it.", "onplan saves the plan in the repo and gives you the command for your agent."],
   access: ["Let onplan's GitHub App into the repo. GitHub asks you to confirm.", "Come back here and onplan saves the plan in the repo."],
   save: ["Press Lock the plan.", "onplan gives you the command for your agent."],
+  build: ["Give your agent the command below.", "The agent builds one milestone at a time. Each one is done when its check passes."],
   waiting: ["Nothing to do. This page moves on by itself.", ""],
 } as const;
 
