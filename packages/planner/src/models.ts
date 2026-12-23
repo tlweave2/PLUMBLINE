@@ -26,11 +26,21 @@ export interface CallResult {
   usage?: { input: number; output: number };
 }
 
+export interface CallImage {
+  /** Where the image came from (a file path on the CLI, or upload:<sha256> on the website). */
+  path: string;
+  mediaType: "image/png" | "image/jpeg" | "image/webp";
+  /** Base64 image bytes, sent to the model and never written to the call record. */
+  data: string;
+  sha256: string;
+}
+
 export interface CallRequest {
   /** Stable id for this call within the run, for example "r1-outline-claude". */
   callId: string;
   system: string;
   user: string;
+  images?: CallImage[];
 }
 
 export interface ModelClient {
@@ -51,11 +61,17 @@ export function anthropicClient(spec: ModelSpec, apiKey: string): ModelClient {
   return {
     spec,
     async call(req) {
+      const content = req.images?.length
+        ? [
+            ...req.images.map((im) => ({ type: "image", source: { type: "base64", media_type: im.mediaType, data: im.data } })),
+            { type: "text", text: req.user },
+          ]
+        : req.user;
       const params: any = {
         model: spec.model ?? "claude-sonnet-5-6",
         max_tokens: spec.maxTokens ?? 64000,
         system: req.system,
-        messages: [{ role: "user", content: req.user }],
+        messages: [{ role: "user", content }],
       };
       let message: any;
       if (official) {
@@ -99,6 +115,9 @@ export function manualClient(spec: ModelSpec, dir: string): ModelClient {
         "",
         "## Input",
         "",
+        ...(req.images?.length
+          ? ["### Images to attach to this chat", ...req.images.map((im) => `- ${im.path} (${im.mediaType}, sha256 ${im.sha256})`), "", "Attach these image files to the message before sending.", ""]
+          : []),
         req.user,
         "",
         "---",

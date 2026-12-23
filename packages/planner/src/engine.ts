@@ -1,20 +1,23 @@
 import path from "node:path";
 import crypto from "node:crypto";
 import { PlanConfig, validateConfig } from "./config.js";
-import { ModelClient, NeedsManualAnswer, anthropicClient, manualClient } from "./models.js";
+import { CallImage, ModelClient, NeedsManualAnswer, anthropicClient, manualClient } from "./models.js";
 import { Prompt, loadPrompt, loadTemplateFile } from "./prompts.js";
 import { extractJson } from "./json.js";
 import { Catalog, CatalogAddition, loadCatalog, normalise, questionsFor } from "./catalog.js";
 import { Finding, blocking, lintPlanFiles } from "./lint.js";
 import { Item, Outline, collectItems, validateOutline } from "./collect.js";
 import { Choice, appendDecisions, coverLeftovers, parseAnswers, renderAnswers, resolve, validateChoices } from "./choices.js";
-import { PLAN_FILE_NAMES, PlanFiles, backticked, looksLikePath, parseSteps } from "./planfiles.js";
+import { PLAN_FILE_NAMES, PlanFiles, backticked, decisionIds, looksLikePath, parseSteps } from "./planfiles.js";
 import { IntentDraft, Preview, exampleIds, ideaSentences, lintTrace, numbered, parseIntentAnswers, parsePreviewAnswers, renderIntentAnswers, renderPreviewAnswers, validateIntent, writeIntentFiles } from "./intent.js";
 import { ReviseAnswer, applyReviseAnswer } from "./revise.js";
 import { readRepoFileFromDir, type Source } from "./source.js";
 import { FsStore, RunStore } from "./store.js";
+import { IntakeForm, intakeDecisions, intakeItems, intakeQuestionAnswers, isYouChoose, normaliseIntake, renderIntake, renderIntakeDecisions, type IntakeDecision } from "./intake.js";
+import { loadImageFromPath } from "./images.js";
+import { validateScreens } from "./layout.js";
 
-export const PROMPT_NAMES = ["intent", "draft", "import", "outline", "sort", "revise", "preview", "generalize"] as const;
+export const PROMPT_NAMES = ["intent", "draft", "import", "outline", "sort", "revise", "preview", "generalize", "look"] as const;
 export type PromptName = (typeof PROMPT_NAMES)[number];
 
 export interface RoundRecord {
@@ -28,7 +31,7 @@ export interface RoundRecord {
 
 export interface State {
   version: 1;
-  source: { kind: Source["kind"] | "locked"; path: string; buildTypes: string[]; tree: string[] };
+  source: { kind: Source["kind"] | "locked"; path: string; buildTypes: string[]; tree: string[]; intake?: IntakeForm };
   phase: "intent" | "intent_answer" | "draft" | "sort" | "answer" | "outline" | "preview" | "preview_answer" | "finalize" | "done" | "stopped";
   /** Which end state a "finalize" phase is finishing as. */
   finalPhase?: "done" | "stopped";
@@ -47,6 +50,8 @@ export interface State {
   notes?: string[];
   /** Tokens per model; "estimated" counts manual answers whose tokens were estimated from length. */
   usage: Record<string, { calls: number; input: number; output: number; estimated: number }>;
+  /** Set for a replan started by a person changing one locked decision. */
+  change?: { from: string; to: string; why: string };
   /** Exact versions that made this plan, so it can be re-checked under newer rules. */
   record: { prompts: Record<string, { file: string; sha256: string }>; catalogVersion: number; catalogSha256: string; catalogFile?: string; models: Record<string, string> };
   createdAt: string;
@@ -72,6 +77,10 @@ export interface Deps {
   store?: RunStore;
   /** Read a repo file for repoContext (GitHub on the website, the local folder for the CLI). */
   readRepoFile?: (rel: string) => string | undefined | Promise<string | undefined>;
+  /** Load an image listed in intake.md (uploads on the website, files on the CLI). */
+  loadImage?: (path: string) => CallImage | undefined | Promise<CallImage | undefined>;
+  /** For a replan: the locked decision the person changed and its replacement. */
+  change?: { from: string; to: string; why: string };
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -135,7 +144,7 @@ export class PlanRun {
     const now = new Date().toISOString();
     run.state = {
       version: 1,
-      source: { kind: source.kind, path: source.path, buildTypes: source.buildTypes, tree: source.tree },
+      source: { kind: source.kind, path: source.path, buildTypes: source.buildTypes, tree: source.tree, ...(source.intake ? { intake: normaliseIntake(source.intake) } : {}) },
       phase: "intent",
       round: 0,
       onlySteps: [],
@@ -150,6 +159,14 @@ export class PlanRun {
     run.write("input/source.txt", source.text);
     run.write("input/sentences.json", j(source.kind === "idea" ? ideaSentences(source.text) : []));
     if (Object.keys(source.existingPlan).length) run.write("input/existing-plan.json", j(source.existingPlan));
+    if (source.intake) {
+      const form = normaliseIntake(source.intake);
+      const decisions = intakeDecisions(form, (deps.today ?? today)());
+      run.write("input/intake.md", renderIntake(form));
+      run.write("input/intake.json", j({ form, decisions }));
+      run.write("plan/INTAKE.md", renderIntake(form));
+      if (decisions.length) run.write("plan/DECISIONS.md", renderIntakeDecisions(decisions, (deps.today ?? today)()));
+    }
     run.save();
     return run;
   }
@@ -168,6 +185,7 @@ export class PlanRun {
       dismissed: [],
       rounds: [],
       usage: {},
+      ...(deps.change ? { change: deps.change } : {}),
       record: { prompts: {}, catalogVersion: catalog.version, catalogSha256: sha256, catalogFile: deps.catalogFile ? path.resolve(deps.catalogFile) : undefined, models: Object.fromEntries(deps.config.models.map((m) => [m.id, `${m.api}:${m.model ?? ""}`])) },
       createdAt: now,
       updatedAt: now,
@@ -187,15 +205,27 @@ export class PlanRun {
     if (!store.exists("state.json")) throw new Error(`No plan run in ${abs}. Start one with: npm run plan -- <idea file or repo folder> --dir ${dir}`);
     const config = deps.config ?? (JSON.parse(store.read("config.json")) as PlanConfig);
     const state = JSON.parse(store.read("state.json")) as State;
-    const run = new PlanRun(abs, { ...deps, config, store, catalogFile: deps.catalogFile ?? state.record.catalogFile });
+    const change = deps.change ?? state.change;
+    const run = new PlanRun(abs, { ...deps, config, store, catalogFile: deps.catalogFile ?? state.record.catalogFile, ...(change ? { change } : {}) });
     run.state = state;
     return run;
   }
 
   /** The plan files plus the person's confirmed intent and examples, for every reader. */
   fullPlanText(files: PlanFiles): string {
-    const extra = ["INTENT.md", "EXAMPLES.md"].filter((n) => this.exists(`plan/${n}`)).map((n) => `===== FILE: ${n} =====\n\n${this.read(`plan/${n}`)}`);
+    const extra = ["INTENT.md", "EXAMPLES.md", "INTAKE.md", "LOOK.md"].filter((n) => this.exists(`plan/${n}`)).map((n) => `===== FILE: ${n} =====\n\n${this.read(`plan/${n}`)}`);
     return `${planText(files)}${extra.length ? `\n\n${extra.join("\n\n")}` : ""}`;
+  }
+
+  private intake(): { form: IntakeForm; decisions: IntakeDecision[] } | undefined {
+    if (!this.exists("input/intake.json")) return undefined;
+    try {
+      const d = JSON.parse(this.read("input/intake.json")) as { form?: Partial<IntakeForm>; decisions?: IntakeDecision[] };
+      const form = normaliseIntake(d.form ?? {});
+      return { form, decisions: d.decisions ?? intakeDecisions(form, (this.deps.today ?? today)()) };
+    } catch {
+      return undefined;
+    }
   }
 
   sentences(): string[] {
@@ -246,7 +276,7 @@ export class PlanRun {
     return this.prompts.get(name)!;
   }
 
-  private async call(name: PromptName, modelId: string, user: string, suffix = ""): Promise<string> {
+  private async call(name: PromptName, modelId: string, user: string, suffix = "", images?: CallImage[]): Promise<string> {
     const pr = this.prompt(name);
     const callId = `r${this.state.round}-${name}-${modelId}${suffix}`;
     const rec = `calls/${callId}.json`;
@@ -258,7 +288,7 @@ export class PlanRun {
     if (budget !== undefined && client.spec.api === "anthropic" && spent >= budget) {
       throw new BudgetReached(`This run has spent about $${spent.toFixed(2)}, which reaches budgetUsd ($${budget}). Raise budgetUsd in config.json and run the same command again to go on.`);
     }
-    const result = await client.call({ callId, system: pr.text, user });
+    const result = await client.call({ callId, system: pr.text, user, ...(images?.length ? { images } : {}) });
     const response = result.text;
     const u = (this.state.usage[modelId] ??= { calls: 0, input: 0, output: 0, estimated: 0 });
     u.calls += 1;
@@ -270,14 +300,14 @@ export class PlanRun {
       u.output += Math.ceil(response.length / 4);
       u.estimated += 1;
     }
-    this.write(rec, j({ callId, prompt: pr.file, promptSha256: pr.sha256, model: client.spec, userSha256: sha(user), user, response, usage: result.usage ?? null, at: new Date().toISOString() }));
+    this.write(rec, j({ callId, prompt: pr.file, promptSha256: pr.sha256, model: client.spec, userSha256: sha(user), user, ...(images?.length ? { images: images.map((im) => ({ path: im.path, mediaType: im.mediaType, sha256: im.sha256 })) } : {}), response, usage: result.usage ?? null, at: new Date().toISOString() }));
     await this.flush();
     return response;
   }
 
   /** Call, parse JSON, validate; on a validation failure retry once with the errors appended. */
-  private async callJson<T>(name: PromptName, modelId: string, user: string, validate: (x: unknown) => string[]): Promise<T> {
-    let raw = await this.call(name, modelId, user);
+  private async callJson<T>(name: PromptName, modelId: string, user: string, validate: (x: unknown) => string[], images?: CallImage[]): Promise<T> {
+    let raw = await this.call(name, modelId, user, "", images);
     let parsed: unknown;
     let errs: string[];
     try {
@@ -287,7 +317,7 @@ export class PlanRun {
       errs = [(e as Error).message];
     }
     if (!errs.length) return parsed as T;
-    raw = await this.call(name, modelId, `${user}\n\n## Your previous answer had these problems; fix them and answer again\n${errs.map((e) => `- ${e}`).join("\n")}`, "-retry");
+    raw = await this.call(name, modelId, `${user}\n\n## Your previous answer had these problems; fix them and answer again\n${errs.map((e) => `- ${e}`).join("\n")}`, "-retry", images);
     parsed = extractJson(raw);
     errs = validate(parsed);
     if (errs.length) throw new Error(`${name} answer from ${modelId} is still invalid after a retry:\n${errs.join("\n")}`);
@@ -334,11 +364,43 @@ export class PlanRun {
     return path.relative(process.cwd(), this.dir) || ".";
   }
 
+  private async loadIntakeImages(form: IntakeForm): Promise<CallImage[]> {
+    const loader = this.deps.loadImage ?? loadImageFromPath;
+    const out: CallImage[] = [];
+    for (const p of form.look.images) {
+      const im = await loader(p);
+      if (im) out.push(im);
+    }
+    return out;
+  }
+
+  /** Run the look prompt once, with the drafter model, after intake: references and images become plan/LOOK.md. */
+  private async ensureLook(form: IntakeForm): Promise<void> {
+    if (this.exists("plan/LOOK.md")) return;
+    if (isYouChoose(form.look.references) && !form.look.images.length) return;
+    const images = await this.loadIntakeImages(form);
+    const user = [
+      `## Intake\n\n${renderIntake(form)}`,
+      `## Look references\n${form.look.references || "None given."}`,
+      `## Images\n${images.map((i) => `- ${i.path} (${i.mediaType}, sha256 ${i.sha256})`).join("\n") || "None attached."}`,
+    ].join("\n\n");
+    const d = await this.callJson<{ look_md: string }>("look", this.deps.config.drafter, user, (x) => (typeof (x as any)?.look_md === "string" && (x as any).look_md.trim() ? [] : ['"look_md" must be a non-empty string.']), images);
+    this.write("plan/LOOK.md", d.look_md.endsWith("\n") ? d.look_md : `${d.look_md}\n`);
+  }
+
   private async doIntent(): Promise<RunResult | undefined> {
+    const intake = this.intake();
+    if (intake) await this.ensureLook(intake.form);
     const existing = this.exists("input/existing-plan.json") ? (JSON.parse(this.read("input/existing-plan.json")) as Record<string, string>) : {};
-    const body = Object.keys(existing).length
+    const base = Object.keys(existing).length
       ? `## Existing plan files\n\n${Object.entries(existing).map(([k, v]) => `===== FILE: ${k} =====\n${v}`).join("\n\n")}`
       : `## The idea, sentence by sentence\n${numbered(this.sentences()) || this.read("input/source.txt")}`;
+    const extra = [
+      this.exists("plan/INTAKE.md") ? `## INTAKE.md (stated by the person)\n\n${this.read("plan/INTAKE.md")}` : "",
+      intake?.decisions.length && this.exists("plan/DECISIONS.md") ? `## Decisions stated by the person at intake (keep these)\n\n${this.read("plan/DECISIONS.md")}` : "",
+      this.exists("plan/LOOK.md") ? `## LOOK.md\n\n${this.read("plan/LOOK.md")}` : "",
+    ].filter(Boolean);
+    const body = [base, ...extra].join("\n\n");
     const d = await this.callJson<IntentDraft>("intent", this.deps.config.drafter, body, (x) => validateIntent(x));
     d.examples = d.examples.map((e, i) => ({ ...e, id: `E${i + 1}` }));
     this.write("intent/intent-draft.json", j(d));
@@ -373,9 +435,15 @@ export class PlanRun {
   private async doPreview(): Promise<RunResult> {
     const files = this.planFiles();
     try {
-      const pv = await this.callJson<Preview>("preview", this.deps.config.drafter, this.fullPlanText(files), (x) =>
-        Array.isArray((x as Preview)?.previews) ? [] : ['"previews" must be a list.'],
-      );
+      const wantsScreens = this.state.source.buildTypes.some((t) => ["web", "mobile", "game"].includes(t));
+      const pv = await this.callJson<Preview>("preview", this.deps.config.drafter, this.fullPlanText(files), (x) => {
+        const errs: string[] = [];
+        if (!Array.isArray((x as Preview)?.previews)) errs.push('"previews" must be a list.');
+        const screens = (x as Preview)?.screens;
+        errs.push(...validateScreens(screens));
+        if (wantsScreens && (!Array.isArray(screens) || !screens.length)) errs.push('"screens" must list each main screen for web, mobile and game builds.');
+        return errs;
+      });
       this.write("preview/preview.json", j(pv));
       this.write("preview/answers.md", renderPreviewAnswers(pv, this.read("plan/EXAMPLES.md"), this.relDir()));
     } catch (e) {
@@ -399,7 +467,8 @@ export class PlanRun {
   }
 
   private async applyPreview(): Promise<RunResult> {
-    const ids = exampleIds(this.read("plan/EXAMPLES.md"));
+    const pv = this.exists("preview/preview.json") ? (JSON.parse(this.read("preview/preview.json")) as Preview) : undefined;
+    const ids = [...exampleIds(this.read("plan/EXAMPLES.md")), ...(pv?.screens ?? []).map((s) => s.id)];
     const { wrong, errors } = parsePreviewAnswers(this.read("preview/answers.md"), ids);
     if (errors.length) throw new Error(`The preview file isn't finished:\n${errors.map((e) => `- ${e}`).join("\n")}`);
     if (!wrong.length) {
@@ -410,7 +479,7 @@ export class PlanRun {
     }
     // Anything the person says is wrong goes back into the loop as an item for the next round.
     this.state.round += 1;
-    const its = wrong.map((w, i) => ({ id: `I${i + 1}`, source: "preview" as const, models: ["person"], text: `${w.id} preview is wrong: ${w.text}` }));
+    const its = wrong.map((w, i) => ({ id: `I${i + 1}`, source: "preview" as const, models: ["person"], text: w.id.startsWith("SCR") ? `${w.id} screen layout is wrong: ${w.text}` : `${w.id} preview is wrong: ${w.text}` }));
     this.write(`${this.roundDir()}/items.json`, j(its));
     this.state.rounds.push({ round: this.state.round, items: its.length, bySource: countBy(its, (i) => i.source), dismissedHits: 0 });
     this.state.phase = "sort";
@@ -425,9 +494,13 @@ export class PlanRun {
     const templates = ["SPEC.md.tmpl", "BUILD_STEPS.md.tmpl", "AGENTS.md.tmpl", "DECISIONS.md.tmpl"]
       .map((t) => `### ${t}\n\n${loadTemplateFile(t)}`)
       .join("\n\n");
+    const intake = this.intake();
     const intentParts = [
       this.exists("plan/INTENT.md") ? `## INTENT.md (confirmed by the person)\n\n${this.read("plan/INTENT.md")}` : "",
       this.exists("plan/EXAMPLES.md") ? `## EXAMPLES.md (confirmed by the person)\n\n${this.read("plan/EXAMPLES.md")}` : "",
+      this.exists("plan/INTAKE.md") ? `## INTAKE.md (stated by the person)\n\n${this.read("plan/INTAKE.md")}` : "",
+      intake?.decisions.length && this.exists("plan/DECISIONS.md") ? `## DECISIONS.md (intake decisions the draft must keep)\n\n${this.read("plan/DECISIONS.md")}` : "",
+      this.exists("plan/LOOK.md") ? `## LOOK.md (the look and feel; UI catalog answers must cite it)\n\n${this.read("plan/LOOK.md")}` : "",
       this.sentences().length ? `## The idea's sentences, numbered for citing\n${numbered(this.sentences())}` : "",
     ].filter(Boolean);
     const user = [
@@ -455,15 +528,40 @@ export class PlanRun {
         const slots = lintPlanFiles(toFiles(d), { repoTree: this.state.source.tree }).filter((f) => f.rule === "slot");
         errs.push(...slots.map((f) => `${f.where}: ${f.text}`));
       }
+      if (intake?.decisions.length && typeof d?.decisions_md === "string") {
+        const norm = d.decisions_md.replace(/\s+/g, " ");
+        for (const dec of intake.decisions) {
+          if (!d.decisions_md.includes(`**${dec.id}**`) || !norm.includes(dec.text.replace(/\s+/g, " "))) errs.push(`DECISIONS.md must keep the intake decision ${dec.id}: ${dec.text}`);
+        }
+      }
       return errs;
     };
     const d = await this.callJson<Draft>(name, this.deps.config.drafter, user, validate);
+    if (intake) {
+      const answers = intakeQuestionAnswers(intake.form);
+      const uiTypes = this.state.source.buildTypes.some((t) => ["web", "mobile", "game"].includes(t));
+      const UI_IDS = new Set(["pages", "design_source", "accessibility", "browsers", "styling", "device_features", "controls"]);
+      for (const c of d.catalog) {
+        if (answers[c.id] !== undefined) {
+          c.status = "answered";
+          c.answer = answers[c.id];
+          c.where = "intake";
+        }
+        if (uiTypes && UI_IDS.has(c.id) && c.status === "answered" && !/LOOK\.md/i.test(c.where ?? "")) {
+          c.status = "open";
+          c.where = "did not cite LOOK.md";
+        }
+      }
+    }
     this.savePlan(toFiles(d));
     this.write(`${this.roundDir()}/draft-catalog.json`, j(d.catalog));
     const items: Omit<Item, "id">[] = d.catalog
       .filter((c) => c.status !== "answered")
       .map((c) => ({ source: "catalog" as const, models: [this.deps.config.drafter], text: `${questions.find((q) => q.id === c.id)?.question ?? c.id}${c.where ? ` (${c.where})` : ""}` }));
     for (const it of d.interpretations ?? []) items.push({ source: "catalog", models: [this.deps.config.drafter], text: `Import interpreted ${it.where}: ${it.note}` });
+    if (intake) {
+      for (const it of intakeItems(intake.form, this.state.source.buildTypes)) items.push({ source: "intake", models: [], topic: it.topic, text: `Intake: ${it.text}` });
+    }
     const lint = this.lintAll(this.planFiles());
     for (const f of lint) items.push({ source: "lint", models: [], step: f.step, text: `${f.where}: ${f.text}` });
     const its = dedupe(items).filter((i) => !this.state.dismissed.includes(normalise(i.text))).map((it, i) => ({ id: `I${i + 1}`, ...it }));
@@ -478,6 +576,35 @@ export class PlanRun {
     return undefined;
   }
 
+  /** Intake items are always person choices; stated intake answers settle matching choices as answered_by_plan. */
+  private enforceChoiceRules(choices: Choice[], items: Item[]): Choice[] {
+    const intake = this.intake();
+    const byId = new Map(items.map((i) => [i.id, i]));
+    const byTopic = new Map<string, IntakeDecision>();
+    for (const d of intake?.decisions ?? []) if (!byTopic.has(d.topic)) byTopic.set(d.topic, d);
+    return choices.map((c) => {
+      const covered = (c.item_ids ?? []).map((id) => byId.get(id)).filter(Boolean) as Item[];
+      const openItem = covered.find((i) => i.source === "intake" || i.source === "change");
+      if (openItem) {
+        const topic = (openItem.topic ?? c.topic ?? "other") as Choice["topic"];
+        if (c.kind !== "person") {
+          const options = c.options && c.options.length >= 2 ? c.options : [
+            { label: "Use the recommendation", decision: c.proposed_decision || `Decide: ${c.question}`, changes: "Settles it now." },
+            { label: "Decide later", decision: "Leave this open until the step that needs it.", changes: "Defers the choice." },
+          ];
+          return { ...c, kind: "person" as const, options, recommended: typeof c.recommended === "number" ? c.recommended : 0, reason: c.reason || (openItem.source === "intake" ? "Intake left this open." : "The person asked for this change."), topic };
+        }
+        return { ...c, topic };
+      }
+      const topic = c.topic ?? "other";
+      const dec = topic !== "other" ? byTopic.get(topic) : undefined;
+      if (dec && c.kind !== "answered_by_plan") {
+        return { ...c, kind: "answered_by_plan" as const, proposed_decision: `See ${dec.id}: ${dec.text}`, reason: `Stated by the person at intake (${dec.id}).`, topic };
+      }
+      return c;
+    });
+  }
+
   private async doSort(): Promise<RunResult | undefined> {
     const items = JSON.parse(this.read(`${this.roundDir()}/items.json`)) as Item[];
     const user = `${this.fullPlanText(this.planFiles())}${await this.repoContext(this.planFiles())}\n\n## Items\n${items.map((i) => `- ${i.id} [${i.source}${i.models.length ? `; ${i.models.join(", ")}` : ""}${i.step ? `; step ${i.step}` : ""}]: ${i.text}`).join("\n")}`;
@@ -490,6 +617,7 @@ export class PlanRun {
       throw e;
     }
     choices = coverLeftovers(choices, items);
+    choices = this.enforceChoiceRules(choices, items);
     this.write(`${this.roundDir()}/choices.json`, j(choices));
     const rel = path.relative(process.cwd(), this.dir) || ".";
     this.write(`${this.roundDir()}/answers.md`, renderAnswers(this.state.round, rel, choices, items));
@@ -534,8 +662,20 @@ export class PlanRun {
         const it = items.find((i) => i.id === id);
         if (it) this.state.dismissed.push(normalise(it.text));
       }
+      let decisionsMdBase = files["DECISIONS.md"];
+      if (this.deps.change) {
+        const change = this.deps.change;
+        const used = decisionIds(decisionsMdBase).map((d) => Number(d.slice(4)));
+        const newId = `DEC-${String((used.length ? Math.max(...used) : 0) + 1).padStart(2, "0")}`;
+        const steps = parseSteps(files["BUILD_STEPS.md"]).filter((s) => new RegExp(`\\b${change.from}\\b`).test(s.fields.Decisions ?? "")).map((s) => s.n);
+        res.decisions = [{ id: newId, text: `${change.to} (replaces ${change.from})`, why: `${change.why} (the person changed ${change.from} after lock)`, steps, choiceId: "change" }];
+        decisionsMdBase = decisionsMdBase
+          .split("\n")
+          .map((line) => (line.includes(`**${change.from}**`) && !line.includes("replaced by") ? `${line.trimEnd()} (replaced by ${newId})` : line))
+          .join("\n");
+      }
       this.write(`${this.roundDir()}/plan-before.json`, j(files));
-      this.savePlan({ "DECISIONS.md": appendDecisions(files["DECISIONS.md"], this.state.round, (this.deps.today ?? today)(), res) });
+      this.savePlan({ "DECISIONS.md": appendDecisions(decisionsMdBase, this.state.round, (this.deps.today ?? today)(), res) });
       this.write(resFile, j(res));
       this.save();
     }
@@ -636,7 +776,7 @@ export class PlanRun {
     this.state.exit = { reason: stopReason, leftovers: open };
     this.write("final/LEFTOVERS.md", renderLeftovers(stopReason, open));
     for (const n of PLAN_FILE_NAMES) this.write(`final/${n}`, files[n]);
-    for (const n of ["INTENT.md", "EXAMPLES.md", "PREVIEW.md"]) if (this.exists(`plan/${n}`)) this.write(`final/${n}`, this.read(`plan/${n}`));
+    for (const n of ["INTENT.md", "EXAMPLES.md", "PREVIEW.md", "INTAKE.md", "LOOK.md"]) if (this.exists(`plan/${n}`)) this.write(`final/${n}`, this.read(`plan/${n}`));
     const steps = parseSteps(files["BUILD_STEPS.md"]);
     this.write("final/CLAUDE.md", "@AGENTS.md\n");
     this.write(

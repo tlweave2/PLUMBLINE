@@ -3,6 +3,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { formatSnapshot } from "@onplan/core";
 import { snapshotDir } from "@onplan/core/store";
+import type { IntakeForm } from "./intake.js";
 
 export interface Source {
   kind: "idea" | "repo";
@@ -15,6 +16,8 @@ export interface Source {
   /** For a repo with an existing plan: those files, which the import call maps into the templates. */
   existingPlan: Record<string, string>;
   buildTypes: string[];
+  /** Optional intake form filled in before the idea (website form or --intake file). */
+  intake?: IntakeForm;
 }
 
 const PLAN_NAMES = ["SPEC.md", "BUILD_STEPS.md", "BUILD.md", "PLAN.md", "AGENTS.md", "CLAUDE.md", "PROGRESS.md", "DECISIONS.md"];
@@ -87,8 +90,8 @@ export function readRepoFileFromDir(dir: string): (rel: string) => string | unde
 }
 
 /** A source from idea text with no file on disk (the website). */
-export function sourceFromIdea(text: string): Source {
-  return { kind: "idea", path: "idea", text, tree: [], existingPlan: {}, buildTypes: detectFromText(text) };
+export function sourceFromIdea(text: string, intake?: IntakeForm): Source {
+  return { kind: "idea", path: "idea", text, tree: [], existingPlan: {}, buildTypes: detectFromText(text), ...(intake ? { intake } : {}) };
 }
 
 /** A source from a repo snapshot with no folder on disk (the website): same build-type detection as readSource. */

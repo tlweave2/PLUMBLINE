@@ -3,6 +3,10 @@ import { decisionIds } from "./planfiles.js";
 
 export type ChoiceKind = "person" | "default" | "find_out" | "answered_by_plan" | "not_a_choice";
 export const CHOICE_KINDS: ChoiceKind[] = ["person", "default", "find_out", "answered_by_plan", "not_a_choice"];
+export type ChoiceTopic = "stack" | "hosting" | "users" | "look" | "data" | "security" | "cost" | "other";
+export const CHOICE_TOPICS: ChoiceTopic[] = ["stack", "hosting", "users", "look", "data", "security", "cost", "other"];
+/** Topics whose defaults are never silently accepted: the person must accept or edit them. */
+export const SENSITIVE_TOPICS: ChoiceTopic[] = ["stack", "hosting", "users", "look", "cost"];
 
 export interface Choice {
   id: string;
@@ -10,6 +14,8 @@ export interface Choice {
   question: string;
   steps: number[];
   kind: ChoiceKind;
+  /** What the choice is about; older runs without one parse as "other". */
+  topic?: ChoiceTopic;
   /** The choice written so nothing is left to pick (default, find_out, answered_by_plan). */
   proposed_decision?: string;
   find_out_where?: string;
@@ -34,7 +40,8 @@ export function validateChoices(x: unknown, items: Item[]): { choices: Choice[];
     } else if (c?.kind && c.kind !== "not_a_choice" && !(typeof c.proposed_decision === "string" && c.proposed_decision.trim())) {
       errors.push(`${where} needs proposed_decision for kind ${c.kind}.`);
     }
-    choices.push({ ...c, id: `C${i + 1}`, steps: Array.isArray(c?.steps) ? c.steps : [], reason: c?.reason ?? "" });
+    const topic: ChoiceTopic = (CHOICE_TOPICS as string[]).includes(c?.topic) ? c.topic : "other";
+    choices.push({ ...c, topic, id: `C${i + 1}`, steps: Array.isArray(c?.steps) ? c.steps : [], reason: c?.reason ?? "" });
   });
   const covered = new Set(choices.flatMap((c) => c.item_ids ?? []));
   const missing = items.filter((it) => !covered.has(it.id)).map((it) => it.id);
@@ -93,7 +100,8 @@ export function renderAnswers(round: number, dir: string, choices: Choice[], ite
       lines.push(`Proposed: ${c.proposed_decision}`);
       if (c.kind === "find_out" && c.find_out_where) lines.push(`Where to find out: ${c.find_out_where}`);
       if (c.reason) lines.push(`Why: ${c.reason}`);
-      lines.push("", "Answer: accept");
+      const sensitive = SENSITIVE_TOPICS.includes(c.topic ?? "other");
+      lines.push("", sensitive ? "Answer:" : "Answer: accept");
     }
     parts.push(lines.join("\n"));
   }

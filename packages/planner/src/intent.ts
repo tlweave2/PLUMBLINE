@@ -2,6 +2,7 @@
  *  traceability from every requirement back to the idea, and a preview of real outputs before the plan is done. */
 import type { Finding } from "./lint.js";
 import { parseSteps, requirementIds, sections, withoutFences } from "./planfiles.js";
+import { renderLayoutAscii, type Screen } from "./layout.js";
 
 export interface Playback {
   for_whom: string;
@@ -174,6 +175,7 @@ export function lintTrace(spec: string, buildSteps: string, examplesMd: string, 
 
 export interface Preview {
   previews: { example: string; output: string }[];
+  screens?: Screen[];
 }
 
 export function renderPreviewAnswers(p: Preview, examplesMd: string, dir: string): string {
@@ -189,13 +191,16 @@ export function renderPreviewAnswers(p: Preview, examplesMd: string, dir: string
     const head = new RegExp(`^## ${pr.example}\\b.*$`, "m").exec(examplesMd)?.[0]?.replace(/^## /, "") ?? pr.example;
     lines.push(`## ${pr.example} ${head.replace(pr.example, "").trim()}`, "", "```", pr.output.trimEnd(), "```", "", "Answer:", "");
   }
+  for (const sc of p.screens ?? []) {
+    lines.push(`## ${sc.id} ${sc.name}`, "", `Examples: ${sc.examples.join(", ")}`, "", "```", renderLayoutAscii(sc.layout), "```", "", "Answer:", "");
+  }
   return lines.join("\n");
 }
 
 export function parsePreviewAnswers(md: string, ids: string[]): { ok: string[]; wrong: { id: string; text: string }[]; errors: string[] } {
   const blocks = new Map<string, string>();
   for (const part of md.split(/^## /m).slice(1)) {
-    const id = /^(E\d+)\b/.exec(part)?.[1];
+    const id = /^((?:E|SCR)\d+)\b/.exec(part)?.[1];
     if (id) blocks.set(id, part);
   }
   const ok: string[] = [];
