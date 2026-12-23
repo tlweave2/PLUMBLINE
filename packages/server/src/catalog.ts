@@ -49,20 +49,21 @@ export function readCatalog(dir: string): CatalogFiles {
 
 /**
  * Loads the catalog unless the same files are already loaded. Replaces the whole `onplan_catalog` schema,
- * except when plans are stored in it: then it keeps the loaded catalog and says why.
+ * except when plans are stored in it: then it keeps the loaded catalog and says why. Every statement here names
+ * its schema, because the catalog files set search_path for the session.
  */
 export async function loadCatalog(db: CatalogRunner, dir: string): Promise<CatalogLoadResult> {
   const cat = readCatalog(dir);
   const t0 = Date.now();
   await db.query("select pg_advisory_lock($1)", [LOCK_KEY]);
   try {
-    await db.query(`create table if not exists onplan_catalog_meta (
+    await db.query(`create table if not exists public.onplan_catalog_meta (
       id integer primary key,
       version text not null,
       sha256 text not null,
       loaded_at text not null
     )`);
-    const [meta] = await db.query<{ version: string; sha256: string }>("select version, sha256 from onplan_catalog_meta where id = 1");
+    const [meta] = await db.query<{ version: string; sha256: string }>("select version, sha256 from public.onplan_catalog_meta where id = 1");
     const [found] = await db.query<{ slot: string | null; plan: string | null }>(
       "select to_regclass('onplan_catalog.slot')::text as slot, to_regclass('onplan_catalog.plan')::text as plan",
     );
@@ -76,12 +77,13 @@ export async function loadCatalog(db: CatalogRunner, dir: string): Promise<Catal
     try {
       await db.exec("drop schema if exists onplan_catalog cascade");
       for (const f of cat.files) await db.exec(f.sql);
+      await db.exec("reset search_path");
     } catch (err) {
       await db.exec("rollback").catch(() => {});
       throw err;
     }
     await db.query(
-      `insert into onplan_catalog_meta (id, version, sha256, loaded_at) values (1, $1, $2, $3)
+      `insert into public.onplan_catalog_meta (id, version, sha256, loaded_at) values (1, $1, $2, $3)
        on conflict (id) do update set version = excluded.version, sha256 = excluded.sha256, loaded_at = excluded.loaded_at`,
       [cat.version, cat.sha256, new Date().toISOString()],
     );

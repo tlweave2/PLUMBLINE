@@ -42,7 +42,9 @@ test("loads the whole catalog, skips when unchanged, refuses bad plan data and k
     const [{ checks }] = await db.query<{ checks: number }>("select count(*)::int as checks from onplan_catalog.crosslink_rule where implemented_in is not null");
     assert.ok(checks > 200);
 
-    assert.equal((await loadCatalog(db, dir)).status, "up_to_date");
+    const again = await loadCatalog(db, dir);
+    const why = JSON.stringify({ meta: await db.query("select version, sha256 from public.onplan_catalog_meta"), path: await db.query("show search_path") });
+    assert.equal(again.status, "up_to_date", why);
 
     // a plan: the database checks values and link types against the catalog from a plain session
     const [{ id: planId }] = await db.query<{ id: number }>(
@@ -65,7 +67,7 @@ test("loads the whole catalog, skips when unchanged, refuses bad plan data and k
     assert.ok(Array.isArray(findings));
 
     // plans now live in the catalog schema: a changed catalog is not loaded over them
-    await db.query("update onplan_catalog_meta set sha256 = 'changed' where id = 1");
+    await db.query("update public.onplan_catalog_meta set sha256 = 'changed' where id = 1");
     const kept = await loadCatalog(db, dir);
     assert.equal(kept.status, "skipped");
     assert.match(kept.reason ?? "", /plans are stored/);
