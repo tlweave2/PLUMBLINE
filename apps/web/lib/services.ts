@@ -1,5 +1,6 @@
-import { anthropicLlm, githubApp, githubPublic, type GithubApi, type Llm, type Team } from "@onplan/server";
+import { anthropicLlm, githubApp, githubPublic, githubToken, linkInstallation, type GithubApi, type Hub, type InstallationDeps, type Llm, type Team } from "@onplan/server";
 import { readEnv } from "@onplan/core";
+import { sessionSecret } from "./auth";
 
 export function getLlm(): Llm | undefined {
   const key = process.env.ANTHROPIC_API_KEY;
@@ -23,11 +24,29 @@ export function appConfigured(): boolean {
   return !!(process.env.GITHUB_APP_ID && process.env.GITHUB_APP_PRIVATE_KEY && process.env.GITHUB_WEBHOOK_SECRET);
 }
 
+/** The GitHub App's own credentials, when they are set. */
+export function appDeps(): InstallationDeps | undefined {
+  const { GITHUB_APP_ID: appId, GITHUB_APP_PRIVATE_KEY: key, GITHUB_API_URL: apiUrl } = process.env;
+  return appId && key ? { appId, privateKey: key.includes("\\n") ? key.replace(/\\n/g, "\n") : key, apiUrl } : undefined;
+}
+
+/** After a repo is set on a project: connect the App to it now if the person's GitHub sign-in can push there. Never fails the caller. */
+export async function connectApp(hub: Hub, userId: string, teamId: string, repo: string): Promise<void> {
+  const app = appDeps();
+  if (!app) return;
+  try {
+    const result = await linkInstallation(hub, app, { teamId, repo, userToken: await githubToken(hub, userId, sessionSecret()) });
+    console.log(`[github] ${repo}: App ${result}`);
+  } catch (e) {
+    console.error(`[github] ${repo}: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
 /** The App client for a project's installation if we know it, else an unauthenticated one (public repos only). */
 export function githubFor(team?: Team): GithubApi {
-  const { GITHUB_APP_ID: appId, GITHUB_APP_PRIVATE_KEY: key, GITHUB_API_URL: apiUrl } = process.env;
-  if (appId && key && team?.installationId) return githubApp({ appId, privateKey: key.includes("\\n") ? key.replace(/\\n/g, "\n") : key, installationId: team.installationId, apiUrl });
-  return githubPublic({ apiUrl });
+  const app = appDeps();
+  if (app && team?.installationId) return githubApp({ ...app, installationId: team.installationId });
+  return githubPublic({ apiUrl: process.env.GITHUB_API_URL });
 }
 
 import type { GhAuthConfig, DigestDeps } from "@onplan/server";

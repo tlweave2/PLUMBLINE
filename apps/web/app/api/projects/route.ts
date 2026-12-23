@@ -1,7 +1,7 @@
 import { createProject, enqueueJob, nameFromIdea, parseRepoInput } from "@onplan/server";
 import { getHub } from "../../../lib/hub";
 import { redirect, sameOrigin, userFromRequest } from "../../../lib/auth";
-import { getLlm } from "../../../lib/services";
+import { connectApp, getLlm } from "../../../lib/services";
 import { repoTaken } from "../../../lib/repos";
 import { rateLimit } from "../../../lib/ratelimit";
 import { formRoute, userMessage, withError, SIGNED_OUT } from "../../../lib/form";
@@ -32,6 +32,7 @@ export const POST = formRoute(async (req: Request) => {
     return fail(userMessage(e));
   }
   const { team, token } = created;
+  if (repo) await connectApp(hub, user.id, team.id, repo);
   let note = "";
   if (f.get("generate") === "1" && (description || repo)) {
     const llm = getLlm();

@@ -90,7 +90,7 @@ export class Hub {
   async setRepo(teamId: string, repo: string) {
     const other = await this.teamByRepo(repo);
     if (other && other.id !== teamId) throw new Error(`${repo} is already linked to another project`);
-    await this.db.query(`update teams set repo = $2 where id = $1`, [teamId, repo]);
+    await this.db.query(`update teams set installation_id = case when lower(repo) = lower($2::text) then installation_id end, repo = $2::text where id = $1`, [teamId, repo]);
   }
 
   async event(teamId: string | null, type: string, meta: Record<string, unknown> = {}) {
