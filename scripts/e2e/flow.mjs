@@ -103,6 +103,7 @@ must(qs2.includes("/dashboard/t_"), "quick start creates a project and starts th
 const qid = qs2.match(/dashboard\/(t_[^?]+)/)[1];
 const qtoken = decodeURIComponent((cookie.match(/plm_flash=([^;]+)/) ?? [])[1] ?? "");
 const qpage = await waitPage(`/dashboard/${qid}`, "First drift report: 1 recent pull request checked", "quick start: plan + first drift report in one step");
+must(qpage.includes("App installed on this repo"), "a new project finds the App's installation without waiting for a webhook");
 must(qpage.includes("Plan written by AI from acme/app2") && qpage.includes("First drift report: 1 recent pull request checked"), "quick start: plan + first drift report in one step");
 must(qpage.includes("Persistence") && qpage.includes(".cursor/mcp.json") && qpage.includes(".vscode/mcp.json") && qpage.includes("sync-agents"), "project page has the plan and per-agent setup (Cursor, Copilot, Codex)");
 must(qpage.includes("Design") && qpage.includes("not built"), "project page shows which Design items are built and not built");

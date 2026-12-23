@@ -64,7 +64,7 @@ Every failed action writes a line. Search the app's log in Coolify for:
 
 - `[form]`: one line per form post, with the route, whether a session was found, whether the same-origin check passed, and what the person was told. `session=no` right after a login points at a cookie or address problem; `same_origin=no` shows the Origin and Host that didn't match.
 - `[error]`: an unexpected crash inside a form, with its stack.
-- `[job]`: an AI job that failed. `[mission]`: GitHub or Coolify could not be read. `[db]`: the database could not be opened.
+- `[job]`: an AI job that failed. `[mission]`: GitHub or Coolify could not be read. `[db]`: the database could not be opened. `[github]`: whether the GitHub App was connected to a repo someone just added (`linked`, `not installed`, or `not verified` when their GitHub sign-in can't push to it).
 
 A variable left blank in Coolify counts as unset and uses its default.
 

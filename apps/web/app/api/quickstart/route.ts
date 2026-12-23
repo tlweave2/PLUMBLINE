@@ -1,7 +1,7 @@
 import { createProject, enqueueJob, githubToken, githubWithToken, parseRepoInput } from "@onplan/server";
 import { getHub } from "../../../lib/hub";
 import { redirect, sameOrigin, sessionSecret, userFromRequest } from "../../../lib/auth";
-import { appConfigured, getLlm, githubFor } from "../../../lib/services";
+import { appConfigured, connectApp, getLlm, githubFor } from "../../../lib/services";
 import { repoTaken } from "../../../lib/repos";
 import { rateLimit } from "../../../lib/ratelimit";
 import { formRoute, userMessage, withError, SIGNED_OUT } from "../../../lib/form";
@@ -37,6 +37,7 @@ export const POST = formRoute(async (req: Request) => {
     return fail(userMessage(e));
   }
   const { team, token } = created;
+  await connectApp(hub, user.id, team.id, repo);
   const go = `/dashboard/${team.id}?msg=`;
   const flash = { "set-cookie": `plm_flash=${encodeURIComponent(token)}; Path=/dashboard; HttpOnly; SameSite=Lax; Max-Age=120` };
   try {

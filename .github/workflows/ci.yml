@@ -13,7 +13,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build:web
-  # The same browser walk as `npm run e2e:browser`: real Postgres, NODE_ENV=production, no GitHub App settings.
+  # Real Postgres, as in production: the e2e flow, then the browser walk with NODE_ENV=production and no GitHub App settings.
   browser:
     runs-on: ubuntu-latest
     services:
@@ -29,6 +29,10 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build:web
+      - run: psql postgres://postgres:e2e@127.0.0.1:5432/postgres -c 'create database flow'
+      - run: npm run e2e
+        env:
+          E2E_DATABASE_URL: postgres://postgres:e2e@127.0.0.1:5432/flow
       - run: npm run e2e:browser
         env:
           E2E_DATABASE_URL: postgres://postgres:e2e@127.0.0.1:5432/postgres

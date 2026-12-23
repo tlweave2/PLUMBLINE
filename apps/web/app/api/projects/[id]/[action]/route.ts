@@ -2,7 +2,7 @@ import { sendDigest, validWebhook, createInvite, deleteProject, removeMember, re
 import { baseUrl, getHub } from "../../../../../lib/hub";
 import { rateLimit } from "../../../../../lib/ratelimit";
 import { memberOf, redirect, sessionSecret } from "../../../../../lib/auth";
-import { appConfigured, digestDeps, getLlm, githubFor } from "../../../../../lib/services";
+import { appConfigured, connectApp, digestDeps, getLlm, githubFor } from "../../../../../lib/services";
 import { formRoute, userMessage } from "../../../../../lib/form";
 
 export const dynamic = "force-dynamic";
@@ -57,6 +57,7 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
         const repo = parseRepoInput(f.get("repo"));
         if (!repo) return back("Repo must look like owner/name, or be a GitHub link", true);
         await hub.setRepo(id, repo);
+        await connectApp(hub, user.id, id, repo);
         return back("Repo linked.");
       }
       case "apply": {

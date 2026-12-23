@@ -1,4 +1,4 @@
-import { readEnv } from "@onplan/core";
+import { readEnv } from "./env.js";
 
 /** Machines call these on whatever host they were given, so they are never redirected. */
 const FIXED = [/^\/api\/health$/, /^\/health$/, /^\/mcp(\/|$)/, /^\/\.well-known\//, /^\/oauth\//];
