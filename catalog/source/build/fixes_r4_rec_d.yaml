@@ -1,0 +1,192 @@
+round: r4
+group: rec_d
+fixes:
+- op: set
+  target: slot
+  id: data_field.location_precision
+  path: recommended
+  value:
+  - value: City level only (rounded to about 1 km), and never shown to other users.
+    reason: Coarse, private location covers most needs and avoids tracking a person.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: integration.baa_required
+  path: recommended
+  value:
+  - value: Yes. Use only a provider that signs a BAA, and sign it before any health data is sent.
+    reason: Sending health records to a provider without a signed agreement is the risky choice.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: integration.monthly_budget
+  path: recommended
+  value:
+  - draft: a monthly amount for this service taken from the running budget, with email alerts to the owner at 50/80/100% and a hard cap at the provider where offered
+    reason: Alerts plus a hard cap stop a surprise bill.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: notification.postal_address
+  path: recommended
+  value:
+  - draft: the sender's business address; for an individual, a registered PO box or private mailbox rather than a home address
+    reason: The footer needs a real sender address; a mailbox keeps a home address private.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: notification.sms_sender_registration
+  path: recommended
+  value:
+  - value: A toll-free number, with toll-free verification done through the SMS provider before launch.
+    reason: Toll-free verification is the simplest route for a small, low-volume sender.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: notification.voice_consent
+  path: recommended
+  value:
+  - value: Prior express written consent collected in the app before any automated call; no marketing calls.
+    reason: Written consent covers every call type and no marketing calls avoids the strictest rules.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: ai_feature.high_risk_human_review
+  path: recommended
+  value:
+  - value: A qualified staff member reviews every output before delivery and can edit or reject it; people can contest results and get a human review.
+    reason: A qualified person checking first is the safe norm for high-stakes AI output.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: data_source.who_connects
+  path: recommended
+  value:
+  - value: operator_only
+    reason: Only the operator adding connections keeps the app from reaching unknown hosts.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: ai_feature.biometric_consent
+  path: recommended
+  value:
+  - value: Off by default; each user opts in for their own face or voice after a written notice of purpose and retention; people who are not users are never recognised.
+    reason: Opt-in per person and leaving non-users out is the most private choice.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: notification.commercial_primary_purpose
+  path: recommended
+  value:
+  - value: false
+    reason: Editorial emails mainly deliver the content people signed up for.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: data_entity.sync_conflict_resolution
+  path: recommended
+  value:
+  - when: data_entity.kind = 'chronicle'
+    value: append_only_no_conflict
+    reason: Log entries are only added, so two devices never clash.
+  - when: data_entity.kind = 'transaction'
+    value: manual_review_queue
+    reason: Money and approvals should never be silently overwritten.
+  - value: field_level_merge
+    reason: Keeps both changes when two devices edit different fields of a record.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: user_role.partition_role_combination
+  path: recommended
+  value:
+  - value: The project role is capped by the workspace role; workspace admins can see every project; guests see only projects they are added to.
+    reason: Capping by the workspace role is the simplest rule that never grants extra access.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: client_app.device_support_period
+  path: recommended
+  value:
+  - value: Security updates for at least five years from the last sale, with the end date shown on the product page and packaging.
+    reason: Five years published at the point of sale meets what buyers and regulators expect.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: background_job.pipeline_load_semantics
+  path: recommended
+  value:
+  - value: idempotent_upsert_merge
+    reason: Upserting on a natural key makes reruns safe without duplicates.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: background_job.pipeline_freshness_target
+  path: recommended
+  value:
+  - value: 1d
+    reason: A daily refresh is enough for most reporting and keeps cost low.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: background_job.pipeline_personal_data
+  path: recommended
+  value:
+  - value: Copy only the fields analysis needs; replace user IDs with pseudonyms and drop names and emails; deletions carry into the warehouse on the next run; access limited to admins.
+    reason: Leaving identity out of the warehouse keeps analysis useful and private.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: client_app.ext_store_targets
+  path: recommended
+  value:
+  - value:
+    - chrome_web_store
+    reason: The biggest store, and Edge users can install from it too.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: client_app.ext_user_data_use
+  path: recommended
+  value:
+  - value: Reads only the current page when the user clicks the extension; used only for its stated purpose, disclosed in the store listing and policy, never sold or shared for ads.
+    reason: Reading the least data on demand keeps users private and passes store review.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: client_app.voice_platforms
+  path: recommended
+  value:
+  - when: product.platforms has 'ios'
+    value:
+    - apple_app_intents
+    reason: Siri support comes free with the iOS app through App Intents.
+  - value:
+    - alexa_skill
+    reason: Alexa is the main open platform for third-party voice apps.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: client_app.voice_invocation_name
+  path: recommended
+  value:
+  - draft: a short, easy-to-say name of two or three words drawn from the product name, with no wake words or brands you do not own
+    reason: Short, plain names are easy to say and pass Amazon's naming review.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: client_app.voice_recordings
+  path: recommended
+  value:
+  - value: Receives transcripts only, never audio; uses them to answer the request and does not store them.
+    reason: Not keeping what people say is the most private and simplest option.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'
+- op: set
+  target: slot
+  id: ai_feature.education_ai_use
+  path: recommended
+  value:
+  - value:
+    - support_only
+    reason: Support without deciding avoids high-risk uses and banned emotion reading.
+  reason: 'Round 4: recommended answer (owner asked for pre-picked answers).'

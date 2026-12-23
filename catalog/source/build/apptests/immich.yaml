@@ -1,0 +1,520 @@
+app: Immich
+repo: https://github.com/immich-app/immich
+docs_urls:
+- https://docs.immich.app
+- https://immich.app/docs
+- https://github.com/immich-app/immich/blob/main/docs/docs
+- https://github.com/immich-app/immich/security/advisories
+- https://github.com/immich-app/immich/blob/main/open-api/immich-openapi-specs.json
+- https://github.com/immich-app/immich/blob/main/server/src/schema/index.ts
+- https://github.com/immich-app/immich/blob/main/server/src/enum.ts
+status: complete
+items_mapped: 144
+mapping_sample:
+- 'role: partner (view-only access to another user''s whole library) -> user_role kind=guest_collaborator: record_scope=shared_with_them, field_restrictions; MISFIT no delegation kind'
+- 'role: shared-link visitor (no account, link key + optional password) -> user_role kind=anonymous_visitor: unauthenticated_actions_reason; MISFIT public_share_link kind'
+- 'feature: OAuth/OIDC sign-in (auto-register, mobile redirect, link existing) -> feature/sign_in_oauth + account_linking: oauth_providers=other_oidc, oauth_flow_security, oauth_account_matching'
+- 'feature: API keys with permission scopes, rotate -> feature/api_keys (+ user_role.credential_scopes): data_field type=secret_token, secret_expiry'
+- 'feature: mobile background backup (selected device albums, Wi-Fi/charging constraints) -> feature/custom (offline_sync is wrong shape); MISFIT device_media_backup'
+- 'feature: free up space (delete device copies already backed up) -> feature/custom: reversibility; MISFIT missing destructive-local rule'
+- 'feature: video transcoding with hardware acceleration (NVENC/QSV/VAAPI/RKMPP) -> feature/media_processing: background_job.resource_limits; MISFIT no compute/hardware slot'
+- 'feature: public shared links (expiry, password, allow download/upload, show metadata) -> feature/custom; MISFIT public_share_link'
+- 'feature: locked folder (PIN, 15-min elevated session, biometric on mobile) -> feature/step_up_reauth: reauth_required_for, reauth_window; vague PIN/biometric factor'
+- 'feature: face detection + recognition -> ai_feature (+ai_classification): pattern=single_call, output_types=structured_data, data_field.special_category=biometric; MISFIT biometric rule'
+- 'feature: smart search (CLIP semantic, multilingual) -> feature/search + ai_feature: search_matching=semantic_vector, data_field.embedding_model'
+- 'feature: storage template (user-defined original file path layout) -> data_field.file_naming; MISFIT path rule'
+- 'entity: asset (visibility, checksum, original path, deletedAt) -> data_entity: ownership_model=user_owned, delete_mode=soft_delete_then_purge, uniqueness'
+- 'job: 19 queues (thumbnails, metadata, video conversion, face detection, facial recognition, smart search, duplicates, OCR, sidecar, library, storage template migration, migration, search, notification, backup DB, workflow, integrity, editor, background task) -> background_job trigger_type=queue_event: parallelism (per-queue concurrency), retry_policy, manual_control'
+- 'component: machine-learning service (Python, ONNX, HW backends) -> NO node type; MISFIT service_component'
+misfit_counts:
+  missing_node_type: 2
+  missing_kind: 6
+  missing_slot: 22
+  missing_rule: 8
+  missing_link: 3
+  vague_slot: 6
+misfits:
+- type: missing_node_type
+  proposed_id: service_component
+  description: 'An internal deployable service with its own network interface and trust boundary (Immich''s machine-learning service, microservices worker, Postgres with vector extensions, Valkey). A plan must state per component: interface, who may call it, how callers authenticate, whether it is reachable from outside, its hardware and how it scales. area_hosting.process_types is one enum list on a singleton, so the unauthenticated ML endpoint behind GHSA-72rm had no node to hang ''auth between services'' on. Needs links runs_on (action|background_job|ai_feature -> service_component) and calls between components.'
+  evidence_url: https://github.com/immich-app/immich/blob/main/docker/docker-compose.yml
+  suggested_source: OWASP ASVS 5.0 V12.3.5 (intra-service authentication); C4 model 'container' level
+- type: missing_node_type
+  proposed_id: client_app
+  description: An installed client (iOS app, Android app, CLI) that has its own local store, release channel, background tasks, permissions, supported-server version window and its own trust boundary towards the server. Today these facts are split between product.platforms, the singleton area_mobile_release and feature/cli_tool, so a plan cannot say e.g. 'the CLI treats server responses as untrusted' (GHSA-p632) or 'the mobile local DB holds a replica of assets and audit tombstones'. data_entity.storage_location=client_device_only exists but has no owner node.
+  evidence_url: https://github.com/immich-app/immich/blob/main/mobile
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: public_share_link
+  description: 'Unauthenticated capability URL to selected records or an album, with: key entropy, optional password, expiry, allowed operations (view, download, upload into owner''s library), metadata visibility toggle (EXIF/GPS), revocation, and a rule that every endpoint reachable with the link key honours that scope. invitations.invite_method=shareable_link is for joining, not for anonymous access. Five Immich advisories are share-link scope failures.'
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/features/sharing.md
+  suggested_source: W3C TAG 'Good Practices for Capability URLs'; OWASP ASVS 5.0 V8 (authorization)
+- type: missing_kind
+  proposed_id: account_delegation
+  description: One user grants another read access to their whole library (Immich partner sharing), with exclusions (archived, locked, hidden), optional 'show in my timeline', and revocation. Not a team (no tenant), not per-record sharing. Several advisories are partners seeing archived/locked items through map, search-statistics and timeline-bucket endpoints.
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/features/sharing.md
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: device_media_backup
+  description: 'Automatic upload of the device photo library: album include/exclude, network constraint (Wi-Fi only / cellular), charging-only, minimum delay after capture, checksum dedup before upload, iCloud original download, resumable uploads, progress and failure reporting, and the OS background mechanism. offline_sync is two-way record sync and file_upload is user-initiated; neither prompts for these.'
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/features/mobile-backup.md
+  suggested_source: Apple BGTaskScheduler docs; Android WorkManager guide
+- type: missing_kind
+  proposed_id: filesystem_library_import
+  description: 'Server imports and keeps in sync files from operator-mounted paths (Immich external libraries): import paths, exclusion globs, scan interval, filesystem watching, offline-file handling, read-only mounts, symlink/realpath containment. import_csv and data_migration are one-off record loads.'
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/features/libraries.md
+  suggested_source: OWASP ASVS 5.0 V5.3.2 (file paths from trusted data)
+- type: missing_kind
+  proposed_id: workflow_automation
+  description: 'User- or admin-defined trigger->condition->action rules run by the server, extended by plugins (Immich Workflows/Plugins API, plugin allowedHosts). Needs slots: who may create rules, which actions are exposed, plugin isolation and outbound host allowlist, loop/runaway limits, execution log. approval_workflow is a different thing.'
+  evidence_url: https://github.com/immich-app/immich/security/advisories/GHSA-8xfw-gq8x-8mrr
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: instance_backup_restore
+  description: 'In-product backup and restore for a self-hosted instance: scheduled DB dumps with keep-N, upload a dump, restore from settings or from first-run onboarding, version compatibility of dumps, maintenance mode during restore, rollback. area_reliability slots describe the vendor''s ops, not an operator-facing feature.'
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/administration/backup-and-restore.md
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: area_mobile_release.background_execution
+  description: 'Which OS background mechanisms the app uses and what users can expect: iOS UIBackgroundModes + BGTaskScheduler identifiers (Immich: refreshUpload, processingUpload) and that iOS decides when they run; Android WorkManager constraints and foreground-service type (Immich: dataSync|shortService); OEM battery-optimisation guidance; what happens when the task is killed mid-upload.'
+  evidence_url: https://github.com/immich-app/immich/blob/main/mobile/ios/Runner/Info.plist
+  suggested_source: Apple 'Choosing background strategies for your app' / BGTaskScheduler; Android 'Foreground service types' (required from Android 14)
+- type: missing_slot
+  proposed_id: area_mobile_release.store_permission_declarations
+  description: 'Store-side declarations for sensitive permissions, separate from purpose strings: Google Play Photo and Video Permissions declaration (READ_MEDIA_IMAGES/VIDEO for core photo apps), foreground-service type declaration with demo video, ACCESS_BACKGROUND_LOCATION declaration (Immich asks it only to read the Wi-Fi name), MANAGE_MEDIA. area_mobile_release.permissions and prominent_disclosure do not prompt for the Play Console forms.'
+  evidence_url: https://github.com/immich-app/immich/blob/main/mobile/android/app/src/main/AndroidManifest.xml
+  suggested_source: 'Google Play Policy Center: Photo and Video Permissions policy; Foreground service requirements; Location permissions'
+- type: missing_slot
+  proposed_id: area_mobile_release.permission_revocation_handling
+  description: 'What the app does when a permission is partial or later withdrawn: iOS limited photo library, Android 14 READ_MEDIA_VISUAL_USER_SELECTED, Android auto-reset of permissions for unused apps; re-check at launch and before background work, and tell the user instead of silently skipping. Issue #23057: backup silently missed photos after Android revoked storage permission.'
+  evidence_url: https://github.com/immich-app/immich/issues/23057
+  suggested_source: Android 'Auto-reset permissions from unused apps'; Apple PHAuthorizationStatus.limited
+- type: missing_slot
+  proposed_id: area_mobile_release.alternative_distribution
+  description: Channels outside the main stores (F-Droid, signed APK on GitHub releases), whether all channels share one signing key so updates work across them, and how users on each channel get updates. Immich ships APKs on GitHub while store review lags.
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/FAQ.mdx
+  suggested_source: practice (F-Droid inclusion policy)
+- type: missing_slot
+  proposed_id: area_mobile_release.custom_server_connection
+  description: 'For clients that connect to a user-chosen server: server URL entry and validation, LAN http allowed or not (iOS ATS exception, NSLocalNetworkUsageDescription), self-signed certs / mTLS / custom headers, automatic local/remote URL switching by Wi-Fi name. Immich marks these experimental and partly broken (#15230).'
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/FAQ.mdx
+  suggested_source: Apple App Transport Security; Apple local network privacy (NSLocalNetworkUsageDescription)
+- type: missing_slot
+  proposed_id: ai_feature.inference_hosting
+  description: 'Where the model runs: hosted provider API, self-hosted model server, or on-device. Immich runs CLIP, face detection/recognition and OCR in its own ML container. Without this slot, provider-centric slots and CR-AI-001 (needs a provider integration), CR-AI-013 (spend cap) and CR-AI-017 (provider data terms) fire with nothing true to say.'
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/features/ml-hardware-acceleration.md
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: ai_feature.model_artifact_source
+  description: Where model weights come from (Immich downloads from Hugging Face at first use), pinned revision (MACHINE_LEARNING_MODEL_REVISION), integrity check, cache location, and offline/air-gapped preload. third_party_tools covers MCP/tool packages only.
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/install/environment-variables.md
+  suggested_source: OWASP Top 10 for LLM Applications 2025 LLM03 Supply Chain; OWASP ML Top 10 ML06 AI Supply Chain Attacks
+- type: missing_slot
+  proposed_id: ai_feature.compute_requirements
+  description: CPU/RAM per model and supported accelerators (CUDA, ROCm, OpenVINO, ARM-NN, RKNN), batch sizes, model unload TTL. area_performance has no slot for model compute; for self-hosted ML this decides whether the product runs at all on the user's box.
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/features/ml-hardware-acceleration.md
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: ai_feature.decision_thresholds
+  description: 'Operating thresholds that change outputs: face min score, minimum recognized faces to create a person, max distance, duplicate similarity threshold; their defaults, who may tune them, and that changing them requires reprocessing.'
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/features/facial-recognition.md
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: data_field.original_preservation
+  description: 'For archival products: originals stored byte-for-byte (no re-encode, no EXIF strip), derivatives kept separately. data_field.image_processing''s default guidance (''re-encode, strip metadata'') is the wrong default for a backup app and nothing asks the opposite question.'
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/FAQ.mdx
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: data_field.media_decoder_hardening
+  description: Which native decoders parse untrusted uploads (ImageMagick, libvips, libraw, ffmpeg, exiftool), which coders/formats are disabled (security policy), process sandboxing, and parse limits for embedded structures (motion-photo offsets). file_content_check only checks type. GHSA-q89f (SVG reaching ImageMagick coders, RCE) and GHSA-c9h4 (unbounded offset DoS).
+  evidence_url: https://github.com/immich-app/immich/security/advisories/GHSA-q89f-h332-8q2h
+  suggested_source: OWASP ASVS 5.0 V1.4 (memory/unmanaged code), V5.2.6 (pixel flood); ImageMagick security policy docs
+- type: missing_slot
+  proposed_id: data_entity.visibility_states
+  description: 'Visibility states of a record that are not lifecycle statuses (Immich AssetVisibility: timeline, archive, hidden, locked; plus trashed) and, per role, which states they may see in each kind of read (timeline, search, map, statistics, download). data_entity.statuses/read_rule do not make this matrix explicit.'
+  evidence_url: https://github.com/immich-app/immich/blob/main/server/src/enum.ts
+  suggested_source: OWASP ASVS 5.0 V8.2 (operation and data level authorization)
+- type: missing_slot
+  proposed_id: feature.signin_return_url_validation
+  description: How a post-login 'continue'/return URL taken from the request is validated (same-origin relative path only, reject //, \\, javascript:). signin_post_destination is a fixed choice and does not cover untrusted parameters. Four Immich advisories (one critical) are this.
+  evidence_url: https://github.com/immich-app/immich/security/advisories/GHSA-8244-8vpr-vp9c
+  suggested_source: OWASP ASVS 5.0 V3.7.2; OWASP Unvalidated Redirects and Forwards Cheat Sheet
+- type: missing_slot
+  proposed_id: notification.template_escaping
+  description: Are user-controlled values (album names, user names, descriptions) HTML-escaped when inserted into email templates? Only rich_text_sanitizer exists, for rich-text fields.
+  evidence_url: https://github.com/immich-app/immich/security/advisories/GHSA-v94m-9pp2-pm59
+  suggested_source: OWASP ASVS 5.0 V1.2.1
+- type: missing_slot
+  proposed_id: screen.untrusted_text_rendering
+  description: Which untrusted strings the screen renders (file names, EXIF fields, OCR text, album names, tags) and how they are encoded, especially in non-framework widgets (panorama viewer, map popups, canvas). No general screen-level output-encoding slot exists.
+  evidence_url: https://github.com/immich-app/immich/security/advisories/GHSA-9qx4-67jm-cc66
+  suggested_source: OWASP ASVS 5.0 V1.2.1, V3.2
+- type: missing_slot
+  proposed_id: feature.offline_sync_change_feed
+  description: 'How offline clients learn about changes and deletions: incremental stream with checkpoints, deletion tombstones (Immich *_audit tables), tombstone retention and what happens to a client older than it (full resync), and versioned entity shapes for old clients (SyncEntityType V1/V2/V3). CR-FK-016 only asks for a job.'
+  evidence_url: https://github.com/immich-app/immich/blob/main/server/src/enum.ts
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: area_hosting.self_host_distribution
+  description: 'For self_hosted_by_customer: install methods (Docker Compose, Helm, NAS templates), minimum hardware, supported CPU architectures and OSes, required mounts. product.deployment_model has this value but no slot or rule is conditioned on it anywhere in the catalog.'
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/install/requirements.md
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: area_hosting.self_host_upgrade_policy
+  description: 'Versioning and upgrade contract for operators: semver with breaking changes only in majors, image tag strategy (:v3 metatags), automatic DB migrations, no downgrade, no backports, breaking-change notes, client/server major compatibility. area_hosting.migrations_strategy assumes the vendor deploys.'
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/install/upgrading.md
+  suggested_source: Semantic Versioning 2.0.0
+- type: missing_slot
+  proposed_id: area_hosting.self_host_config_surface
+  description: 'Which settings come from env vars, a config file, or the admin UI, and precedence (Immich: a config file locks the UI settings). config_via_env/config_inventory assume a 12-factor vendor deploy.'
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/install/environment-variables.md
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: area_privacy_legal.phone_home_disclosure
+  description: What self-hosted software sends to the vendor or vendor-run services by default (version check to GitHub, map tiles from tiles.immich.cloud, model downloads), whether each can be turned off, and where operators are told.
+  evidence_url: https://github.com/immich-app/immich/blob/main/server/src/enum.ts
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: area_admin.instance_bootstrap
+  description: How the first administrator is created on a fresh install, how the setup endpoint is closed afterwards, and restore-from-backup during onboarding. onboarding covers end-user first run only.
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/administration/backup-and-restore.md
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.map_data_attribution
+  description: Licence and attribution duties for map tiles and geodata (OpenStreetMap ODbL attribution, GeoNames CC-BY, Natural Earth), and the tile provider's usage policy. CR-FK-013 asks only for a maps provider.
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/features/reverse-geocoding.md
+  suggested_source: OpenStreetMap Tile Usage Policy; ODbL attribution requirements
+- type: missing_rule
+  proposed_id: CR-AI-BIO-001
+  description: 'ai_feature or data_field with special_category = biometric (face recognition) -> require: per-user opt-out/disable that stops processing and deletes face embeddings; statement on non-user data subjects (people in photos); region-specific consent (Illinois BIPA, Texas CUBI, GDPR Art. 9). laws_that_apply has no ''bipa'' value; CR-LEG-GDPR-010 covers only GDPR.'
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/features/facial-recognition.md
+  suggested_source: Illinois BIPA 740 ILCS 14/15; GDPR Art. 9; Texas Bus. & Com. Code 503.001 (CUBI)
+- type: missing_rule
+  proposed_id: CR-FILE-PATH-001
+  description: When data_field.file_naming uses user- or metadata-derived values (storage templates using EXIF Make/Model, album names) -> require sanitization and a resolved-path containment check, and the same for zip entry names in generated archives. Default guidance forbids it, but nothing fires when the plan chooses it. GHSA-wwfq, GHSA-jrp5.
+  evidence_url: https://github.com/immich-app/immich/security/advisories/GHSA-wwfq-95jq-3m3c
+  suggested_source: OWASP ASVS 5.0 V5.3.2, V5.3.3
+- type: missing_rule
+  proposed_id: CR-MOB-DESTRUCT-001
+  description: 'A feature that deletes files on the user''s device (free up space, delete-from-device) -> require: server copy verified by checksum and not in trash, review screen, OS trash not hard delete, exclusions for app-dependent folders (WhatsApp), one failing item must not silently abort or corrupt the batch, and iCloud two-way-sync warning.'
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/features/mobile-app.mdx
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: CR-AI-EMB-001
+  description: data_field.type = vector_embedding -> require a reindex/backfill background job when embedding_model or dimension changes, and a guard against mixing vectors from two models. ai_feature.model_change_management is free text and does not trigger a job.
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/features/searching.md
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: CR-OPS-PREVIEW-001
+  description: area_hosting.preview_deploys = true (or users can host pages on your domain) -> previews served from a separate registrable domain so one flagged preview can't get the main domain blocklisted. Immich's main domains were flagged by Google Safe Browsing because preview environments lived under them.
+  evidence_url: https://immich.app/blog/google-flags-immich-as-dangerous
+  suggested_source: practice; Public Suffix List
+- type: missing_rule
+  proposed_id: CR-FS-IMPORT-001
+  description: Server reads files from operator- or user-supplied paths -> require realpath containment, symlink policy, read-only mounts, and that path prefix checks are segment-aware. GHSA-wp5v (symlink arbitrary file read).
+  evidence_url: https://github.com/immich-app/immich/security/advisories/GHSA-wp5v-5wj6-j2fh
+  suggested_source: OWASP ASVS 5.0 V5.2.5, V5.3.2
+- type: missing_rule
+  proposed_id: CR-CLIENT-TRUST-001
+  description: 'A client_app that talks to a user-chosen server (self-hosted) -> treat server responses as untrusted: never use server-supplied paths for local file operations, validate before acting on local files. GHSA-p632 (malicious server could read/delete local files via CLI).'
+  evidence_url: https://github.com/immich-app/immich/security/advisories/GHSA-p632-vh57-j6x4
+  suggested_source: OWASP ASVS 5.0 V1.2/V5.3.2 applied to clients
+- type: missing_rule
+  proposed_id: CR-SVC-AUTH-001
+  description: A service_component reachable on a network (even a Docker network) -> require authentication of callers and input validation; 'internal' is not a trust boundary. GHSA-72rm (unauthenticated path injection in the ML service).
+  evidence_url: https://github.com/immich-app/immich/security/advisories/GHSA-72rm-x7xr-v679
+  suggested_source: OWASP ASVS 5.0 V12.3.5
+- type: missing_link
+  proposed_id: enforces (action -> data_entity read rule / visibility state)
+  description: Lets the checker require that every action that reads an entity declares which read filter and visibility states it applies, so search, map markers, timeline buckets, statistics, duplicate resolution and downloads can be compared against the timeline endpoint. reads + allowed_for cannot express 'applies the archived/locked guard'. Basis for 6+ advisories.
+  evidence_url: https://github.com/immich-app/immich/security/advisories/GHSA-hv27-723h-qfjq
+  suggested_source: OWASP ASVS 5.0 V8.2.2
+- type: missing_link
+  proposed_id: derived_from (data_entity|data_field -> data_entity|data_field)
+  description: Derived artifacts (thumbnails, encoded video, edited renditions, embeddings, faces, OCR) inherit the source's visibility, share scope and erasure. With this link the checker can require that share links serving an edited asset never serve the original and that deleting an asset erases all derivatives. GHSA-rq4j.
+  evidence_url: https://github.com/immich-app/immich/security/advisories/GHSA-rq4j-mp2m-85qp
+  suggested_source: practice
+- type: missing_link
+  proposed_id: runs_on (action|background_job|ai_feature -> service_component)
+  description: Places work on a component so per-component auth, hardware and scaling checks can run (needs the service_component node type).
+  evidence_url: https://github.com/immich-app/immich/blob/main/docker/docker-compose.yml
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: ai_feature.model_and_provider / provider_data_terms / spend_cap / rate_limits
+  description: For Immich's self-hosted ONNX models there is no provider, no spend and no data terms; the honest answer is 'not applicable', but these slots are always-on and CR-AI-001/013/017 fire anyway. Needs ai_feature.inference_hosting to condition them.
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/features/ml-hardware-acceleration.md
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: area_reliability.* / area_support.status_page / area_observability alerts
+  description: 'For self-hosted software the vendor runs nothing: SLOs, RPO/RTO, status page (CR-OPS-045) and on-call belong to each operator. The slot questions can''t be answered as written; need an operator-vs-vendor responsibility split (e.g. product.operator_responsibility).'
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/administration/backup-and-restore.md
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: data_field.image_processing
+  description: Default guidance says strip EXIF/location and re-encode; for a photo backup product that destroys user data. Question 'What happens to uploaded images?' mixes originals and derivatives.
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/FAQ.mdx
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: background_job.trigger_type
+  description: Enum [cron_schedule, queue_event, delayed_one_time, manual_admin] has no filesystem_watch (library watcher) and no client/OS-scheduled job (mobile background upload), so two Immich jobs have no valid value.
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/features/libraries.md
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: feature.reauth_required_for / reauth_window (step_up_reauth)
+  description: Locked folder uses a separate PIN (and device biometric on mobile) with a 15-minute elevated session; step_up_reauth assumes password or MFA factor and has no slot for a secondary PIN's storage, lockout and reset.
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/features/locked-folder.md
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: area_security.license_policy
+  description: Asks only about dependency licences; Immich's own AGPL-3.0 licence and trademark/reseller rules (and network-use source obligations for modified instances) have no slot.
+  evidence_url: https://github.com/immich-app/immich/blob/main/docs/docs/FAQ.mdx
+  suggested_source: practice
+bug_history:
+- id_or_title: GHSA-8244-8vpr-vp9c (critical) One-click account takeover via XSS in login page continue redirect
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-8244-8vpr-vp9c
+  summary: 'The login page used the continue parameter as a redirect target without validation, allowing javascript: URLs and account takeover.'
+  covered_by: null
+  proposed: feature.signin_return_url_validation (ASVS V3.7.2); area_security.csp only mitigates.
+- id_or_title: GHSA-qp2h-w794-2vhf Incomplete fix for login continue redirect (slash-backslash open redirect)
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-qp2h-w794-2vhf
+  summary: The first fix missed /\ prefixes; open redirect remained.
+  covered_by:
+  - check.negative_cases
+  proposed: feature.signin_return_url_validation with a check listing //, /\ and scheme cases.
+- id_or_title: GHSA-7j23-rprg-3g5q Attacker-chosen OAuth state cookie allows forced account linking and takeover
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-7j23-rprg-3g5q
+  summary: State was not bound to the browser session, so an attacker could link their OAuth identity to a victim account (bypassed the CVE-2025-43856 fix).
+  covered_by:
+  - feature.oauth_flow_security
+  - integration.oauth_pkce_state
+  - feature.oauth_account_matching
+  proposed: null
+- id_or_title: GHSA-hfvf-5c8x-8rc4 OIDC fetches ran with TLS certificate verification disabled
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-hfvf-5c8x-8rc4
+  summary: allowInsecureRequests disabled cert checks for discovery, token, userinfo and JWKS calls.
+  covered_by:
+  - integration.tls
+  - area_security.tls_min_version
+  proposed: null
+- id_or_title: GHSA-q89f-h332-8q2h (high) Authenticated SVG upload reaches ImageMagick coders and enables RCE
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-q89f-h332-8q2h
+  summary: SVG uploads were decoded by ImageMagick with dangerous coders enabled.
+  covered_by:
+  - data_field.file_content_check
+  proposed: data_field.media_decoder_hardening (disabled coders, sandboxed decoders, parse limits); file_content_check only helps if SVG is rejected, but Immich accepts SVG.
+- id_or_title: GHSA-v94m-9pp2-pm59 Email HTML injection
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-v94m-9pp2-pm59
+  summary: User-controlled values were inserted unescaped into HTML notification emails.
+  covered_by: null
+  proposed: notification.template_escaping (ASVS V1.2.1).
+- id_or_title: GHSA-72rm-x7xr-v679 Unauthenticated filesystem path injection (directory write + recursive delete) in the machine-learning service
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-72rm-x7xr-v679
+  summary: The ML service accepted unauthenticated requests whose model name was used as a filesystem path.
+  covered_by:
+  - area_security.internal_endpoints_private
+  proposed: service_component node type with caller authentication slot and CR-SVC-AUTH-001; model name to path = CR-FILE-PATH-001.
+- id_or_title: GHSA-wwfq-95jq-3m3c Path traversal in storage template engine via unsanitized EXIF Make/Model/LensModel
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-wwfq-95jq-3m3c
+  summary: Storage template built file paths from EXIF strings with a prefix check that was not segment-aware.
+  covered_by:
+  - data_field.file_naming
+  proposed: 'CR-FILE-PATH-001: when file_naming uses metadata, require sanitization + containment check (ASVS V5.3.2).'
+- id_or_title: GHSA-wp5v-5wj6-j2fh Arbitrary file read via symlink following in external library import
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-wp5v-5wj6-j2fh
+  summary: Library scans followed symlinks out of import paths, exposing arbitrary files.
+  covered_by: null
+  proposed: filesystem_library_import kind with symlink/realpath slot; CR-FS-IMPORT-001.
+- id_or_title: GHSA-gjj9-fvfp-jw63 Shared link Show metadata not applied to POST /search/metadata, leaking EXIF and GPS
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-gjj9-fvfp-jw63
+  summary: A share link with metadata hidden still returned EXIF and GPS through the search endpoint.
+  covered_by: null
+  proposed: public_share_link kind (metadata visibility slot) + enforces link so every endpoint reachable with a link key declares the share scope it applies.
+- id_or_title: GHSA-hv27-723h-qfjq / GHSA-3mh5-gqfm-phgj Partner sharing leaks archived GPS via map markers and locked assets via timeline buckets and search statistics
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-hv27-723h-qfjq
+  summary: The timeline endpoint enforced archived/locked guards; map, timeline-bucket and statistics endpoints did not.
+  covered_by:
+  - data_entity.read_rule
+  - XL-151
+  proposed: data_entity.visibility_states + account_delegation kind + enforces link; read_rule is one line per role and does not cover visibility states per endpoint.
+- id_or_title: GHSA-c9mf-h82r-8p4j (high) Album Editor can escalate to Owner and remove owners via unguarded endpoints
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-c9mf-h82r-8p4j
+  summary: Album-user update endpoints did not check that an editor may not grant the owner role.
+  covered_by:
+  - XL-G1-012
+  - user_role.last_holder_protection
+  - action.object_authz_rule
+  - user_role.assigned_by
+  proposed: null
+- id_or_title: GHSA-p632-vh57-j6x4 Malicious or MITM server can read, exfiltrate and delete local files via @immich/cli duplicate check
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-p632-vh57-j6x4
+  summary: The CLI trusted file paths returned by the server and acted on them locally.
+  covered_by: null
+  proposed: client_app node type + CR-CLIENT-TRUST-001.
+- id_or_title: GHSA-rq4j-mp2m-85qp Shared-link archive downloads bypass edited-asset enforcement and include original files
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-rq4j-mp2m-85qp
+  summary: Zip download for a share link served originals instead of the edited renditions the link was limited to.
+  covered_by: null
+  proposed: derived_from link so the checker requires share scope to name which rendition is served; public_share_link kind.
+- id_or_title: 'Issue #23057 Android app silently stops seeing new photos (permission auto-revoked)'
+  url: https://github.com/immich-app/immich/issues/23057
+  summary: Android revoked media permission for a rarely opened app; the app did not re-check and silently skipped new photos, so backups were incomplete.
+  covered_by: null
+  proposed: area_mobile_release.permission_revocation_handling and device_media_backup kind (failure reporting).
+- id_or_title: Immich domains flagged by Google Safe Browsing (Oct 2025)
+  url: https://immich.app/blog/google-flags-immich-as-dangerous
+  summary: Preview environments and look-alike self-hosted login pages under the main domain got immich.app domains flagged as dangerous, blocking users.
+  covered_by:
+  - area_hosting.preview_deploys
+  proposed: 'CR-OPS-PREVIEW-001: previews on a separate registrable domain.'
+bug_history_counts:
+  fully_covered: 3
+  partly_covered: 6
+  not_covered: 7
+verdict: 'Immich fits the catalog well at the core: auth, sessions, API keys, uploads, files, background jobs, search, notifications and per-action authorization map cleanly, and the file-upload, OAuth and authorization slots would have stated the protection for several real advisories (OAuth state, TLS verification, album role escalation, admin endpoint access). It breaks in four places. (1) Self-hosted distribution: product.deployment_model=self_hosted_by_customer exists but nothing is conditioned on it, so install, hardware, upgrade/semver, config precedence, phone-home, bootstrap and in-product backup/restore are unprompted, while vendor-ops slots (SLOs, status page, provider spend) are asked with no true answer. (2) Native mobile specifics: no slot for OS background execution, Play permission/FGS declarations, permission revocation, alternative distribution or connecting to a user-chosen server, and no kind for device media backup or a rule for destructive on-device deletes; the mobile
+  app also has no node of its own (local DB, trust boundary). (3) Self-hosted ML: ai_feature is written for hosted LLM APIs; inference location, model weights supply chain, compute, thresholds and re-embedding on model change are missing, and face recognition has no biometric-consent rule (BIPA). (4) Sharing and visibility: no kind for public share links or account delegation and no way to tell the checker that every read endpoint applies the same visibility/share-scope filter; this is the largest cluster of Immich advisories. Adding service_component and client_app node types, the enforces and derived_from links, and the 6 kinds, 22 slots and 8 rules listed would let a plan state the protections for most of the uncovered bugs.'
+inventory:
+- 'role: admin (instance administrator) -> user_role kind=platform_operator_admin: privileged, mfa_required, permissions_summary, explicitly_denied'
+- 'role: user -> user_role kind=end_user: record_scope=own_records_only, usage_limits (storage quota), provisioning_method=[assigned_by_admin, self_sign_up via OAuth auto-register]'
+- 'role: partner (view-only access to another user''s whole library) -> user_role kind=guest_collaborator: record_scope=shared_with_them, field_restrictions; MISFIT no delegation kind'
+- 'role: album owner / editor / viewer (per-album roles) -> user_role tenant_scope=per_record_share: assigned_by, last_holder_protection, can_hold_with'
+- 'role: shared-link visitor (no account, link key + optional password) -> user_role kind=anonymous_visitor: unauthenticated_actions_reason; MISFIT public_share_link kind'
+- 'role: API key client (172 scoped permissions) -> user_role kind=api_client: credential_type=api_key, credential_scopes'
+- 'role: maintenance-mode operator (separate login URL from logs) -> user_role kind=platform_operator_admin: provisioning_method=created_by_system'
+- 'role: CLI uploader -> user_role kind=api_client + feature/cli_tool: cli_auth_method'
+- 'feature: email+password sign-in -> feature/sign_in_password: signin_throttling, password_storage, password_min_length'
+- 'feature: OAuth/OIDC sign-in (auto-register, mobile redirect, link existing) -> feature/sign_in_oauth + account_linking: oauth_providers=other_oidc, oauth_flow_security, oauth_account_matching'
+- 'feature: passkeys -> feature/sign_in_passkey: passkey_fallback, passkey_management'
+- 'feature: change password -> feature/password_change: password_change_requires_current, password_change_other_sessions'
+- 'feature: admin resets a user''s password (CLI and UI) -> feature/password_reset (admin-assisted): reset_respects_mfa; vague (no self-serve email reset by default)'
+- 'feature: sessions list + revoke device -> feature/session_management: session_list_revoke, session_admin_revoke, session_token_handling'
+- 'feature: sign out -> feature/sign_out: signout_scope, signout_client_cleanup'
+- 'feature: API keys with permission scopes, rotate -> feature/api_keys (+ user_role.credential_scopes): data_field type=secret_token, secret_expiry'
+- 'feature: user profile + avatar -> feature/profile: profile_fields, profile_avatar'
+- 'feature: user preferences (memories on/off, download options, email notifications) -> feature/account_settings: settings_sections, notification_preferences'
+- 'feature: admin user management (create, delete with delay, storage label, quota) -> feature/admin_console + feature/account_deletion: deletion_grace_period, deletion_scope, user_role.usage_limits'
+- 'feature: per-user storage quota -> user_role.usage_limits + data_field.file_quota'
+- 'feature: web upload (drag/drop, resumable) -> feature/file_upload: action.upload_mode=resumable_chunked, data_field.file_allowed_types, file_max_size, file_content_check'
+- 'feature: mobile background backup (selected device albums, Wi-Fi/charging constraints) -> feature/custom (offline_sync is wrong shape); MISFIT device_media_backup'
+- 'feature: checksum dedup before upload -> data_entity.uniqueness (checksum per owner) + action.idempotency=naturally_idempotent'
+- 'feature: device album sync to server albums (one-way) -> feature/custom: description; no slots for one-way mirror rules'
+- 'feature: free up space (delete device copies already backed up) -> feature/custom: reversibility; MISFIT missing destructive-local rule'
+- 'feature: read-only (kid) mode on mobile -> product.operational_modes'
+- 'feature: offline viewing on mobile (local DB) -> feature/offline_sync: offline_behaviour, concurrency_rule; MISFIT change feed slots'
+- 'feature: incremental sync API with checkpoints and deletion audit tables -> feature/offline_sync + action.realtime_resume (closest); MISFIT offline_sync_change_feed'
+- 'feature: thumbnail and preview generation -> feature/media_processing: data_field.image_processing, background_job job_kind=media_processing'
+- 'feature: video transcoding with hardware acceleration (NVENC/QSV/VAAPI/RKMPP) -> feature/media_processing: background_job.resource_limits; MISFIT no compute/hardware slot'
+- 'feature: HLS adaptive video streaming sessions -> feature/media_processing + data_entity(video_stream_session) + background_job(HlsSessionCleanup)'
+- 'feature: EXIF/XMP sidecar metadata extraction and write-back -> background_job job_kind=media_processing: reads/writes; data_field.personal_data=location'
+- 'feature: live/motion photos (embedded video offset) -> feature/media_processing: data_field.file_content_check; MISFIT decoder hardening'
+- 'feature: RAW/HEIC/JXL support -> data_field.file_allowed_types'
+- 'feature: 360 panorama viewer -> screen: has_media, a11y_media'
+- 'feature: timeline with virtual scroll and time buckets -> screen + action list: action.pagination, data_entity.query_patterns, area_performance'
+- 'feature: albums (create, share with editor/viewer) -> feature/user_generated_content + roles_permissions: permission_matrix, role_change_effect'
+- 'feature: activities (likes and comments on shared albums) -> feature/comments: user_generated_content slots'
+- 'feature: public shared links (expiry, password, allow download/upload, show metadata) -> feature/custom; MISFIT public_share_link'
+- 'feature: partner sharing -> feature/custom or roles_permissions; MISFIT account_delegation'
+- 'feature: favorites -> data_field boolean on asset'
+- 'feature: archive -> data_entity.statuses (approximate); MISFIT visibility_states'
+- 'feature: locked folder (PIN, 15-min elevated session, biometric on mobile) -> feature/step_up_reauth: reauth_required_for, reauth_window; vague PIN/biometric factor'
+- 'feature: trash with auto-empty -> feature/trash_restore: data_entity.delete_mode=soft_delete_then_purge, purge_after'
+- 'feature: stacks (group burst/RAW+JPEG) -> data_entity(stack) + feature/bulk_actions'
+- 'feature: hierarchical tags -> data_entity(tag, tag_closure) + feature/custom'
+- 'feature: people (face clusters): name, merge, hide, birth date, feature photo -> feature/custom + ai_feature; data_entity.merge_duplicates'
+- 'feature: face detection + recognition -> ai_feature (+ai_classification): pattern=single_call, output_types=structured_data, data_field.special_category=biometric; MISFIT biometric rule'
+- 'feature: smart search (CLIP semantic, multilingual) -> feature/search + ai_feature: search_matching=semantic_vector, data_field.embedding_model'
+- 'feature: OCR text extraction + OCR search -> feature/ai_classification + ai_feature.output_rendering'
+- 'feature: duplicate detection (CLIP similarity) + resolve -> feature/ai_classification + bulk_actions; MISFIT decision_thresholds'
+- 'feature: memories ("on this day") -> background_job(MemoryGenerate) + screen; feature/custom'
+- 'feature: map with clustered markers -> feature/maps_location: data_field.location_precision; MISFIT map data attribution'
+- 'feature: offline reverse geocoding (GeoNames/Natural Earth bundled) -> background_job + data_entity(geodata_places) kind=reference_lookup'
+- 'feature: folder view (original path browse) -> screen + action'
+- 'feature: metadata search filters (camera, place, people, rating, path) -> feature/search: search_filters_sort, search_permission_filtering'
+- 'feature: download asset / zip archive of album -> feature/export_reports (closest): action.export_format; MISFIT zip entry names'
+- 'feature: non-destructive editor (crop/rotate, edit history) -> data_entity(asset_edit).versioning'
+- 'feature: external libraries (server path import, watch, exclusion globs, offline files) -> feature/custom (import_csv/data_migration don''t fit); MISFIT filesystem_library_import'
+- 'feature: storage template (user-defined original file path layout) -> data_field.file_naming; MISFIT path rule'
+- 'feature: in-app notifications (album invite, job failed, backup failed) -> feature/notifications_center + notification channel=in_app'
+- 'feature: email notifications via SMTP (album invite/update, signup) -> notification channel=email + area_email_delivery provider=self_hosted_smtp'
+- 'feature: Apprise notifications -> notification channel=chat_app (closest) + integration'
+- 'feature: database backups + restore from UI/onboarding -> feature/custom; MISFIT instance_backup_restore'
+- 'feature: maintenance mode (separate login) -> product.operational_modes + area_admin'
+- 'feature: system integrity report (missing/untracked/checksum files) -> background_job + area_reliability (no slot for storage-vs-DB reconciliation)'
+- 'feature: job queue dashboard (pause/resume/run all per queue) -> area_admin + background_job.manual_control'
+- 'feature: system settings UI + config file override -> area_admin + area_hosting.config_inventory; MISFIT config precedence'
+- 'feature: version check and new-release banner -> background_job(cron VersionCheck) + integration(GitHub); MISFIT phone_home'
+- 'feature: workflows and plugins (trigger->action automations, allowedHosts) -> feature/custom; MISFIT workflow_automation'
+- 'feature: cluster groups (share people/faces across users) -> feature/teams_orgs (closest) + roles_permissions'
+- 'feature: calendar heatmap / server statistics -> feature/dashboard_analytics'
+- 'feature: slideshow and Chromecast casting -> screen + integration(Google Cast)'
+- 'feature: onboarding (first admin, server settings, user onboarding) -> feature/onboarding; MISFIT instance_bootstrap'
+- 'feature: translations (Weblate, 100+ locales) -> area_i18n + feature/language_switcher'
+- 'feature: CLI (@immich/cli upload, dedupe, albums) -> feature/cli_tool: cli_auth_method, action.cli_* ; MISFIT client trust'
+- 'feature: supporter license key (purchase, offline-validated) -> feature/payments_one_time (weak fit) + area_billing'
+- 'feature: Prometheus metrics + structured JSON logs -> area_observability: metrics, logs format'
+- 'screen: login (with OAuth button, continue URL) -> screen auth_requirement=public: signed_out_redirect; MISFIT return URL validation'
+- 'screen: timeline / photos -> screen: empty_state, deep_link, offline_state'
+- 'screen: asset viewer (detail, faces, EXIF, map) -> screen: shows asset, asset_exif, asset_face'
+- 'screen: explore (people, places, things) -> screen'
+- 'screen: search results -> screen: search_no_results, status_messages'
+- 'screen: albums list + album detail -> screen'
+- 'screen: shared-link public page (password prompt) -> screen auth_requirement=public: social_preview'
+- 'screen: people / person detail -> screen'
+- 'screen: map -> screen'
+- 'screen: utilities (duplicates, large files) -> screen'
+- 'screen: admin: users, jobs, settings, library, server stats, maintenance, backups -> screen auth_requirement=role_restricted'
+- 'screen: mobile backup settings + backup status -> screen platforms=[ios, android]'
+- 'screen: mobile server URL entry / networking settings -> screen; MISFIT custom_server_connection'
+- 'screen: mobile free up space review -> screen'
+- 'entity: user, user_metadata -> data_entity kind=living, contains_personal_data'
+- 'entity: session, session_sync_checkpoint -> data_entity; data_field secret_token'
+- 'entity: api_key, passkey, auth_challenge -> data_entity; data_field type=secret_token'
+- 'entity: asset (visibility, checksum, original path, deletedAt) -> data_entity: ownership_model=user_owned, delete_mode=soft_delete_then_purge, uniqueness'
+- 'entity: asset_exif (GPS, camera, dates) -> data_entity: data_field personal_data=location, location_precision'
+- 'entity: asset_file (thumbnail, preview, encoded video, sidecar) -> data_entity; MISFIT derived_from link'
+- 'entity: asset_face, face_search (embeddings) -> data_entity special_category=true; data_field type=vector_embedding'
+- 'entity: smart_search (CLIP embedding), ocr_search, asset_ocr -> data_entity storage_location=primary_relational_db; data_field.embedding_model'
+- 'entity: asset_edit, asset_upload, asset_job_status, asset_video/audio/keyframe -> data_entity'
+- 'entity: album, album_user, album_asset -> data_entity kind=association: owner, read_rule'
+- 'entity: shared_link, shared_link_asset -> data_entity: data_field secret_token (key), expiry'
+- 'entity: partner -> data_entity kind=association'
+- 'entity: person, person_group, cluster_group -> data_entity special_category (biometric-linked)'
+- 'entity: memory, memory_asset; stack; tag, tag_closure, tag_asset -> data_entity'
+- 'entity: library (import paths, exclusion patterns) -> data_entity kind=configuration'
+- 'entity: notification, activity -> data_entity'
+- 'entity: *_audit tables (deletion tombstones for mobile sync) -> data_entity kind=chronicle append_only, retention_period'
+- 'entity: system_metadata, version_history, integrity_report, move -> data_entity kind=configuration/chronicle'
+- 'entity: geodata_places, natural_earth_countries -> data_entity kind=reference_lookup (licensed dataset)'
+- 'entity: workflow, workflow_step, workflow_log, plugin, plugin_method -> data_entity'
+- 'entity: video_stream_session/segment/variant -> data_entity (ephemeral)'
+- 'entity: mobile local DB (assets, albums, backup queue) -> data_entity storage_location=client_device_only; MISFIT client_app node'
+- 'action group: Assets, Upload, Asset files, Download (~40 ops) -> action operation=[upload, download, update, delete]: upload_mode, object_authz_rule, permission'
+- 'action group: Authentication, Sessions, Passkeys, API keys -> action: authentication, rate_limit, reauth_required'
+- 'action group: Albums, Shared links, Partners, Activities -> action: object_authz_rule, target_scope'
+- 'action group: Search, Timeline, Map, Views -> action operation=search/list: pagination, filtering; MISFIT enforces link'
+- 'action group: People, Faces, Cluster groups, Duplicates, Stacks, Tags, Memories, Trash -> action'
+- 'action group: Sync (mobile delta sync stream) -> action kind=http_endpoint execution_mode=streaming'
+- 'action group: Users (admin), Config (admin), Jobs, Queues, Maintenance, Database Backups, Libraries, Server, System metadata -> action exposure=admin_only'
+- 'action group: Notifications, Workflows, Plugins -> action'
+- 'job: 19 queues (thumbnails, metadata, video conversion, face detection, facial recognition, smart search, duplicates, OCR, sidecar, library, storage template migration, migration, search, notification, backup DB, workflow, integrity, editor, background task) -> background_job trigger_type=queue_event: parallelism (per-queue concurrency), retry_policy, manual_control'
+- 'job: nightly jobs cron (memories, cleanup, missing face recognition) -> background_job trigger_type=cron_schedule: schedule, time_zone, catch_up'
+- 'job: library scan cron + filesystem watcher -> background_job; MISFIT trigger_type has no filesystem_watch'
+- 'job: user delete check / trash empty / audit table cleanup / session + auth challenge cleanup -> background_job job_kind=retention_delete: retention_rule, retention_scope'
+- 'job: database backup cron (keep N) -> background_job + area_reliability.backup_frequency, backup_retention'
+- 'job: mobile background upload (iOS BGAppRefresh/BGProcessing, Android WorkManager + dataSync FGS) -> NO server node fits; MISFIT background_execution'
+- 'integration: OAuth/OIDC identity provider -> integration category=auth_identity: auth_method, oauth_redirect_uris, tls'
+- 'integration: SMTP server -> integration category=email'
+- 'integration: Apprise -> integration category=chat_app (approx)'
+- 'integration: map tiles (tiles.immich.cloud, vendor-hosted) -> integration category=maps_location'
+- 'integration: Hugging Face model hub (model download at runtime) -> integration category=ai_model (approx); MISFIT model_artifact_source'
+- 'integration: GitHub releases API (version check) -> integration category=source_control'
+- 'integration: Google Cast -> integration category=video_media'
+- 'integration: App Store, Google Play, F-Droid, GitHub APK -> area_mobile_release.store_accounts; MISFIT alternative_distribution'
+- 'component: machine-learning service (Python, ONNX, HW backends) -> NO node type; MISFIT service_component'
+- 'component: server (API + microservices workers) -> area_hosting.process_types=[web, worker, scheduler]'
+- 'component: Postgres with VectorChord/pgvector + Valkey/Redis -> area_hosting.database_hosting, queue_service'
+- 'ops: Docker Compose install, .env, IMMICH_VERSION pin, upgrade notes -> area_hosting.build_method=dockerfile; MISFIT self_host_distribution/upgrade_policy'
+- 'ops: reverse proxy guidance (upload size, timeouts, websockets) -> area_hosting (no self-host operator slot)'
+- 'ops: hardware requirements (RAM, CPU, ARM) -> MISFIT self_host_distribution'
+- 'legal: AGPL-3.0 licence + trademark/reseller guidelines -> area_security.license_policy (dependencies only); vague'
+- 'legal: face data as biometric data (operator is controller) -> area_privacy_legal.special_category_data=biometric; MISFIT biometric rule'
+method_notes: 'Source read 2026-12-23 from raw.githubusercontent.com (main branch): OpenAPI spec (212 paths, 44 tags), server/src/schema/index.ts (73 tables), server/src/enum.ts (19 queues, 68 job names, 172 permissions, 65 sync entity types), AndroidManifest.xml, iOS Info.plist, docker-compose.yml and 26 docs pages; advisories from the repo''s GitHub Security Advisories pages 1-3 (30 listed, more exist). GitHub API was not reachable from this session.'

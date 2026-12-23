@@ -1,0 +1,2859 @@
+# onplan requirements fragment r1_g3 (round 1, group g3): services and AI.
+# New node types client_app and service_component (slots), new integration/notification/background_job/ai_feature slots,
+# feature-level slots for messaging_chat, scheduling_booking, calendar_sync, federation and new kinds
+# (inbound_email, scheduled_send, newsletter, routing_forms, user_automations, video_conferencing), from the 11 app tests.
+author: r1_g3
+sources:
+- id: RFC5545
+  name: Internet Calendaring and Scheduling Core Object Specification (iCalendar), RFC 5545
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc5545
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: RFC5546
+  name: iCalendar Transport-Independent Interoperability Protocol (iTIP), RFC 5546
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc5546
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: RFC8628
+  name: OAuth 2.0 Device Authorization Grant, RFC 8628
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc8628
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: RFC6750
+  name: 'The OAuth 2.0 Authorization Framework: Bearer Token Usage, RFC 6750'
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc6750
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: RFC8707
+  name: Resource Indicators for OAuth 2.0, RFC 8707
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc8707
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: RFC3834
+  name: Recommendations for Automatic Responses to Electronic Mail, RFC 3834
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc3834
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: RFC7489
+  name: Domain-based Message Authentication, Reporting, and Conformance (DMARC), RFC 7489
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc7489
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: RFC8291
+  name: Message Encryption for Web Push, RFC 8291
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc8291
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: RFC9421
+  name: HTTP Message Signatures, RFC 9421
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc9421
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: W3C-ACTIVITYPUB
+  name: ActivityPub, W3C Recommendation 23 January 2018
+  publisher: W3C
+  kind: standard
+  url: https://www.w3.org/TR/activitypub/
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: HTML-SANDBOX
+  name: 'HTML Living Standard: the iframe sandbox attribute'
+  publisher: WHATWG
+  kind: standard
+  url: https://html.spec.whatwg.org/multipage/iframe-embed-object.html#attr-iframe-sandbox
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: MCP-AUTH
+  name: 'Model Context Protocol specification: Authorization (token passthrough and audience validation)'
+  publisher: Model Context Protocol project
+  kind: spec
+  url: https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: BIPA
+  name: Illinois Biometric Information Privacy Act, 740 ILCS 14
+  publisher: Illinois General Assembly
+  kind: law
+  url: https://www.ilga.gov/legislation/ilcs/ilcs3.asp?ActID=3004&ChapterID=57
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: TX-CUBI
+  name: Texas Capture or Use of Biometric Identifier Act, Tex. Bus. & Com. Code 503.001
+  publisher: State of Texas
+  kind: law
+  url: https://statutes.capitol.texas.gov/Docs/BC/htm/BC.503.htm
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: APPLE-BGTASK
+  name: 'Apple Developer Documentation: BGTaskScheduler and Choosing background strategies for your app'
+  publisher: Apple
+  kind: vendor_doc
+  url: https://developer.apple.com/documentation/backgroundtasks/bgtaskscheduler
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: ANDROID-BG
+  name: 'Android Developers: Background work (WorkManager) and Foreground service types (required from Android 14)'
+  publisher: Google
+  kind: vendor_doc
+  url: https://developer.android.com/develop/background-work/services/fgs/service-types
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: ANDROID-PERM
+  name: 'Android Developers: Auto-reset permissions from unused apps; partial access to photos and videos (READ_MEDIA_VISUAL_USER_SELECTED)'
+  publisher: Google
+  kind: vendor_doc
+  url: https://developer.android.com/training/permissions/requesting#auto-reset-permissions-unused-apps
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: APPLE-PHOTOS-LIMITED
+  name: 'Apple Developer Documentation: PHAuthorizationStatus.limited (limited photo library access)'
+  publisher: Apple
+  kind: vendor_doc
+  url: https://developer.apple.com/documentation/photokit/phauthorizationstatus/limited
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: GCAL-PUSH
+  name: 'Google Calendar API: Push notifications (watch channels and expiration)'
+  publisher: Google
+  kind: vendor_doc
+  url: https://developers.google.com/workspace/calendar/api/guides/push
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: MSGRAPH-SUBS
+  name: 'Microsoft Graph: Change notifications, subscription lifetime and lifecycle notifications'
+  publisher: Microsoft
+  kind: vendor_doc
+  url: https://learn.microsoft.com/en-us/graph/change-notifications-overview
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: STRIPE-HOLD
+  name: 'Stripe Docs: Place a hold on a payment method (capture_method=manual)'
+  publisher: Stripe
+  kind: vendor_doc
+  url: https://docs.stripe.com/payments/place-a-hold-on-a-payment-method
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: STRIPE-CONNECT-CHARGES
+  name: 'Stripe Docs: Connect charge types (who is merchant of record, refund and dispute liability)'
+  publisher: Stripe
+  kind: vendor_doc
+  url: https://docs.stripe.com/connect/charges
+  note: URL from prior knowledge; not re-fetched in round 1.
+- id: SEMVER2
+  name: Semantic Versioning 2.0.0
+  version: 2.0.0
+  publisher: semver.org (Tom Preston-Werner)
+  kind: spec
+  url: https://semver.org/spec/v2.0.0.html
+  license: CC BY 3.0
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-V94M
+  name: 'Immich GHSA-v94m-9pp2-pm59: HTML injection in notification emails'
+  publisher: Immich
+  kind: advisory
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-v94m-9pp2-pm59
+- id: ADV-GHSA-72RM
+  name: 'Immich GHSA-72rm-x7xr-v679: unauthenticated input reaching the internal machine-learning service'
+  publisher: Immich
+  kind: advisory
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-72rm-x7xr-v679
+- id: ADV-CVE-2022-31017
+  name: Zulip CVE-2022-31017 message-edit events sent to subscribers who may not read the protected history
+  publisher: Zulip (changelog)
+  kind: advisory
+  url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+  retrieved: '2026-12-23'
+- id: ADV-CVE-2024-21491
+  name: Svix CVE-2024-21491 / GHSA-747x-5m58-mq97 Rust SDK webhook verify accepted truncated signatures
+  publisher: GitLab advisory database
+  kind: advisory
+  url: https://advisories.gitlab.com/pkg/cargo/svix/CVE-2024-21491/
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-288H
+  name: 'Mastodon GHSA-288h-6j8h-6x5j: insufficient ActivityPub identifier (origin) verification'
+  publisher: Mastodon
+  kind: advisory
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-288h-6j8h-6x5j
+  retrieved: '2026-12-23'
+- id: ADV-GHSA-CF49
+  name: 'Mastodon GHSA-cf49-73r7-rxj6: denial of service through crafted JSON-LD activities'
+  publisher: Mastodon
+  kind: advisory
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-cf49-73r7-rxj6
+  retrieved: '2026-12-23'
+- id: ADV-CVE-2024-53858
+  name: 'GitHub CLI CVE-2024-53858: git credential helper sent tokens to non-GitHub submodule hosts'
+  publisher: Rapid7 vulnerability database
+  kind: advisory
+  url: https://www.rapid7.com/db/vulnerabilities/cve-2024-53858/
+  retrieved: '2026-12-23'
+- id: ADV-CVE-2026-48501
+  name: 'GitHub CLI CVE-2026-48501: auth header sent to TUF mirrors during attestation verify'
+  publisher: GitLab advisory database
+  kind: advisory
+  url: https://advisories.gitlab.com/golang/github.com/cli/cli/v2/CVE-2026-48501/
+  retrieved: '2026-12-23'
+- id: ADV-CVE-2023-23629
+  name: 'Metabase CVE-2023-23629: viewers add themselves to subscriptions and receive data rendered with the creator''s permissions'
+  publisher: NIST NVD
+  kind: advisory
+  url: https://nvd.nist.gov/vuln/detail/CVE-2023-23629
+  retrieved: '2026-12-23'
+- id: ADV-CVE-2026-27464
+  name: 'Metabase CVE-2026-27464: template evaluation in notification email exposes database credentials'
+  publisher: Tenable CVE database
+  kind: advisory
+  url: https://www.tenable.com/cve/CVE-2026-27464
+  retrieved: '2026-12-23'
+- id: ADV-OWUI-AI
+  name: 'Open WebUI CVE index: model-output rendering XSS (CVE-2026-54011, 45346, 70492, 87995, 70486), model access bypass (59225, 54021), system prompt exposure (45387, 45351), tool cookie jar (87015), scheduled runs after deactivation (59226)'
+  publisher: Feedly CVE index (aggregator)
+  kind: advisory
+  url: https://feedly.com/cve/vendors/openwebui
+  retrieved: '2026-12-23'
+# existing catalog sources cited below (copied unchanged from merged.json)
+- id: AIP-154
+  name: Google AIP-154 Resource freshness validation
+  publisher: Google
+  kind: practice_guide
+  url: https://google.aip.dev/154
+  license: CC BY 4.0
+  retrieved: '2026-12-22'
+- id: AIP-155
+  name: Google AIP-155 Request identification
+  publisher: Google
+  kind: practice_guide
+  url: https://google.aip.dev/155
+  license: CC BY 4.0
+  retrieved: '2026-12-22'
+- id: APNS-RESP
+  name: Handling notification responses from APNs
+  publisher: Apple
+  kind: vendor_doc
+  url: https://developer.apple.com/documentation/usernotifications/handling-notification-responses-from-apns
+  retrieved: '2026-12-22'
+- id: APPLE-ARG
+  name: App Store Review Guidelines
+  publisher: Apple
+  kind: platform_policy
+  url: https://developer.apple.com/app-store/review/guidelines/
+  retrieved: '2026-12-22'
+- id: APPLE-PRIV
+  name: App Privacy Details on the App Store
+  publisher: Apple
+  kind: platform_policy
+  url: https://developer.apple.com/app-store/app-privacy-details/
+  retrieved: '2026-12-22'
+- id: ARC42
+  name: arc42 architecture documentation template
+  publisher: arc42
+  kind: practice_guide
+  url: https://docs.arc42.org/
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: ASVS5
+  name: OWASP Application Security Verification Standard
+  version: 5.0.0
+  publisher: OWASP
+  kind: standard
+  url: https://github.com/OWASP/ASVS/tree/v5.0.0/5.0/en
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: ATLAS
+  name: MITRE ATLAS data (release 2026.11)
+  version: '2026.11'
+  publisher: MITRE
+  kind: dataset
+  url: https://github.com/mitre-atlas/atlas-data/blob/main/dist/v6/ATLAS-2026.11.yaml
+  retrieved: '2026-12-22'
+- id: AWS-BL-TIMEOUTS
+  name: 'Amazon Builders'' Library: Timeouts, retries, and backoff with jitter'
+  publisher: AWS
+  kind: practice_guide
+  url: https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter
+  retrieved: '2026-12-22'
+- id: AWS-SCHED-TZ
+  name: 'Amazon EventBridge Scheduler: Schedule types (time zones, DST)'
+  publisher: Amazon Web Services
+  kind: vendor_doc
+  url: https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html
+  retrieved: '2026-12-22'
+- id: AZ-WAF-RE
+  name: 'Azure Well-Architected Framework: Reliability design review checklist'
+  version: updated 2026-05-29
+  publisher: Microsoft
+  kind: vendor_doc
+  url: https://learn.microsoft.com/en-us/azure/well-architected/reliability/checklist
+  retrieved: '2026-12-22'
+- id: CANSPAM
+  name: CAN-SPAM Act (15 U.S.C. 7701-7713) and 16 CFR Part 316
+  publisher: US Congress / FTC
+  kind: law
+  url: https://www.ftc.gov/sites/default/files/documents/cases/2007/11/canspam.pdf
+  retrieved: '2026-12-22'
+- id: CS-EMAIL
+  name: OWASP Email Validation and Verification Cheat Sheet
+  publisher: OWASP
+  kind: practice_guide
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Email_Validation_and_Verification_Cheat_Sheet.html
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: CS-INPUT
+  name: OWASP Input Validation Cheat Sheet
+  publisher: OWASP
+  kind: practice_guide
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: CS-SSRF
+  name: OWASP Server Side Request Forgery Prevention Cheat Sheet
+  publisher: OWASP
+  kind: practice_guide
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: CS-UPLOAD
+  name: OWASP File Upload Cheat Sheet
+  publisher: OWASP
+  kind: practice_guide
+  url: https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: DSA
+  name: Regulation (EU) 2022/2065 Digital Services Act (read on springlex.eu mirror; SECONDARY)
+  publisher: European Union
+  kind: law
+  url: https://www.springlex.eu/en/packages/dsa/dsa-regulation/
+  retrieved: '2026-12-22'
+  alt_urls:
+  - https://www.springlex.eu/en/packages/dsa/dsa-regulation/article-16/
+- id: EPRIVACY
+  name: ePrivacy Directive 2002/58/EC Art. 5(3) as amended, with EDPB Guidelines 2/2023 on its technical scope
+  publisher: European Union / EDPB
+  kind: law
+  url: https://www.edpb.europa.eu/system/files/2024-10/edpb_guidelines_202302_technical_scope_art_53_eprivacydirective_v2_en_0.pdf
+  retrieved: '2026-12-22'
+- id: GDPR
+  name: Regulation (EU) 2016/679 (General Data Protection Regulation), read via gdpr-info.eu
+  publisher: European Union
+  kind: law
+  url: https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng
+  retrieved: '2026-12-22'
+  alt_urls:
+  - https://gdpr-info.eu/
+  - https://eur-lex.europa.eu/eli/reg/2016/679/oj
+- id: GMAIL-SENDER
+  name: Gmail Email sender guidelines
+  publisher: Google
+  kind: platform_policy
+  url: https://support.google.com/mail/answer/81126?hl=en
+  retrieved: '2026-12-22'
+- id: MASVS2
+  name: OWASP Mobile Application Security Verification Standard v2
+  version: 2.x
+  publisher: OWASP
+  kind: standard
+  url: https://mas.owasp.org/MASVS/
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: NIST-RMF
+  name: NIST AI Risk Management Framework 1.0 (NIST AI 100-1)
+  version: '1.0'
+  publisher: NIST
+  kind: standard
+  url: https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf
+  retrieved: '2026-12-22'
+- id: OWASP-API10
+  name: OWASP API Security Top 10
+  version: '2023'
+  publisher: OWASP
+  kind: standard
+  url: https://github.com/OWASP/API-Security/blob/master/editions/2023/en/0x11-t10.md
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+  alt_urls:
+  - https://github.com/OWASP/API-Security/tree/master/editions/2023/en
+- id: OWASP-LLM26
+  name: OWASP GenAI LLM Top 10 2026
+  version: '2026'
+  publisher: OWASP GenAI Security Project
+  kind: standard
+  url: https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/tree/main/2026/final
+  license: CC BY-SA 4.0
+  retrieved: '2026-12-22'
+- id: RFC8058
+  name: Signaling One-Click Functionality for List Email Headers (RFC 8058)
+  publisher: IETF
+  kind: spec
+  url: https://datatracker.ietf.org/doc/html/rfc8058
+  retrieved: '2026-12-22'
+- id: RFC9700
+  name: Best Current Practice for OAuth 2.0 Security (RFC 9700, BCP 240)
+  publisher: IETF
+  kind: spec
+  url: https://rfc-editor.org/rfc/rfc9700.html
+  retrieved: '2026-12-22'
+- id: STDWEBHOOKS
+  name: Standard Webhooks specification
+  publisher: Standard Webhooks
+  kind: spec
+  url: https://raw.githubusercontent.com/standard-webhooks/standard-webhooks/main/spec/standard-webhooks.md
+  retrieved: '2026-12-22'
+- id: STRIPE-IDEMP
+  name: 'Stripe API: Idempotent requests'
+  publisher: Stripe
+  kind: vendor_doc
+  url: https://docs.stripe.com/api/idempotent_requests
+  retrieved: '2026-12-22'
+feature_kinds:
+- id: inbound_email
+  name: Inbound email
+  description: People send email to the app (reply by email to a notification, post by email to a per-object or per-channel address, shared inbox polling) and the app turns it into records. Added round 1 (Discourse, Zulip tests).
+  basis: source
+  citations: [{source: RFC3834, section: "2 When (not) to send automatic responses"}, {source: RFC7489, section: "6 Policy (receiver handling of DMARC results)"}]
+- id: scheduled_send
+  name: Scheduled send
+  description: A user writes a message, post or reminder now and the app delivers it at a chosen later time; the author can list, edit and cancel it before then. Added round 1 (Zulip, Mastodon tests).
+  basis: practice
+- id: newsletter
+  name: Newsletter
+  description: Editorial content (posts or issues) emailed to people who subscribed to receive it, often with web and email versions and segments by subscription tier; distinct from email_campaigns, which promote products. Added round 1 (Ghost test).
+  basis: source
+  citations: [{source: CANSPAM, section: "16 CFR 316.3 (primary purpose of an email)"}]
+- id: routing_forms
+  name: Routing forms
+  description: Tenant-built qualification forms whose answers send the visitor to a booking type, a team member chosen by attribute matching, an external URL or a message, with a fallback route. Added round 1 (Cal.com test).
+  basis: practice
+- id: user_automations
+  name: User automations
+  description: Users or tenant admins define trigger -> condition -> step workflows that the server runs on their behalf (send email/SMS, call a webhook, run an AI prompt, deliver a scheduled report), including scheduled runs. Added round 1 (Cal.com, Immich, Open WebUI, Metabase tests).
+  basis: practice
+- id: video_conferencing
+  name: Video conferencing
+  description: Built-in or provider-hosted meeting rooms joined from the app, with optional recording, transcripts, captions and join data. Added round 1 (Cal.com test).
+  basis: practice
+slots:
+# ---------------- ai_feature ----------------
+- id: ai_feature.inference_hosting
+  node_type: ai_feature
+  name: Where the model runs
+  question: Where does the model run - a hosted provider's API, a model server you or the operator run, the user's own device, or a provider the operator picks at run time?
+  guidance: Draft from the idea. hosted_provider_api = calls a vendor API; self_hosted_server = model server deployed with the app (e.g. an ML container); on_device = runs in the client app; operator_configured = a self-hosted product's operator connects any provider. This value decides whether provider, spend and data-terms questions apply.
+  value_type: enum
+  enum_values: [hosted_provider_api, self_hosted_server, on_device, operator_configured]
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the deployed code calls only the endpoint type named (no hidden vendor API calls for self_hosted_server or on_device).
+  basis: practice
+  citations: [{source: OWASP-LLM26, section: "LLM04:2026 #1, #4, #5", note: "supply chain vetting depends on where the model comes from; Immich runs CLIP and face models in its own ML container"}]
+- id: ai_feature.model_artifact_source
+  node_type: ai_feature
+  name: Model weights source and integrity
+  question: For a model you run yourself, where do the weights come from, which exact revision is pinned, and how is the download checked before use?
+  guidance: Name the registry and repository, the pinned revision or file hash, the integrity check (SHA-256 or signature) done before loading, the cache location, and how air-gapped installs preload weights. Never load pickle-format weights from unpinned sources.
+  value_type: text
+  applies_when: ai_feature.inference_hosting in ['self_hosted_server', 'on_device']
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Weights fetched from the named model registry at a pinned revision, SHA-256 checked against a hash stored in the repo before loading, cached on a persistent volume; safetensors/ONNX formats only; offline installs can preload the cache.
+  check_hint: Tamper test - change one byte of the cached weights file; the service refuses to load it and logs the hash mismatch.
+  basis: source
+  citations: [{source: OWASP-LLM26, section: "LLM04:2026 #1, #4, #5"}, {source: ATLAS, section: "AML.T0010 ML Supply Chain Compromise", note: "technique family; id from prior knowledge"}]
+- id: ai_feature.compute_requirements
+  node_type: ai_feature
+  name: Compute needed to run the model
+  question: For a model you run yourself, how much CPU, memory and GPU does it need, and which accelerators are supported?
+  guidance: Per model - RAM/VRAM at the chosen batch size, supported accelerators (CPU-only, CUDA, ROCm, OpenVINO, Apple/ARM NPUs), minimum hardware for acceptable latency, and how long an idle model stays loaded.
+  value_type: text
+  applies_when: ai_feature.inference_hosting in ['self_hosted_server', 'on_device']
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Load test on the stated minimum hardware meets ai_feature.latency_streaming; memory stays under the stated limit.
+  basis: practice
+  citations: []
+- id: ai_feature.input_types
+  node_type: ai_feature
+  name: Input types
+  question: What does the model take in - text, images, audio, video, files, screen captures?
+  guidance: Draft from the feature. Each non-text input widens pii_in_prompts, content_filter scope and logging retention (audio and images often carry personal data and hidden instructions).
+  value_type: enum_list
+  enum_values: [text, image, audio, video, file_document, screen_capture]
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Every input type the built feature accepts is listed; content_filter and pii_in_prompts cover each listed type.
+  basis: source
+  citations: [{source: OWASP-LLM26, section: "LLM01 #3 Filter every modality"}]
+- id: ai_feature.model_choice
+  node_type: ai_feature
+  name: Who chooses the model
+  question: Is the model fixed by you, picked by each user from an allowed list, or connected by an operator at run time?
+  guidance: fixed_by_builder = one pinned model; user_picks_from_allowed = a model menu; operator_configured_runtime = admins add providers/endpoints (OpenAI-compatible URLs, local servers) after install. The last two need model access control and an allowed-model list.
+  value_type: enum
+  enum_values: [fixed_by_builder, user_picks_from_allowed, operator_configured_runtime]
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the UI and API offer only the stated level of choice.
+  basis: practice
+  citations: []
+- id: ai_feature.allowed_models
+  node_type: ai_feature
+  name: Allowed models and default
+  question: Which providers and models may be used, which is the default, and who may add more?
+  guidance: List allowed provider/model ids (or the capability floor a connected model must meet, e.g. tool calling and context size), the default, who may add or remove models, and what users see when a chosen model is unavailable.
+  value_type: text
+  applies_when: ai_feature.model_choice in ['user_picks_from_allowed', 'operator_configured_runtime']
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Request naming a model outside the list is rejected server-side; removing a model falls back to the default with a visible notice.
+  basis: practice
+  citations: []
+- id: ai_feature.model_access_control
+  node_type: ai_feature
+  name: Model access control
+  question: Which roles or groups may use which models, and is that checked on every path that can reach a model?
+  guidance: State the rule (e.g. private, group, public models) and that the same check runs on every route that reaches a model - chat, completions API, router/arena wrappers, batch jobs, direct backend URLs - and that model lists are cached per user, never globally.
+  value_type: text
+  applies_when: ai_feature.model_choice in ['user_picks_from_allowed', 'operator_configured_runtime']
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Each model has an access list (roles or groups); the check runs in one server function used by every route that calls a model, including wrappers and direct backend URLs; per-user model lists are cached with the user id in the key.
+  check_hint: For each route that can call a model, a user without access to a restricted model gets 403; the model list for user A never appears for user B.
+  basis: source
+  citations: [{source: OWASP-LLM26, section: "LLM03 #7 Complete mediation"}, {source: ASVS5, section: V8.3.1}, {source: ADV-OWUI-AI, section: "CVE-2026-59225, CVE-2026-54021"}]
+- id: ai_feature.system_prompt_visibility
+  node_type: ai_feature
+  name: Who can see the system prompt
+  question: Can people who use this AI see its system prompt and configuration, and is the prompt kept out of API responses for everyone else?
+  guidance: Assume the prompt can leak through the model anyway, so keep secrets and authorization out of it; additionally state which roles may read it and that read or share access to a model or assistant does not return its prompt unless the reader may edit it.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Only editors of the AI configuration can read its system prompt; list, read and share endpoints omit it for everyone else; the prompt holds no secrets or access rules.
+  check_hint: As a user with use or read access only, call every endpoint that returns the model or assistant; the system prompt field is absent.
+  basis: source
+  citations: [{source: OWASP-LLM26, section: "LLM08:2026 #1-#3"}, {source: ADV-OWUI-AI, section: "CVE-2026-45387, CVE-2026-45351"}]
+- id: ai_feature.active_content_isolation
+  node_type: ai_feature
+  name: Isolation of rendered AI output
+  question: If model output is rendered as HTML, SVG, diagrams, charts, math or live previews, where does it run, and can it reach the app's session or the network?
+  guidance: Name the renderer for each active format and its isolation - a separate origin or an iframe sandbox without allow-same-origin, no access to the app's cookies or storage, no outbound requests except an allowlist; plain Markdown keeps remote images and HTML off.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Active formats (HTML, SVG, Mermaid, charts, math, code previews) render in a sandboxed iframe on a separate origin without allow-same-origin and with a CSP that blocks network requests; chat Markdown renders with raw HTML and remote images disabled.
+  check_hint: Prompt the model to emit a script tag, an SVG onload handler and a Mermaid click callback; none runs in the app origin and document.cookie is unreachable from the preview.
+  basis: source
+  citations: [{source: OWASP-LLM26, section: "LLM10:2026 #1, #3-#6"}, {source: OWASP-LLM26, section: "LLM10 #8-#9"}, {source: HTML-SANDBOX, section: "sandbox attribute (allow-same-origin)"}, {source: ADV-OWUI-AI, section: "CVE-2026-54011, 45346, 70492, 87995, 70486"}]
+- id: ai_feature.context_authorization
+  node_type: ai_feature
+  name: Permission filter on prompt context
+  question: When the prompt is built from related records (the thread, the parent post, linked files, earlier replies), are records the current user may not see left out?
+  guidance: State that context assembly runs with the requesting user's permissions (not the service's) and applies the same read rules as the screens; covers hidden, whispered, private and deleted records, not only retrieval results.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Context records are loaded through the same permission-checked queries the user's screens use; anything the user cannot open is never placed in the prompt.
+  check_hint: Seed a thread with a record the test user cannot see; the prompt log for that user's request does not contain it.
+  basis: source
+  citations: [{source: OWASP-LLM26, section: "LLM02:2026 Tier 1 #3"}]
+- id: ai_feature.auxiliary_calls
+  node_type: ai_feature
+  name: Hidden extra model calls
+  question: Does this feature make extra model calls the user does not see (titles, tags, follow-up suggestions, autocomplete, search-query writing, summarising old turns, memory review)?
+  guidance: List each hidden call; every one must be its own ai_feature node (often a cheaper task model or a different provider) so data terms, personal data, cost and limits apply to it too. Answer none if there are none.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: None; any extra model call is planned as its own ai_feature.
+  check_hint: Count provider calls per user request in a traced test; every call maps to a planned ai_feature.
+  basis: practice
+  citations: [{source: ADV-OWUI-AI, section: "Open WebUI task model calls (title, tags, follow-ups, query generation)", note: "evidence from Open WebUI test, not a vulnerability"}]
+- id: ai_feature.fetch_tools
+  node_type: ai_feature
+  name: Fetches URLs
+  question: Can a tool, document loader or browser in this feature fetch URLs chosen by the model, by search results or by users?
+  guidance: Yes for web search with page fetch, URL loaders, link previews inside AI answers, headless browsers and MCP fetch tools. Yes switches on SSRF protection.
+  value_type: bool
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: false
+  check_hint: Reviewer confirms no tool, loader or retrieval step makes HTTP requests to destinations taken from model output, search results or user input when the answer is no.
+  basis: source
+  citations: [{source: CS-SSRF, section: "Case 2: Application can send requests to ANY external IP address or domain name"}]
+- id: ai_feature.fetch_ssrf_protection
+  node_type: ai_feature
+  name: SSRF protection for AI fetches
+  question: How are AI-driven fetches kept from reaching internal systems?
+  guidance: Cover scheme allowlist (http/https), resolving the host and blocking private, loopback, link-local, metadata and IPv6/NAT64-mapped ranges, re-checking on every redirect, pinning the resolved IP against DNS rebinding, and applying the same filter to every sub-resource a headless browser loads; prefer an egress proxy.
+  value_type: text
+  applies_when: ai_feature.fetch_tools = true
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: All AI fetches go through one egress proxy that allows only http/https, resolves and blocks private, loopback, link-local, cloud-metadata and IPv6-mapped addresses, re-checks each redirect, pins the resolved IP, and applies to headless-browser sub-requests.
+  check_hint: Fetch tests for http://169.254.169.254, http://[::ffff:127.0.0.1], a public URL that redirects to 127.0.0.1 and a DNS-rebinding host all fail.
+  basis: source
+  citations: [{source: CS-SSRF, section: "Case 2: Application can send requests to ANY external IP address or domain name"}, {source: OWASP-LLM26, section: "LLM03:2026 #1-#4"}]
+- id: ai_feature.tool_credential_isolation
+  node_type: ai_feature
+  name: Tool credential isolation
+  question: How are credentials for tool servers held and passed - per user or shared, per server - and can one tool server ever receive another's token or the user's session cookie?
+  guidance: State per-user vs shared credentials per tool server, that each server receives only its own credential (no shared cookie jar, no forwarding the app's session token), whether user identity is forwarded and how, and that tokens issued for the app are never passed through to tools.
+  value_type: text
+  applies_when: ai_feature.uses_tools = true
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Each tool server has its own credential (per user where the tool acts for the user), stored server-side and attached only to requests for that server; no shared cookie jar; the app's session token is never forwarded to tools.
+  check_hint: Connect two tool servers in a test; requests to server B never carry server A's token or the app session cookie.
+  basis: source
+  citations: [{source: MCP-AUTH, section: "Token passthrough (forbidden) and access token audience validation"}, {source: OWASP-LLM26, section: "LLM01 #4 Credentials outside the model"}, {source: ADV-OWUI-AI, section: "CVE-2026-87015"}]
+- id: ai_feature.decision_thresholds
+  node_type: ai_feature
+  name: Decision thresholds
+  question: Which score thresholds change what the AI decides (match score, similarity cut-off, confidence to auto-act), what are the defaults, and who may change them?
+  guidance: Per threshold - default value, the trade-off it controls (false matches vs misses), who may tune it, and whether changing it requires reprocessing existing data. Answer not needed for free-text generation with no cut-offs.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Eval set reports precision and recall at the stated default; changing the threshold in settings triggers the stated reprocessing.
+  basis: source
+  citations: [{source: NIST-RMF, section: "MEASURE 2.3 (performance measured in deployment-like conditions)", note: "section label from prior knowledge"}]
+- id: ai_feature.embedding_model_change
+  node_type: ai_feature
+  name: Re-indexing when the embedding model changes
+  question: When the embedding model or its vector size changes, how are existing vectors rebuilt, and what stops old and new vectors being mixed?
+  guidance: Store the embedding model id and dimension with each vector or index; a change starts a background re-index job; queries only compare vectors from the same model; search degrades gracefully while the job runs.
+  value_type: text
+  applies_when: ai_feature.uses_retrieval = true
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Each vector row stores the model id and dimension; changing the model starts a background re-embed job into a new index, queries use the old index until the new one is complete, then switch; vectors from different models are never compared.
+  check_hint: Change the configured embedding model in a test; a re-index job is created and search results are never computed across two model ids.
+  basis: practice
+  citations: []
+- id: ai_feature.biometric_identification
+  node_type: ai_feature
+  name: Recognises people by their body
+  question: Does this feature recognise, match or group people by face, voice, fingerprint or other body features?
+  guidance: Yes for face recognition and clustering of people in photos, speaker identification, and face matching for sign-in; no for detecting that a face exists without identifying whose it is.
+  value_type: bool
+  applies_when: ai_feature.input_types has 'image' or ai_feature.input_types has 'video' or ai_feature.input_types has 'audio'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: false
+  check_hint: Reviewer confirms no face/voice embeddings or person clusters are created when the answer is no.
+  basis: source
+  citations: [{source: GDPR, section: "Art. 9(1)"}, {source: BIPA, section: "740 ILCS 14/10 (definitions)"}]
+- id: ai_feature.biometric_consent
+  node_type: ai_feature
+  name: Consent for biometric processing
+  question: How do people agree before their faces or voices are recognised, and what about people in photos or recordings who are not users?
+  guidance: State the consent step (off by default, explicit opt-in with written notice of purpose and retention where BIPA applies; explicit consent under GDPR Art. 9(2)(a)), whether processing is per user or for a whole library, and the position on non-user subjects. This records a decision; it is not legal advice.
+  value_type: text
+  applies_when: ai_feature.biometric_identification = true
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: With the setting off (default) no face or voice embeddings are created; turning it on shows the notice and records consent with a timestamp.
+  basis: source
+  citations: [{source: GDPR, section: "Art. 9(2)(a)"}, {source: BIPA, section: "740 ILCS 14/15(b) (informed written release)"}, {source: TX-CUBI, section: "503.001(b) (notice and consent)"}]
+- id: ai_feature.biometric_deletion
+  node_type: ai_feature
+  name: Deleting biometric data
+  question: When someone turns recognition off, deletes a person, or leaves, are their face or voice templates deleted, and on what schedule are unused templates destroyed?
+  guidance: Turning the feature off stops processing and deletes stored embeddings and clusters; a retention schedule destroys templates when the purpose ends (BIPA requires a public retention schedule); deletion reaches derived copies and backups on their expiry.
+  value_type: text
+  applies_when: ai_feature.biometric_identification = true
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Turning recognition off deletes all face/voice embeddings and person clusters within 24 hours; templates are destroyed when the account or asset is deleted or after 3 years without use, per a published retention schedule; backups expire on their normal schedule.
+  check_hint: Turn recognition off in a test account; the embeddings table holds no rows for that account after the deletion job runs.
+  basis: source
+  citations: [{source: BIPA, section: "740 ILCS 14/15(a) (retention schedule and destruction)"}, {source: GDPR, section: "Art. 17(1)"}]
+# ---------------- client_app ----------------
+- id: client_app.kind
+  node_type: client_app
+  name: Client kind
+  question: What kind of program is this - iOS app, Android app, desktop app, command-line tool, browser extension, SDK or library, embed script, or a server package people install?
+  guidance: Draft from product.platforms and the idea; one client_app node per separately shipped program.
+  value_type: enum
+  enum_values: [ios_app, android_app, desktop_app, cli, browser_extension, sdk_library, embed_script, server_package]
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Each shipped artefact in the release pipeline maps to one client_app node of the stated kind.
+  basis: practice
+  citations: []
+- id: client_app.platform_targets
+  node_type: client_app
+  name: Supported platforms and minimum versions
+  question: Which operating systems, runtimes or browsers does it support, from which minimum version?
+  guidance: e.g. iOS 17+, Android 10 (API 29)+, macOS 13+/Windows 10+/Ubuntu 22.04+, Node 20+/Python 3.10+, Chrome/Firefox current and previous major. Say what happens on older versions (blocked install, warning).
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: CI matrix or device lab runs the client on every minimum version listed.
+  basis: practice
+  citations: []
+- id: client_app.distribution_channels
+  node_type: client_app
+  name: Distribution channels
+  question: How do people get it?
+  guidance: Every channel it ships through; when there is more than one, say whether all builds share one signing identity so updates work across channels.
+  value_type: enum_list
+  enum_values: [app_store, google_play, alternative_android_store, direct_download, package_registry, os_package_manager, browser_extension_store, container_registry, cdn_script]
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Release pipeline publishes to each listed channel; no unlisted channel exists.
+  basis: practice
+  citations: []
+- id: client_app.server_compatibility
+  node_type: client_app
+  name: Server version compatibility
+  question: Which server or API versions does this client work with, and what happens when client and server versions don't match?
+  guidance: State the oldest server/API version supported, how the client learns the server version (version endpoint, feature detection), and the mismatch behaviour - degrade features, ask to update the client, or block with a clear message. Not needed for clients of a single always-current hosted API that never breaks.
+  value_type: text
+  applies_when: client_app.kind in ['ios_app', 'android_app', 'desktop_app', 'cli', 'browser_extension', 'sdk_library']
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Client reads the server version at start; supports the current and previous minor server versions; on an older server it hides unsupported features, and below the minimum it shows an "update the server or use an older app" message instead of failing.
+  check_hint: Run the client against the minimum supported server version and one below it; behaviour matches the stated rule.
+  basis: source
+  citations: [{source: SEMVER2, section: "Spec items 4-8 (major/minor/patch meaning)"}]
+- id: client_app.credential_storage
+  node_type: client_app
+  name: Where tokens are kept on the device
+  question: Where does this client store the user's tokens or keys on their device, and what happens when no secure store is available?
+  guidance: Name the store (iOS Keychain, Android Keystore-backed storage, macOS Keychain, Windows Credential Manager, Linux Secret Service), the fallback when none is available (refuse, or an explicit insecure opt-in with a warning and 0600 file permissions), any environment variable that overrides it, and that tokens are wiped on sign-out.
+  value_type: text
+  applies_when: client_app.kind in ['ios_app', 'android_app', 'desktop_app', 'cli', 'browser_extension']
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Tokens live in the OS credential store; if none is available the client refuses unless the user passes an explicit insecure-storage flag, then writes a 0600 file and warns; an environment variable can supply a token for CI; sign-out deletes the stored token.
+  check_hint: After sign-in, grep the client's config and cache directories for the token; it is absent unless insecure storage was chosen.
+  basis: source
+  citations: [{source: MASVS2, section: MASVS-STORAGE-1}, {source: ASVS5, section: "V14.3 Client-side Data Protection", note: "section label from prior knowledge"}]
+- id: client_app.token_allowed_hosts
+  node_type: client_app
+  name: Hosts allowed to receive the token
+  question: To which exact hosts will this client send the user's token, and how does it refuse to attach it anywhere else?
+  guidance: List hosts per credential; the client attaches a credential only when the request host matches exactly (not by substring), drops it on redirects to another host, and never offers it to hosts reached indirectly (git submodules, mirrors, CDN, verification services, user-entered URLs).
+  value_type: text
+  applies_when: client_app.kind in ['ios_app', 'android_app', 'desktop_app', 'cli', 'browser_extension', 'sdk_library']
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Each credential is bound to the exact host it was issued for; the HTTP layer attaches it only on exact host match, strips it on cross-host redirects, and other clients (mirrors, submodule hosts, verification services) use unauthenticated requests.
+  check_hint: Point a test request at a different host and at a redirect to another host; captured requests carry no Authorization header or credential helper output.
+  basis: source
+  citations: [{source: RFC6750, section: "5.2 Threat Mitigation (token audience restriction)"}, {source: RFC8707, section: "2 Resource Parameter"}, {source: ADV-CVE-2024-53858, section: "summary"}, {source: ADV-CVE-2026-48501, section: "summary"}]
+- id: client_app.server_response_trust
+  node_type: client_app
+  name: Treating server data as untrusted
+  question: Does the client treat everything the server or other users send as untrusted - file paths, URLs it opens, text it prints, values it passes to other programs?
+  guidance: State the rules - paths from the server are confined under a chosen directory (no .., absolute paths or symlink escapes); only http/https URLs are opened in a browser; terminal control sequences are stripped before printing; server values never become shell input or command-line options without validation.
+  value_type: text
+  applies_when: client_app.kind in ['ios_app', 'android_app', 'desktop_app', 'cli', 'browser_extension']
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Downloaded file names are reduced to a base name and resolved under the target directory; only http/https URLs are passed to the system browser; control characters are stripped from printed remote text; remote values are passed as separate arguments after "--", never through a shell.
+  check_hint: Feed the client a malicious server response (../ path, file:// URL, ESC[ sequence, argument starting with -o) in tests; none takes effect.
+  basis: practice
+  citations: []
+- id: client_app.local_data_store
+  node_type: client_app
+  name: Data kept on the device
+  question: What data does this client keep on the device, is it encrypted, and is it wiped on sign-out or account switch?
+  guidance: List cached records and files, the store (SQLite, files, browser storage), encryption at rest, whether it is excluded from cloud backups when sensitive, and what sign-out and account deletion remove.
+  value_type: text
+  applies_when: client_app.kind in ['ios_app', 'android_app', 'desktop_app', 'cli', 'browser_extension']
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: After sign-out, the app data directory holds no records of the signed-out user.
+  basis: source
+  citations: [{source: MASVS2, section: MASVS-STORAGE-1}, {source: MASVS2, section: MASVS-STORAGE-2, note: "prevent leakage of sensitive data"}]
+- id: client_app.offline_behaviour
+  node_type: client_app
+  name: Offline behaviour
+  question: What does this client do with no connection - what still works, what is queued, and what does the user see?
+  guidance: Per main task - works offline / read-only from cache / blocked; how queued changes are sent later and conflicts resolved; the offline indicator.
+  value_type: text
+  applies_when: client_app.kind in ['ios_app', 'android_app', 'desktop_app', 'browser_extension']
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Airplane-mode test of each listed task matches the stated behaviour; queued changes sync once online.
+  basis: practice
+  citations: []
+- id: client_app.background_tasks
+  node_type: client_app
+  name: Background work and OS limits
+  question: What does the client do in the background, which operating-system mechanism runs it, and what happens when the OS delays or kills it?
+  guidance: iOS - BGTaskScheduler identifiers and UIBackgroundModes, knowing iOS decides when tasks run; Android - WorkManager constraints (Wi-Fi only, charging) and any foreground service with its declared type (required from Android 14); desktop - tray or login item. State resume after interruption and what the user is told when work is skipped.
+  value_type: text
+  applies_when: client_app.kind in ['ios_app', 'android_app', 'desktop_app']
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Kill the app mid-task on a device; the next scheduled run resumes without duplicates and the status screen shows the gap.
+  basis: source
+  citations: [{source: APPLE-BGTASK, section: "BGTaskScheduler; Choosing background strategies"}, {source: ANDROID-BG, section: "WorkManager constraints; Foreground service types"}]
+- id: client_app.permissions
+  node_type: client_app
+  name: Device permissions
+  question: Which device permissions does this client request, and for what?
+  guidance: One line per permission - the permission, the feature that needs it, when it is requested (in context, not at launch), and the purpose text. Request the narrowest form (selected photos, approximate location).
+  value_type: text
+  applies_when: client_app.kind in ['ios_app', 'android_app', 'desktop_app', 'browser_extension']
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Manifest/Info.plist permissions equal the listed set; each prompt appears only when its feature is first used.
+  basis: source
+  citations: [{source: MASVS2, section: MASVS-PRIVACY-1, note: "minimise access to sensitive data and resources"}, {source: APPLE-ARG, section: "5.1.1 Data Collection and Storage"}]
+- id: client_app.permission_revoked_behaviour
+  node_type: client_app
+  name: When a permission is partial or withdrawn
+  question: What does the client do when a permission is only partly granted (selected photos only) or later taken away, including by the OS for an unused app?
+  guidance: Re-check the permission at launch and before every background run; with limited access work on what is allowed and offer to widen it; when revoked, stop the dependent work and tell the user instead of silently skipping; cover Android auto-reset of unused apps.
+  value_type: text
+  applies_when: client_app.kind in ['ios_app', 'android_app', 'desktop_app']
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Permission state is checked at launch and before each background task; limited access is handled and shown with an option to widen it; on revocation dependent work pauses and a banner plus a notification explain how to restore it.
+  check_hint: Revoke the permission in OS settings, then trigger background work; the app shows the notice and logs no silent success.
+  basis: source
+  citations: [{source: ANDROID-PERM, section: "Auto-reset permissions from unused apps; partial media access"}, {source: APPLE-PHOTOS-LIMITED, section: "PHAuthorizationStatus.limited"}]
+- id: client_app.update_mechanism
+  node_type: client_app
+  name: How the client is updated
+  question: How do users get new versions, and can an old version be forced to update?
+  guidance: Store auto-update, a built-in updater (signed, over HTTPS), the package manager, or an update notice only; state how a version too old to be safe or compatible is blocked (minimum-version check with an update prompt).
+  value_type: text
+  applies_when: client_app.kind in ['ios_app', 'android_app', 'desktop_app', 'cli', 'browser_extension', 'server_package']
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Set the server's minimum client version above the installed one in a test; the client shows the update prompt.
+  basis: practice
+  citations: []
+- id: client_app.signing
+  node_type: client_app
+  name: Signing of this client
+  question: How is each build of this client signed, and by whom?
+  guidance: Name the signing identity per channel (store signing, Developer ID + notarization, Authenticode, package-registry provenance, extension store signing); where the key is held is answered in area_distribution.signing_key_custody.
+  value_type: text
+  applies_when: client_app.kind in ['ios_app', 'android_app', 'desktop_app', 'cli', 'browser_extension', 'sdk_library', 'server_package']
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Verify the signature of each published artefact with the platform tool (codesign, apksigner, cosign, npm audit signatures).
+  basis: practice
+  citations: []
+- id: client_app.crash_reporting
+  node_type: client_app
+  name: Crash reporting
+  question: Does this client send crash reports, to whom, with what data, and can the user turn it off?
+  guidance: Tool or provider, fields sent (stack trace, device model, app version; no user content or identifiers unless stated), default on/off, opt-out location, symbol upload in CI. The provider is an integration.
+  value_type: text
+  applies_when: client_app.kind in ['ios_app', 'android_app', 'desktop_app', 'cli', 'browser_extension']
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Crash reports go to the error-tracking integration with stack trace, app and OS version and device model only; no user content; users can turn them off in settings; symbols uploaded by CI.
+  check_hint: Force a crash in a test build; the captured report contains no user content or email.
+  basis: source
+  citations: [{source: APPLE-PRIV, section: "Diagnostics (crash data) data type"}]
+- id: client_app.telemetry
+  node_type: client_app
+  name: Usage data sent by this client
+  question: What usage data does this client send, is it on by default, and where is the switch?
+  guidance: Event list or "none"; on or off by default; the setting or environment variable that turns it off; must match area_distribution.telemetry_consent and app store privacy labels.
+  value_type: text
+  applies_when: client_app.kind in ['ios_app', 'android_app', 'desktop_app', 'cli', 'browser_extension', 'sdk_library', 'server_package']
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Network capture with telemetry off shows no analytics requests.
+  basis: source
+  citations: [{source: APPLE-PRIV, section: "Usage data"}, {source: GDPR, section: "Art. 25(2)"}]
+- id: client_app.custom_server_connection
+  node_type: client_app
+  name: Connecting to a user-chosen server
+  question: When users point the client at their own server, how is the address entered and checked, and are plain-HTTP, self-signed certificates or custom headers allowed?
+  guidance: URL entry and validation (shows the server's name and version before sign-in), whether LAN http is allowed (iOS ATS exception and local-network permission), self-signed or private CA support, mTLS or custom headers for reverse proxies, and automatic local/remote address switching.
+  value_type: text
+  applies_when: client_app.kind in ['ios_app', 'android_app', 'desktop_app', 'cli'] and product.deployment_model in ['self_hosted_by_customer', 'hybrid']
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Connect to a server with a self-signed certificate and to a plain-HTTP LAN address; behaviour matches the stated policy with a visible warning.
+  basis: practice
+  citations: []
+- id: client_app.extension_host_permissions
+  node_type: client_app
+  name: Sites the extension can read
+  question: Which websites can the extension read or change, and why does it need each?
+  guidance: Narrowest host permissions (specific domains or activeTab instead of all URLs), optional permissions requested at use, content-script injection scope, and that page content is treated as untrusted input.
+  value_type: text
+  applies_when: client_app.kind = 'browser_extension'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: The manifest's host_permissions equal the listed set; no <all_urls> unless justified here.
+  basis: practice
+  citations: []
+- id: client_app.sdk_languages
+  node_type: client_app
+  name: SDK languages and support policy
+  question: Which languages or runtimes get an SDK, and how long is each version supported?
+  guidance: Languages and package names, generated or hand-written (and from which spec), support window per major version, and how SDK versions track API versions.
+  value_type: text
+  applies_when: client_app.kind = 'sdk_library'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Each listed package exists in its registry and its README states the support window.
+  basis: source
+  citations: [{source: SEMVER2, section: "Spec items 4-8"}]
+- id: client_app.sdk_idempotency_keys
+  node_type: client_app
+  name: SDK idempotency keys
+  question: Does the SDK send a fresh idempotency key for each logical create request and reuse it only for that request's retries?
+  guidance: A new random key per call (never a shared default), reused on automatic retries of the same call, overridable by the caller.
+  value_type: text
+  applies_when: client_app.kind = 'sdk_library'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Each create call gets a new random UUIDv4 Idempotency-Key unless the caller passes one; automatic retries of that call reuse it; no static default key exists.
+  check_hint: Two consecutive create calls without a key send different keys; a retried call sends the same key twice.
+  basis: source
+  citations: [{source: STRIPE-IDEMP, section: "Idempotent requests"}, {source: AIP-155, section: "Request identification (request_id)"}]
+- id: client_app.sdk_secret_validation
+  node_type: client_app
+  name: SDK rejects bad secrets
+  question: Does the SDK refuse empty, too-short or malformed secrets and signatures instead of quietly working with them?
+  guidance: Constructors throw on empty or malformed keys and secrets; verify helpers reject empty, truncated or wrong-length signatures and compare in constant time.
+  value_type: text
+  applies_when: client_app.kind = 'sdk_library'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Constructors throw on empty or malformed secrets; signature verification rejects empty, truncated or wrong-length signatures and uses constant-time comparison.
+  check_hint: Unit tests per language - empty secret throws; a truncated signature fails verification.
+  basis: source
+  citations: [{source: STDWEBHOOKS, section: "2.2 (verification)"}, {source: ADV-CVE-2024-21491, section: "summary"}]
+- id: client_app.sdk_test_vectors
+  node_type: client_app
+  name: Shared test vectors across SDKs
+  question: Do all SDKs run the same published test vectors for signing, verification and encoding?
+  guidance: One fixture file (fixed secret, id, timestamp, body incl. non-ASCII text, expected output) run in every language's test suite in CI.
+  value_type: text
+  applies_when: client_app.kind = 'sdk_library'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: A shared fixtures file of inputs and expected signatures (including non-ASCII bodies and invalid cases) is run by every SDK's CI.
+  check_hint: CI for each SDK fails when one fixture is changed.
+  basis: source
+  citations: [{source: STDWEBHOOKS, section: "2.2 (symmetric v1)", note: "fixed scheme that test vectors exercise"}]
+- id: client_app.sdk_connection_reuse
+  node_type: client_app
+  name: SDK connection reuse
+  question: Does the SDK reuse HTTP connections and keep its resource use bounded under sustained load?
+  guidance: One HTTP client or connection pool per SDK instance (not per call), bounded pool size, closed on shutdown; a soak test watches sockets and memory.
+  value_type: text
+  applies_when: client_app.kind = 'sdk_library'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Each SDK instance holds one pooled HTTP client with a bounded pool and a close method; a soak test of 100k calls shows flat socket and memory counts.
+  check_hint: Soak test - open file descriptors stay flat across 100k calls.
+  basis: practice
+  citations: []
+- id: client_app.sdk_retries_timeouts
+  node_type: client_app
+  name: SDK retries and timeouts
+  question: How does the SDK time out and retry failed calls?
+  guidance: Default connect and request timeouts; retries only for safe or idempotency-keyed calls on network errors, 429 and 5xx, with exponential backoff and jitter, honouring Retry-After up to a cap; all configurable.
+  value_type: text
+  applies_when: client_app.kind = 'sdk_library'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: 10 s connect / 60 s request timeouts; up to 2 retries with exponential backoff and jitter on network errors, 429 and 5xx for GET and idempotency-keyed calls; Retry-After honoured up to 30 s.
+  check_hint: Mock server returning 429 with Retry-After 2 sees one retry after about 2 s.
+  basis: source
+  citations: [{source: AWS-BL-TIMEOUTS, section: "Retries and backoff"}]
+- id: client_app.sdk_versioning
+  node_type: client_app
+  name: SDK versioning and breaking changes
+  question: How are SDK versions numbered, and how are breaking changes shipped?
+  guidance: Semantic versioning; breaking changes only in a major version with a migration note and a deprecation period; which API version each SDK major targets.
+  value_type: text
+  applies_when: client_app.kind = 'sdk_library'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Semantic Versioning; breaking changes only in a new major with a migration guide and at least one minor release of deprecation warnings first.
+  check_hint: Release notes for every major include a migration section.
+  basis: source
+  citations: [{source: SEMVER2, section: "Spec item 8 (major version for incompatible changes)"}]
+# ---------------- service_component ----------------
+- id: service_component.purpose
+  node_type: service_component
+  name: Purpose
+  question: What does this separately deployed part of the system do?
+  guidance: One sentence - e.g. web server, background worker, machine-learning inference service, realtime/websocket server, database, cache, queue broker, search engine.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Deployment config has one service per planned component with a matching name.
+  basis: source
+  citations: [{source: ARC42, section: "5 Building Block View"}]
+- id: service_component.runtime
+  node_type: service_component
+  name: Runtime and image
+  question: What does it run on (language and version, container image, or managed service)?
+  guidance: Draft from area_hosting and the stack, e.g. "Node 22 container", "Python 3.12 + ONNX Runtime container", "managed Postgres 17 with pgvector".
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Image tag or managed-service version in deployment config matches.
+  basis: practice
+  citations: []
+- id: service_component.network_exposure
+  node_type: service_component
+  name: Network exposure
+  question: Who can reach this component over the network?
+  guidance: public_internet = reachable from outside (through a load balancer or directly); private_network = only other components on an internal or container network; loopback_only = same host only; no_network = no listening port (e.g. a worker that only pulls from a queue).
+  value_type: enum
+  enum_values: [public_internet, private_network, loopback_only, no_network]
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Port scan from outside and from a peer container matches the stated exposure.
+  basis: source
+  citations: [{source: ASVS5, section: "V13.2 Backend Communication Configuration"}]
+- id: service_component.caller_auth
+  node_type: service_component
+  name: How callers are authenticated
+  question: How does this component check who is calling it, even when the caller is another part of your own system?
+  guidance: An internal network is not a trust boundary. Name the mechanism (mTLS, short-lived signed service token, per-service credential to the database/broker) and say that unchanging shared default passwords are not used. Not needed only for no_network.
+  value_type: text
+  applies_when: service_component.network_exposure in ['public_internet', 'private_network', 'loopback_only']
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Every caller presents a per-service credential (short-lived signed token for HTTP services, unique generated password or certificate for databases, caches and brokers); requests without it are rejected; no default credentials.
+  check_hint: From a peer container without the credential, a request to the component is refused (401 or connection auth failure).
+  basis: source
+  citations: [{source: ASVS5, section: V13.2.1}, {source: ADV-GHSA-72RM, section: "summary"}]
+- id: service_component.input_validation
+  node_type: service_component
+  name: Validating input from other components
+  question: Does this component validate every input it receives, including from your own services?
+  guidance: Schema validation of requests and messages, path and file-name confinement, size limits; inputs from other internal services are treated like user input.
+  value_type: text
+  applies_when: service_component.network_exposure in ['public_internet', 'private_network', 'loopback_only']
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Every request or message is validated against a schema with size limits; file paths are confined to the component's data directory; internal callers get no relaxed checks.
+  check_hint: Send a request with a ../ path and an oversized body from a peer service; both are rejected.
+  basis: source
+  citations: [{source: ASVS5, section: "V1.2 Injection Prevention"}, {source: CS-INPUT, section: "Allowlist vs Denylist"}, {source: ADV-GHSA-72RM, section: "path injection in ML service"}]
+- id: service_component.scaling
+  node_type: service_component
+  name: Scaling
+  question: How does this component scale - one instance, a fixed number, or automatically between a minimum and maximum?
+  guidance: Instance counts, the scaling signal (CPU, queue depth, connections), and anything that prevents running more than one copy (in-memory state, sticky sessions, singleton schedulers).
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Deployment config instance limits match; running two copies in staging causes no duplicate work.
+  basis: practice
+  citations: []
+- id: service_component.resources
+  node_type: service_component
+  name: CPU, memory and GPU
+  question: How much CPU, memory, disk and GPU does each instance get?
+  guidance: Requests/limits per instance; GPU type and count if any (and whether a CPU fallback exists); persistent disk size.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Deployment config resource limits match; load test stays within them.
+  basis: practice
+  citations: []
+- id: service_component.health_check
+  node_type: service_component
+  name: Health check
+  question: How does the platform know this component is alive and ready?
+  guidance: Liveness and readiness checks (endpoint or command), what readiness verifies (dependencies reachable, model loaded, migrations done), and the restart policy.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Liveness endpoint returns 200 when the process runs; readiness returns 200 only when its required dependencies answer (and, for model services, the model is loaded); the platform restarts on failed liveness.
+  check_hint: Stop a dependency; readiness turns unhealthy and traffic stops routing to the instance.
+  basis: source
+  citations: [{source: AZ-WAF-RE, section: "RE:07", note: "self-healing with health probes"}]
+- id: service_component.data_held
+  node_type: service_component
+  name: Data it holds
+  question: What data does this component store (persistent volume, cache, in memory), and does any of it contain personal data?
+  guidance: List stores and their contents; for caches say whether keys include the user or tenant; persistent volumes need backup coverage in area_reliability.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Volume and cache inventory in deployment config matches; personal data stores appear in the backup and deletion plans.
+  basis: practice
+  citations: []
+- id: service_component.egress
+  node_type: service_component
+  name: Outbound network access
+  question: Which outside hosts may this component contact?
+  guidance: Allowlist (e.g. model registry for weight downloads, provider APIs); none for databases and caches; enforced by network policy or egress proxy.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: None except the hosts listed here; enforced by network policy.
+  check_hint: From inside the component, a request to an unlisted host fails.
+  basis: source
+  citations: [{source: CS-SSRF, section: "Case 2: Application can send requests to ANY external IP address or domain name"}]
+- id: service_component.failure_impact
+  node_type: service_component
+  name: What stops when it is down
+  question: If this component is down, which user flows stop or degrade?
+  guidance: List affected flows and the degraded behaviour (queued, hidden, error message); feeds area_reliability failure modes.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Chaos test stopping the component produces the stated degraded behaviour, not a crash of other components.
+  basis: source
+  citations: [{source: AZ-WAF-RE, section: "RE:03", note: "failure mode analysis"}]
+- id: service_component.hosted_work
+  node_type: service_component
+  name: Actions that run on it
+  question: Which actions run on this component?
+  guidance: derived from runs_on links (background jobs and AI features placed on it are read from the same links).
+  value_type: ref_list
+  ref_type: action
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: derive
+  check_hint: Every listed node has a runs_on link to this component.
+  basis: practice
+  citations: []
+# ---------------- integration ----------------
+- id: integration.credential_audience
+  node_type: integration
+  name: Hosts that may receive this credential
+  question: Which exact hosts may receive this service's key or token, and how does the app make sure it is never attached to any other host?
+  guidance: List hosts; the HTTP client for this integration attaches the credential only on exact host match and strips it on cross-host redirects; related unauthenticated endpoints (mirrors, CDNs, verification services) use a separate client with auth_method none_public and never inherit the default client's headers.
+  value_type: text
+  applies_when: integration.auth_method in ['api_key', 'oauth2_client_credentials', 'oauth2_authorization_code_pkce', 'oauth2_device_authorization', 'service_account_jwt', 'signed_request_hmac', 'basic_auth']
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: The credential is bound to the provider's documented API host(s); a dedicated HTTP client attaches it only on exact host match and drops it on redirects to other hosts; no other client shares its default headers.
+  check_hint: Redirect a test request to another host; the captured request carries no credential.
+  basis: source
+  citations: [{source: RFC6750, section: "5.2 Threat Mitigation (token audience restriction)"}, {source: RFC8707, section: "2 Resource Parameter"}, {source: ADV-CVE-2026-48501, section: "summary"}]
+- id: integration.runtime_configurable
+  node_type: integration
+  name: Fixed or picked at run time
+  question: Is this service fixed when the app is built, or can an operator, tenant or user pick or point it somewhere else at run time?
+  guidance: fixed_at_build = one provider in code; operator_picks_adapter = admin chooses from built-in adapters (several AI providers, vector stores, storage backends); tenant_picks_adapter = each tenant connects its own; user_supplied_endpoint = a base URL typed in (OpenAI-compatible server, own SMTP). Anything but fixed needs the supported list, a default, and SSRF thinking for typed URLs.
+  value_type: enum
+  enum_values: [fixed_at_build, operator_picks_adapter, tenant_picks_adapter, user_supplied_endpoint]
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Reviewer confirms the configuration surface matches; for user_supplied_endpoint, integration.user_supplied_urls is true.
+  basis: practice
+  citations: []
+- id: integration.supported_adapters
+  node_type: integration
+  name: Supported adapters and default
+  question: Which providers or adapters are supported for this integration, which is the default, and who may change it?
+  guidance: List supported adapters with the minimum version each needs, the default, who may switch (operator, tenant admin), and what happens to existing data on a switch (re-index, migrate, nothing).
+  value_type: text
+  applies_when: integration.runtime_configurable in ['operator_picks_adapter', 'tenant_picks_adapter', 'user_supplied_endpoint']
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Integration tests run against each listed adapter.
+  basis: practice
+  citations: []
+- id: integration.webhook_subscription_renewal
+  node_type: integration
+  name: Renewing expiring push subscriptions
+  question: If the provider's push subscriptions expire (calendar watch channels, Graph subscriptions), how are they renewed in time, and how are changes missed while one was down recovered?
+  guidance: Renewal job runs before expiry with margin; handle provider lifecycle events (reauthorization required, subscription removed); after a gap run an incremental sync from the last sync token; alert when renewals fail. Not needed if the provider's subscriptions never expire.
+  value_type: text
+  applies_when: integration.provider_webhooks = true
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: A scheduled job renews each subscription at 80% of its lifetime; lifecycle notifications trigger immediate renewal; after any gap an incremental sync from the stored sync token recovers missed changes; repeated renewal failure alerts the team and marks the connection broken.
+  check_hint: Expire a test subscription early; it is recreated and changes made during the gap appear after the incremental sync.
+  basis: source
+  citations: [{source: GCAL-PUSH, section: "Notification channel expiration; incremental sync"}, {source: MSGRAPH-SUBS, section: "Subscription lifetime; lifecycle notifications"}]
+- id: integration.credential_invalid_notice
+  node_type: integration
+  name: Telling the user a connection broke
+  question: When a user's or team's connected account stops working (token revoked, password changed, consent removed), who is told, how, and what does the app do meanwhile?
+  guidance: Mark the credential invalid on the first auth failure, notify the owner with a reconnect link (email and in-app banner), and state the behaviour while broken - e.g. for calendars, hide availability rather than risk double bookings.
+  value_type: text
+  applies_when: integration.account_scope in ['per_user_connected', 'per_tenant_connected', 'tenant_delegated_per_user']
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: The first auth failure marks the connection invalid, emails the owner and shows an in-app reconnect banner; features that depend on it stop and say why (calendar-dependent availability is hidden) until reconnected.
+  check_hint: Revoke the token at the provider in a test; the owner gets the notice and dependent features show the broken state.
+  basis: practice
+  citations: []
+- id: integration.device_flow_protections
+  node_type: integration
+  name: Device sign-in flow protections
+  question: For sign-in by code on another device (device authorization flow), how long are codes valid, how is polling paced, and how is the user protected from being tricked into approving someone else's code?
+  guidance: User code lifetime (minutes) and format; poll no faster than the server's interval and back off on slow_down; show the verification URL and code clearly; the approval page shows which app and device asks and what access; codes are single-use.
+  value_type: text
+  applies_when: integration.auth_method = 'oauth2_device_authorization'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Codes expire after 15 minutes and are single-use; the client polls at the server's interval and adds 5 s on slow_down; the client prints the verification URL and code; the approval page names the client and requested access before the user confirms.
+  check_hint: Polling faster than the interval gets slow_down and the client backs off; an expired code returns expired_token.
+  basis: source
+  citations: [{source: RFC8628, section: "3.2 Device Authorization Response; 3.5 Device Access Token Response"}, {source: RFC8628, section: "5.4 Remote Phishing"}]
+# ---------------- notification ----------------
+- id: notification.content_authorization
+  node_type: notification
+  name: Whose permissions render the content
+  question: When this message includes data (records, report results, previews), whose permissions decide what is included, and could a recipient receive something they could not open in the app?
+  guidance: Render per recipient with the recipient's own permissions at send time; if content is rendered once with the creator's permissions, then only recipients who may see all of it can be added. Covers digests, scheduled reports, mentions and previews.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Content is rendered separately for each recipient using that recipient's permissions at send time; items they cannot open are left out.
+  check_hint: Add a low-privilege recipient to a message about a restricted record; their copy omits it.
+  basis: source
+  citations: [{source: ASVS5, section: V8.2.2}, {source: ADV-CVE-2023-23629, section: "summary"}]
+- id: notification.template_escaping
+  node_type: notification
+  name: Escaping user values in templates
+  question: Are values that users control (names, titles, album or channel names, messages) escaped for the format they are inserted into (HTML email, plain text, push, SMS)?
+  guidance: Templates auto-escape for the output context (HTML body, attributes, URLs); raw/unescaped insertion only for content already sanitised by data_field.rich_text_sanitizer; subject lines strip line breaks.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: The template engine auto-escapes every variable for its context; no raw insertion except pre-sanitised rich text; line breaks are stripped from headers and subjects.
+  check_hint: Set a user name to <img src=x onerror=alert(1)> and trigger the message; the received email shows the text literally.
+  basis: source
+  citations: [{source: ASVS5, section: V1.2.1}, {source: ADV-GHSA-V94M, section: "summary"}]
+- id: notification.template_scope
+  node_type: notification
+  name: What a template can reach
+  question: If templates can be edited by admins or users, which data can a template reach?
+  guidance: Templates receive an explicit variable map; no expression evaluation over app objects, no access to configuration, secrets or connection details; sandboxed template engine with time and size limits.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Templates get only an explicit list of variables for that message; the engine runs sandboxed with no attribute access to app objects, settings or secrets, and with render time and output size limits.
+  check_hint: A template that references a settings or connection object renders empty or fails validation.
+  basis: source
+  citations: [{source: ASVS5, section: "V1.3 Sanitization (template injection)", note: "section label from prior knowledge"}, {source: ADV-CVE-2026-27464, section: "summary"}]
+- id: notification.calendar_attachment
+  node_type: notification
+  name: Calendar invite in the message
+  question: Does this message carry a calendar invite (.ics), and do updates move or cancel the event in the attendee's calendar?
+  guidance: Attach a METHOD:REQUEST invite with a stable UID per booking; increment SEQUENCE on every change; send METHOD:CANCEL with the same UID on cancellation; times in UTC or with a VTIMEZONE; organizer and attendee set. Not needed for messages unrelated to events.
+  value_type: text
+  applies_when: notification.channel = 'email' and (exists feature.kind = 'scheduling_booking' or exists feature.kind = 'calendar_sync' or exists feature.kind = 'video_conferencing')
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Booking emails attach an iCalendar invite (METHOD:REQUEST) with a stable UID per booking; reschedules reuse the UID with SEQUENCE+1; cancellations send METHOD:CANCEL with the same UID; times are UTC.
+  check_hint: Book, reschedule and cancel in a test; Google, Outlook and Apple calendars show one event that moves and then disappears.
+  basis: source
+  citations: [{source: RFC5545, section: "3.8.4.7 Unique Identifier; 3.8.7.4 Sequence Number"}, {source: RFC5546, section: "3.2.2 REQUEST; 3.2.5 CANCEL"}]
+- id: notification.retract_when_seen
+  node_type: notification
+  name: Hold back or remove when already seen
+  question: Is this message skipped when the person is active in the app on another device, and is a delivered push removed once they read the item elsewhere?
+  guidance: State the idle rule (e.g. skip if active in the last 2 minutes), any delay before sending to allow reading elsewhere, and removal of delivered pushes on read (background/silent push or replace by collapse id). Not needed for security and transactional messages, which always send.
+  value_type: text
+  applies_when: notification.channel in ['push_mobile', 'push_web', 'email', 'browser_notification']
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Pushes and emails for new activity are skipped when the user was active in another client within 2 minutes; emails wait 10 minutes and are cancelled if read meanwhile; reading on any device removes the delivered push.
+  check_hint: Read a message on the web within the delay; no email arrives and the phone's push disappears.
+  basis: practice
+  citations: []
+- id: notification.push_payload_encryption
+  node_type: notification
+  name: What push services can read
+  question: What can Apple, Google, the browser's push service or any relay read of this push?
+  guidance: Either the payload carries only ids and the app fetches content over its own API, or the content is end-to-end encrypted to the device; web push payloads are always encrypted per RFC 8291. Say what metadata (sender, counts) is still visible.
+  value_type: text
+  applies_when: notification.channel in ['push_mobile', 'push_web']
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: The push carries only an item id and a generic title; the app or service worker fetches the content over the app's API before displaying it; web push payloads are encrypted per RFC 8291.
+  check_hint: Inspect a captured push payload; it contains no message text or personal data beyond the stated fields.
+  basis: source
+  citations: [{source: RFC8291, section: "3 Push Message Encryption"}, {source: APNS-RESP, section: "Understand error codes", note: "APNs payload handled by Apple; content minimisation is practice"}]
+- id: notification.digest_frequency
+  node_type: notification
+  name: Digest frequency
+  question: How often can each person get this digest, and is it skipped when they have been active recently?
+  guidance: Per-user setting (off, daily, weekly) with a default, the send time in the recipient's time zone, skip rule when the user was active since the last digest or there is nothing new.
+  value_type: text
+  applies_when: notification.purpose_class = 'digest'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Users choose off, daily or weekly (default weekly); sent at 9:00 recipient local time; skipped when there is nothing new or the user visited in the last 24 hours.
+  check_hint: A user active yesterday gets no daily digest; switching to off stops the next send.
+  basis: practice
+  citations: []
+- id: notification.commercial_primary_purpose
+  node_type: notification
+  name: Is the newsletter mainly promotional
+  question: Is the main purpose of this editorial email to promote your own products or paid tiers, rather than to deliver content people signed up for?
+  guidance: If yes, treat it as marketing (purpose_class marketing) so the commercial-email rules apply; editorial issues with an occasional upgrade link are usually not, but this records your decision and is not legal advice.
+  value_type: bool
+  applies_when: notification.purpose_class = 'editorial_content'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Reviewer confirms issues match the classification; promotional issues use the marketing setup.
+  basis: source
+  citations: [{source: CANSPAM, section: "16 CFR 316.3 (primary purpose)"}, {source: EPRIVACY, section: "Art. 13 (unsolicited communications)", note: "direct marketing by email needs prior consent or a customer relationship"}]
+# ---------------- background_job ----------------
+- id: background_job.created_by_users
+  node_type: background_job
+  name: Scheduled by users
+  question: Do users (not the team) create these runs - scheduled messages, reports, automations, reminders?
+  guidance: Yes when each user or tenant can add their own schedules or triggers; this switches on owner re-checks and per-user caps.
+  value_type: bool
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: false
+  check_hint: Reviewer confirms no user-facing screen creates schedules for this job when the answer is no.
+  basis: practice
+  citations: []
+- id: background_job.owner_recheck
+  node_type: background_job
+  name: Re-checking the owner at run time
+  question: Before each user-created run, does the job check that its owner is still active and still allowed to do everything the run does?
+  guidance: At run time load the owner, stop if deactivated, deleted or suspended, re-check each permission the run uses (destination, data, model, recipients), and tell the owner when a run is skipped.
+  value_type: text
+  applies_when: background_job.created_by_users = true
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Each run loads its owner and stops if the account is inactive; every permission the run needs is re-checked as that owner; skipped runs are recorded and the owner (or a tenant admin if the owner is gone) is notified.
+  check_hint: Deactivate an owner with a scheduled run; the next run does not execute and an audit entry says why.
+  basis: source
+  citations: [{source: ASVS5, section: V8.3.1}, {source: ADV-OWUI-AI, section: "CVE-2026-59226"}]
+- id: background_job.user_schedule_limits
+  node_type: background_job
+  name: Per-user limits on scheduled runs
+  question: How many schedules or triggers may one user or tenant have, and how often may they run?
+  guidance: Max active schedules per user/tenant, minimum interval, max runs per day, and the cost cap per run where runs call paid services.
+  value_type: text
+  applies_when: background_job.created_by_users = true
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: At most 50 active schedules per user and 500 per tenant; no schedule more often than every 15 minutes; runs that call paid services count against the tenant's usage cap.
+  check_hint: Creating schedule 51 or a 1-minute interval is rejected with a clear error.
+  basis: source
+  citations: [{source: OWASP-API10, section: "API4:2023 Unrestricted Resource Consumption"}]
+# ---------------- feature: messaging_chat ----------------
+- id: feature.chat_conversation_model
+  node_type: feature
+  name: Conversation shapes
+  question: Which kinds of conversation does chat have - one-to-one messages, group messages, channels, threads or topics?
+  guidance: Draft from the idea; for each shape say who may start it and the size limit (e.g. group DMs up to 20 people), and whether threads/topics are required in channels.
+  value_type: enum_list
+  enum_values: [direct_1to1, group_direct, channels, threads_or_topics]
+  applies_when: feature.kind = 'messaging_chat'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: The built app offers exactly the listed shapes with the stated size limits.
+  basis: practice
+  citations: []
+- id: feature.chat_dm_eligibility
+  node_type: feature
+  name: Who may message whom
+  question: Who may start a private conversation with whom, and how many recipients can one message have?
+  guidance: e.g. anyone in the same organization, only people who share a channel, not guests, new accounts restricted; recipient cap; whether staff can read private messages (and the audit when they do).
+  value_type: text
+  applies_when: feature.kind = 'messaging_chat'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: A user outside the allowed set gets a refusal from the API, not only a hidden button.
+  basis: practice
+  citations: []
+- id: feature.chat_history_visibility
+  node_type: feature
+  name: History for people who join later
+  question: When someone joins a private conversation, do they see messages sent before they joined?
+  guidance: full_history_on_join = sees everything; history_from_join_only = sees only messages after joining; per_conversation_setting = owners choose per channel. The same rule must apply to reads, search, exports, file access and realtime events (edit/reaction events for old messages included).
+  value_type: enum
+  enum_values: [full_history_on_join, history_from_join_only, per_conversation_setting]
+  applies_when: feature.kind = 'messaging_chat'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: A member who joined after a message was sent cannot read it, find it in search, download its file, or receive its edit event when the rule is history_from_join_only.
+  basis: source
+  citations: [{source: ASVS5, section: V8.2.2}, {source: ADV-CVE-2022-31017, section: "summary"}]
+- id: feature.chat_edit_delete_policy
+  node_type: feature
+  name: Editing and deleting messages
+  question: How long can people edit or delete their own messages, who can delete others' messages, and who can see edit history?
+  guidance: Edit window, delete-own window, moderator/admin delete, whether edits show an "edited" mark, edit history visibility (everyone / moderators / nobody) and that every API path honours it, including returning original content.
+  value_type: text
+  applies_when: feature.kind = 'messaging_chat'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Authors can edit for 24 hours and delete their own messages any time; moderators and admins can delete any message; edited messages show "edited"; edit history is visible to moderators only and no API returns earlier versions to others.
+  check_hint: After the edit window the API rejects an edit; a normal member's API call never returns a previous version.
+  basis: practice
+  citations: []
+- id: feature.chat_read_state
+  node_type: feature
+  name: Unread and read tracking
+  question: How is unread state kept per person, synced across devices, and marked read in bulk?
+  guidance: Per-user per-conversation read marker or per-message flags, sync across devices, mark conversation/all read, auto-mark on view, and the storage cost at expected volume.
+  value_type: text
+  applies_when: feature.kind = 'messaging_chat'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: A per-user read marker per conversation (last read message id) synced to all devices in realtime; messages are marked read when shown on screen; "mark all as read" per conversation and globally.
+  check_hint: Read on the phone; the web unread count drops within a few seconds.
+  basis: practice
+  citations: []
+- id: feature.chat_presence_privacy
+  node_type: feature
+  name: Presence, typing and read receipts privacy
+  question: Which activity signals are shown (online status, last seen, typing, read receipts), who can see them, can each person turn them off, and how long is last-active kept?
+  guidance: Per signal - on/off at organization level, per-user opt-out (invisible mode, don't send read receipts), who sees it (guests?), retention of last-active times; privacy by default.
+  value_type: text
+  applies_when: feature.kind = 'messaging_chat'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Typing indicators and online status are on with a per-user invisible mode; read receipts are per-user opt-in; guests do not see others' presence; only the latest last-active time is kept, never a history.
+  check_hint: With invisible mode on, other users' presence API shows the user offline.
+  basis: source
+  citations: [{source: GDPR, section: "Art. 25(2) Data protection by default"}]
+- id: feature.chat_mass_mention_policy
+  node_type: feature
+  name: Mentions that notify many people
+  question: Who may use @all, @channel or mention large groups, and above what size is it blocked or confirmed?
+  guidance: Roles allowed, member-count threshold that needs confirmation or is blocked, and rate limits; one message must not trigger email and push to thousands without that check.
+  value_type: text
+  applies_when: feature.kind = 'messaging_chat'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Any member can mention everyone in conversations up to 15 people; above that only admins and moderators can, after a confirmation; at most 3 mass mentions per user per hour.
+  check_hint: A member's @all in a 100-person channel is refused by the API.
+  basis: source
+  citations: [{source: OWASP-API10, section: "API6:2023 Unrestricted Access to Sensitive Business Flows"}]
+- id: feature.chat_notification_overrides
+  node_type: feature
+  name: Per-conversation notification settings
+  question: Can people mute or follow individual conversations, threads or people, and which setting wins when they conflict?
+  guidance: Available overrides (mute channel, mute/follow thread, mute user, per-channel push/email) and the precedence order (e.g. thread > channel > global), plus whether direct mentions break through a mute.
+  value_type: text
+  applies_when: feature.kind = 'messaging_chat'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Users can mute or follow a channel or thread and mute a person; precedence is thread > channel > global; muted conversations send nothing except direct mentions, which still notify unless the person is muted.
+  check_hint: Mute a channel but follow one thread in it; only that thread notifies.
+  basis: practice
+  citations: []
+- id: feature.chat_content_move_policy
+  node_type: feature
+  name: Moving messages between conversations
+  question: Can messages or threads be moved or renamed, by whom, within what time, and is access recalculated for the new place?
+  guidance: Who may move and rename, the time limit, whether a notice is left in the old and new place, and that read access, files, read state and realtime events follow the destination's members, not the source's.
+  value_type: text
+  applies_when: feature.kind = 'messaging_chat'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Moderators can move or rename threads any time and authors within 7 days; a notice is posted in both places; after a move, access, attachments and events follow the destination's membership only.
+  check_hint: Move a message from a public to a private channel; a non-member of the private channel can no longer fetch it or its file.
+  basis: source
+  citations: [{source: ASVS5, section: V8.2.2}]
+- id: feature.chat_removed_member_access
+  node_type: feature
+  name: Access after leaving a conversation
+  question: When someone leaves or is removed from a private conversation, what can they still do with it?
+  guidance: Removal revokes reading new messages and also editing or deleting their old messages, viewing member lists and metadata, downloading files and receiving events; say what, if anything, stays (e.g. their own copy of messages up to leaving).
+  value_type: text
+  applies_when: feature.kind = 'messaging_chat'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Removal ends all access to the conversation - reading, editing or deleting old messages, metadata, member list, files and realtime events - and closes their open subscriptions immediately.
+  check_hint: After removal, the former member's edit, file download and metadata requests return 403 and no further events reach their open connection.
+  basis: source
+  citations: [{source: ASVS5, section: V8.2.2}, {source: ASVS5, section: "V8.3.1 (enforce on every request)"}]
+# ---------------- feature: scheduling_booking ----------------
+- id: feature.booking_min_notice
+  node_type: feature
+  name: Minimum notice
+  question: How close to the start time can someone still book, and separately reschedule or cancel?
+  guidance: Durations for booking, rescheduling and cancelling notice (e.g. book up to 4 hours before, reschedule up to 24 hours before).
+  value_type: text
+  applies_when: feature.kind = 'scheduling_booking'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: A slot inside the minimum notice is not offered and a direct API booking for it is refused.
+  basis: practice
+  citations: []
+- id: feature.booking_window
+  node_type: feature
+  name: How far ahead bookings open
+  question: How far into the future can people book?
+  guidance: Rolling window (e.g. 60 calendar or business days), fixed date range, or unlimited.
+  value_type: text
+  applies_when: feature.kind = 'scheduling_booking'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Dates beyond the window show no slots and the API refuses them.
+  basis: practice
+  citations: []
+- id: feature.booking_buffers
+  node_type: feature
+  name: Buffers around bookings
+  question: How much free time is kept before and after each booking, and do buffers also apply around events from connected calendars?
+  guidance: Before and after buffers in minutes, per bookable type.
+  value_type: text
+  applies_when: feature.kind = 'scheduling_booking'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: A slot that would break a buffer is not offered.
+  basis: practice
+  citations: []
+- id: feature.booking_slot_interval
+  node_type: feature
+  name: Start-time step
+  question: At what step are start times offered (every 15 minutes, on the hour, equal to the meeting length)?
+  guidance: Interval independent of the meeting length; default equals the length.
+  value_type: text
+  applies_when: feature.kind = 'scheduling_booking'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Start times step by the meeting length, aligned to the hour.
+  check_hint: Offered start times follow the stated step.
+  basis: practice
+  citations: []
+- id: feature.booking_limits
+  node_type: feature
+  name: Booking caps
+  question: Are there caps on bookings per host per day, week or month, on total booked time, or on active bookings per booker?
+  guidance: List caps or answer not needed.
+  value_type: text
+  applies_when: feature.kind = 'scheduling_booking'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Booking past a cap is refused and the slots disappear.
+  basis: practice
+  citations: []
+- id: feature.booking_slot_hold
+  node_type: feature
+  name: Holding a slot while booking
+  question: While someone fills in the booking form or pays, is the slot held for them, for how long, and what stops two people booking the same slot?
+  guidance: Hold duration and release on timeout or abandonment; the database enforces one booking per host and time (unique constraint or atomic check) on the create action, not only on update.
+  value_type: text
+  applies_when: feature.kind = 'scheduling_booking'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Choosing a slot holds it for 10 minutes (released on timeout or when the person leaves); the create-booking action enforces one booking per host per time range atomically, so a second request for the same slot fails with a clear message.
+  check_hint: Two concurrent create requests for the same slot produce exactly one booking.
+  basis: source
+  citations: [{source: AIP-154, section: "Guidance", note: "concurrency control; the timed hold itself is practice"}]
+- id: feature.booking_confirmation_mode
+  node_type: feature
+  name: Instant or approved bookings
+  question: Are bookings confirmed instantly, or does the host approve each request?
+  guidance: instant, host_approval, or conditional_approval (approval only when booked within N hours or by some bookers). Say whether a pending request blocks the slot.
+  value_type: enum
+  enum_values: [instant, host_approval, conditional_approval]
+  applies_when: feature.kind = 'scheduling_booking'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Booking flow matches the mode; pending requests block or free the slot as stated.
+  basis: practice
+  citations: []
+- id: feature.booking_pending_expiry
+  node_type: feature
+  name: Requests nobody answers
+  question: What happens to a booking request the host never approves or declines?
+  guidance: Expiry time, reminder to the host, notice to the booker, and that the slot is released.
+  value_type: text
+  applies_when: feature.booking_confirmation_mode in ['host_approval', 'conditional_approval']
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: The host is reminded after 24 hours; unanswered requests expire 2 hours before the start time (or after 72 hours, whichever is first), the booker is told and the slot is released.
+  check_hint: An unanswered request in a test expires on schedule and frees the slot.
+  basis: practice
+  citations: []
+- id: feature.booking_seats_per_slot
+  node_type: feature
+  name: People per slot
+  question: How many people can book the same slot (1 for a meeting, more for a class or group session)?
+  guidance: A number; above 1, say whether attendees see each other and the remaining count.
+  value_type: number
+  applies_when: feature.kind = 'scheduling_booking'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Booking beyond the seat count is refused.
+  basis: practice
+  citations: []
+- id: feature.booking_seat_attendee_visibility
+  node_type: feature
+  name: Do attendees see each other
+  question: In a slot shared by several people, can attendees see each other's names or emails?
+  guidance: Hidden by default; attendee lists are personal data of other customers.
+  value_type: text
+  applies_when: feature.booking_seats_per_slot > 1
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Attendees do not see each other; confirmations and invites list only the host and the recipient.
+  check_hint: The calendar invite and booking page for one attendee contain no other attendee's email.
+  basis: source
+  citations: [{source: GDPR, section: "Art. 5(1)(c)"}]
+- id: feature.booking_cancel_reschedule_policy
+  node_type: feature
+  name: Cancelling and rescheduling
+  question: Who can cancel or reschedule (booker by emailed link, host, admin), until when, and is a reason required?
+  guidance: Per role - allowed actions and cut-offs; whether a reason is required; whether past or cancelled bookings can be rescheduled; what the emailed link can do and when it stops working.
+  value_type: text
+  applies_when: feature.kind = 'scheduling_booking'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: After the cut-off the emailed link shows the booking read-only.
+  basis: practice
+  citations: []
+- id: feature.booking_no_show_handling
+  node_type: feature
+  name: No-shows
+  question: How are no-shows recorded and what follows (a fee, a note, an effect on future bookings)?
+  guidance: Who marks it (host, or detected from video join data), consequences (fee on a held card, webhook, workflow), and whether no-shows count in round-robin fairness.
+  value_type: text
+  applies_when: feature.kind = 'scheduling_booking'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Marking a no-show triggers exactly the stated follow-ups.
+  basis: practice
+  citations: []
+- id: feature.booking_recurrence
+  node_type: feature
+  name: Repeating bookings
+  question: Can a booking repeat (weekly, every two weeks), up to how many times, and do cancel or reschedule act on one occurrence or the series?
+  guidance: Recurrence pattern (iCalendar RRULE subset), maximum occurrences, per-occurrence vs series changes, and how availability is checked for every occurrence.
+  value_type: text
+  applies_when: feature.kind = 'scheduling_booking'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Booking a weekly series checks every occurrence; cancelling one leaves the rest.
+  basis: source
+  citations: [{source: RFC5545, section: "3.3.10 Recurrence Rule; 3.8.4.4 Recurrence ID"}]
+- id: feature.booking_booker_verification
+  node_type: feature
+  name: Proving the booker's email
+  question: Must someone booking without an account confirm their email (or sign in) before the booking is created and emails go out?
+  guidance: A public booking form sends mail to whatever address is typed (and added guests), which makes it a spam relay unless verified or capped. State verification (code, sign-in), required or blocked email domains, and per-IP/per-email limits.
+  value_type: text
+  applies_when: feature.kind = 'scheduling_booking'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Guests confirm their email with a one-time code before a booking with added guests is created; at most 5 bookings per email and 20 per IP per day; invites to added guests contain no free text from the booker.
+  check_hint: Creating a booking for an unverified address with 10 added guests is refused or held until verification.
+  basis: source
+  citations: [{source: CS-EMAIL, section: "Email Ownership Verification"}, {source: OWASP-API10, section: "API6:2023 Unrestricted Access to Sensitive Business Flows"}]
+- id: feature.booking_host_assignment
+  node_type: feature
+  name: Picking the host
+  question: For bookings shared by several hosts, how is the host chosen - round robin, everyone must be free, or a fixed host?
+  guidance: Mode (round_robin, collective, fixed), fairness inputs (weights, priority, reset period), and whether a reschedule keeps the same host.
+  value_type: text
+  applies_when: feature.kind = 'scheduling_booking'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: 100 simulated round-robin bookings spread across hosts per the stated weights.
+  basis: practice
+  citations: []
+- id: feature.booking_payment_capture
+  node_type: feature
+  name: When paid bookings are charged
+  question: For paid bookings, is the card charged at booking, held and charged later (e.g. for no-show fees), or charged after the meeting, and what happens to the slot if payment never completes?
+  guidance: none = free bookings; charge_at_booking; authorize_and_hold (card holds expire after about 7 days, so state when it is captured or released); charge_later. Unpaid slots are released after the hold time.
+  value_type: enum
+  enum_values: [none, charge_at_booking, authorize_and_hold, charge_later]
+  applies_when: feature.kind = 'scheduling_booking'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: An abandoned payment releases the slot after the hold; a held card is captured or released by the stated time.
+  basis: source
+  citations: [{source: STRIPE-HOLD, section: "Place a hold (capture_method=manual); authorization validity window"}]
+- id: feature.booking_payment_collector
+  node_type: feature
+  name: Who receives booking payments
+  question: Does booking money go to your own merchant account, or to each host's own connected account?
+  guidance: operator_account = you are the seller and handle refunds and disputes; each_host_connected_account = hosts are sellers through a platform account (e.g. Stripe Connect), which decides who carries refunds and disputes and needs onboarding of hosts.
+  value_type: enum
+  enum_values: [operator_account, each_host_connected_account]
+  applies_when: feature.booking_payment_capture in ['charge_at_booking', 'authorize_and_hold', 'charge_later']
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Test payment lands in the stated account; refunds come from it.
+  basis: source
+  citations: [{source: STRIPE-CONNECT-CHARGES, section: "Charge types; liability for refunds and disputes"}]
+- id: feature.booking_time_zone_display
+  node_type: feature
+  name: Time zone shown to bookers
+  question: In which time zone are slots shown to the person booking, and can a booking type lock the time zone (e.g. in-person events)?
+  guidance: Default the booker's detected zone with a switcher; lock to the event's zone for in-person bookings; confirmations state the zone.
+  value_type: text
+  applies_when: feature.kind = 'scheduling_booking'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Slots show in the booker's detected time zone with a switcher; in-person booking types are locked to the venue's zone; every confirmation names the time zone.
+  check_hint: Booking from a browser in another zone shows converted times; confirmation email names the zone.
+  basis: practice
+  citations: []
+# ---------------- feature: calendar_sync ----------------
+- id: feature.calendar_sync_direction
+  node_type: feature
+  name: Sync direction
+  question: Does the app only read busy times, only write its events, or both?
+  guidance: read_busy_only, write_events_only, two_way. Writing needs write scopes; reading busy time needs only free/busy scope where the provider offers it.
+  value_type: enum
+  enum_values: [read_busy_only, write_events_only, two_way]
+  applies_when: feature.kind = 'calendar_sync'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Requested OAuth scopes match the direction (no write scope for read_busy_only).
+  basis: source
+  citations: [{source: RFC9700, section: "2.3 Access Token Privilege Restriction"}]
+- id: feature.calendar_conflict_sources
+  node_type: feature
+  name: Calendars checked for conflicts
+  question: Which of a person's connected calendars are checked for busy time - all of them, or chosen ones per booking type?
+  guidance: Default all connected calendars; allow choosing per booking type; tentative and all-day events treated as busy or free as stated.
+  value_type: text
+  applies_when: feature.kind = 'calendar_sync'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: All connected calendars count as busy by default; hosts can pick which calendars count per booking type; all-day events count only when marked busy.
+  check_hint: An event in an unchecked calendar does not block slots; one in a checked calendar does.
+  basis: practice
+  citations: []
+- id: feature.calendar_read_failure_mode
+  node_type: feature
+  name: When a calendar can't be read
+  question: If a connected calendar can't be read (outage, expired token), are slots hidden or still offered?
+  guidance: fail_closed_hide_slots avoids double bookings; fail_open keeps bookings flowing but risks clashes. Either way the owner is told.
+  value_type: enum
+  enum_values: [fail_closed_hide_slots, fail_open_offer_slots]
+  applies_when: feature.kind = 'calendar_sync'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: fail_closed_hide_slots
+  check_hint: Make the calendar API fail in a test; the booking page shows no slots for that host and the owner gets a notice.
+  basis: practice
+  citations: []
+- id: feature.calendar_destination
+  node_type: feature
+  name: Where new events are written
+  question: Which calendar receives events the app creates, and are details hidden in it?
+  guidance: Per user default calendar, override per booking type; whether booker answers and notes are written into the event description (personal data in a calendar others may see).
+  value_type: text
+  applies_when: feature.calendar_sync_direction in ['write_events_only', 'two_way']
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Events go to the host's primary calendar unless a booking type names another; the event holds title, time, attendees and the app link; booker answers stay in the app.
+  check_hint: A created event contains no booking-form answers.
+  basis: source
+  citations: [{source: GDPR, section: "Art. 5(1)(c)"}]
+# ---------------- feature: federation ----------------
+- id: feature.federation_protocols
+  node_type: feature
+  name: Federation protocols
+  question: Which open protocols and versions does the app speak with other servers, and which peer software is tested for compatibility?
+  guidance: e.g. ActivityPub, WebFinger, NodeInfo, HTTP Signatures (cavage draft and RFC 9421), listed extensions; interop test targets.
+  value_type: text
+  applies_when: feature.kind = 'federation'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Interop tests against each listed peer pass.
+  basis: source
+  citations: [{source: W3C-ACTIVITYPUB, section: "7 Server to Server Interactions"}]
+- id: feature.federation_origin_validation
+  node_type: feature
+  name: Checking where remote objects come from
+  question: Before storing an incoming object, how does the app check that its id, author and signing key all belong to the same origin?
+  guidance: Object id host, attributedTo/actor host and the key owner must match (or the object is re-fetched from its id's origin); embedded objects from another origin are fetched, never trusted inline.
+  value_type: text
+  applies_when: feature.kind = 'federation'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: An incoming object is stored only if its id, its actor and the signing key's owner share one origin; otherwise it is re-fetched from its own id URL; inline objects from other origins are never trusted.
+  check_hint: Send an activity signed by server A carrying an object whose id is on server B; it is rejected or re-fetched from B.
+  basis: source
+  citations: [{source: W3C-ACTIVITYPUB, section: "B.2 Verification"}, {source: ADV-GHSA-288H, section: "summary"}]
+- id: feature.federation_signature_schemes
+  node_type: feature
+  name: Accepted signature schemes
+  question: Which signature schemes are accepted on incoming requests, in what order, and is each tested against forged input?
+  guidance: List schemes (HTTP Signatures cavage draft, RFC 9421, linked-data proofs), precedence when several are present, required signed components (digest, date, target), clock skew, and negative tests per scheme.
+  value_type: text
+  applies_when: feature.kind = 'federation'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: RFC 9421 and draft-cavage HTTP Signatures over method, target, host, date and body digest, 5-minute clock skew; linked-data signatures ignored; each scheme has negative tests (wrong key, missing digest, altered body).
+  check_hint: Negative test suite - every forged variant is rejected.
+  basis: source
+  citations: [{source: RFC9421, section: "3.2 Verifying a Signature"}, {source: W3C-ACTIVITYPUB, section: "B.1 Authentication and Authorization"}]
+- id: feature.federation_ingest_limits
+  node_type: feature
+  name: Limits on what peers can send
+  question: What limits apply to data from other servers - sizes, counts, nesting depth, remote fetches?
+  guidance: Max body size, field lengths, attachment/tag/emoji counts, JSON-LD processing limits (no remote context fetching, expansion depth), thread fetch depth, per-peer request rate.
+  value_type: text
+  applies_when: feature.kind = 'federation'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: 1 MB body limit; field and collection caps (e.g. 4 attachments, 20 tags, 50 emoji); JSON-LD contexts from a local cache only; reply-chain fetching to depth 5; per-peer rate limits on the inbox.
+  check_hint: Oversized and deeply nested activities are rejected quickly without high CPU.
+  basis: source
+  citations: [{source: W3C-ACTIVITYPUB, section: "B.5 Recursive Objects; B.7 Federation denial-of-service"}, {source: OWASP-API10, section: "API4:2023 Unrestricted Resource Consumption"}, {source: ADV-GHSA-CF49, section: "summary"}]
+- id: feature.federation_domain_policy
+  node_type: feature
+  name: Per-server moderation levels
+  question: What can moderators do about a whole remote server - limit it, suspend it, reject its media or reports - and who can set these?
+  guidance: Levels available, who may set them, whether the reason and the blocked list are public, and their effect on existing follows and cached content.
+  value_type: text
+  applies_when: feature.kind = 'federation'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Admins can limit (hidden from public timelines), suspend (no exchange, cached content removed), reject media and reject reports per domain, with an optional public reason; suspension removes follows both ways.
+  check_hint: Suspending a domain stops inbound and outbound delivery and purges its cached content.
+  basis: practice
+  citations: []
+- id: feature.federation_allowlist_mode
+  node_type: feature
+  name: Open or allowlist federation
+  question: Does the server federate with everyone except blocked servers, or only with servers on an allowlist?
+  guidance: open_with_blocklist = reach everyone, moderate by blocking; allowlist_only = closed network, safer but smaller.
+  value_type: enum
+  enum_values: [open_with_blocklist, allowlist_only]
+  applies_when: feature.kind = 'federation'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: In allowlist mode, an unlisted server's activities are refused.
+  basis: practice
+  citations: []
+- id: feature.federation_signed_fetch
+  node_type: feature
+  name: Signed requests for public content
+  question: Must other servers sign their requests even to read public content, so blocked servers cannot read it?
+  guidance: Off is more compatible; on (often called secure or authorized fetch) lets suspension really cut off reading, at some compatibility and caching cost.
+  value_type: text
+  applies_when: feature.kind = 'federation'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Off by default; operators can turn on signed fetch, after which unsigned and blocked-server requests for objects get 401.
+  check_hint: With signed fetch on, an unsigned GET for a public post returns 401.
+  basis: practice
+  citations: []
+- id: feature.federation_delete_propagation
+  node_type: feature
+  name: Sending deletions to other servers
+  question: When content or an account is deleted, are deletions sent to every server that received it, and what are users told about copies elsewhere?
+  guidance: Delete activities to all servers that got the object (and to followers' servers for accounts), tombstones kept to refuse re-import, and honest wording that remote deletion is best effort.
+  value_type: text
+  applies_when: feature.kind = 'federation'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Deleting a post or account sends Delete activities to every server that received it, keeps a tombstone so it is not re-imported, and the delete screen says other servers are asked but cannot be forced to remove copies.
+  check_hint: Delete a post in a two-server test; the peer receives the Delete and refetching the id returns 410.
+  basis: source
+  citations: [{source: W3C-ACTIVITYPUB, section: "7.4 Delete Activity"}, {source: GDPR, section: "Art. 17(2) Right to erasure: data made public"}]
+- id: feature.federation_remote_cache_retention
+  node_type: feature
+  name: Keeping copies of other servers' content
+  question: How long are cached copies of remote posts, media, avatars and link previews kept, and who can purge them?
+  guidance: Retention per type, purge job, purge on domain suspension, storage cap.
+  value_type: text
+  applies_when: feature.kind = 'federation'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Remote media and preview images are purged after 30 days unless a local user interacted; remote posts with no local interaction after 90 days; admins can purge a domain at once.
+  check_hint: The purge job removes remote media older than the limit in a test run.
+  basis: source
+  citations: [{source: GDPR, section: "Art. 5(1)(e)"}]
+- id: feature.federation_key_rotation
+  node_type: feature
+  name: Signing keys and rotation
+  question: How are signing keys held per account and for the server, how are they rotated, and how do you handle a peer's changed key?
+  guidance: Per-actor and instance-actor keys, rotation procedure, refetch the peer's key once on verification failure (rate-limited), and that a rotated key never resets moderation state.
+  value_type: text
+  applies_when: feature.kind = 'federation'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Each local actor and the instance actor have their own key pair stored encrypted; keys rotate on compromise with the new key published on the actor; on a verification failure the peer's key is refetched once per hour at most.
+  check_hint: Rotate a test peer's key; the next signed request verifies after one refetch.
+  basis: practice
+  citations: []
+- id: feature.federation_moderation_persistence
+  node_type: feature
+  name: Remote moderation survives refetch
+  question: When a remote account or server you have suspended or limited is re-fetched, renamed or changes keys, does the restriction stay?
+  guidance: Moderation state is keyed to a stable record (domain, actor URI) and re-applied on every refetch, rename, move or key change.
+  value_type: text
+  applies_when: feature.kind = 'federation'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Suspensions and limits are stored against the domain and actor URI and re-applied on every refetch, rename, move or key change.
+  check_hint: Suspend a remote actor, then trigger a refetch with a new key; the actor stays suspended.
+  basis: practice
+  citations: []
+- id: feature.federation_unreachable_peer_policy
+  node_type: feature
+  name: Servers that stop answering
+  question: After how many failed deliveries is a server treated as unreachable, when is it tried again, and what happens to the backlog?
+  guidance: Failure threshold or time window, retry schedule, backlog cap, automatic recovery on success.
+  value_type: text
+  applies_when: feature.kind = 'federation'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: A server failing every delivery for 7 days is marked unavailable and skipped; one probe a day; the backlog is dropped when marked; any successful inbound request clears the mark.
+  check_hint: Simulate a dead peer; deliveries stop after the threshold and resume when it answers.
+  basis: practice
+  citations: []
+- id: feature.federation_fetch_safety
+  node_type: feature
+  name: Safe fetching from other servers
+  question: When the app fetches remote actors, objects, media and link previews named by other servers, how are internal addresses and oversized or slow responses blocked?
+  guidance: Remote URLs come from untrusted peers - apply SSRF filtering (http/https only, private and metadata ranges blocked, redirects re-checked), response size and time limits, and content-type checks; media is re-encoded before serving.
+  value_type: text
+  applies_when: feature.kind = 'federation'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: All fetches of peer-supplied URLs go through the egress proxy that blocks private, loopback, link-local and metadata addresses and re-checks redirects; responses are capped at 10 MB and 10 s; fetched media is type-checked and re-encoded before it is served.
+  check_hint: An activity whose object id points at http://169.254.169.254 or a redirect to localhost is not fetched.
+  basis: source
+  citations: [{source: CS-SSRF, section: "Case 2: Application can send requests to ANY external IP address or domain name"}, {source: W3C-ACTIVITYPUB, section: "B.3 Accessing localhost URIs"}]
+# ---------------- feature: inbound_email ----------------
+- id: feature.inbound_email_addresses
+  node_type: feature
+  name: Addresses that accept mail
+  question: Which email addresses does the app accept mail at (reply-to addresses per notification, a secret address per channel or project, a shared support inbox), and how are their secret parts protected?
+  guidance: Per address type - format, the unguessable token in it, its lifetime and rotation, who can see or regenerate it, and the record it maps to.
+  value_type: text
+  applies_when: feature.kind = 'inbound_email'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Reply addresses carry a random 128-bit token per notification and recipient, valid 30 days; per-channel post-by-email addresses carry a token that admins can regenerate; tokens are stored hashed.
+  check_hint: Mail to an expired or unknown token is rejected; regenerating a channel address stops the old one.
+  basis: source
+  citations: [{source: ASVS5, section: "V7.2 Fundamental Session Management Security (token entropy)", note: "same entropy expectation for bearer tokens in addresses"}]
+- id: feature.inbound_email_sender_auth
+  node_type: feature
+  name: Checking who sent the mail
+  question: How does the app check that an incoming email really comes from the person it claims, before acting on it?
+  guidance: Use the receiving provider's SPF/DKIM/DMARC verdict (Authentication-Results from a trusted host), require the From address to match the user the reply token belongs to, and decide what happens on failure (reject, hold for review).
+  value_type: text
+  applies_when: feature.kind = 'inbound_email'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Mail is accepted only when DMARC passes (or SPF/DKIM aligns) per the trusted receiver's Authentication-Results header and the From address matches the token's user; failures are rejected with a notice to the claimed sender only if DMARC passed for them.
+  check_hint: A spoofed From with a valid reply token but failing DMARC creates nothing.
+  basis: source
+  citations: [{source: RFC7489, section: "6.6 Mail Receiver Actions"}]
+- id: feature.inbound_email_loop_suppression
+  node_type: feature
+  name: Auto-replies and mail loops
+  question: How does the app ignore out-of-office replies and bounces, and avoid replying to automatic mail?
+  guidance: Drop or quarantine mail with Auto-Submitted other than no, Precedence bulk/list/junk, null return path or bounce formats; never send a rejection notice to automatic mail; cap notices per sender.
+  value_type: text
+  applies_when: feature.kind = 'inbound_email'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Mail marked Auto-Submitted (not "no"), Precedence bulk/junk/list, with an empty return path or in bounce format is dropped without reply; rejection notices go out at most once per sender per hour.
+  check_hint: An out-of-office reply to a notification creates no post and triggers no reply.
+  basis: source
+  citations: [{source: RFC3834, section: "2 When (not) to send automatic responses; 5 The Auto-Submitted header field"}]
+- id: feature.inbound_email_unknown_sender
+  node_type: feature
+  name: Mail from people without an account
+  question: What happens to mail from an address with no account - rejected, or a placeholder account created that the person can later claim?
+  guidance: reject / staged account (state how the real person proves control of the address before inheriting the content, and when unused staged accounts are removed).
+  value_type: text
+  applies_when: feature.kind = 'inbound_email'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Mail from an unknown sender follows the stated path; a staged account can only be claimed after email verification.
+  basis: source
+  citations: [{source: CS-EMAIL, section: "Prevent Account Pre-Hijacking"}]
+- id: feature.inbound_email_limits
+  node_type: feature
+  name: Limits on incoming mail
+  question: What size, attachment and volume limits apply to incoming mail?
+  guidance: Max message size, attachment count and types (scanned like uploads), messages per sender and per address per hour.
+  value_type: text
+  applies_when: feature.kind = 'inbound_email'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: 10 MB per message, 10 attachments handled like file uploads (type and malware checks), 30 messages per sender and 300 per address per hour; excess is rejected.
+  check_hint: The 31st message from one sender in an hour is rejected.
+  basis: source
+  citations: [{source: CS-UPLOAD, section: "File Upload Cheat Sheet (extension and content checks)"}, {source: OWASP-API10, section: "API4:2023"}]
+# ---------------- feature: scheduled_send ----------------
+- id: feature.scheduled_send_time_zone
+  node_type: feature
+  name: Time zone for scheduled sends
+  question: In which time zone is the chosen send time interpreted and shown?
+  guidance: The author's time zone, shown next to the picker and in the scheduled list; stored in UTC with the original zone.
+  value_type: text
+  applies_when: feature.kind = 'scheduled_send'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Interpreted in the author's profile time zone, shown next to the picker, stored as UTC plus the zone name.
+  check_hint: Change the author's zone; the scheduled list shows the same instant converted.
+  basis: practice
+  citations: []
+- id: feature.scheduled_send_manage
+  node_type: feature
+  name: Managing scheduled items
+  question: Can authors see, edit, reschedule and cancel their scheduled items before they go out?
+  guidance: A list of pending items with edit, reschedule, send now and cancel; edits close shortly before the send time.
+  value_type: text
+  applies_when: feature.kind = 'scheduled_send'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: A "Scheduled" list shows pending items with edit, reschedule, send now and cancel until 1 minute before the send time.
+  check_hint: Cancelling a scheduled item means it never sends.
+  basis: practice
+  citations: []
+- id: feature.scheduled_send_permission_recheck
+  node_type: feature
+  name: Re-checking permission at send time
+  question: At send time, does the app check again that the author is still active and still allowed to post there?
+  guidance: Re-check account status and permission for the destination at send time; if it fails, do not send and tell the author.
+  value_type: text
+  applies_when: feature.kind = 'scheduled_send'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: The delivery job re-checks that the author is active and may post to the destination; otherwise the item is not sent, is marked failed and the author is notified.
+  check_hint: Remove the author from the destination before the send time; the item does not post.
+  basis: source
+  citations: [{source: ASVS5, section: V8.3.1}]
+- id: feature.scheduled_send_caps
+  node_type: feature
+  name: Limits on scheduled items
+  question: How many items can one person have scheduled, and how far ahead?
+  guidance: Max pending per user, max per day, furthest date.
+  value_type: text
+  applies_when: feature.kind = 'scheduled_send'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Up to 100 pending items per user, 25 per day, up to one year ahead.
+  check_hint: Item 101 is refused.
+  basis: source
+  citations: [{source: OWASP-API10, section: "API4:2023"}]
+# ---------------- feature: newsletter and email_campaigns (bulk email) ----------------
+- id: feature.bulk_email_audience_rule
+  node_type: feature
+  name: Who receives a bulk send
+  question: Exactly who receives each newsletter or campaign send - which list or subscription, which member status, which segment or label?
+  guidance: The recipient query (subscription x status x segment), how content blocks for some segments are resolved, and that unsubscribed, bounced and complained addresses are always excluded.
+  value_type: text
+  applies_when: feature.kind in ['newsletter', 'email_campaigns']
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: The preview recipient count equals the query result; suppressed addresses never appear.
+  basis: source
+  citations: [{source: GMAIL-SENDER, section: "Email sender guidelines: 5,000+/day senders"}]
+- id: feature.bulk_email_send_finality
+  node_type: feature
+  name: Cancelling and resuming bulk sends
+  question: Until when can a scheduled send be cancelled, and if the send stops halfway, how does it resume without emailing anyone twice?
+  guidance: Cancel cut-off; per-recipient or per-batch sent markers so a resumed job skips delivered batches; how long a stalled send may be resumed; a sent email cannot be recalled (say so in the UI).
+  value_type: text
+  applies_when: feature.kind in ['newsletter', 'email_campaigns']
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Scheduled sends can be cancelled until the job starts; batches are marked sent individually and a failed job resumes only unsent batches within 24 hours; the UI warns that sent emails cannot be recalled.
+  check_hint: Kill the send job midway in a test; on resume no recipient gets two copies.
+  basis: practice
+  citations: []
+- id: feature.newsletter_web_and_email_versions
+  node_type: feature
+  name: Email and web versions
+  question: Is each issue sent by email only, published on the web only, or both - and can some content be email-only or members-only?
+  guidance: Per issue options, and that access rules for paid or members-only parts apply in every output (email per segment, web page, RSS, search index, social previews).
+  value_type: text
+  applies_when: feature.kind = 'newsletter'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: A members-only section does not appear in the public web page, RSS or the free segment's email.
+  basis: practice
+  citations: []
+# ---------------- feature: routing_forms ----------------
+- id: feature.routing_fallback_route
+  node_type: feature
+  name: Fallback route
+  question: Where does a visitor go when their answers match no routing rule?
+  guidance: A required fallback (default booking type, message, or contact form) for every form; never a dead end.
+  value_type: text
+  applies_when: feature.kind = 'routing_forms'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Every form must have a fallback route (a default booking type or a thank-you message with contact details); a form cannot be published without one.
+  check_hint: Answers matching no rule land on the fallback.
+  basis: practice
+  citations: []
+- id: feature.routing_field_safety
+  node_type: feature
+  name: Safety of tenant-built form fields
+  question: Are labels and options that tenants type escaped on public pages, and are visitors' answers treated as personal data?
+  guidance: Labels, help text and options are escaped (no raw HTML); field identifiers have a safe format that cannot break templates; answers are personal data by default and included in export and deletion.
+  value_type: text
+  applies_when: feature.kind = 'routing_forms'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Labels and options render as escaped text; field ids are limited to [a-z0-9_]; all answers count as personal data and are covered by export, retention and deletion.
+  check_hint: A label containing a script tag renders as text on the public form.
+  basis: source
+  citations: [{source: ASVS5, section: V1.2.1}, {source: GDPR, section: "Art. 25(2) Data protection by default"}]
+- id: feature.routing_audit
+  node_type: feature
+  name: Routing history
+  question: Can a tenant see why a submission was routed where it went, and who changed the rules?
+  guidance: Per submission the matched rule and result; a change log of rule edits with who and when.
+  value_type: text
+  applies_when: feature.kind = 'routing_forms'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Each submission stores the matched rule and destination; rule edits are kept in a change log with editor and time.
+  check_hint: A submission's detail view names the matched rule.
+  basis: practice
+  citations: []
+# ---------------- feature: user_automations ----------------
+- id: feature.automation_triggers_steps
+  node_type: feature
+  name: Triggers and steps offered
+  question: Which triggers can start an automation and which steps can it run?
+  guidance: List triggers (event happened, time before/after an event, schedule, form submitted, webhook) and steps (email, SMS, webhook, AI prompt, delay, condition); each paid step is a cost.
+  value_type: text
+  applies_when: feature.kind = 'user_automations'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: The builder offers exactly the listed triggers and steps.
+  basis: practice
+  citations: []
+- id: feature.automation_runs_as
+  node_type: feature
+  name: Whose permissions a run uses
+  question: Whose identity and permissions does each automation run use, and is that re-checked every run?
+  guidance: Runs act as the owner (or a tenant service identity), re-check at each run that the owner is active and still has every permission the steps use, and stop with a notice otherwise.
+  value_type: text
+  applies_when: feature.kind = 'user_automations'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Runs act as the automation's owner; each run re-checks that the owner is active and holds every permission its steps need; failed checks stop the run and notify the owner or a tenant admin.
+  check_hint: Deactivate the owner; the next trigger does not run the automation.
+  basis: source
+  citations: [{source: ASVS5, section: V8.3.1}, {source: ADV-OWUI-AI, section: "CVE-2026-59226"}]
+- id: feature.automation_recipient_verification
+  node_type: feature
+  name: Verifying custom recipients
+  question: When an automation sends to an address or phone number the tenant typed in (not a user of the app), must that recipient be verified first?
+  guidance: Custom phone numbers and emails get a verification code before they can be used, and re-verification when an automation is copied to another owner or team.
+  value_type: text
+  applies_when: feature.kind = 'user_automations'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Typed-in phone numbers and email addresses must confirm a code before use; copying an automation to another owner requires re-verification.
+  check_hint: Saving an automation with an unverified number keeps it inactive.
+  basis: practice
+  citations: []
+- id: feature.automation_loop_limits
+  node_type: feature
+  name: Runaway and loop limits
+  question: What stops an automation from triggering itself or another automation in a loop, or running without end?
+  guidance: Max steps per run, max runs per automation per hour, loop detection (an automation's own actions don't re-trigger it), recursion depth for chains.
+  value_type: text
+  applies_when: feature.kind = 'user_automations'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: At most 20 steps per run and 100 runs per automation per hour; events caused by an automation never trigger the same automation; chains stop at depth 3; breaches pause the automation and notify the owner.
+  check_hint: Two automations that trigger each other stop after the depth limit with a notice.
+  basis: source
+  citations: [{source: OWASP-API10, section: "API4:2023"}]
+- id: feature.automation_cost_cap
+  node_type: feature
+  name: Cost cap for automations
+  question: How is spending on paid steps (SMS, calls, AI) capped per tenant?
+  guidance: Monthly allowance or credits, low-balance warning, behaviour at zero (block or overdraft), and who is told.
+  value_type: text
+  applies_when: feature.kind = 'user_automations'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: At zero allowance, paid steps are skipped and the owner is notified.
+  basis: source
+  citations: [{source: OWASP-LLM26, section: "LLM06 #2 Hard spending caps"}]
+- id: feature.automation_template_escaping
+  node_type: feature
+  name: Escaping variables in automation messages
+  question: Are variables inserted into automation messages (names, answers, titles) escaped for each channel?
+  guidance: Context-aware escaping for HTML email, plain text for SMS, and validation of variable names; tenant-written text cannot reach other data through template syntax.
+  value_type: text
+  applies_when: feature.kind = 'user_automations'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Variables come from a fixed list and are escaped per channel; unknown variable names fail validation at save time.
+  check_hint: An attendee name with HTML arrives as literal text in the automation email.
+  basis: source
+  citations: [{source: ASVS5, section: V1.2.1}]
+# ---------------- feature: video_conferencing ----------------
+- id: feature.video_recording_consent
+  node_type: feature
+  name: Recording and transcription notice
+  question: If meetings can be recorded or transcribed, how is every participant told, and must they agree before it starts?
+  guidance: Visible and audible notice to all participants when recording or transcription starts, and whether consent is required (some places require all parties to consent). Records your decision; not legal advice. Not needed if nothing is recorded or transcribed.
+  value_type: text
+  applies_when: feature.kind = 'video_conferencing'
+  not_needed_allowed: true
+  default_policy: ask
+  check_hint: Starting a recording shows the notice to every participant, including late joiners.
+  basis: source
+  citations: [{source: GDPR, section: "Art. 13(1)(a)-(f)"}]
+- id: feature.video_recording_retention
+  node_type: feature
+  name: Keeping recordings and transcripts
+  question: How long are recordings and transcripts kept, and who can view or download them?
+  guidance: Retention period, who can access (host, all participants, admins), download allowed or stream only, and deletion with the meeting.
+  value_type: text
+  applies_when: feature.kind = 'video_conferencing'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: After the retention period the recording URL returns 404.
+  basis: source
+  citations: [{source: GDPR, section: "Art. 5(1)(e)"}]
+- id: feature.video_room_access
+  node_type: feature
+  name: Who can join a room
+  question: Who can join a meeting room and how long does a join link or token work?
+  guidance: Room tokens scoped to one meeting and person, short lifetime around the meeting time, waiting room or host admission for guests.
+  value_type: text
+  applies_when: feature.kind = 'video_conferencing'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Join tokens are per meeting and participant, valid from 15 minutes before to 2 hours after the scheduled end; guests without a token wait for the host to admit them.
+  check_hint: A token from another meeting or after expiry cannot join.
+  basis: practice
+  citations: []
+companion_rules:
+# ---- chat ----
+- id: R1-G3-001
+  name: Chat needs realtime updates
+  when: {node_type: feature, kind: messaging_chat}
+  requires: {node_type: feature, kind: realtime_updates}
+  question: Chat messages, typing and read state arrive live. How are live connections authenticated and limited to what each person may see?
+  severity: must
+  basis: practice
+  citations: []
+- id: R1-G3-002
+  name: Chat needs reporting
+  when: {node_type: feature, kind: messaging_chat}
+  requires: {node_type: feature, kind: reporting_abuse}
+  question: People can receive abusive messages. How do they report a message or conversation?
+  severity: should
+  basis: source
+  citations: [{source: APPLE-ARG, section: "1.2 User-Generated Content"}, {source: DSA, section: "Art. 16(1)-(2)"}]
+- id: R1-G3-003
+  name: Chat needs blocking
+  when: {node_type: feature, kind: messaging_chat}
+  requires: {node_type: feature, kind: blocking_users}
+  question: How does someone stop another person from messaging them, and what does a block hide?
+  severity: should
+  basis: source
+  citations: [{source: APPLE-ARG, section: "1.2 User-Generated Content"}]
+- id: R1-G3-004
+  name: Private chat needs a history rule for late joiners
+  when: {node_type: feature, kind: messaging_chat, condition: "feature.chat_conversation_model has 'channels' or feature.chat_conversation_model has 'group_direct'"}
+  requires: {slot: feature.chat_history_visibility}
+  question: When someone joins a private conversation, may they read what was said before? The answer must hold for search, files, exports and live events too.
+  severity: must
+  basis: source
+  citations: [{source: ASVS5, section: V8.2.2}, {source: ADV-CVE-2022-31017, section: "summary"}]
+- id: R1-G3-005
+  name: Removal from a conversation revokes all access
+  when: {node_type: feature, kind: messaging_chat}
+  requires: {slot: feature.chat_removed_member_access}
+  question: When someone leaves or is removed, they must lose editing, deleting, metadata, file and live-event access too, not only reading. Is that the plan?
+  severity: must
+  basis: source
+  citations: [{source: ASVS5, section: "V8.3.1 (enforce on every request)"}]
+- id: R1-G3-006
+  name: Chat activity signals need privacy defaults
+  when: {node_type: feature, kind: messaging_chat}
+  requires: {slot: feature.chat_presence_privacy}
+  question: Online status, typing and read receipts reveal behaviour. Which are on by default and can each person turn them off?
+  severity: should
+  basis: source
+  citations: [{source: GDPR, section: "Art. 25(2) Data protection by default"}]
+- id: R1-G3-007
+  name: Group chat needs a mass-mention limit
+  when: {node_type: feature, kind: messaging_chat, condition: "feature.chat_conversation_model has 'channels'"}
+  requires: {slot: feature.chat_mass_mention_policy}
+  question: One @everyone can push-notify thousands of people. Who may do it, and above what size?
+  severity: should
+  basis: source
+  citations: [{source: OWASP-API10, section: "API6:2023 Unrestricted Access to Sensitive Business Flows"}]
+# ---- scheduling and calendars ----
+- id: R1-G3-008
+  name: Public booking forms need booker verification or caps
+  when: {node_type: feature, kind: scheduling_booking}
+  requires: {slot: feature.booking_booker_verification}
+  question: A public booking form sends email to any address typed in, which spammers abuse. How is the booker's email verified or the sending capped?
+  severity: should
+  basis: source
+  citations: [{source: OWASP-API10, section: "API6:2023 Unrestricted Access to Sensitive Business Flows"}]
+- id: R1-G3-009
+  name: Booking creation must prevent double booking
+  when: {node_type: feature, kind: scheduling_booking}
+  requires: {slot: feature.booking_slot_hold}
+  question: Two people can pick the same slot at once. How is the slot held and the create step made atomic?
+  severity: must
+  basis: source
+  citations: [{source: AIP-154, section: "Guidance"}]
+- id: R1-G3-010
+  name: Bookings need a cancel and reschedule policy
+  when: {node_type: feature, kind: scheduling_booking}
+  requires: {slot: feature.booking_cancel_reschedule_policy}
+  question: Who may cancel or move a booking, until when, and what can the emailed link do?
+  severity: should
+  basis: practice
+  citations: []
+- id: R1-G3-011
+  name: Booking emails carry updatable calendar invites
+  when: {node_type: feature, kind: scheduling_booking}
+  requires: {slot: notification.calendar_attachment}
+  question: Confirmation emails should carry a calendar invite whose UID stays the same so reschedules move it and cancellations remove it. How are invites built?
+  severity: should
+  basis: source
+  citations: [{source: RFC5546, section: "3.2.2 REQUEST; 3.2.5 CANCEL"}]
+- id: R1-G3-012
+  name: Paid bookings need a capture decision
+  when: {node_type: feature, kind: scheduling_booking, condition: "product.paid = true or exists feature.kind = 'payments_one_time'"}
+  requires: {slot: feature.booking_payment_capture}
+  question: When is a paid booking charged, and what happens to the slot if payment never completes?
+  severity: must
+  basis: source
+  citations: [{source: STRIPE-HOLD, section: "Place a hold (capture_method=manual); authorization validity window"}]
+- id: R1-G3-013
+  name: Calendar sync needs a read-failure rule
+  when: {node_type: feature, kind: calendar_sync}
+  requires: {slot: feature.calendar_read_failure_mode}
+  question: If a calendar can't be read, are slots hidden (no double bookings) or still offered?
+  severity: must
+  basis: practice
+  citations: []
+- id: R1-G3-014
+  name: Connected calendars need a broken-connection notice
+  when: {node_type: feature, kind: calendar_sync}
+  requires: {node_type: notification}
+  question: When a connected calendar's token stops working, how is the owner told to reconnect, before bookings clash?
+  severity: should
+  basis: practice
+  citations: []
+- id: R1-G3-015
+  name: Connected accounts need broken-credential handling
+  when: {node_type: integration, condition: "integration.account_scope in ['per_user_connected', 'per_tenant_connected', 'tenant_delegated_per_user']"}
+  requires: {slot: integration.credential_invalid_notice}
+  question: When a user's connected account stops working, who is told and what does the app do meanwhile?
+  severity: should
+  basis: practice
+  citations: []
+- id: R1-G3-016
+  name: Expiring provider subscriptions need renewal
+  when: {node_type: integration, condition: "integration.provider_webhooks = true and integration.category = 'calendar'"}
+  requires: {slot: integration.webhook_subscription_renewal}
+  question: Calendar push channels and Graph subscriptions expire. How are they renewed and missed changes recovered?
+  severity: must
+  basis: source
+  citations: [{source: GCAL-PUSH, section: "Notification channel expiration; incremental sync"}, {source: MSGRAPH-SUBS, section: "Subscription lifetime; lifecycle notifications"}]
+# ---- federation ----
+- id: R1-G3-017
+  name: Federation must validate object origin
+  when: {node_type: feature, kind: federation}
+  requires: {slot: feature.federation_origin_validation}
+  question: How does the app make sure a remote object really belongs to the server that sent it?
+  severity: must
+  basis: source
+  citations: [{source: W3C-ACTIVITYPUB, section: "B.2 Verification"}, {source: ADV-GHSA-288H, section: "summary"}]
+- id: R1-G3-018
+  name: Federation must list accepted signature schemes
+  when: {node_type: feature, kind: federation}
+  requires: {slot: feature.federation_signature_schemes}
+  question: Which signature schemes are accepted from other servers, and is each tested against forgeries?
+  severity: must
+  basis: source
+  citations: [{source: RFC9421, section: "3.2 Verifying a Signature"}]
+- id: R1-G3-019
+  name: Federation must limit inbound data
+  when: {node_type: feature, kind: federation}
+  requires: {slot: feature.federation_ingest_limits}
+  question: What size, count and nesting limits stop a peer from overloading the server?
+  severity: must
+  basis: source
+  citations: [{source: W3C-ACTIVITYPUB, section: "B.5 Recursive Objects; B.7 Federation denial-of-service"}, {source: ADV-GHSA-CF49, section: "summary"}]
+- id: R1-G3-020
+  name: Federation must send deletions to peers
+  when: {node_type: feature, kind: federation}
+  requires: {slot: feature.federation_delete_propagation}
+  question: When something is deleted, are other servers that got it asked to delete it too?
+  severity: should
+  basis: source
+  citations: [{source: W3C-ACTIVITYPUB, section: "7.4 Delete Activity"}, {source: GDPR, section: "Art. 17(2) Right to erasure: data made public"}]
+- id: R1-G3-021
+  name: Federation needs per-server moderation
+  when: {node_type: feature, kind: federation}
+  requires: {slot: feature.federation_domain_policy}
+  question: What can moderators do about a whole remote server that hosts abuse?
+  severity: should
+  basis: practice
+  citations: []
+- id: R1-G3-022
+  name: Federation needs key management and persistent remote moderation
+  when: {node_type: feature, kind: federation}
+  requires: {slot: feature.federation_moderation_persistence}
+  question: Does a suspension of a remote account survive the account being re-fetched or changing keys?
+  severity: should
+  basis: practice
+  citations: []
+- id: R1-G3-023
+  name: Federation needs a remote-cache purge job
+  when: {node_type: feature, kind: federation}
+  requires: {node_type: background_job}
+  question: Cached remote media and posts grow without end. Add a purge job matching feature.federation_remote_cache_retention?
+  severity: should
+  basis: source
+  citations: [{source: GDPR, section: "Art. 5(1)(e)"}]
+# ---- inbound email, scheduled send, newsletters, digests ----
+- id: R1-G3-024
+  name: Inbound email needs a receiving provider
+  when: {node_type: feature, kind: inbound_email}
+  requires: {node_type: integration}
+  question: How does mail reach the app - an inbound email provider's webhook, polling a mailbox, or your own mail server?
+  severity: must
+  basis: practice
+  citations: []
+- id: R1-G3-025
+  name: Inbound email must authenticate the sender
+  when: {node_type: feature, kind: inbound_email}
+  requires: {slot: feature.inbound_email_sender_auth}
+  question: Anyone can fake a From address. How does the app check the sender before acting?
+  severity: must
+  basis: source
+  citations: [{source: RFC7489, section: "6.6 Mail Receiver Actions"}]
+- id: R1-G3-026
+  name: Inbound email must suppress loops
+  when: {node_type: feature, kind: inbound_email}
+  requires: {slot: feature.inbound_email_loop_suppression}
+  question: How are out-of-office replies and bounces ignored so the app never mails itself in a loop?
+  severity: must
+  basis: source
+  citations: [{source: RFC3834, section: "2 When (not) to send automatic responses"}]
+- id: R1-G3-027
+  name: Inbound email needs a rejection notice
+  when: {node_type: feature, kind: inbound_email}
+  requires: {node_type: notification}
+  question: When incoming mail can't be accepted, what does the (authenticated) sender get back?
+  severity: should
+  basis: practice
+  citations: []
+- id: R1-G3-028
+  name: Scheduled send needs a delivery job
+  when: {node_type: feature, kind: scheduled_send}
+  requires: {node_type: background_job}
+  question: Scheduled items need a delivery job that catches up after downtime without sending twice. Add it?
+  severity: must
+  basis: source
+  citations: [{source: AWS-SCHED-TZ, section: "Schedule types", note: "one-time schedules in a time zone"}]
+- id: R1-G3-029
+  name: Scheduled send re-checks permission at send time
+  when: {node_type: feature, kind: scheduled_send}
+  requires: {slot: feature.scheduled_send_permission_recheck}
+  question: The author may lose access before the send time. Is permission checked again when it sends?
+  severity: must
+  basis: source
+  citations: [{source: ASVS5, section: V8.3.1}]
+- id: R1-G3-030
+  name: Scheduled send needs a failure notice
+  when: {node_type: feature, kind: scheduled_send}
+  requires: {node_type: notification}
+  question: How is the author told when a scheduled item could not be sent?
+  severity: should
+  basis: practice
+  citations: []
+- id: R1-G3-031
+  name: Newsletter needs its email notification
+  when: {node_type: feature, kind: newsletter}
+  requires: {node_type: notification}
+  question: Each issue is an email. Add the newsletter notification with its sender, unsubscribe and segment rules?
+  severity: must
+  basis: practice
+  citations: []
+- id: R1-G3-032
+  name: Bulk sends need a resumable batch job
+  when: {node_type: feature, condition: "feature.kind in ['newsletter', 'email_campaigns']"}
+  requires: {slot: feature.bulk_email_send_finality}
+  question: If a large send stops halfway, how does it resume without emailing anyone twice?
+  severity: must
+  basis: practice
+  citations: []
+- id: R1-G3-033
+  name: Newsletters need one-click unsubscribe
+  when: {node_type: feature, kind: newsletter}
+  requires: {slot: area_email_delivery.one_click_unsubscribe}
+  question: Bulk mail to subscribers must offer one-click unsubscribe headers and a visible link. How is that set up?
+  severity: must
+  basis: source
+  citations: [{source: GMAIL-SENDER, section: "Email sender guidelines: 5,000+/day senders"}, {source: RFC8058, section: "3.1"}]
+- id: R1-G3-034
+  name: Editorial email needs a primary-purpose decision
+  when: {node_type: notification, condition: "notification.purpose_class = 'editorial_content'"}
+  requires: {slot: notification.commercial_primary_purpose}
+  question: Is this newsletter mainly content people asked for, or mainly promotion? Promotional mail must follow the marketing-email rules.
+  severity: legal_conditional
+  basis: source
+  citations: [{source: CANSPAM, section: "16 CFR 316.3 (primary purpose)"}]
+- id: R1-G3-035
+  name: Digests need a batching job
+  when: {node_type: notification, condition: "notification.purpose_class = 'digest'"}
+  requires: {node_type: background_job}
+  question: A digest collects activity and sends it on a schedule per user. Add the batching job (per-user time zone, skip if nothing new)?
+  severity: must
+  basis: practice
+  citations: []
+- id: R1-G3-036
+  name: Digests need a per-user frequency
+  when: {node_type: notification, condition: "notification.purpose_class = 'digest'"}
+  requires: {slot: notification.digest_frequency}
+  question: How often can each person get the digest, and is it skipped when they were active?
+  severity: should
+  basis: practice
+  citations: []
+- id: R1-G3-037
+  name: Push content should be hidden from push services
+  when: {node_type: notification, condition: "notification.channel in ['push_mobile', 'push_web']"}
+  requires: {slot: notification.push_payload_encryption}
+  question: Apple, Google and push relays can read push payloads. Does the push carry only an id, or encrypted content?
+  severity: should
+  basis: source
+  citations: [{source: RFC8291, section: "3 Push Message Encryption"}]
+# ---- routing forms, automations, video ----
+- id: R1-G3-038
+  name: Routing forms need a fallback route
+  when: {node_type: feature, kind: routing_forms}
+  requires: {slot: feature.routing_fallback_route}
+  question: Where does a visitor go when no routing rule matches?
+  severity: must
+  basis: practice
+  citations: []
+- id: R1-G3-039
+  name: Automations re-check their owner every run
+  when: {node_type: feature, kind: user_automations}
+  requires: {slot: feature.automation_runs_as}
+  question: Whose permissions does an automation use, and does it stop when that person is deactivated or loses access?
+  severity: must
+  basis: source
+  citations: [{source: ASVS5, section: V8.3.1}, {source: ADV-OWUI-AI, section: "CVE-2026-59226"}]
+- id: R1-G3-040
+  name: Automations need loop and runaway limits
+  when: {node_type: feature, kind: user_automations}
+  requires: {slot: feature.automation_loop_limits}
+  question: What stops automations from triggering each other forever?
+  severity: must
+  basis: source
+  citations: [{source: OWASP-API10, section: "API4:2023"}]
+- id: R1-G3-041
+  name: Automations that message typed-in recipients need verification
+  when: {node_type: feature, kind: user_automations}
+  requires: {slot: feature.automation_recipient_verification}
+  question: Automations can text or email any number typed in. Must recipients confirm first, so the app isn't used to spam?
+  severity: must
+  basis: practice
+  citations: []
+- id: R1-G3-042
+  name: Automations need a background job
+  when: {node_type: feature, kind: user_automations}
+  requires: {node_type: background_job}
+  question: Automation runs happen with no user waiting. Add the job (created_by_users = true) with owner re-checks and per-user limits?
+  severity: must
+  basis: practice
+  citations: []
+- id: R1-G3-043
+  name: Recording needs a notice to participants
+  when: {node_type: feature, kind: video_conferencing}
+  requires: {slot: feature.video_recording_consent}
+  question: If meetings can be recorded or transcribed, how is every participant told, and is consent required where you operate?
+  severity: legal_conditional
+  basis: source
+  citations: [{source: GDPR, section: "Art. 13(1)(a)-(f)"}]
+- id: R1-G3-044
+  name: Video meetings need a video provider
+  when: {node_type: feature, kind: video_conferencing}
+  requires: {node_type: integration}
+  question: Which video service hosts the rooms (or do you run your own media server)?
+  severity: should
+  basis: practice
+  citations: []
+# ---- AI ----
+- id: R1-G3-045
+  name: Self-run models need a verified weights source
+  when: {node_type: ai_feature, condition: "ai_feature.inference_hosting in ['self_hosted_server', 'on_device']"}
+  requires: {slot: ai_feature.model_artifact_source}
+  question: Where do the model weights come from, which revision is pinned, and how is the download verified?
+  severity: must
+  basis: source
+  citations: [{source: OWASP-LLM26, section: "LLM04:2026 #1, #4, #5"}]
+- id: R1-G3-046
+  name: Self-hosted model server is a service component
+  when: {node_type: ai_feature, condition: "ai_feature.inference_hosting = 'self_hosted_server'"}
+  requires: {node_type: service_component}
+  question: The model server is a separately deployed part. Add it as a service component with its caller authentication, resources and health check?
+  severity: must
+  basis: source
+  citations: [{source: ASVS5, section: V13.2.1}, {source: ADV-GHSA-72RM, section: "summary"}]
+- id: R1-G3-047
+  name: Biometric recognition needs a consent decision
+  when: {node_type: ai_feature, condition: "ai_feature.biometric_identification = true"}
+  requires: {slot: ai_feature.biometric_consent}
+  question: Face or voice recognition is biometric processing. How do people agree before it runs, and what about people who are not users?
+  severity: legal_conditional
+  basis: source
+  citations: [{source: GDPR, section: "Art. 9(2)(a)"}, {source: BIPA, section: "740 ILCS 14/15(b) (informed written release)"}, {source: TX-CUBI, section: "503.001(b) (notice and consent)"}]
+- id: R1-G3-048
+  name: Biometric recognition needs deletion
+  when: {node_type: ai_feature, condition: "ai_feature.biometric_identification = true"}
+  requires: {slot: ai_feature.biometric_deletion}
+  question: When recognition is turned off or a person is deleted, are face or voice templates destroyed, on a published schedule?
+  severity: must
+  basis: source
+  citations: [{source: BIPA, section: "740 ILCS 14/15(a) (retention schedule and destruction)"}, {source: GDPR, section: "Art. 17(1)"}]
+- id: R1-G3-049
+  name: Embeddings need re-indexing when the model changes
+  when: {node_type: data_field, condition: "data_field.type = 'vector_embedding'"}
+  requires: {node_type: background_job}
+  question: Vectors from different embedding models can't be compared. Add a re-index job for when the embedding model or size changes?
+  severity: should
+  basis: practice
+  citations: []
+- id: R1-G3-050
+  name: AI fetch tools need SSRF protection
+  when: {node_type: ai_feature, condition: "ai_feature.fetch_tools = true"}
+  requires: {slot: ai_feature.fetch_ssrf_protection}
+  question: The AI can fetch URLs chosen by the model or search results. How are internal addresses, redirects and DNS tricks blocked?
+  severity: must
+  basis: source
+  citations: [{source: CS-SSRF, section: "Case 2: Application can send requests to ANY external IP address or domain name"}]
+- id: R1-G3-051
+  name: AI tools need credential isolation
+  when: {node_type: ai_feature, condition: "ai_feature.uses_tools = true"}
+  requires: {slot: ai_feature.tool_credential_isolation}
+  question: Can one tool server ever receive another's token or the user's session? How are tool credentials kept apart?
+  severity: must
+  basis: source
+  citations: [{source: MCP-AUTH, section: "Token passthrough (forbidden) and access token audience validation"}]
+- id: R1-G3-052
+  name: AI chat assistants list their hidden model calls
+  when: {node_type: feature, kind: ai_chat_assistant}
+  requires: {slot: ai_feature.auxiliary_calls}
+  question: Chat assistants usually make extra hidden model calls (titles, tags, follow-ups, query writing). List each as its own AI feature so data terms and costs apply?
+  severity: should
+  basis: practice
+  citations: []
+- id: R1-G3-053
+  name: User-chosen models need access control
+  when: {node_type: ai_feature, condition: "ai_feature.model_choice in ['user_picks_from_allowed', 'operator_configured_runtime']"}
+  requires: {slot: ai_feature.model_access_control}
+  question: Who may use which models, and is that checked on every path that can reach a model?
+  severity: must
+  basis: source
+  citations: [{source: OWASP-LLM26, section: "LLM03 #7 Complete mediation"}, {source: ADV-OWUI-AI, section: "CVE-2026-59225, CVE-2026-54021"}]
+- id: R1-G3-054
+  name: Rendered AI output needs isolation
+  when: {node_type: ai_feature, condition: "ai_feature.output_types has 'code' or ai_feature.output_types has 'image' or ai_feature.output_types has 'text'"}
+  requires: {slot: ai_feature.active_content_isolation}
+  question: If AI output is shown as HTML, SVG, diagrams or previews, where does it run so it can't reach the user's session?
+  severity: should
+  basis: source
+  citations: [{source: OWASP-LLM26, section: "LLM10:2026 #1, #3-#6"}, {source: ADV-OWUI-AI, section: "CVE-2026-54011, 45346, 70492, 87995, 70486"}]
+# ---- service components and client apps ----
+- id: R1-G3-055
+  name: Reachable components authenticate callers
+  when: {node_type: service_component, condition: "service_component.network_exposure in ['public_internet', 'private_network', 'loopback_only']"}
+  requires: {slot: service_component.caller_auth}
+  question: An internal network is not a trust boundary. How does this component check who is calling it?
+  severity: must
+  basis: source
+  citations: [{source: ASVS5, section: V13.2.1}, {source: ADV-GHSA-72RM, section: "summary"}]
+- id: R1-G3-056
+  name: Shipped platforms need client app nodes
+  when: {node_type: product, condition: "product.platforms has 'ios' or product.platforms has 'android' or product.platforms has 'desktop' or product.platforms has 'cli' or product.platforms has 'browser_extension'"}
+  requires: {node_type: client_app}
+  question: Each program you ship to people's devices (app, CLI, extension) needs its own client app with storage, update and compatibility answers. Add them?
+  severity: must
+  basis: practice
+  citations: []
+- id: R1-G3-057
+  name: Installed clients store tokens securely
+  when: {node_type: client_app, condition: "client_app.kind in ['ios_app', 'android_app', 'desktop_app', 'cli', 'browser_extension']"}
+  requires: {slot: client_app.credential_storage}
+  question: Where does this client keep the user's token on their device, and what if no secure store exists?
+  severity: must
+  basis: source
+  citations: [{source: MASVS2, section: MASVS-STORAGE-1}]
+- id: R1-G3-058
+  name: Clients bind tokens to their hosts
+  when: {node_type: client_app, condition: "client_app.kind in ['ios_app', 'android_app', 'desktop_app', 'cli', 'browser_extension', 'sdk_library']"}
+  requires: {slot: client_app.token_allowed_hosts}
+  question: To which hosts will this client send the user's token, and how does it refuse others (redirects, mirrors, submodules)?
+  severity: must
+  basis: source
+  citations: [{source: RFC6750, section: "5.2 Threat Mitigation (token audience restriction)"}, {source: ADV-CVE-2024-53858, section: "summary"}]
+- id: R1-G3-059
+  name: Clients treat server data as untrusted
+  when: {node_type: client_app, condition: "client_app.kind in ['ios_app', 'android_app', 'desktop_app', 'cli', 'browser_extension']"}
+  requires: {slot: client_app.server_response_trust}
+  question: A compromised or malicious server can send paths, URLs and text. How does the client keep them from writing files, opening local programs or controlling the terminal?
+  severity: must
+  basis: practice
+  citations: []
+- id: R1-G3-060
+  name: Mobile clients handle background limits and revoked permissions
+  when: {node_type: client_app, condition: "client_app.kind in ['ios_app', 'android_app']"}
+  requires: {slot: client_app.permission_revoked_behaviour}
+  question: Phones can grant partial access or take permissions back for unused apps. What does the app do instead of silently skipping work?
+  severity: should
+  basis: source
+  citations: [{source: ANDROID-PERM, section: "Auto-reset permissions from unused apps; partial media access"}, {source: APPLE-PHOTOS-LIMITED, section: "PHAuthorizationStatus.limited"}]
+- id: R1-G3-061
+  name: SDKs send fresh idempotency keys
+  when: {node_type: client_app, condition: "client_app.kind = 'sdk_library'"}
+  requires: {slot: client_app.sdk_idempotency_keys}
+  question: Does each create call get its own idempotency key (never a shared default), reused only on its retries?
+  severity: must
+  basis: source
+  citations: [{source: STRIPE-IDEMP, section: "Idempotent requests"}]
+- id: R1-G3-062
+  name: SDKs reject empty secrets
+  when: {node_type: client_app, condition: "client_app.kind = 'sdk_library'"}
+  requires: {slot: client_app.sdk_secret_validation}
+  question: Do SDK constructors and verify helpers refuse empty or malformed secrets and signatures?
+  severity: must
+  basis: source
+  citations: [{source: STDWEBHOOKS, section: "2.2 (verification)"}, {source: ADV-CVE-2024-21491, section: "summary"}]
+- id: R1-G3-063
+  name: SDKs share cross-language test vectors
+  when: {node_type: client_app, condition: "client_app.kind = 'sdk_library'"}
+  requires: {slot: client_app.sdk_test_vectors}
+  question: Do all language SDKs run the same signing and encoding test vectors in CI?
+  severity: should
+  basis: source
+  citations: [{source: STDWEBHOOKS, section: "2.2 (symmetric v1)"}]
+- id: R1-G3-064
+  name: SDKs reuse connections
+  when: {node_type: client_app, condition: "client_app.kind = 'sdk_library'"}
+  requires: {slot: client_app.sdk_connection_reuse}
+  question: Does the SDK reuse one connection pool rather than opening a client per call?
+  severity: should
+  basis: practice
+  citations: []
+- id: R1-G3-065
+  name: Device sign-in flow needs its protections
+  when: {node_type: integration, condition: "integration.auth_method = 'oauth2_device_authorization'"}
+  requires: {slot: integration.device_flow_protections}
+  question: Sign-in by code on another device needs short-lived codes, paced polling and a clear approval page. How is each handled?
+  severity: must
+  basis: source
+  citations: [{source: RFC8628, section: "5.4 Remote Phishing"}]
+- id: R1-G3-066
+  name: User-scheduled jobs re-check their owner
+  when: {node_type: background_job, condition: "background_job.created_by_users = true"}
+  requires: {slot: background_job.owner_recheck}
+  question: Before each run a user scheduled, is the owner still active and still allowed to do what the run does?
+  severity: must
+  basis: source
+  citations: [{source: ASVS5, section: V8.3.1}, {source: ADV-OWUI-AI, section: "CVE-2026-59226"}]
+- id: R1-G3-067
+  name: User-scheduled jobs need per-user limits
+  when: {node_type: background_job, condition: "background_job.created_by_users = true"}
+  requires: {slot: background_job.user_schedule_limits}
+  question: How many schedules may one person create and how often may they run?
+  severity: should
+  basis: source
+  citations: [{source: OWASP-API10, section: "API4:2023"}]
+crosslink_rules:
+- id: R1-G3-101
+  name: AI features are placed where their model runs
+  description: Every ai_feature with inference_hosting hosted_provider_api or operator_configured has a uses link to an integration of category ai_model; every ai_feature with self_hosted_server has a runs_on link to a service_component; every ai_feature with on_device has a runs_on link to a client_app.
+  applies_to: ai_feature
+  query_hint: 'for a in N(ai_feature): h = slot(a, inference_hosting); h in [hosted_provider_api, operator_configured] -> exists (a,i) in L(uses) with slot(i, category) = ai_model; h = self_hosted_server -> exists (a,c) in L(runs_on), type(c) = service_component; h = on_device -> exists (a,c) in L(runs_on), type(c) = client_app.'
+  severity: error
+  basis: source
+  citations: [{source: NIST-RMF, section: "GOVERN 6.1"}]
+- id: R1-G3-102
+  name: No orphan service components
+  description: Every service_component has at least one incoming runs_on link, or is a data store (database, cache, queue) reached through an action, background_job or ai_feature that writes to entities stored on it.
+  applies_to: service_component
+  query_hint: 'for c in N(service_component): in(c, runs_on) != empty or slot(c, data_held) filled.'
+  severity: warning
+  basis: practice
+  citations: []
+- id: R1-G3-103
+  name: Every shipped client has work on it
+  description: Every client_app of kind ios_app, android_app, desktop_app, cli or browser_extension has at least one screen or action with a runs_on link to it; every sdk_library or embed_script client is contained in a feature (public_api, outbound_webhooks or another) that it serves.
+  applies_to: client_app
+  query_hint: 'for c in N(client_app): kind in [ios_app, android_app, desktop_app, cli, browser_extension] -> in(c, runs_on) from screen/action != empty; kind in [sdk_library, embed_script] -> parent(c) is a feature.'
+  severity: warning
+  basis: practice
+  citations: []
+- id: R1-G3-104
+  name: Every path to a restricted model carries the same gate
+  description: When an ai_feature has model_access_control filled, every action and background_job with an invokes link to it carries the same gated_by targets (feature or config_setting) as the others, so alternate endpoints (legacy completions, wrappers, batch jobs) cannot skip the model permission check.
+  applies_to: ai_feature
+  query_hint: 'for a in N(ai_feature) with filled(a, model_access_control): G = {set(out(x, gated_by)) for x in in(a, invokes)}; require |G| = 1.'
+  severity: error
+  basis: source
+  citations: [{source: OWASP-LLM26, section: "LLM03 #7 Complete mediation"}, {source: ADV-OWUI-AI, section: "CVE-2026-59225, CVE-2026-54021"}]
+- id: R1-G3-105
+  name: User-scheduled work re-checks the owner
+  description: Every background_job triggered by an action contained in a feature of kind scheduled_send or user_automations has created_by_users = true, so the owner re-check and per-user limit rules apply.
+  applies_to: background_job
+  query_hint: 'for j in N(background_job): if exists x in in(j, triggers) with kind(parent_feature(x)) in [scheduled_send, user_automations] -> slot(j, created_by_users) = true.'
+  severity: error
+  basis: source
+  citations: [{source: ASVS5, section: V8.3.1}, {source: ADV-OWUI-AI, section: "CVE-2026-59226"}]
+- id: R1-G3-106
+  name: Credential-bearing integrations state their audience
+  description: Every integration whose auth_method is not none_public has credential_audience filled, and every client_app that uses one of its credentials lists the same hosts in token_allowed_hosts.
+  applies_to: integration
+  query_hint: 'for i in N(integration) with slot(i, auth_method) != none_public: filled(i, credential_audience). For client_app c used by a feature that uses i: hosts(c.token_allowed_hosts) subset of hosts(i.credential_audience).'
+  severity: warning
+  basis: source
+  citations: [{source: RFC6750, section: "5.2 Threat Mitigation (token audience restriction)"}, {source: ADV-CVE-2026-48501, section: "summary"}]
+- id: R1-G3-107
+  name: Booking actions that create reservations lock the slot
+  description: Every action with operation create that writes the booking entity of a scheduling_booking feature has action.concurrency filled (atomic slot check or unique constraint), not only update and delete actions.
+  applies_to: action
+  query_hint: 'for f in N(feature) kind scheduling_booking: for a in actions contained in f with slot(a, operation) = create and writes an entity: filled(a, concurrency) or filled(f, booking_slot_hold).'
+  severity: error
+  basis: source
+  citations: [{source: AIP-154, section: "Guidance"}]
+proposals:
+- what: Node type federation_peer (a remote server or relay the app exchanges data with), with per-peer moderation state, delivery health and software, and a delivers_to link from event_type/background_job with an audience filter.
+  why: Mastodon test. Round 1 puts per-peer policy on feature slots (federation_domain_policy, federation_moderation_persistence, federation_unreachable_peer_policy) and retargets CR-FK-015 away from integration, but the checker still cannot verify that followers-only items are delivered only to peers hosting allowed recipients. Deferred to a later round so core.yaml stays stable.
+  citations: [{source: W3C-ACTIVITYPUB, section: "7 Server to Server Interactions"}]

@@ -1,0 +1,659 @@
+app: Mastodon
+repo: https://github.com/mastodon/mastodon
+docs_urls:
+- https://docs.joinmastodon.org/
+- https://docs.joinmastodon.org/spec/activitypub/
+- https://docs.joinmastodon.org/spec/security/
+- https://docs.joinmastodon.org/admin/moderation/
+- https://docs.joinmastodon.org/admin/config/
+- https://docs.joinmastodon.org/user/posting/
+- https://raw.githubusercontent.com/mastodon/mastodon/main/db/schema.rb
+- https://raw.githubusercontent.com/mastodon/mastodon/main/CHANGELOG.md
+- https://raw.githubusercontent.com/mastodon/mastodon/main/config/routes/admin.rb
+- https://raw.githubusercontent.com/mastodon/mastodon/main/config/sidekiq.yml
+items_mapped: 147
+mapping_sample:
+- 'Moderator role -> user_role[moderator]: permissions_summary, mfa_required, audited_actions, privileged'
+- 'Third-party client app (OAuth app) -> user_role[api_client]: credential_type, credential_scopes'
+- 'Sign-up with open / approval / closed modes -> feature/sign_up: signup_allowed_domains (no approval-queue value: MISFIT), signup_fields'
+- 'Password sign-in -> feature/sign_in_password: signin_throttling, password_storage, password_min_length'
+- 'WebAuthn security keys -> feature/mfa: mfa_factors; feature/sign_in_passkey: passkey_management'
+- 'Archive download (weekly ZIP of posts+media) -> feature/data_export: export_scope, export_format, export_limits, export_delivery'
+- 'Discoverable / indexable / hide network opt-ins -> feature/profile: (no slot: MISFIT)'
+- 'Per-post visibility (public, unlisted, followers, direct) -> product.user_content_visibility (single value: MISFIT vague)'
+- 'Media attachments (image, video, audio; up to 4) -> feature/file_upload: data_field.file_allowed_types, file_max_size, file_malware_scan, file_naming, file_storage'
+- 'Media proxy (/media_proxy) -> action: rate_limit; integration.ssrf_protection'
+- Lists of accounts (custom feeds) -> feature/custom
+- Profile directory -> feature/profile + screen[list]
+- 'Strikes and warning presets -> feature/content_moderation: area_privacy_legal.dsa_statement_of_reasons'
+- HTTP signatures on outgoing requests and per-actor keypairs -> integration.auth_method (approximate; MISFIT federation slots)
+- Object storage (S3 / Swift) and CDN -> area_hosting.object_storage, area_hosting.cdn
+misfit_counts:
+  missing_node_type: 2
+  missing_kind: 9
+  missing_slot: 40
+  missing_rule: 11
+  missing_link: 2
+  vague_slot: 6
+misfits:
+- type: missing_node_type
+  proposed_id: federation_peer
+  description: 'A remote server (domain) the app exchanges data with: thousands of unknown, untrusted parties, each with its own moderation state (allowed, limited, suspended, media rejected, reports rejected),
+    delivery health (unreachable since), software and public/private block comment. integration assumes one known vendor with a DPA, account owner, cost and keys, so 12+ integration slots are meaningless
+    and the per-peer policy facts have no home.'
+  evidence_url: https://docs.joinmastodon.org/admin/moderation/#server-wide-moderation
+  suggested_source: practice (ActivityPub W3C Rec 2018 sec 7 server-to-server)
+- type: missing_node_type
+  proposed_id: area_self_hosted_release
+  description: 'App-wide area for software that operators install themselves (deployment_model self_hosted_by_customer or hybrid): supported-versions policy, security release and advance-notice process,
+    upgrade notes per release, config reference, container images and Helm chart, in-app update check and end-of-support warnings, operator health checks. Today no slot is conditioned on self_hosted_by_customer
+    at all; area_mobile_release has no server-side analogue.'
+  evidence_url: https://docs.joinmastodon.org/admin/upgrading/
+  suggested_source: OpenSSF OSPS baseline (release and vulnerability management) / practice
+- type: missing_kind
+  proposed_id: activity_feed
+  description: 'Timelines (home, local, federated, hashtag, list): what enters each feed, fan-out on write vs read, ordering (chronological vs ranked), filtering by mutes/blocks/filters/languages, gap handling,
+    retention of feed entries. Custom loses companions such as ''feed must honour blocks and visibility'' and ''feed cache rebuild job''.'
+  evidence_url: https://docs.joinmastodon.org/methods/timelines/
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: social_graph_follow
+  description: 'Follow relationships with follow requests for locked accounts, remove-follower, followers/following list visibility, follow limits (Mastodon caps follows to stop spam), and notifications.
+    Companions: approve/reject flow, block removes follow both ways, list privacy toggle.'
+  evidence_url: https://docs.joinmastodon.org/user/network/
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: reactions_sharing
+  description: 'Favourites, boosts/reposts and bookmarks: counts shown or hidden, who-reacted lists and their privacy, undo, private bookmarks, boost of followers-only posts forbidden, notifications to
+    the author.'
+  evidence_url: https://docs.joinmastodon.org/methods/statuses/
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: polls_voting
+  description: 'Polls attached to content: single/multiple choice, one vote per account, expiry, hidden totals until end, voter privacy, ''poll ended'' notification job, edits reset votes.'
+  evidence_url: https://docs.joinmastodon.org/spec/activitypub/#Question
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: scheduled_publishing
+  description: 'Content scheduled for a future time: time-zone handling, edit/cancel before publish, per-user caps (Mastodon: 300 scheduled, 25/day), publisher job with catch-up after downtime.'
+  evidence_url: https://docs.joinmastodon.org/methods/scheduled_statuses/
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: content_filters
+  description: User-defined keyword/phrase filters with contexts (home, notifications, public, thread, profile), action (warn with reason or hide), whole-word matching, expiry, and filtering of specific
+    posts. Different from content_moderation (operator) and blocking_users (accounts).
+  evidence_url: https://docs.joinmastodon.org/methods/filters/
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: account_migration
+  description: 'Portable identity: move an account to another server or handle (aliases, Move activity, follower transfer, old profile redirect, cooldown between moves, content stays behind). data_migration
+    is operator-side legacy import and does not fit.'
+  evidence_url: https://docs.joinmastodon.org/user/moving/
+  suggested_source: ActivityPub Move (docs spec/activitypub#Move)
+- type: missing_kind
+  proposed_id: trending_discovery
+  description: 'Algorithmic trends (posts, links, tags), follow recommendations and an opt-in directory: signals used, human review/approval before items show, opt-out for authors, suppression lists, refresh
+    job, and DSA Art 27 recommender transparency. ai_classification does not fit (no model).'
+  evidence_url: https://raw.githubusercontent.com/mastodon/mastodon/main/config/sidekiq.yml
+  suggested_source: DSA Art 27 (recommender system transparency)
+- type: missing_kind
+  proposed_id: oauth_authorization_server
+  description: 'The app is an OAuth 2 provider for third-party clients: client registration (dynamic, rate-limited), scope catalogue, consent screen, redirect URI rules, PKCE, token revocation, authorized-apps
+    list. api_keys covers static keys; sign_in_oauth and integration slots cover the client side only.'
+  evidence_url: https://docs.joinmastodon.org/spec/oauth/
+  suggested_source: RFC6749, RFC7636, RFC7009, RFC9700
+- type: missing_slot
+  proposed_id: feature.ugc_visibility_levels
+  description: Which audience levels a user can choose per item (public, unlisted/not in feeds, followers only, mentioned people only) and the default. product.user_content_visibility holds one product-wide
+    value.
+  evidence_url: https://docs.joinmastodon.org/user/posting/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.ugc_interaction_policy
+  description: Who may reply to, quote or repost an item (everyone, followers, mentioned, nobody) and how that is enforced on every path, including remote servers. Two advisories hit exactly this.
+  evidence_url: https://github.com/mastodon/mastodon/security/advisories/GHSA-q4g8-82c5-9h33
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.ugc_edit_policy
+  description: Can posted content be edited, is the edit history public, and who is told (Mastodon notifies people who boosted or quoted).
+  evidence_url: https://docs.joinmastodon.org/user/posting/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.ugc_content_warning
+  description: How authors mark content sensitive (content warning text, blurred media) and how viewers' settings override it.
+  evidence_url: https://docs.joinmastodon.org/user/posting/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.ugc_alt_text_prompt
+  description: Does the posting flow prompt authors for text alternatives on uploaded images and media, and is missing alt text flagged? screen.images_alt covers only the app's own images.
+  evidence_url: https://docs.joinmastodon.org/user/posting/
+  suggested_source: ATAG 2.0 B.2.3 (authoring tools support accessible content); WCAG22 1.1.1
+- type: missing_slot
+  proposed_id: feature.ugc_author_auto_delete
+  description: Can authors set automatic deletion of their old content (age threshold, exceptions such as pinned or highly-favourited posts)?
+  evidence_url: https://docs.joinmastodon.org/user/posting/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.block_effects
+  description: Exactly what a block hides in each direction (posts, mentions, notifications, follows removed, profile view), whether the other party is told, and whether the block is sent to their server.
+  evidence_url: https://docs.joinmastodon.org/user/moderating/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.mute_options
+  description: 'Mute as a softer tool: duration, hide notifications too, and difference from block.'
+  evidence_url: https://docs.joinmastodon.org/user/moderating/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.report_categories
+  description: Report reasons offered (spam, illegal, violates rule X, other) and which server rules a report can cite.
+  evidence_url: https://docs.joinmastodon.org/user/moderating/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.report_forwarding
+  description: Can a report be forwarded to another moderation team (remote server, third-party) and what data goes with it (reporter anonymised?).
+  evidence_url: https://docs.joinmastodon.org/spec/activitypub/#Flag
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.reporter_outcome_notice
+  description: Is the person who reported told what was decided?
+  evidence_url: https://docs.joinmastodon.org/admin/moderation/
+  suggested_source: DSA Art 16(5)
+- type: missing_slot
+  proposed_id: feature.moderation_action_ladder
+  description: The graded actions moderators can take on accounts and content (warn, mark media sensitive, limit/silence, freeze login, suspend, delete posts) and what each does. area_admin.user_management_actions
+    enum lacks limit, freeze, mark_sensitive, warn, approve_pending, memorialize.
+  evidence_url: https://docs.joinmastodon.org/admin/moderation/#individual-moderation
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.moderation_strikes
+  description: Are moderation decisions recorded as strikes visible to the user, do they expire, and do they escalate?
+  evidence_url: https://raw.githubusercontent.com/mastodon/mastodon/main/db/schema.rb
+  suggested_source: DSA Art 17 / practice
+- type: missing_slot
+  proposed_id: feature.federation_protocols
+  description: Which open protocols and versions are implemented (ActivityPub, WebFinger, NodeInfo, HTTP Signatures draft-cavage and RFC 9421, FEP extensions) and which peer software is tested for interop.
+  evidence_url: https://docs.joinmastodon.org/spec/activitypub/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.federation_domain_policy
+  description: Per-peer policy levels available (allow, limit, suspend, reject media, reject reports, obfuscate domain in public list) and who can set them.
+  evidence_url: https://docs.joinmastodon.org/admin/moderation/#server-wide-moderation
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.federation_allowlist_mode
+  description: Does the server federate with everyone except a blocklist, or only with an allowlist?
+  evidence_url: https://docs.joinmastodon.org/admin/config/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.federation_signed_fetch
+  description: Must remote servers sign GET requests (secure mode / authorized fetch) so blocked servers cannot read public content?
+  evidence_url: https://docs.joinmastodon.org/spec/security/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.federation_origin_validation
+  description: How the app checks that an incoming object's id, attributedTo and signing key all belong to the same origin before storing it (prevents impersonation).
+  evidence_url: https://github.com/mastodon/mastodon/security/advisories/GHSA-288h-6j8h-6x5j
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.federation_signature_schemes
+  description: Which signature schemes are accepted inbound (HTTP Signatures, RFC 9421, LD-Signatures, FEP-8b32 proofs), the precedence between them, and negative tests for each. Five advisories were verification
+    bypasses in specific schemes.
+  evidence_url: https://docs.joinmastodon.org/spec/security/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.federation_ingest_limits
+  description: 'Limits on data accepted from peers: field lengths, number of attachments/tags/emoji, JSON-LD expansion depth and remote context fetching, thread depth.'
+  evidence_url: https://github.com/mastodon/mastodon/security/advisories/GHSA-gg8q-rcg7-p79g
+  suggested_source: OWASP-API10 API4:2023 unrestricted resource consumption
+- type: missing_slot
+  proposed_id: feature.federation_delete_propagation
+  description: When content or an account is deleted, are Delete activities sent to every peer that received it, are tombstones kept to refuse re-import, and what is promised to the user (best effort)?
+  evidence_url: https://docs.joinmastodon.org/spec/activitypub/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.remote_content_cache_retention
+  description: How long cached copies of other servers' posts, media, avatars and preview cards are kept, and who can purge them (storage cost and erasure).
+  evidence_url: https://docs.joinmastodon.org/admin/config/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.federation_unreachable_peer_policy
+  description: After how many failed deliveries a peer is marked unavailable, when delivery resumes, and how backlog is dropped.
+  evidence_url: https://raw.githubusercontent.com/mastodon/mastodon/main/db/schema.rb
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.federation_blocklist_sharing
+  description: Can the operator import/export peer blocklists or subscribe to shared moderation lists, and how are incoming suggestions reviewed?
+  evidence_url: https://raw.githubusercontent.com/mastodon/mastodon/main/config/routes/admin.rb
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.unsolicited_contact_filter
+  description: Can users filter notifications/messages from people they don't follow, new accounts or private mentions into a requests inbox?
+  evidence_url: https://docs.joinmastodon.org/methods/notifications/
+  suggested_source: practice (harassment mitigation)
+- type: missing_slot
+  proposed_id: feature.dm_operator_access_disclosure
+  description: 'For private messages: are they end-to-end encrypted, and if not, are users told that operators (and recipients'' servers) can read them? messaging_chat has no feature slots at all.'
+  evidence_url: https://docs.joinmastodon.org/user/posting/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.profile_link_verification
+  description: How links on a profile are verified as owned by the user (rel=me back-link) and shown.
+  evidence_url: https://docs.joinmastodon.org/user/profile/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.profile_discoverability_optins
+  description: 'Per-user opt-ins: listed in directory, posts indexed by search, profile suggested, follower lists hidden. Search and directory must honour them.'
+  evidence_url: https://docs.joinmastodon.org/spec/activitypub/#indexable
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.profile_automated_flag
+  description: Can an account be labelled as automated (bot) and is the label shown everywhere?
+  evidence_url: https://docs.joinmastodon.org/spec/activitypub/
+  suggested_source: EU-AIA-50 (disclosure when interacting with an automated system), arguable / practice
+- type: missing_slot
+  proposed_id: feature.mfa_change_notification
+  description: Is the user emailed when a second factor is added, removed or recovery codes regenerated, and after a failed second-factor attempt? Catalog has password_change_notification only.
+  evidence_url: https://raw.githubusercontent.com/mastodon/mastodon/main/app/mailers/user_mailer.rb
+  suggested_source: ASVS5 V6 (notify users of changes to authentication factors)
+- type: missing_slot
+  proposed_id: feature.mfa_all_auth_paths
+  description: Does MFA apply to every way of signing in (local password, LDAP, PAM, SSO, API password grant)? Two high-severity advisories were external auth paths skipping 2FA.
+  evidence_url: https://github.com/mastodon/mastodon/security/advisories/GHSA-32f6-v6fv-7vfh
+  suggested_source: ASVS5 V6.3 (authentication applied consistently to all paths)
+- type: missing_slot
+  proposed_id: feature.signup_approval_queue
+  description: Enum value admin_approval_each (with reason field and moderator SLA) is missing from feature.signup_allowed_domains; Mastodon's default is approval-required.
+  evidence_url: https://docs.joinmastodon.org/user/signup/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.sso_protocols+ldap_pam_cas
+  description: feature.sso_protocols enum lacks ldap, pam and cas, which Mastodon supports and which caused two advisories.
+  evidence_url: https://raw.githubusercontent.com/mastodon/mastodon/main/.env.production.sample
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.signup_ban_evasion
+  description: 'How blocked people are stopped from re-registering: email-domain blocks incl. MX lookup, canonical email (dots/plus-tag/domain normalised) blocks, IP blocks with expiry, username blocks.
+    signup_bot_protection is one free-text slot about bots.'
+  evidence_url: https://docs.joinmastodon.org/admin/moderation/#spam-fighting-measures
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: user_role.rank_order
+  description: Do staff roles have a rank so a role can only act on users and roles below it (Mastodon user_roles.position)?
+  evidence_url: https://raw.githubusercontent.com/mastodon/mastodon/main/app/models/user_role.rb
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: area_hosting.trusted_proxies
+  description: Which proxy hops are trusted and how the client IP is derived (X-Forwarded-For vs Forwarded); rate limits and IP blocks depend on it.
+  evidence_url: https://github.com/mastodon/mastodon/security/advisories/GHSA-qp4r-p842-mw5c
+  suggested_source: RFC 7239 / practice
+- type: missing_slot
+  proposed_id: action.redirect_target_validation
+  description: For actions that redirect to a URL from the request, which targets are allowed (same-origin allowlist)?
+  evidence_url: https://github.com/mastodon/mastodon/security/advisories/GHSA-38fc-4fgh-83hr
+  suggested_source: ASVS5 (unvalidated redirects) / CWE-601
+- type: missing_slot
+  proposed_id: action.input_complexity_limits
+  description: 'Beyond payload size: nesting depth, expansion, regex and graph limits for structured input (JSON-LD, XML, Markdown). graphql_limits covers GraphQL only.'
+  evidence_url: https://github.com/mastodon/mastodon/security/advisories/GHSA-cf49-73r7-rxj6
+  suggested_source: OWASP-API10 API4:2023
+- type: missing_slot
+  proposed_id: area_privacy_legal.dsa_recommender_transparency
+  description: Where the terms explain the main parameters of any recommender (trends, suggestions) and any option to change them.
+  evidence_url: https://raw.githubusercontent.com/mastodon/mastodon/main/config/sidekiq.yml
+  suggested_source: DSA Art 27
+- type: missing_slot
+  proposed_id: area_observability.operator_health_panel
+  description: 'For self-hosted apps: in-app checks shown to operators (queue workers running, search cluster healthy, rules configured, version supported).'
+  evidence_url: https://raw.githubusercontent.com/mastodon/mastodon/main/config/sidekiq.yml
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: CR-UGC-019 open sign-up needs moderator coverage
+  description: If sign-ups are open and no moderator has acted for N days, switch to approval mode and tell admins (Mastodon AutoCloseRegistrationsScheduler + auto_close_registrations mail).
+  evidence_url: https://raw.githubusercontent.com/mastodon/mastodon/main/config/sidekiq.yml
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: CR-UGC-020 approval-mode sign-up needs a moderator digest
+  description: Approval-required sign-up needs a pending-accounts notification to moderators and a target review time.
+  evidence_url: https://raw.githubusercontent.com/mastodon/mastodon/main/app/mailers/admin_mailer.rb
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: CR-FED-001 peer block that severs relationships notifies users
+  description: Blocking a peer domain (or a user being suspended) that removes follows must notify affected users and let them download the lost relationships.
+  evidence_url: https://raw.githubusercontent.com/mastodon/mastodon/main/db/schema.rb
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: CR-UGC-021 trends need review
+  description: Algorithmic trends or recommendations of user content need a human review/approval step and author opt-out before items are shown, plus a review-notification job.
+  evidence_url: https://raw.githubusercontent.com/mastodon/mastodon/main/config/sidekiq.yml
+  suggested_source: DSA Art 27 / practice
+- type: missing_rule
+  proposed_id: CR-AUTH-SUSP suspension cuts live access
+  description: Suspending/disabling an account must close open realtime connections and revoke OAuth tokens and admin API access immediately, not only web sessions.
+  evidence_url: https://github.com/mastodon/mastodon/security/advisories/GHSA-r2fh-jr9c-9pxh
+  suggested_source: CS-SESSION
+- type: missing_rule
+  proposed_id: XL-CRED all credential-change paths end sessions
+  description: Every path that changes a password or factor (settings, reset, admin console, CLI) must end other sessions and tokens; a crosslink check over actions with credential writes.
+  evidence_url: https://github.com/mastodon/mastodon/security/advisories/GHSA-f3q3-rmf7-9655
+  suggested_source: ASVS5 V7 session termination
+- type: missing_rule
+  proposed_id: CR-UGC-022 blocks enforced on every read path
+  description: If blocking_users or visibility levels exist, every read action, cached collection, search index, notification and federation endpoint must apply them; needs the enforces link below.
+  evidence_url: https://github.com/mastodon/mastodon/security/advisories/GHSA-ccpr-m53r-mfwr
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: CR-FED-002 federation needs per-actor signing keys
+  description: Federation needs signing keys per actor (and an instance actor), key rotation and key refetch on failure.
+  evidence_url: https://docs.joinmastodon.org/spec/security/
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: CR-FED-003 remote moderation state survives refetch
+  description: Suspension or limit applied to a remote actor or domain must persist when the actor is re-fetched, renamed or rekeyed.
+  evidence_url: https://github.com/mastodon/mastodon/security/advisories/GHSA-5h2f-wg8j-xqwp
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: CR-SELF-001 self-hosted software needs update notices
+  description: Self-hosted deployment needs an update check that tells operators about (critical) security releases and end of support.
+  evidence_url: https://raw.githubusercontent.com/mastodon/mastodon/main/app/mailers/admin_mailer.rb
+  suggested_source: OpenSSF OSPS / practice
+- type: missing_rule
+  proposed_id: CR-ACCT-MEMORIAL deceased user handling
+  description: 'Accounts of people who died: memorialize (read-only, labelled) or remove on verified request.'
+  evidence_url: https://docs.joinmastodon.org/spec/activitypub/#memorial
+  suggested_source: practice
+- type: missing_link
+  proposed_id: enforces
+  description: action|screen|background_job -> feature (blocking_users, content_filters, ugc visibility). Lets the checker confirm every read path that returns user content declares the block/visibility
+    policy it applies; today only a free-text read_rule exists.
+  evidence_url: https://github.com/mastodon/mastodon/security/advisories/GHSA-ccpr-m53r-mfwr
+  suggested_source: practice
+- type: missing_link
+  proposed_id: delivers_to
+  description: event_type|background_job -> federation_peer (or integration) with an audience filter, so the checker can verify followers-only or direct items are only delivered to peers hosting allowed
+    recipients.
+  evidence_url: https://docs.joinmastodon.org/spec/activitypub/
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: product.user_content_visibility
+  description: Single enum per product; Mastodon has four levels chosen per post plus per-user defaults. Answer is ambiguous (public_internet is the max, not the rule).
+  evidence_url: https://docs.joinmastodon.org/user/posting/
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: user_role.kind
+  description: 'No value for a remote/federated actor: authenticated by their own server, not signed in here, yet can follow, reply, report and be moderated.'
+  evidence_url: https://docs.joinmastodon.org/spec/activitypub/
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: feature.deletion_third_parties
+  description: Peers holding copies are not processors under contract; deletion is best-effort Delete activities. The slot's question assumes vendors.
+  evidence_url: https://docs.joinmastodon.org/spec/activitypub/
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: product.deployment_model
+  description: Mastodon is open-source self-hosted software and also run as hosted mastodon.social; 'hybrid' is closest but conditions downstream (billing, controller role, support) differ for the project
+    vs each operator.
+  evidence_url: https://github.com/mastodon/mastodon
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: area_privacy_legal.controller_or_processor
+  description: For self-hosted software the vendor is neither; each server operator is the controller. No way to say 'the plan is for software others operate'.
+  evidence_url: https://docs.joinmastodon.org/admin/setup/
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: integration.dpa_status / integration.account_owner
+  description: Meaningless when the 'integration' is the open set of federated peers or relays.
+  evidence_url: https://docs.joinmastodon.org/admin/moderation/#server-wide-moderation
+  suggested_source: practice
+bug_history:
+- id_or_title: 'GHSA-32f6-v6fv-7vfh and GHSA-vx32-x96w-qq65 (high): LDAP/PAM/SSO sign-in bypassed WebAuthn/2FA'
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-32f6-v6fv-7vfh
+  summary: External authentication paths skipped the second factor and other security checks.
+  covered_by: null
+  proposed: feature.mfa_all_auth_paths plus an XL check that every sign-in action routes through the MFA step.
+- id_or_title: 'GHSA-288h-6j8h-6x5j: insufficient ActivityPub identifier verification'
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-288h-6j8h-6x5j
+  summary: Remote objects could claim identifiers on other origins, enabling impersonation (same class as CVE-2024-23832).
+  covered_by: null
+  proposed: feature.federation_origin_validation; CR-FK-015 asks only how requests are verified.
+- id_or_title: 'GHSA-g9cx-w6x4-9hmq (high): FEP-8b32 EdDSA proof bypass'
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-g9cx-w6x4-9hmq
+  summary: Object integrity proofs could be accepted without valid verification.
+  covered_by:
+  - CR-FK-015
+  - integration.inbound_auth
+  proposed: Plan states verification; add feature.federation_signature_schemes with a negative-test check per scheme.
+- id_or_title: 'GHSA-cf49-73r7-rxj6 and GHSA-vgm8-frgh-rh2v: DoS via JSON-LD compaction / pathological activities'
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-cf49-73r7-rxj6
+  summary: Crafted JSON-LD made processing very expensive.
+  covered_by: null
+  proposed: action.input_complexity_limits and feature.federation_ingest_limits.
+- id_or_title: 'GHSA-qp4r-p842-mw5c: Forwarded header took precedence over X-Forwarded-For'
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-qp4r-p842-mw5c
+  summary: Client IP spoofing weakened IP-based rate limits and blocks.
+  covered_by: null
+  proposed: area_hosting.trusted_proxies.
+- id_or_title: 'GHSA-38fc-4fgh-83hr and GHSA-xqw8-4j56-5hj6: open redirect'
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-38fc-4fgh-83hr
+  summary: Redirect handlers sent users to attacker-chosen URLs.
+  covered_by: null
+  proposed: action.redirect_target_validation.
+- id_or_title: 'GHSA-w3cq-4mh9-vh4c: canonical email blocks did not normalise domains'
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-w3cq-4mh9-vh4c
+  summary: Banned users could re-register by varying the email domain spelling.
+  covered_by:
+  - data_field.normalization
+  proposed: 'Partially: normalization is generic; add feature.signup_ban_evasion.'
+- id_or_title: 'GHSA-62j4-hvj7-px3f: disabled staff accounts kept admin API access'
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-62j4-hvj7-px3f
+  summary: Tokens of disabled staff still worked on admin endpoints.
+  covered_by:
+  - area_admin.suspension_effect
+  - feature.deletion_ends_sessions
+  - user_role.removable
+  proposed: null
+- id_or_title: 'GHSA-vwhj-3g83-v276 (also GHSA-crr4-7rm4-8gpw, GHSA-xfrj-c749-jxxq): SSRF protection bypasses'
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-vwhj-3g83-v276
+  summary: IPv4-compatible IPv6 and other address forms reached internal hosts.
+  covered_by:
+  - integration.ssrf_protection
+  - data_field.ssrf_controls
+  - data_field.url_fetched_by_server
+  - CR-FK-015
+  proposed: 'Add to check_hint: test IPv6-mapped/compatible, decimal and DNS-rebinding forms.'
+- id_or_title: 'GHSA-q4g8-82c5-9h33 and GHSA-8h43-rcqj-wpc6: quote authorization / quote control bypass'
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-q4g8-82c5-9h33
+  summary: Users could quote posts whose authors had not allowed quoting.
+  covered_by: null
+  proposed: feature.ugc_interaction_policy.
+- id_or_title: 'GHSA-ccpr-m53r-mfwr: cached AP collections ignored blocks'
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-ccpr-m53r-mfwr
+  summary: Pinned posts and featured tags collections were served from cache to blocked accounts.
+  covered_by: null
+  proposed: CR-UGC-022 + enforces link; data_entity.caching should ask whether cached views are per-viewer.
+- id_or_title: 'GHSA-5h2f-wg8j-xqwp: remote user suspension bypass'
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-5h2f-wg8j-xqwp
+  summary: A suspended remote account could get back in.
+  covered_by: null
+  proposed: CR-FED-003 and federation_peer node moderation state.
+- id_or_title: 'GHSA-r2fh-jr9c-9pxh: streaming connection not closed on suspension'
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-r2fh-jr9c-9pxh
+  summary: Suspended users kept receiving live updates.
+  covered_by: null
+  proposed: CR-AUTH-SUSP (suspension closes realtime connections and revokes tokens).
+- id_or_title: 'GHSA-f3q3-rmf7-9655: admin CLI password change did not end sessions/tokens'
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-f3q3-rmf7-9655
+  summary: Only the settings path ended sessions; the CLI path did not.
+  covered_by:
+  - feature.password_change_other_sessions
+  proposed: Partial (user path only); XL-CRED over every credential-writing action.
+- id_or_title: 'CVE-2023-36460 (critical): arbitrary file creation through media processing'
+  url: https://db.gcve.eu/vuln/cve-2023-36460
+  summary: Crafted media attachments let attackers create or overwrite files on the server.
+  covered_by:
+  - data_field.file_naming
+  - data_field.file_content_check
+  - CR-DATA (CS-UPLOAD citations)
+  proposed: null
+bug_history_counts:
+  covered: 6
+  not_covered: 9
+verdict: 'The catalog covers Mastodon''s account and security plumbing well (sign-up, password, MFA, recovery codes, sessions, deletion, export, rate limits, SSRF, uploads, email delivery, admin audit,
+  DSA statements of reasons): about 60% of 147 parts map cleanly with real slots. It fails on what makes Mastodon a social, federated product. Federation is one feature kind with two generic rules and no
+  slots, so the plan never asks about origin validation, signature schemes, per-peer policy, ingest limits, delete propagation or remote cache retention, which is where most of Mastodon''s recent high-severity
+  advisories sit. Core social mechanics (timelines, follows, reactions, polls, filters, trends, account migration, acting as an OAuth provider) have no kind, and the UGC, moderation, blocking and reporting
+  kinds exist but carry zero feature slots, so per-post visibility, interaction policies, block effects and the moderation action ladder are never asked. Self-hosted software has no area at all (update
+  checks, supported versions, operator health). Of 15 incidents, 4 would have been stated by existing slots, 2 partially, 9 not. Adding a federation_peer node, ~10 feature kinds, slot sets for the slot-less
+  kinds, an enforces link and ~12 rules would close most gaps.'
+items_full:
+- 'Visitor (signed out; public timelines per setting) -> user_role[anonymous_visitor]: unauthenticated_actions_reason, home_screen'
+- 'Local user -> user_role[end_user]: permissions_summary, record_scope, usage_limits'
+- 'Moderator role -> user_role[moderator]: permissions_summary, mfa_required, audited_actions, privileged'
+- 'Admin role -> user_role[platform_operator_admin]: permissions_summary, mfa_required, privileged'
+- 'Owner role (all permissions, top position) -> user_role[platform_operator_admin]: last_holder_protection, assigned_by (rank order: MISFIT)'
+- 'Custom staff roles with 23 permission flags -> feature/roles_permissions: permission_matrix, custom_roles, role_change_effect'
+- 'Third-party client app (OAuth app) -> user_role[api_client]: credential_type, credential_scopes'
+- 'Remote actor (user on another server) -> user_role[?]: no kind fits (MISFIT vague user_role.kind)'
+- 'Bot / automated account flag -> feature/profile: profile_fields (no bot-label slot: MISFIT)'
+- 'Relay (instance subscribes to a relay) -> integration: provider, direction, inbound_auth (peer-shaped: MISFIT)'
+- 'Sign-up with open / approval / closed modes -> feature/sign_up: signup_allowed_domains (no approval-queue value: MISFIT), signup_fields'
+- 'Sign-up reason field for approval mode -> feature/sign_up: signup_fields'
+- 'Invite links with expiry and max uses -> feature/invitations: invite_method, invite_expiry, invite_who_can, invite_revoke_resend'
+- 'Invite requests bypassing approval (permission) -> feature/invitations: invite_accept_flow'
+- 'Server rules accepted at sign-up -> feature/terms_acceptance: signup_terms_acceptance; area_privacy_legal.acceptable_use_policy'
+- 'Minimum age setting at sign-up -> feature/age_gate: age_gate_method, age_gate_minimal_data'
+- 'Email confirmation -> feature/email_verification: verification_method, verification_token_lifetime, verification_resend_limit, verification_unverified_cleanup'
+- 'Password sign-in -> feature/sign_in_password: signin_throttling, password_storage, password_min_length'
+- 'LDAP / PAM / CAS / SAML / OIDC sign-in -> feature/sign_in_enterprise_sso: sso_protocols (no ldap/pam/cas: MISFIT), oauth_flow_security'
+- 'TOTP two-factor -> feature/mfa: mfa_factors, mfa_change_requires_reauth'
+- 'WebAuthn security keys -> feature/mfa: mfa_factors; feature/sign_in_passkey: passkey_management'
+- '2FA recovery codes -> feature/mfa_recovery: recovery_codes_count, recovery_support_process'
+- 'Emailed sign-in token on suspicious login (no 2FA) -> feature/sign_in_password: signin_new_device_alert; feature/mfa: mfa_factors(email_code)'
+- 'Password reset -> feature/password_reset: reset_token_lifetime, reset_rate_limit, reset_respects_mfa'
+- 'Password change -> feature/password_change: password_change_requires_current, password_change_other_sessions, password_change_notification'
+- 'Email change -> feature/email_change: email_change_flow, email_change_reauth'
+- 'Sessions list and revoke -> feature/session_management: session_list_revoke, session_admin_revoke'
+- 'Login activity history -> feature/session_management: session_list_revoke; data_entity(login_activities): retention_period'
+- 'Account deletion (delayed purge, Delete to peers) -> feature/account_deletion: deletion_reauth, deletion_grace_period, deletion_scope, deletion_third_parties (peers vague: MISFIT)'
+- 'Archive download (weekly ZIP of posts+media) -> feature/data_export: export_scope, export_format, export_limits, export_delivery'
+- 'CSV exports (follows, blocks, mutes, lists, bookmarks, domain blocks) -> feature/data_export: export_format'
+- 'CSV imports (follows, blocks, mutes, lists, bookmarks) -> feature/import_csv: action.import_rules'
+- Account migration (Move, aliases, redirect) -> feature/custom (MISFIT missing_kind account_migration)
+- 'Profile (name, bio, avatar, header, 4 metadata fields) -> feature/profile: profile_fields, profile_avatar, profile_default_visibility'
+- 'Verified profile links (rel=me) -> feature/profile: profile_fields (no verification slot: MISFIT)'
+- 'Discoverable / indexable / hide network opt-ins -> feature/profile: (no slot: MISFIT)'
+- 'Featured hashtags and endorsed accounts -> feature/profile: profile_fields'
+- 'Posting statuses (500 chars, language, CW) -> feature/user_generated_content: (no feature slots: MISFIT); data_field.max_length, data_field.rich_text_sanitizer'
+- 'Per-post visibility (public, unlisted, followers, direct) -> product.user_content_visibility (single value: MISFIT vague)'
+- 'Post editing with edit history and update notifications -> feature/user_generated_content: data_entity.versioning'
+- 'Delete and redraft -> feature/user_generated_content: feature.reversibility'
+- 'Quote posts with quote-permission policy -> feature/user_generated_content: (no interaction-policy slot: MISFIT)'
+- Polls -> feature/custom (MISFIT missing_kind polls_voting)
+- Scheduled posts -> feature/custom + background_job(ScheduledStatusesScheduler) (MISFIT missing_kind scheduled_publishing)
+- 'Media attachments (image, video, audio; up to 4) -> feature/file_upload: data_field.file_allowed_types, file_max_size, file_malware_scan, file_naming, file_storage'
+- 'Alt text, focal point, blurhash -> feature/file_upload: (no UGC alt-text prompt slot: MISFIT); data_field.image_processing'
+- 'Video/audio transcoding (ffmpeg) -> feature/media_processing + background_job[media_processing]: resource_limits, timeout'
+- 'Remote media cache with retention -> data_entity(media_attachments): retention_period (cache of other servers'' content: MISFIT)'
+- Link preview cards (OpenGraph / oEmbed fetch) -> data_field.url_fetched_by_server, integration.ssrf_protection
+- 'Media proxy (/media_proxy) -> action: rate_limit; integration.ssrf_protection'
+- 'Custom emoji (local, copied from remote, categories) -> feature/custom + data_entity(custom_emojis): create_roles'
+- 'Hashtags (follow, feature, usable/listable review) -> feature/search + data_entity(tags): statuses'
+- Home / local / federated / hashtag / list timelines -> feature/custom (MISFIT missing_kind activity_feed)
+- Follow, follow requests, locked accounts, remove follower -> feature/custom (MISFIT missing_kind social_graph_follow)
+- Favourites, boosts, bookmarks -> feature/custom (MISFIT missing_kind reactions_sharing)
+- Lists of accounts (custom feeds) -> feature/custom
+- Collections (curated account sets) -> feature/custom
+- 'Mentions and private mentions (DM-like conversations) -> feature/messaging_chat: (no feature slots: MISFIT)'
+- 'Notifications (grouped, types) -> feature/notifications_center: notification_preferences'
+- 'Notification filtering policy and requests (strangers, new accounts) -> feature/notifications_center: (no unsolicited-contact slot: MISFIT)'
+- 'Web push -> feature/push_notifications: notification.push_permission_timing, push_token_lifecycle, push_lock_screen_text'
+- 'Email notifications with List-Unsubscribe -> notification[email]: unsubscribe_method, preference_category'
+- 'Streaming API (WebSocket/SSE) -> feature/realtime_updates: action.realtime_auth, realtime_channel_authz, realtime_resume; area_hosting.realtime_hosting'
+- 'Full-text search (Elasticsearch/OpenSearch, opt-in indexing) -> feature/search: search_scope, search_permission_filtering, search_matching'
+- Explore / trends (posts, links, tags) with review -> feature/custom (MISFIT missing_kind trending_discovery)
+- Follow recommendations (global, suppressions, FASP) -> feature/custom (MISFIT trending_discovery)
+- Profile directory -> feature/profile + screen[list]
+- Keyword filters (contexts, warn/hide, expiry) -> feature/custom (MISFIT missing_kind content_filters)
+- 'Mute (with duration, hide notifications) -> feature/blocking_users: (no slots: MISFIT)'
+- 'Block and user-level domain block -> feature/blocking_users: CR-UGC-018 only (no slots: MISFIT)'
+- 'Report with categories, rule selection, attached posts, forward to remote -> feature/reporting_abuse: (no slots: MISFIT); area_admin.moderation_queue'
+- 'Moderation actions (warn, mark sensitive, freeze, limit, suspend) -> feature/content_moderation + area_admin.user_management_actions (enum gaps: MISFIT)'
+- 'Strikes and warning presets -> feature/content_moderation: area_privacy_legal.dsa_statement_of_reasons'
+- 'Appeals of strikes -> feature/appeals: area_privacy_legal.dsa_internal_complaints'
+- Account and report moderator notes -> area_admin.moderation_queue
+- 'Server-wide domain blocks (limit, suspend, reject media/reports) -> feature/federation (no slots: MISFIT)'
+- 'Allowlist federation mode (limited federation) -> feature/federation (no slots: MISFIT)'
+- 'Blocklist import/export and moderation subscriptions -> feature/federation (no slots: MISFIT)'
+- 'Relationship severance notices after a block -> notification (no rule: MISFIT)'
+- 'Email domain blocks, canonical email blocks, IP blocks, username blocks -> feature/sign_up: signup_bot_protection (ban evasion: MISFIT)'
+- 'Pending account approval queue -> area_admin.user_management_actions (no approve value: MISFIT)'
+- Admin dashboard metrics and retention cohorts -> area_admin.reporting_dashboards; feature/dashboard_analytics
+- 'Admin action log -> feature/audit_log: area_admin.operator_action_audit'
+- Announcements with reactions, schedule and email -> area_admin.announcement_banner
+- Server settings (branding, about, discovery, content retention, registrations) -> area_admin.config_change_audit
+- 'Terms of service versions with effective date and email notice -> feature/terms_acceptance: signup_terms_acceptance; area_privacy_legal.terms_contents'
+- Privacy policy page (generated) -> area_privacy_legal (privacy notice slots)
+- Custom CSS by admin -> area_admin.config_change_audit; area_security.csp
+- 'Admin webhooks (account.created, report.created, status.*) -> feature/outbound_webhooks: CR-DATA-085..089'
+- 'REST client API (/api/v1, v2) -> feature/public_api: action.api_version, action.deprecation_policy, area_support.developer_docs'
+- 'Admin API (admin:read / admin:write scopes) -> feature/public_api + user_role[api_client]: credential_scopes'
+- 'OAuth 2 authorization server for third-party apps -> feature/api_keys (poor fit: MISFIT missing_kind oauth_authorization_server)'
+- 'Authorized apps list and revoke -> feature/session_management: session_list_revoke (partial)'
+- 'WebFinger, host-meta, NodeInfo -> action[public]: path, public_reason'
+- 'ActivityPub inbox/outbox, instance actor, followers sync -> action[inbound]: webhook_signature (approximate); feature/federation'
+- HTTP signatures on outgoing requests and per-actor keypairs -> integration.auth_method (approximate; MISFIT federation slots)
+- 'Secure mode (authorized fetch) -> feature/federation: (no slot: MISFIT)'
+- oEmbed provider and embeddable posts -> action[public]; area_security.framing_policy
+- 'Machine translation (DeepL / LibreTranslate) -> integration[other]: data_sent, personal_data_sent, cost_per_unit'
+- 'FASP (Fediverse auxiliary service providers) -> integration: inbound_auth, account_scope'
+- Object storage (S3 / Swift) and CDN -> area_hosting.object_storage, area_hosting.cdn
+- Postgres, Redis, Sidekiq, Node streaming process -> area_hosting.backing_services, process_types, job_runner
+- 'Docker images and Helm chart -> area_hosting.build_method (self-host distribution: MISFIT)'
+- Health endpoint /health -> area_hosting.health_endpoint
+- 'tootctl admin CLI -> feature/cli_tool: action.cli_dangerous, cli_noninteractive, cli_help'
+- PgHero and Sidekiq web UI -> area_observability; area_admin.operator_access_path
+- Prometheus exporter / OpenTelemetry -> area_observability.otel_service_name
+- 'Server checks panel (Sidekiq, Elasticsearch, rules) -> area_observability (in-app operator checks: MISFIT)'
+- Software update checks and end-of-support warnings -> (MISFIT missing_node_type area_self_hosted_release)
+- robots.txt and crawler settings -> area_web_presence.robots_txt, ai_crawler_policy
+- i18n (100+ UI languages, post language, chosen languages filter) -> area_i18n; feature/language_switcher
+- Accessibility settings (reduce motion, high contrast, autoplay) -> area_accessibility
+- 'Rate limits (rack-attack per IP, token, email) -> area_security.rate_limiting; action.rate_limit (trusted proxy: MISFIT)'
+- IP and session retention periods -> data_entity.retention_period (login_activities, session_activations)
+- Auto-delete old posts policy -> feature/custom (MISFIT missing_slot ugc author retention)
+- Annual report (Wrapstodon) -> feature/custom + background_job[report_generation]
+- 'Memorial accounts -> area_admin.user_management_actions (no value: MISFIT rule)'
+- Read-position markers sync across clients -> data_entity(markers); feature/custom
+- 'Email subscriptions to an account''s posts -> feature/email_campaigns: notification.unsubscribe_method'
+- 'data_entity accounts -> data_entity: ownership_model, read_rule, contains_personal_data, erasure_on_account_deletion'
+- 'data_entity statuses -> data_entity: read_rule, versioning, delete_mode, realtime_publish, search'
+- 'data_entity follows / follow_requests -> data_entity: uniqueness, statuses'
+- 'data_entity media_attachments -> data_entity: retention_period, backup_expiry'
+- 'data_entity reports / report_notes -> data_entity: read_rule, audit_trail, retention_period'
+- 'data_entity account_warnings / appeals -> data_entity: status_transitions, retention_period'
+- 'data_entity domain_blocks / domain_allows -> data_entity[configuration]: audit_trail'
+- 'data_entity oauth_applications / access_tokens -> data_entity: encryption_at_rest; feature/api_keys'
+- 'data_entity web_push_subscriptions -> data_entity: owner (object authz)'
+- 'data_entity tombstones -> data_entity[chronicle]: append_only (federated delete memory)'
+- 'background_job ActivityPub delivery with retries and unavailable domains -> background_job: retry_policy, dead_letter, downstream_rate (CR-FK-014)'
+- 'background_job Trends refresh -> background_job: schedule'
+- 'background_job Vacuum (old preview cards, media cache, statuses) -> background_job[retention_delete]: retention_rule, retention_scope'
+- 'background_job User cleanup (unconfirmed accounts) -> background_job[retention_delete]: retention_rule'
+- 'background_job IP cleanup -> background_job[retention_delete]: retention_rule'
+- 'background_job Suspended user cleanup (purge after 30 days) -> background_job[retention_delete]: hard_or_soft_delete'
+- background_job Accounts statuses cleanup -> background_job[retention_delete]
+- 'background_job Pending accounts digest -> background_job[notification_send]: schedule'
+- 'background_job Auto close registrations -> background_job (rule missing: MISFIT)'
+- 'background_job Software update check -> background_job[integration_sync] (self-host lifecycle: MISFIT)'
+- background_job Moderation list synchronization -> background_job[integration_sync]
+- 'notification UserMailer confirmation / reset / password change / email changed -> notification[email]: purpose_class=security_notice'
+- 'notification UserMailer 2FA enabled/disabled, recovery codes changed, WebAuthn added/removed -> notification[email] (no MFA-change notice rule: MISFIT)'
+- 'notification UserMailer suspicious sign-in, failed 2FA attempt -> notification[email]: signin_new_device_alert (failed-2FA alert: MISFIT)'
+- 'notification UserMailer warning, appeal approved/rejected -> notification[email]: dsa_statement_of_reasons'
+- notification UserMailer ToS changed, announcement published, backup ready, welcome -> notification[email]
+- notification AdminMailer new report / appeal / pending accounts / trends / software updates / end of support / auto-close / moderation suggestions -> notification[email] addressed_to moderator/admin
+- 'notification NotificationMailer mention / quote / follow / favourite / reblog / follow request -> notification[email]: user_control, unsubscribe_method'
+notes:
+- GitHub API and docs host were blocked for curl; advisories taken from the CHANGELOG security entries on raw.githubusercontent.com; docs paths checked against mastodon/documentation raw files.
+- 'Catalog has 13 feature kinds with no feature.* slots at all, all of them central to a social app: user_generated_content, comments, content_moderation, reporting_abuse, blocking_users, federation, messaging_chat,
+  notifications_center (only shared notification_preferences), realtime_updates, public_api, file_upload, media_processing, outbound_webhooks. Their facts live only in rules or other node types, so a plan
+  never asks the kind-specific questions.'

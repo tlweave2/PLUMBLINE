@@ -1,0 +1,186 @@
+# Formbricks app fit test (round 2, catalog_version 11). Part inventory used for items_mapped:
+#   roles (8): organization owner/manager/member/billing -> tenant_owner/tenant_admin/tenant_member/billing_contact; team role readWrite/read/manage
+#     per workspace -> user_role + partition (WorkspaceTeam); anonymous respondent -> anonymous_visitor; identified contact (host app's end user) ->
+#     end_user of a customer (data_subjects customers_of_customers); API key client -> api_client; instance operator (self-host) -> platform_operator_admin
+#   features (34): sign up / password / SSO (OIDC, SAML, Google, Azure AD, Okta); 2FA; organizations + workspaces + teams; invites; surveys builder
+#     (question types, blocks, endings, welcome card); conditional logic / show-if / variables / recall; validation rules; partial submissions;
+#     limit submissions + quotas (screen in/out, end survey); scheduling (publishOn/closeOn, autoClose, autoComplete); multi-language surveys;
+#     link surveys (pretty URL/slug, personal links, single-use links, invite links, PIN, verify email, source tracking, data prefilling / hidden
+#     fields, start at block, offline support, custom head scripts, custom CSS, brand kits); app surveys via SDK (actions/triggers, user
+#     identification, attributes, segments, recontact options, cooldown period, display %, show conditions); embeds (iframe); spam protection
+#     (reCAPTCHA threshold); email follow-ups to respondents; tags; response anonymization and IP capture toggles; response export (CSV/XLSX,
+#     attachment export); integrations (Google Sheets, Airtable, Notion, Slack, HubSpot, Salesforce, Zapier/Make/n8n); webhooks; REST management
+#     API v1/v2/v3; contacts + contact directories + CSV import; AI features; audit log (enterprise); license key gating; retention notices/exemptions;
+#     MCP server references
+#   screens (9): survey list; survey editor; summary/analysis; responses table; contacts; segments; integrations; settings; public link-survey page
+#   data_entities (26): Organization, Workspace, Team, TeamUser, WorkspaceTeam, Membership, Invite, User, Account, ApiKey, ApiKeyWorkspace, Survey,
+#     SurveyQuota, ResponseQuotaLink, Response, Display, ActionClass, SurveyTrigger, SurveyAttributeFilter, Segment, Contact, ContactAttribute,
+#     ContactAttributeKey, Tag, Webhook, Integration, Language/SurveyLanguage, SurveyFollowUp, RetentionNotice, BrandKit
+#   client apps / components / jobs (9): JS SDK (embed script), React Native SDK, iOS/Android SDKs, Next.js app, job runner, Postgres+pgvector,
+#     Redis (rate limiting/cache), S3 storage; jobs: scheduled publish/close, retention purge, webhook/integration delivery
+app: Formbricks
+repo: https://github.com/formbricks/formbricks
+docs_urls:
+- https://formbricks.com/docs/llms.txt
+- https://formbricks.com/docs/development/technical-handbook/database-model.md
+- https://raw.githubusercontent.com/formbricks/formbricks/main/packages/database/schema/surveys.prisma
+- https://formbricks.com/docs/surveys/website-app-surveys/user-identification
+- https://formbricks.com/docs/surveys/website-app-surveys/recontact
+- https://formbricks.com/docs/surveys/link-surveys/single-use-links
+- https://formbricks.com/docs/surveys/website-app-surveys/workspace-id-migration
+- https://github.com/formbricks/formbricks/security/advisories
+- https://app.opencve.io/cve/?vendor=formbricks
+items_mapped: 86
+mapping_sample:
+- 'Organization -> feature/teams_orgs; Workspace -> data_entity.partitioned with partition_carrier (WorkspaceTeam role readWrite/read/manage)'
+- 'Survey -> data_entity(configuration): statuses draft/inProgress/paused/completed, status_transitions, visibility_states (archived, purging), versioning; MISFIT no forms_surveys kind for questions/logic/limits'
+- 'Response -> data_entity(chronicle): contains_personal_data, data_subjects=customers_of_customers, retention_period + retention notices, delete_mode, export via feature/export_reports + action.export_formula_injection'
+- 'Survey scheduling publishOn/closeOn -> feature/scheduled_publishing + background_job(cron_schedule)'
+- 'Quota limit / limit submissions -> data_field.limited_counter=true, counter_update_rule'
+- 'Single-use and personal links -> data_entity.possession_token_rules + action.concurrency=unique_constraint_or_exclusion (one response per suId)'
+- 'PIN-protected survey -> action.rate_limit + action.anti_automation (PIN brute force)'
+- 'reCAPTCHA spam protection -> area_security.bot_protection + action.anti_automation'
+- 'Custom head scripts on link surveys -> area_security.trusted_html_roles + feature/plugin_extensions (extension_who_may_install, extension_isolation)'
+- 'JS SDK -> client_app(kind=embed_script/sdk_library): distribution_channels cdn_script + package_registry, server_compatibility, telemetry; feature/embeddable_widget embed_auth_mode'
+- 'setUserId/setAttributes -> embed_auth_mode decision (public vs host_signed_token); data_field.personal_data for attributes; MISFIT custom_fields for attribute keys'
+- 'Segments + triggers + recontact/cooldown -> MISFIT targeted_in_app_messages (no kind or slots)'
+- 'Email follow-ups to an address typed in a response -> feature/user_automations: automation_recipient_verification, automation_template_escaping'
+- 'Webhooks -> feature/outbound_webhooks + event_type (responseCreated/Updated/Finished): payload_entities, personal_data_in_payload, retry_policy'
+- 'Self-hosting -> area_distribution: generated_secrets (ENCRYPTION_KEY, NEXTAUTH_SECRET), license_key_enforcement, upgrade_contract (online 6.0 upgrade), migration_on_upgrade'
+misfits:
+- type: missing_kind
+  proposed_id: forms_surveys
+  description: >-
+    The whole product is tenant-built forms answered by respondents who are not users - question types (open text, choice, matrix,
+    rating, NPS, ranking, file upload, date, address, contact info, CTA, consent), blocks and endings, branching logic and show-if, variables and
+    recall (earlier answers inserted into later question text), validation rules, partial submissions, response limits and quotas that screen
+    respondents in or out, publish/close dates, multi-language versions, respondent anonymity (IP capture off, anonymize responses), link access
+    controls (single-use, personal, PIN, verified email), prefill from URL parameters, spam protection, and follow-up emails. routing_forms (round 1)
+    covers only Cal.com-style qualification routing; a complete survey plan would need a custom kind and lose companions such as - recalled answers
+    and URL prefill are untrusted and escaped where shown, quota counting under concurrency and whether partial responses count, what anonymity the
+    survey promises and which metadata (IP, user agent, country, contact link) breaks it, file-upload questions reuse file_upload controls, and the
+    close behaviour for respondents mid-survey. Chatwoot also has pre-chat forms and CSAT surveys; Plane has intake forms.
+  evidence_url: https://raw.githubusercontent.com/formbricks/formbricks/main/packages/database/schema/surveys.prisma
+  suggested_source: practice (ISO 20252 market research process for quotas/anonymity, optional); GDPR Art. 5(1)(c) data minimisation for respondent metadata
+- type: missing_kind
+  proposed_id: targeted_in_app_messages
+  description: >-
+    App surveys are shown inside the customer's own product by the SDK when a trigger fires (page view, click, exit intent, scroll, custom
+    code action) and the visitor matches a segment built on attributes, with per-survey recontact options (show once, N times, until submitted, keep
+    showing), a workspace-wide cooldown between any two surveys, sampling (show to x% of users), and delay. Chatwoot ongoing campaigns are the same
+    pattern (URL match + time on page + business hours). No kind or slot asks for trigger definitions, where targeting is evaluated (client vs server,
+    and what the client learns about other segments), freshness of attributes, frequency caps across items, sampling stability per user, or consent
+    for tracking the host app's visitors. notification.frequency_cap covers messages the app sends, not prompts rendered in a host app; email_campaigns
+    is email only.
+  evidence_url: https://formbricks.com/docs/surveys/website-app-surveys/recontact
+  suggested_source: ePrivacy Directive Art. 5(3) (tracking on the host site); practice
+- type: missing_kind
+  proposed_id: custom_fields
+  description: >-
+    Contact attributes are tenant-defined keys (ContactAttributeKey, up to 150 per directory) whose values the SDK or API sets and which
+    segments filter on; hidden fields and variables are survey-defined keys stored in responses. Same gap as Plane custom properties and Chatwoot
+    custom attributes - who defines keys, types, limits, whether a client SDK may create new keys, deletion of a key and its values, and safe
+    filtering on tenant-chosen keys.
+  evidence_url: https://formbricks.com/docs/surveys/website-app-surveys/user-identification
+  suggested_source: ASVS 5.0 V1.2, V2.2; practice
+- type: missing_kind
+  proposed_id: sandbox_environments
+  description: >-
+    Each Formbricks workspace keeps separate production and development environments (separate SDK identifiers, surveys and data) so
+    customers can test in staging apps. Round 0 recorded the same gap for Svix (test and live environments with separate keys and data); round 1
+    did not add it, and area_billing.keys_test_live is payments-only. A plan must say what is separated (keys, data, webhooks, quotas), whether
+    test data counts toward billing (monthly tracked users), and how config moves from test to live.
+  evidence_url: https://formbricks.com/docs/surveys/website-app-surveys/workspace-id-migration
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: area_security.signed_token_verification
+  description: >-
+    CVE-2025-59934 - Formbricks accepted JWTs without verifying the signature, so a forged token could authenticate as a user and reset
+    their password. The catalog asks reset and verification token lifetimes and how stored secrets are compared, but nothing asks how self-contained
+    signed tokens (JWT, signed links, signed cookies) are verified - signature checked before any claim is read, an algorithm allowlist (no none),
+    purpose/audience claim so an email-verification token cannot be replayed as a reset or session token, separate keys per purpose, expiry and
+    issuer checks. embed_token_rules covers only signed embeds.
+  evidence_url: https://app.opencve.io/cve/?vendor=formbricks
+  suggested_source: ASVS 5.0 V9.1 (token source and integrity), V9.2 (token content - audience/purpose, expiry); RFC 8725 JWT BCP
+- type: missing_slot
+  proposed_id: feature.dashboard_metric_definitions
+  description: >-
+    Survey summary pages compute completion rate, drop-off per question, NPS and CSAT scores, quota fill and display-to-response
+    conversion; whether partial and screened-out responses count, and how anonymized responses are treated, changes the numbers. dashboard_analytics
+    has no feature slot for metric definitions (round-0 repeat; see Plane).
+  evidence_url: https://formbricks.com/docs/llms.txt
+  suggested_source: practice
+new_vs_round0:
+  round1_added_but_wrong:
+  - 'missing_kind forms_surveys - round-1 routing_forms is too narrow (booking qualification only) to carry general forms and surveys'
+  repeat_of_round0_not_fixed:
+  - 'missing_kind sandbox_environments - Svix round-0 gap not added in round 1'
+  - 'missing_slot feature.dashboard_metric_definitions - Metabase round-0 vague dashboard_analytics'
+  entirely_new:
+  - targeted_in_app_messages
+  - custom_fields
+  - area_security.signed_token_verification
+bug_history:
+- id_or_title: CVE-2025-59934 / GHSA-7229-q9pv-j6p4 Missing JWT signature verification
+  url: https://github.com/formbricks/formbricks/security/advisories
+  summary: >-
+    Forged tokens authenticated as any user and allowed a password reset (critical, fixed 4.0.1).
+  covered_by: null
+  proposed: >-
+    area_security.signed_token_verification (ASVS 5.0 V9.1.1 signature before claims, V9.1.2 algorithm allowlist, V9.2 purpose/audience).
+- id_or_title: CVE-2026-110620 Cross-organization IDOR in server actions
+  url: https://app.opencve.io/cve/?vendor=formbricks
+  summary: >-
+    Owners/managers passed their own organizationId with another org's resource ids to delete responses, change segments and quotas, alter invitations.
+  covered_by: [action.object_authz_rule, action.referenced_record_authz, action.tenant_scoping, CR-DATA-023]
+  proposed: null
+- id_or_title: CVE-2026-105090 Stored XSS via survey Custom Head Scripts
+  url: https://app.opencve.io/cve/?vendor=formbricks
+  summary: >-
+    A readWrite team member could add scripts that ran in higher-privileged users' sessions (preview inside the app).
+  covered_by: [area_security.trusted_html_roles, area_security.origin_isolation, feature.extension_who_may_install]
+  proposed: null
+- id_or_title: CVE-2026-14792 Improper access control in the link survey handler (5.0.0)
+  url: https://vuln.today/tag/formbricks
+  summary: >-
+    Unauthenticated callers could bypass authorization and manipulate survey data through the public link-survey actions.
+  covered_by: [action.public_reason, user_role.unauthenticated_actions_reason, action.writable_fields]
+  proposed: null
+- id_or_title: Single-use link double submission (documented design)
+  url: https://formbricks.com/docs/surveys/link-surveys/single-use-links
+  summary: >-
+    Simultaneous submissions on one single-use link must yield one response; enforced by a database unique constraint per suId.
+  covered_by: [data_entity.possession_token_rules, action.concurrency]
+  proposed: null
+- id_or_title: ENCRYPTION_KEY rotation invalidates existing single-use links; legacy tokenless links rejected from 5.0
+  url: https://formbricks.com/docs/surveys/link-surveys/single-use-links
+  summary: >-
+    Key rotation and a format change broke links already sent to respondents; a grace period was needed for cloud users.
+  covered_by: [area_security.key_management, config_setting.change_effect, area_distribution.upgrade_contract]
+  proposed: null
+- id_or_title: SDK userId is not verified (documented behaviour)
+  url: https://formbricks.com/docs/surveys/website-app-surveys/user-identification
+  summary: >-
+    setUserId and attributes are plain client calls; any visitor can claim another userId and write attributes or responses under it.
+  covered_by: [feature.embed_auth_mode, feature.embed_token_rules]
+  proposed: null
+- id_or_title: Anonymize-responses flag split from IP capture (schema comment)
+  url: https://raw.githubusercontent.com/formbricks/formbricks/main/packages/database/schema/surveys.prisma
+  summary: >-
+    Deriving anonymize from !isCaptureIpEnabled would have silently switched every existing survey to anonymized and stopped capturing metadata, so a separate column was added.
+  covered_by: [config_setting.change_effect]
+  proposed: >-
+    Partly - forms_surveys should ask what anonymity a survey promises and which metadata is captured (see misfit).
+- id_or_title: Ending card auto-closed after 3 seconds (WCAG 2.2.1) - keepEndingCardOpen added
+  url: https://raw.githubusercontent.com/formbricks/formbricks/main/packages/database/schema/surveys.prisma
+  summary: >-
+    The widget closed the ending card on a timer; an option to keep it open was added for WCAG 2.2.1 Timing Adjustable.
+  covered_by: [screen.a11y_timing_motion]
+  proposed: null
+verdict: >-
+  Formbricks shows the catalog is close to saturated on security and operations - every advisory but one maps to an existing slot,
+  most of them round-1 additions (trusted_html_roles, referenced_record_authz, possession tokens, embed auth, generated secrets). The one uncovered
+  advisory points at a real hole, verification of self-contained signed tokens. The remaining misfits are product-domain kinds the catalog never
+  had - general forms and surveys (routing_forms is too narrow), targeted prompts inside a host app, and tenant-defined attribute keys - plus two
+  round-0 gaps that round 1 skipped (test and live environments per tenant, dashboard metric definitions). 4 missing kinds (1 repeat),
+  2 missing slots (1 repeat); bug history 8 of 9 covered (1 only partly), 1 not covered.

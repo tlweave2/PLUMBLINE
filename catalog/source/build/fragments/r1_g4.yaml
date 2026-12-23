@@ -1,0 +1,1883 @@
+# onplan requirements fragment r1_g4 (round 1, group g4): area_distribution (new) plus new hosting/security/reliability/admin/quality items from the 11 app tests
+author: r1_g4
+sources:
+- id: SLSA1
+  name: SLSA (Supply-chain Levels for Software Artifacts) specification, Build track levels
+  version: '1.0'
+  publisher: OpenSSF
+  kind: spec
+  url: https://slsa.dev/spec/v1.0/levels
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: SEMVER2
+  name: Semantic Versioning 2.0.0
+  version: 2.0.0
+  publisher: semver.org (Tom Preston-Werner)
+  kind: spec
+  url: https://semver.org/spec/v2.0.0.html
+  license: CC BY 3.0
+  retrieved: '2026-12-23'
+- id: SCORECARD
+  name: OpenSSF Scorecard checks (docs/checks.md)
+  version: main
+  publisher: OpenSSF
+  kind: practice_guide
+  url: https://github.com/ossf/scorecard/blob/main/docs/checks.md
+  license: Apache-2.0
+  retrieved: '2026-12-23'
+- id: GHSL-PWN
+  name: 'Keeping your GitHub Actions and workflows secure Part 1: Preventing pwn requests'
+  publisher: GitHub Security Lab
+  kind: practice_guide
+  url: https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: GH-ACTIONS-HARDEN
+  name: Security hardening for GitHub Actions (using third-party actions; GITHUB_TOKEN permissions)
+  publisher: GitHub Docs
+  kind: vendor_doc
+  url: https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: GH-ADVISORIES
+  name: About repository security advisories
+  publisher: GitHub Docs
+  kind: vendor_doc
+  url: https://docs.github.com/en/code-security/security-advisories/working-with-repository-security-advisories/about-repository-security-advisories
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: NPM-TRUSTED
+  name: 'npm Docs: Trusted publishing for npm packages'
+  publisher: npm (GitHub)
+  kind: vendor_doc
+  url: https://docs.npmjs.com/trusted-publishers
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: NPM-PROV
+  name: 'npm Docs: Generating provenance statements'
+  publisher: npm (GitHub)
+  kind: vendor_doc
+  url: https://docs.npmjs.com/generating-provenance-statements
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: CISA-NPM-2025
+  name: 'CISA Alert: Widespread Supply Chain Compromise Impacting npm Ecosystem (Shai-Hulud worm)'
+  version: '2025-09-23'
+  publisher: CISA
+  kind: advisory
+  url: https://www.cisa.gov/news-events/alerts/2025/09/23/widespread-supply-chain-compromise-impacting-npm-ecosystem
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: CISA-TJ-2025
+  name: 'CISA Alert: Supply Chain Compromise of Third-Party tj-actions/changed-files (CVE-2025-30066) and reviewdog/action-setup'
+  version: '2025-03-18'
+  publisher: CISA
+  kind: advisory
+  url: https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-tj-actionschanged-files-cve-2025-30066-and-reviewdogaction
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: CISA-DEFPW
+  name: 'Secure by Design Alert: How Software Manufacturers Can Protect Customers by Eliminating Default Passwords'
+  version: 2023-12
+  publisher: CISA
+  kind: practice_guide
+  url: https://www.cisa.gov/resources-tools/resources/secure-design-alert-how-manufacturers-can-protect-customers-eliminating-default-passwords
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: ISO29147
+  name: ISO/IEC 29147:2018 Information technology - Security techniques - Vulnerability disclosure
+  version: '2018'
+  publisher: ISO/IEC
+  kind: standard
+  url: https://www.iso.org/standard/72311.html
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: ISO30111
+  name: ISO/IEC 30111:2019 Information technology - Security techniques - Vulnerability handling processes
+  version: '2019'
+  publisher: ISO/IEC
+  kind: standard
+  url: https://www.iso.org/standard/69725.html
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: EU-CRA
+  name: Regulation (EU) 2024/2847 (Cyber Resilience Act)
+  version: OJ L, 20.11.2024
+  publisher: European Union
+  kind: law
+  url: https://eur-lex.europa.eu/eli/reg/2024/2847/oj
+  note: 'URL from prior knowledge; this session''s network blocked the host, not re-fetched in round 1. Art. 71: Art. 14 reporting applies from 11 Sep 2026, most obligations from 11 Dec 2027.'
+- id: RFC7239
+  name: RFC 7239 Forwarded HTTP Extension
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc7239
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: PSL
+  name: Public Suffix List
+  publisher: Mozilla / publicsuffix.org
+  kind: dataset
+  url: https://publicsuffix.org/
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: GOOG-SANDBOX
+  name: Content hosting for the modern web (sandbox domains for user content)
+  version: 2012-08
+  publisher: Google Online Security Blog
+  kind: practice_guide
+  url: https://security.googleblog.com/2012/08/content-hosting-for-modern-web.html
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: APPLE-NOTARIZE
+  name: Notarizing macOS software before distribution
+  publisher: Apple Developer Documentation
+  kind: platform_policy
+  url: https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution
+  retrieved: '2026-12-23'
+- id: ELECTRON-SEC
+  name: Electron Security checklist
+  publisher: Electron (OpenJS Foundation)
+  kind: practice_guide
+  url: https://www.electronjs.org/docs/latest/tutorial/security
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: ELECTRON-SIGN
+  name: 'Electron: Code Signing (macOS notarization, Windows Authenticode)'
+  publisher: Electron (OpenJS Foundation)
+  kind: vendor_doc
+  url: https://www.electronjs.org/docs/latest/tutorial/code-signing
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: TUF
+  name: The Update Framework (TUF) specification
+  publisher: CNCF / The Update Framework project
+  kind: spec
+  url: https://theupdateframework.io/
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: CWS-POLICY
+  name: Chrome Web Store Program Policies
+  publisher: Google
+  kind: platform_policy
+  url: https://developer.chrome.com/docs/webstore/program-policies
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: CWS-RHC
+  name: 'Chrome Extensions Manifest V3: Improve extension security (no remotely hosted code)'
+  publisher: Google
+  kind: platform_policy
+  url: https://developer.chrome.com/docs/extensions/develop/migrate/remote-hosted-code
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: AMO-POLICY
+  name: Firefox Add-on Policies
+  publisher: Mozilla
+  kind: platform_policy
+  url: https://extensionworkshop.com/documentation/publish/add-on-policies/
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: DNT-CONSOLE
+  name: Console Do Not Track (DO_NOT_TRACK environment variable convention)
+  publisher: consoledonottrack.com
+  kind: practice_guide
+  url: https://consoledonottrack.com/
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: FDROID-INCL
+  name: F-Droid Inclusion Policy and Anti-Features (Tracking, NonFreeNet)
+  publisher: F-Droid
+  kind: platform_policy
+  url: https://f-droid.org/docs/Inclusion_Policy/
+  note: URL from prior knowledge; this session's network blocked the host, not re-fetched in round 1.
+- id: ADV-GHSA-5J6V
+  name: 'Discourse GHSA-5j6v-4x6g-9pg5: cross-site backup access via path traversal in multisite local backups'
+  publisher: Discourse
+  kind: advisory
+  url: https://github.com/discourse/discourse/security/advisories/GHSA-5j6v-4x6g-9pg5
+- id: ADV-GHSA-7XJR
+  name: 'Discourse GHSA-7xjr-4f4g-9887: backup restore meta-command injection leading to cross-site data access'
+  publisher: Discourse
+  kind: advisory
+  url: https://github.com/discourse/discourse/security/advisories/GHSA-7xjr-4f4g-9887
+- id: ADV-GHSA-X8MP
+  name: 'Discourse GHSA-x8mp-chx3-6x2p: HTML injection in topic invite email'
+  publisher: Discourse
+  kind: advisory
+  url: https://github.com/discourse/discourse/security/advisories/GHSA-x8mp-chx3-6x2p
+- id: ADV-GHSA-5MM6
+  name: 'Discourse GHSA-5mm6-j5vq-6884: XSS via user name in welcome banner'
+  publisher: Discourse
+  kind: advisory
+  url: https://github.com/discourse/discourse/security/advisories/GHSA-5mm6-j5vq-6884
+- id: ADV-GHSA-V94M
+  name: 'Immich GHSA-v94m-9pp2-pm59: HTML injection in notification emails'
+  publisher: Immich
+  kind: advisory
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-v94m-9pp2-pm59
+- id: ADV-GHSA-72RM
+  name: 'Immich GHSA-72rm-x7xr-v679: unauthenticated input reaching the internal machine-learning service'
+  publisher: Immich
+  kind: advisory
+  url: https://github.com/immich-app/immich/security/advisories/GHSA-72rm-x7xr-v679
+- id: ADV-IMMICH-SB
+  name: 'Immich blog: Google flags Immich as dangerous (preview environments under the main domain)'
+  version: 2025-10
+  publisher: Immich
+  kind: advisory
+  url: https://immich.app/blog/google-flags-immich-as-dangerous
+- id: ADV-GHSA-QP4R
+  name: 'Mastodon GHSA-qp4r-p842-mw5c: Forwarded header took precedence over X-Forwarded-For (client IP spoofing)'
+  publisher: Mastodon
+  kind: advisory
+  url: https://github.com/mastodon/mastodon/security/advisories/GHSA-qp4r-p842-mw5c
+- id: ADV-CVE-2023-38646
+  name: 'Metabase CVE-2023-38646: pre-auth RCE via setup token still readable after setup'
+  publisher: NIST NVD
+  kind: advisory
+  url: https://nvd.nist.gov/vuln/detail/CVE-2023-38646
+- id: ADV-CVE-2026-45675
+  name: 'Open WebUI CVE-2026-45675: race in first-user admin assignment (LDAP and OAuth paths)'
+  publisher: feedly CVE index (Open WebUI vendor page)
+  kind: advisory
+  url: https://feedly.com/cve/vendors/openwebui
+- id: ADV-GHSA-4V29
+  name: '@medusajs/medusa GHSA-4v29-c29x-mwvv / MAL-2025-191457: malicious preview versions published during the Nov 2025 npm worm'
+  publisher: Snyk vulnerability DB
+  kind: advisory
+  url: https://security.snyk.io/vuln/SNYK-JS-MEDUSAJSMEDUSA-14137960
+- id: ADV-GHSA-P3F6
+  name: 'Cal.com GHSA-p3f6-52gv-cj7m / CVE-2024-58354: repository takeover via pull_request_target workflow'
+  publisher: Cal.com
+  kind: advisory
+  url: https://www.github.com/calcom/cal.com/security/advisories/GHSA-p3f6-52gv-cj7m
+- id: ADV-GHSL-2024-163
+  name: 'GHSL-2024-163: Cal.com workflow_run unit-test workflow runs PR code with write token'
+  publisher: GitHub Security Lab
+  kind: advisory
+  url: https://securitylab.github.com/advisories/GHSL-2024-163_cal_com
+- id: ADV-GECKO-CALCOM
+  name: 'Gecko Security: Cal.com broken access controls (underscore handler files reachable as API routes)'
+  publisher: Gecko Security
+  kind: advisory
+  url: https://www.gecko.security/resources/caldotcom-broken-access-controls
+- id: ADV-CVE-2021-43799
+  name: 'Zulip changelog: CVE-2021-43799 RabbitMQ distribution port reachable on installs (RCE)'
+  publisher: Zulip
+  kind: advisory
+  url: https://github.com/zulip/zulip/blob/main/docs/overview/changelog.md
+- id: ADV-CVE-2026-53943
+  name: 'Ghost CVE-2026-53943: cache-poisoning XSS via x-ghost-preview header (impact depends on admin sharing the site origin)'
+  publisher: GitLab advisory database
+  kind: advisory
+  url: https://advisories.gitlab.com/npm/ghost/CVE-2026-53943/
+slots:
+- id: area_distribution.release_channels
+  node_type: area_distribution
+  name: Release channels
+  question: Through which channels will people get the software?
+  guidance: Draft every channel the product ships through (store, package registry, container registry, direct download). Each channel listed must appear in area_security.release_signing and area_distribution.publish_credentials.
+    Alternative mobile channels (F-Droid, direct APK) must use the same signing key as the store build so updates work across them.
+  value_type: enum_list
+  enum_values:
+  - apple_app_store
+  - google_play
+  - f_droid
+  - apk_direct
+  - mac_app_store
+  - microsoft_store
+  - homebrew
+  - winget
+  - scoop
+  - apt_repo
+  - rpm_repo
+  - snap
+  - flatpak
+  - npm
+  - pypi
+  - crates_io
+  - go_modules
+  - maven_central
+  - nuget
+  - rubygems
+  - conda
+  - docker_hub
+  - ghcr
+  - helm_chart
+  - github_releases
+  - chrome_web_store
+  - firefox_addons
+  - edge_addons
+  - direct_download
+  - other
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Each listed channel has a published artifact for the current release, and no artifact is published on a channel not listed.
+  basis: source
+  citations:
+  - source: OSPS
+    section: OSPS-BR-03.02
+    note: official distribution channels protected against adversary-in-the-middle
+  - source: OSPS
+    section: OSPS-BR-02.02
+    note: every asset tied to the release id
+- id: area_distribution.versioning_scheme
+  node_type: area_distribution
+  name: Versioning scheme
+  question: How are release versions numbered?
+  guidance: semver unless the product has a reason for calendar versions; breaking changes to config, API, CLI flags, plugin contracts or data formats bump the major version.
+  value_type: enum
+  enum_values:
+  - semver
+  - calver
+  - sequential_build
+  - other
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: semver
+  check_hint: Release tags follow the scheme; a changelog entry marked breaking appears only on a major bump.
+  basis: source
+  citations:
+  - source: SEMVER2
+    section: Semantic Versioning Specification items 4-8
+  - source: OSPS
+    section: OSPS-BR-02.01
+- id: area_distribution.upgrade_contract
+  node_type: area_distribution
+  name: Upgrade contract
+  question: What is promised to people upgrading from older versions, and which versions may they skip?
+  guidance: 'Draft: minimum supported jump (for example any release of the previous major can upgrade straight to the latest), breaking changes only in majors with upgrade notes, deprecations announced
+    one minor release ahead, supported client/server version pairs, and that downgrades are not supported.'
+  value_type: text
+  applies_when: product.deployment_model = 'self_hosted_by_customer' or exists node_type = 'client_app'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: CI upgrades a database created by the oldest supported version to the new release and runs the smoke tests; release notes carry an upgrade section.
+  basis: source
+  citations:
+  - source: SEMVER2
+    section: Item 8 (major version for incompatible changes)
+  - source: OSPS
+    section: OSPS-BR-04.01
+    note: change log with functional and security changes
+  - source: SSDF-1.2-IPD
+    section: PS.4
+    note: software updates robust and reliable (draft)
+- id: area_distribution.migration_on_upgrade
+  node_type: area_distribution
+  name: Migrations on upgrade
+  question: When an operator upgrades, how are database and storage changes applied?
+  guidance: 'Standard answer: migrations run automatically at start-up under a database lock so only one instance migrates; a backup is taken (or the operator is told to take one) first; a failed migration
+    stops start-up and leaves the previous version able to run; long data backfills run as resumable background migrations.'
+  value_type: text
+  applies_when: product.deployment_model = 'self_hosted_by_customer'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Automatic at start-up under a DB lock; backup first; failure leaves the previous version runnable; long backfills resumable.
+  check_hint: 'Start two instances of the new version against one old database: exactly one migrates, the other waits; kill the migration midway and confirm the old version still starts.'
+  basis: practice
+  citations:
+  - source: SSDF-1.2-IPD
+    section: PS.4
+    note: updates robust and reliable (draft)
+- id: area_distribution.end_of_support_notice
+  node_type: area_distribution
+  name: End-of-support notice
+  question: How are people told that the version they run is out of support or has a security fix waiting?
+  guidance: 'Standard answer: docs list the end date of each version line; the admin area (server) or a stderr line (CLI, desktop) warns when the running version is past end of support or a security release
+    exists.'
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Docs list end dates per version line; in-product warning when the running version is unsupported or a security release exists.
+  check_hint: Run an end-of-support version against a test release feed and see the warning in the admin area or on stderr.
+  basis: source
+  citations:
+  - source: OSPS
+    section: OSPS-DO-05.01
+    note: state when versions stop receiving security updates
+  - source: OSPS
+    section: OSPS-DO-04.01
+    note: scope and duration of support
+- id: area_distribution.security_release_process
+  node_type: area_distribution
+  name: Security release process
+  question: When a vulnerability is fixed, how do people running the software get the fix?
+  guidance: 'Standard answer: patch releases for every supported version line; operators get advance notice of the date and severity (no details) through an announcement list or advisory feed; release notes
+    mark security fixes; critical fixes released within 7 days of confirmation.'
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Patch releases for all supported lines; advance notice of date and severity; security fixes marked in notes; critical within 7 days.
+  check_hint: The last security fix shipped for every supported line, and the announcement predates the release.
+  basis: source
+  citations:
+  - source: SSDF-1.1
+    section: RV.2 Assess, prioritize and remediate vulnerabilities
+  - source: ISO30111
+    section: Vulnerability handling process
+  - source: OSPS
+    section: OSPS-VM-04.01
+- id: area_distribution.own_advisory_publication
+  node_type: area_distribution
+  name: Own advisory publication
+  question: How do you publish vulnerabilities found in your own software?
+  guidance: 'Standard answer: a repository security advisory per fixed vulnerability with a CVE id (requested from the code host as CVE Numbering Authority or another CNA), affected and fixed version ranges,
+    severity and credit, linked from the release notes. Distinct from area_security.advisories (hearing about other vendors'' issues).'
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Repository security advisory with CVE id, affected/patched ranges and credit, linked from release notes.
+  check_hint: Each security fix in the changelog links to a published advisory that lists affected and patched versions.
+  basis: source
+  citations:
+  - source: OSPS
+    section: OSPS-VM-04.01
+    note: publicly publish data about discovered vulnerabilities
+  - source: ISO29147
+    section: 'Vulnerability disclosure: advisories'
+  - source: GH-ADVISORIES
+    section: About repository security advisories
+  - source: ADV-CVE-2026-53943
+    section: advisory with affected versions, example of the expected output
+- id: area_distribution.release_provenance
+  node_type: area_distribution
+  name: Release provenance
+  question: How can someone check which source and build produced a release?
+  guidance: 'Standard answer: releases are built only by CI from a tagged commit and published with signed build provenance (SLSA Build Level 2 or higher), for example npm publish with provenance, the code
+    host''s artifact attestations, or Sigstore attestations for container images; the docs show the verify command.'
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: CI-only builds from tags with signed SLSA Build L2+ provenance; verify command documented.
+  check_hint: Run the documented verify command on the latest release; it shows the repository, workflow and commit that built it.
+  basis: source
+  citations:
+  - source: SLSA1
+    section: 'Build L2: signed provenance from a hosted build platform'
+  - source: SSDF-1.1
+    section: PS.3.2 collect and share provenance data
+  - source: OSPS
+    section: OSPS-DO-03.01
+  - source: NPM-PROV
+    section: Generating provenance statements
+- id: area_distribution.publish_credentials
+  node_type: area_distribution
+  name: Publish credentials
+  question: How are the credentials that publish releases protected?
+  guidance: 'Standard answer: packages and images are published only from a protected CI environment using trusted publishing (short-lived OIDC tokens); no long-lived publish tokens on developer machines
+    or in CI secrets; every maintainer account on each registry uses phishing-resistant 2FA; the release environment needs a second maintainer''s approval. The Nov 2025 npm worm published malicious versions
+    of real packages from stolen maintainer tokens.'
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Trusted publishing from a protected CI environment, no long-lived tokens, phishing-resistant 2FA on registry accounts, second-maintainer approval.
+  check_hint: Registry settings show trusted publishing on and token publishing off; the release workflow uses an environment with required reviewers.
+  basis: source
+  citations:
+  - source: NPM-TRUSTED
+    section: Trusted publishing for npm packages
+  - source: OSPS
+    section: OSPS-AC-01.01
+    note: MFA for sensitive actions
+  - source: CISA-NPM-2025
+    section: 'Recommendations: rotate credentials, phishing-resistant MFA'
+  - source: ADV-GHSA-4V29
+    section: malicious @medusajs/medusa preview versions published
+- id: area_distribution.signing_key_custody
+  node_type: area_distribution
+  name: Signing key custody
+  question: Where do the keys that sign releases live, and what happens if one leaks?
+  guidance: 'Standard answer: signing keys are keyless (Sigstore) or held in an HSM or cloud key service; only the release job can use them; there is a recorded backup; a written plan covers rotation and
+    how users are told about a compromised key. Store app-signing keys follow the store''s key-management scheme.'
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Keyless or HSM/cloud KMS; usable only by the release job; backup recorded; rotation and compromise plan written.
+  check_hint: Release job logs show signing through the key service; the rotation plan exists in the repo docs.
+  basis: source
+  citations:
+  - source: SSDF-1.1
+    section: PS.2.1 make integrity verification information available
+  - source: CS-SECRETS
+    section: Secrets management lifecycle
+- id: area_distribution.desktop_code_signing
+  node_type: area_distribution
+  name: Desktop code signing
+  question: How are desktop builds signed so the operating system lets people open them?
+  guidance: 'Standard answer: macOS builds signed with a Developer ID certificate, hardened runtime on, and notarized by Apple; Windows builds Authenticode-signed through a cloud signing service or EV certificate
+    with a timestamp; Linux packages signed by their repository.'
+  value_type: text
+  applies_when: product.platforms has 'desktop'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: macOS Developer ID + hardened runtime + notarization; Windows Authenticode with timestamp; Linux repo signing.
+  check_hint: spctl/Gatekeeper accepts the macOS build and signtool verify passes on the Windows installer from the release page.
+  basis: source
+  citations:
+  - source: APPLE-NOTARIZE
+    section: Notarizing macOS software before distribution
+  - source: ELECTRON-SIGN
+    section: 'Code Signing: macOS and Windows'
+- id: area_distribution.auto_update_mechanism
+  node_type: area_distribution
+  name: Auto-update mechanism
+  question: How does the desktop app update itself safely?
+  guidance: 'Standard answer: updates are fetched over HTTPS and verified against the vendor''s signature before install (the framework''s signed update feed, or TUF metadata); rollout is staged with a
+    pause switch; a failed update leaves the old version working; users can defer but security updates are prompted.'
+  value_type: text
+  applies_when: product.platforms has 'desktop'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: HTTPS + signature check before install, staged rollout with pause, failed update keeps old version.
+  check_hint: 'Serve a tampered update in a test feed: the app refuses it. Serve a broken update: the app stays on the old version.'
+  basis: source
+  citations:
+  - source: TUF
+    section: 'Specification: signed metadata, rollback and freeze attack protection'
+  - source: SSDF-1.2-IPD
+    section: PS.4
+    note: software updates robust and reliable (draft)
+  - source: ELECTRON-SIGN
+    section: Code signing required for auto-update
+- id: area_distribution.update_check
+  node_type: area_distribution
+  name: Update check
+  question: How does installed software find out that a newer version exists?
+  guidance: 'Standard answer: at most one check a day against the vendor''s release feed; the notice goes to admins (server software) or stderr (CLI); silent in CI and non-interactive runs; can be switched
+    off by a setting or environment variable; the check sends only the version, nothing identifying.'
+  value_type: text
+  applies_when: product.deployment_model = 'self_hosted_by_customer' or product.platforms has 'cli' or product.platforms has 'desktop'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Once a day, admins/stderr only, silent in CI, opt-out switch, sends only the version.
+  check_hint: With a newer version in the test feed, the notice appears once per day; with CI=true or the opt-out set, nothing is printed or requested.
+  basis: practice
+  citations:
+  - source: CLIG
+    section: Output and interactivity guidance (stderr for messages, quiet when not a TTY)
+- id: area_distribution.vendor_endpoints
+  node_type: area_distribution
+  name: Vendor endpoints
+  question: Which outside services does the installed software contact by default, and can each be turned off?
+  guidance: 'Draft the full list: version check, telemetry, map tiles, model or asset downloads, push relay, license check, crash reports; for each, the host, what is sent, and the setting that disables
+    it. Operators must be able to see this list before installing.'
+  value_type: text
+  applies_when: product.deployment_model = 'self_hosted_by_customer' or product.platforms has 'cli' or product.platforms has 'desktop' or product.platforms has 'browser_extension'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: 'Run the software with outbound traffic logged and every listed service disabled: no request leaves except those the operator configured.'
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.1.1
+    note: document all communication needs, including external services
+  - source: GDPR
+    section: Art. 13
+    note: tell people what is collected when an endpoint receives personal data
+- id: area_distribution.telemetry_consent
+  node_type: area_distribution
+  name: Telemetry consent
+  question: Will the software send usage data back to you, and is it off until people agree?
+  guidance: 'Choose: no_telemetry; opt_in (off until the operator or user turns it on); opt_out_with_first_run_notice (on, but announced at first run with a one-step off switch). For CLIs honour DO_NOT_TRACK
+    and exclude CI. If the data can identify a person, privacy law notice and consent rules apply.'
+  value_type: enum
+  enum_values:
+  - no_telemetry
+  - opt_in
+  - opt_out_with_first_run_notice
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Fresh install sends no telemetry before the chosen consent step; DO_NOT_TRACK=1 suppresses it.
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 13
+  - source: DNT-CONSOLE
+    section: DO_NOT_TRACK convention
+  - source: FDROID-INCL
+    section: 'Anti-Features: Tracking'
+- id: area_distribution.offline_mode
+  node_type: area_distribution
+  name: Offline mode
+  question: Can the software run with no internet access at all?
+  guidance: 'Standard answer: yes; a single setting turns off every vendor call (update check, telemetry, downloads) and needed models or assets can be preloaded, for air-gapped installs.'
+  value_type: bool
+  applies_when: product.deployment_model = 'self_hosted_by_customer'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: true
+  check_hint: Run the full test suite in a network namespace with no outbound route and offline mode on.
+  basis: practice
+  citations: []
+- id: area_distribution.first_run_setup
+  node_type: area_distribution
+  name: First-run setup
+  question: On a fresh install, how is the first administrator created and the setup step closed?
+  guidance: 'Standard answer: no default accounts or passwords; the first admin is created through a setup step protected by a one-time token printed to the server log or set by environment variable; the
+    setup endpoints close permanently once an admin exists and never return the token again; creating the first admin is atomic so two sign-ups on any sign-in path (password, OAuth, LDAP) cannot both become
+    admin.'
+  value_type: text
+  applies_when: product.deployment_model = 'self_hosted_by_customer'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: No default credentials; one-time setup token from the log/env; setup closed for good after the first admin; atomic first-admin creation on every sign-in path.
+  check_hint: After setup, every setup endpoint returns 404/403 and no response contains the token; two concurrent first sign-ups produce exactly one admin.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.2.3
+    note: no default credentials
+  - source: CISA-DEFPW
+    section: Eliminate default passwords
+  - source: ADV-CVE-2023-38646
+    section: setup token readable after setup led to pre-auth RCE
+  - source: ADV-CVE-2026-45675
+    section: first-user admin race on LDAP/OAuth paths
+- id: area_distribution.generated_secrets
+  node_type: area_distribution
+  name: Generated secrets
+  question: How does each install get its own keys and secrets?
+  guidance: 'Standard answer: encryption and session keys are generated per install at first start, or the app refuses to start without them; no shared default keys ship in images, docs or examples; settings
+    that cannot change after install (for example the key that encrypts stored credentials) are marked in the config reference with a rotation procedure.'
+  value_type: text
+  applies_when: product.deployment_model = 'self_hosted_by_customer'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Per-install keys generated at first start or required; no shared defaults; irreversible secrets documented with rotation.
+  check_hint: Two fresh installs have different keys; starting with a documented example key fails.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.1.4
+    note: critical secrets and their rotation documented
+  - source: CISA-DEFPW
+    section: Eliminate default passwords
+  - source: CS-SECRETS
+    section: Secrets management lifecycle
+- id: area_distribution.install_methods
+  node_type: area_distribution
+  name: Install methods
+  question: How do operators install the software?
+  guidance: Draft the supported methods (one is the reference path that CI tests); others are marked community-supported.
+  value_type: enum_list
+  enum_values:
+  - docker_compose
+  - single_container
+  - helm_chart
+  - os_packages
+  - static_binary
+  - installer_script
+  - nas_app_templates
+  - cloud_marketplace_image
+  - source_only
+  applies_when: product.deployment_model = 'self_hosted_by_customer'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: CI installs with the reference method on a clean machine and runs the smoke tests.
+  basis: source
+  citations:
+  - source: OSPS
+    section: OSPS-DO-01.01
+    note: user guides for basic functionality
+  - source: ISO25010
+    section: 3.8.3 Installability
+- id: area_distribution.hardware_requirements
+  node_type: area_distribution
+  name: Hardware requirements
+  question: What machine does the software need?
+  guidance: Draft minimum and recommended CPU, RAM and disk for a stated number of users; supported CPU architectures (amd64, arm64); supported operating systems; GPU or accelerator options if any.
+  value_type: text
+  applies_when: product.deployment_model = 'self_hosted_by_customer' or product.platforms has 'desktop'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: CI runs the smoke tests on the minimum spec and on each listed architecture.
+  basis: source
+  citations:
+  - source: ISO25010
+    section: 3.8.3 Installability
+- id: area_distribution.supported_backing_services
+  node_type: area_distribution
+  name: Supported backing services
+  question: Which outside services must operators provide, and which versions are supported?
+  guidance: 'Draft from area_hosting.backing_services: each required or optional service with its supported versions (for example PostgreSQL 15-17, Redis optional) and which are bundled in the reference
+    install.'
+  value_type: text
+  applies_when: product.deployment_model = 'self_hosted_by_customer'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: CI runs the integration tests against the oldest and newest supported version of each service.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.1.1
+    note: document services the application relies on
+- id: area_distribution.config_precedence
+  node_type: area_distribution
+  name: Config precedence
+  question: Where does each setting come from (environment variables, config file, admin screen), and which wins when they disagree?
+  guidance: Draft one documented order, for example environment variable > config file > value saved in the admin screen > default. Settings fixed by env or file show as read-only in the admin screen with
+    the reason. Say whether values saved in the database survive a changed environment variable.
+  value_type: text
+  applies_when: product.deployment_model = 'self_hosted_by_customer'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: 'Set the same setting in env and admin screen: the documented source wins and the screen shows it read-only.'
+  basis: source
+  citations:
+  - source: 12FACTOR
+    section: III. Config
+  - source: ASVS5
+    section: V13.1.1
+- id: area_distribution.config_reference
+  node_type: area_distribution
+  name: Config reference
+  question: Where is every setting documented?
+  guidance: 'Standard answer: a reference generated from the code lists every setting with default, type, whether it is secret, whether it can change after install, and the version it appeared in; CI fails
+    if a setting is undocumented.'
+  value_type: text
+  applies_when: product.deployment_model = 'self_hosted_by_customer'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Generated reference with default, type, secret flag, mutability and since-version; CI blocks undocumented settings.
+  check_hint: A CI step diffs the settings read in code against the reference.
+  basis: source
+  citations:
+  - source: OSPS
+    section: OSPS-DO-01.01
+  - source: ASVS5
+    section: V13.1.4
+- id: area_distribution.secure_defaults
+  node_type: area_distribution
+  name: Secure defaults
+  question: What security posture does a fresh install start with?
+  guidance: 'Standard answer: sign-ups closed or approval-only, outbound requests to private and internal addresses blocked, debug off, optional integrations off until configured, uploads private; loosening
+    a security default shows a warning in the admin screen.'
+  value_type: text
+  applies_when: product.deployment_model = 'self_hosted_by_customer'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Closed sign-ups, internal-address SSRF block, debug off, integrations off, private uploads; warning when loosened.
+  check_hint: Fresh-install test asserts each default; changing one shows the warning.
+  basis: source
+  citations:
+  - source: SSDF-1.1
+    section: PW.9.1 define a secure baseline
+  - source: SSDF-1.1
+    section: PW.9.2 ship it as the default and document it
+  - source: CISA-DEFPW
+    section: secure by default
+- id: area_distribution.backing_service_exposure
+  node_type: area_distribution
+  name: Backing service exposure
+  question: In the default install, which ports are reachable from outside, and do internal services require credentials?
+  guidance: 'Standard answer: only the web port is published; the database, cache, queue, search and internal workers (for example a machine-learning service) listen on a private network only, require their
+    own credentials, and the docs warn before exposing any of them.'
+  value_type: text
+  applies_when: product.deployment_model = 'self_hosted_by_customer'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Only the web port published; internal services on a private network with their own credentials.
+  check_hint: Port scan of the reference install from another host shows only the web port; calling an internal service without credentials fails.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.2.1
+    note: backend components authenticate each other
+  - source: ASVS5
+    section: V12.3.5
+    note: strong authentication between internal services
+  - source: ADV-CVE-2021-43799
+    section: RabbitMQ distribution port reachable
+  - source: ADV-GHSA-72RM
+    section: unauthenticated internal ML service
+- id: area_distribution.builtin_backup_restore
+  node_type: area_distribution
+  name: Built-in backup and restore
+  question: What backup and restore does the product itself give operators?
+  guidance: 'Draft: scheduled database dumps with keep-N; whether uploaded files are included or need a separate copy (and how); restore from the admin screen or CLI, including during first-run setup; which
+    versions a dump can be restored into; maintenance mode during restore. Operators run the backups; the docs tell them to keep a copy off the machine.'
+  value_type: text
+  applies_when: product.deployment_model = 'self_hosted_by_customer' and exists node_type = 'data_entity'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Restore a dump from the oldest supported version into the new release and compare record counts.
+  basis: source
+  citations:
+  - source: CISA-321
+    section: 3-2-1 rule
+  - source: ADV-GHSA-7XJR
+    section: restore path must treat uploaded backups as untrusted
+- id: area_distribution.operator_compliance_tools
+  node_type: area_distribution
+  name: Operator compliance tools
+  question: Which tools does the software give operators so they can meet their own legal duties?
+  guidance: 'Draft: editable rules, terms and privacy pages; operator contact details; report and takedown handling with a statement of reasons; per-user data export and erasure; retention settings. The
+    operator of each install, not the vendor, decides and answers for compliance; this is not legal advice.'
+  value_type: text
+  applies_when: product.deployment_model = 'self_hosted_by_customer'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Each listed tool exists in the admin screen and is covered by an end-to-end test.
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 16(1)-(2)
+    note: notice and action, where the operator is a hosting service
+  - source: DSA
+    section: Art. 17(1)-(4)
+    note: statement of reasons
+  - source: GDPR
+    section: Art. 15
+    note: access, the operator as controller
+  - source: GDPR
+    section: Art. 17
+    note: erasure
+- id: area_distribution.operator_spend_controls
+  node_type: area_distribution
+  name: Operator spend controls
+  question: What limits does the software give operators over paid calls they pay for (AI, SMS)?
+  guidance: 'Draft: global and per-user caps on AI tokens or messages, a usage view, and an alert when a cap is near; the cap is enforced before the call.'
+  value_type: text
+  applies_when: product.deployment_model = 'self_hosted_by_customer' and (exists node_type = 'ai_feature' or exists feature.kind = 'sms_messaging')
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: 'Set a tiny cap in a test install: the next paid call is refused with a clear message.'
+  basis: practice
+  citations: []
+- id: area_distribution.license_key_enforcement
+  node_type: area_distribution
+  name: License key enforcement
+  question: If some features need a paid license key, how is it checked?
+  guidance: Draft which features need a key, how the key is verified offline (signed key, no phone-home), and what happens when it lapses (features read-only, never data loss). Answer not needed when everything
+    is free.
+  value_type: text
+  applies_when: product.deployment_model = 'self_hosted_by_customer'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: With an expired test key, gated features degrade as stated and no data becomes unreadable.
+  basis: practice
+  citations: []
+- id: area_distribution.project_license
+  node_type: area_distribution
+  name: Project license
+  question: Under which license will you distribute the software?
+  guidance: Pick one (for example MIT, Apache-2.0, AGPL-3.0, or a proprietary licence agreement). This is your decision with legal and business effects (AGPL obliges source for network use of modified versions);
+    it is not legal advice.
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: A LICENSE file at the repo root and in each release asset matches this answer.
+  basis: source
+  citations:
+  - source: OSPS
+    section: OSPS-LE-03.01
+    note: license in a well-known location
+  - source: OSPS
+    section: OSPS-LE-03.02
+    note: license shipped with released assets
+  - source: OSPS
+    section: OSPS-LE-02.01
+    note: OSI or FSF license, for open source projects
+- id: area_distribution.third_party_notices
+  node_type: area_distribution
+  name: Third-party notices
+  question: How do releases carry the license notices of bundled components?
+  guidance: 'Standard answer: notices are generated from the SBOM at build time and shipped as a NOTICE file plus an about screen or a licenses command.'
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Generated from the SBOM; NOTICE file plus about screen or licenses command.
+  check_hint: The release asset contains the generated notices and they match the SBOM.
+  basis: practice
+  citations:
+  - source: ASVS5
+    section: V15.1.2
+    note: component inventory (SBOM) as the input
+- id: area_distribution.extension_store_compliance
+  node_type: area_distribution
+  name: Extension store rules
+  question: How does the browser extension meet the stores' rules?
+  guidance: 'Standard answer: one narrow purpose; the fewest permissions, with optional permissions requested at the moment of use; no remotely hosted code; data use disclosed in the store listing and privacy
+    fields; readable source submitted where the store requires it.'
+  value_type: text
+  applies_when: product.platforms has 'browser_extension'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Single purpose, minimum permissions, no remote code, data disclosed, source submitted where required.
+  check_hint: The manifest lists only the stated permissions and no remote script URLs; the store listing's data disclosure matches area_distribution.vendor_endpoints.
+  basis: source
+  citations:
+  - source: CWS-POLICY
+    section: Single purpose; Use of permissions; Limited use of user data
+  - source: CWS-RHC
+    section: Remotely hosted code is not allowed in MV3
+  - source: AMO-POLICY
+    section: Source code submission; data disclosure
+- id: area_distribution.eu_cra_applies
+  node_type: area_distribution
+  name: EU Cyber Resilience Act
+  question: Is the software sold or otherwise supplied commercially on the EU market, so the Cyber Resilience Act applies?
+  guidance: Choose applies, does_not_apply_non_commercial_open_source, does_not_apply_not_on_eu_market, or unsure. The Act covers products with digital elements (installable software included); a pure hosted
+    service is outside it. Its vulnerability reporting duty applies from 11 September 2026 and most other duties from 11 December 2027. This prompts a decision; it is not legal advice.
+  value_type: enum
+  enum_values:
+  - applies
+  - does_not_apply_non_commercial_open_source
+  - does_not_apply_not_on_eu_market
+  - unsure
+  applies_when: (product.regions_served has 'eu' or product.regions_served has 'global')
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Plan reviewer confirms the answer is recorded with a one-line reason.
+  basis: source
+  citations:
+  - source: EU-CRA
+    section: Art. 2 (scope), Art. 71 (dates of application)
+- id: area_distribution.cra_support_period
+  node_type: area_distribution
+  name: CRA support period
+  question: How long will you provide security updates for each version you place on the EU market?
+  guidance: Draft at least five years unless the product is expected to be used for less, and say where the end date is shown to buyers. Keep it consistent with area_support.supported_versions.
+  value_type: text
+  applies_when: area_distribution.eu_cra_applies = 'applies'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: The declared end date appears in the docs and product information.
+  basis: source
+  citations:
+  - source: EU-CRA
+    section: Art. 13(8) support period
+- id: area_distribution.cra_vulnerability_reporting
+  node_type: area_distribution
+  name: CRA vulnerability reporting
+  question: Who reports actively exploited vulnerabilities and serious incidents to the EU authorities, and how fast?
+  guidance: 'Draft a named owner and the steps: early warning within 24 hours of becoming aware, notification within 72 hours, final report later, through the single reporting platform; users told of the
+    incident and the fix.'
+  value_type: text
+  applies_when: area_distribution.eu_cra_applies = 'applies'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: The security incident playbook (area_security.security_incident_playbook) contains the reporting steps and owner.
+  basis: source
+  citations:
+  - source: EU-CRA
+    section: Art. 14 reporting obligations of manufacturers
+- id: area_hosting.trusted_proxies
+  node_type: area_hosting
+  name: Trusted proxies and client IP
+  question: How does the app work out the real client IP behind proxies?
+  guidance: 'Standard answer: only the named reverse proxy or load balancer hops are trusted; the client IP is the right-most address in X-Forwarded-For that is not a trusted proxy; the Forwarded header
+    and other client-IP headers are ignored unless configured; self-hosted builds expose the trusted-proxy list as a setting. Rate limits, IP blocks and audit logs depend on this.'
+  value_type: text
+  applies_when: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Trust only named proxy hops; right-most untrusted X-Forwarded-For address; other client-IP headers ignored unless configured.
+  check_hint: 'Send a request with forged X-Forwarded-For and Forwarded headers: logs and rate limits use the proxy-reported address.'
+  basis: source
+  citations:
+  - source: RFC7239
+    section: Section 8.1 Header Validity and Integrity
+  - source: ADV-GHSA-QP4R
+    section: Forwarded header preferred over X-Forwarded-For let clients spoof their IP
+- id: area_hosting.tenant_isolation_outside_db
+  node_type: area_hosting
+  name: Tenant isolation outside the database
+  question: Besides database rows, how are each tenant's files, cache keys, queues, realtime channels and backups kept apart?
+  guidance: Draft one line per shared store with its namespace (path prefix, key prefix, channel prefix) built from the server-side tenant id, never from request input; backups and exports stored per tenant;
+    a path check that resolved paths stay inside the tenant's prefix.
+  value_type: text
+  applies_when: product.tenancy_model in ['shared_teams_or_orgs', 'separate_deployment_per_customer'] and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: 'Test with two tenants: neither can read the other''s files, cache entries, realtime messages, jobs or backups, including through crafted file names.'
+  basis: source
+  citations:
+  - source: AWS-SAAS-ISO
+    section: Tenant isolation
+  - source: ADV-GHSA-5J6V
+    section: path traversal reached another site's backups in a multisite install
+- id: area_hosting.published_egress_ips
+  node_type: area_hosting
+  name: Published egress IPs
+  question: Do calls from your servers to customers' servers (webhooks) come from fixed, published IP addresses?
+  guidance: 'Standard answer: yes, a fixed list per region published in the docs, with changes announced at least 30 days ahead, so customers can allowlist them.'
+  value_type: text
+  applies_when: exists feature.kind = 'outbound_webhooks' and product.deployment_model in ['hosted_saas', 'hybrid']
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Fixed per-region list in the docs; changes announced 30 days ahead.
+  check_hint: The docs page lists the addresses and production egress matches it.
+  basis: practice
+  citations: []
+- id: area_hosting.preview_domain
+  node_type: area_hosting
+  name: Preview domain
+  question: Where are preview deploys (and any pages users can publish) served?
+  guidance: 'Standard answer: on a separate registrable domain, never under the main domain, so a flagged or abused preview cannot get the main domain blocklisted or read its cookies; if users get subdomains,
+    the domain is on the Public Suffix List.'
+  value_type: text
+  applies_when: area_hosting.preview_deploys = true
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Separate registrable domain; on the Public Suffix List if users get subdomains.
+  check_hint: Preview URLs resolve under the separate domain; no preview is reachable under the main domain.
+  basis: source
+  citations:
+  - source: PSL
+    section: Public Suffix List (separate registrable domains)
+  - source: ADV-IMMICH-SB
+    section: previews under the main domain got it flagged by Safe Browsing
+- id: area_security.origin_isolation
+  node_type: area_security
+  name: Origin isolation
+  question: Are user-uploaded files and user-made HTML served from a different origin than the app and its admin pages?
+  guidance: 'Standard answer: uploads and any user- or AI-generated HTML are served from a separate sandbox domain with no cookies (or with Content-Disposition: attachment and a sandbox CSP); the admin
+    or staff UI has its own hostname when the public site renders untrusted content, so script in content cannot ride a staff session.'
+  value_type: text
+  applies_when: product.platforms has 'web' and (product.hosts_user_content = true or exists feature.kind = 'file_upload')
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Uploads and user/AI HTML on a cookieless sandbox domain; admin UI on its own hostname when the site renders untrusted content.
+  check_hint: An uploaded HTML or SVG file opened by URL does not run script on the app's origin; admin cookies are not sent to the content host.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V3.5.4
+    note: separate applications on different hostnames
+  - source: ASVS5
+    section: V3.2.1
+    note: stop browsers rendering uploaded files in the wrong context
+  - source: GOOG-SANDBOX
+    section: sandbox domains for user content
+  - source: ADV-CVE-2026-53943
+    section: impact hinged on admin sharing the site origin
+- id: area_security.output_encoding
+  node_type: area_security
+  name: Output encoding baseline
+  question: How are plain user values (names, titles, labels) made safe when shown in pages, emails and scripts?
+  guidance: 'Standard answer: every template auto-escapes by context (HTML body, attribute, URL, JavaScript/JSON, CSS), email templates included; raw-HTML output is allowed only through the approved sanitizer;
+    JSON placed in pages uses script-safe serialization; URLs from users allow only http/https.'
+  value_type: text
+  applies_when: product.platforms has 'web' or product.sends_email = true
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Context auto-escaping everywhere incl. email; raw HTML only via sanitizer; script-safe JSON; http/https-only user URLs.
+  check_hint: Lint bans raw-HTML APIs outside the sanitizer; a test puts <script> and quote characters in a user name and checks every page and email that shows it.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V1.2.1
+    note: context-relevant output encoding
+  - source: ASVS5
+    section: V1.1.2
+    note: encode as the final step
+  - source: ASVS5
+    section: V1.2.3
+    note: encode when building JavaScript or JSON
+  - source: ASVS5
+    section: V1.2.2
+    note: only safe URL protocols
+  - source: ADV-GHSA-X8MP
+    section: user value unescaped in an email
+  - source: ADV-GHSA-5MM6
+    section: user name unescaped in a banner
+  - source: ADV-GHSA-V94M
+    section: unescaped values in notification emails
+- id: area_security.trusted_html_roles
+  node_type: area_security
+  name: Trusted HTML roles
+  question: May any role publish raw HTML or script that is not sanitized?
+  guidance: 'Standard answer: no role may. If one must (site-wide code injection, custom theme code), name the role, require MFA and step-up re-authentication for it, audit every change, and keep it under
+    the site CSP; list it as dangerous functionality in the threat model.'
+  value_type: text
+  applies_when: product.platforms has 'web'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: No role may publish unsanitized HTML or script.
+  check_hint: Every editor that accepts HTML runs the sanitizer unless the user holds the named role; changes by that role appear in the audit log.
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V15.1.5
+    note: document dangerous functionality
+  - source: ASVS5
+    section: V15.2.5
+    note: extra protection around dangerous functionality
+- id: area_security.malicious_dependency_controls
+  node_type: area_security
+  name: Malicious dependency controls
+  question: How are poisoned package releases kept out of the build?
+  guidance: 'Standard answer: lockfile with integrity hashes committed and installs use it; package install scripts off by default with an allowlist; new dependency versions wait a cooling-off period (for
+    example 7 days) unless they fix a vulnerability; CI checks dependencies against malicious-package advisories and fails on a match; dependencies come only from the expected registry (no dependency confusion).'
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Lockfile with hashes; install scripts off by default; 7-day cooling-off; malicious-package check in CI; expected registry only.
+  check_hint: CI log shows the malicious-package check; a test dependency with a postinstall script does not run it.
+  basis: source
+  citations:
+  - source: OSPS
+    section: OSPS-VM-05.03
+    note: evaluate changes against malicious dependency policy
+  - source: ASVS5
+    section: V15.2.4
+    note: dependencies from the expected repository; no dependency confusion
+  - source: CISA-NPM-2025
+    section: self-replicating npm worm
+  - source: ADV-GHSA-4V29
+    section: malicious versions of a real package
+- id: area_security.desktop_shell_hardening
+  node_type: area_security
+  name: Desktop shell hardening
+  question: How is the desktop app shell locked down?
+  guidance: 'Standard answer (Electron terms; use the equivalents in other shells): context isolation and the OS sandbox on, no Node integration in renderers, a strict CSP, navigation and new windows limited
+    to the app''s own origin, IPC senders validated, external links opened in the system browser only after an http/https scheme check.'
+  value_type: text
+  applies_when: product.platforms has 'desktop'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Context isolation, sandbox, no Node in renderers, CSP, navigation/new-window limits, IPC sender checks, scheme-checked external links.
+  check_hint: Automated check of BrowserWindow options plus a test that a link to file:// or a custom scheme is refused.
+  basis: source
+  citations:
+  - source: ELECTRON-SEC
+    section: Checklist items 2-4, 7, 13-15, 17
+- id: area_admin.in_product_health_checks
+  node_type: area_admin
+  name: In-product health checks
+  question: What problems does the software detect and show to the people who run it?
+  guidance: 'Standard answer: the admin screen shows self-checks with a fix hint: email delivery configured, background workers running, storage reachable and writable, migrations current, version still
+    supported, required secrets set; problems are also emailed to admins.'
+  value_type: text
+  applies_when: product.deployment_model = 'self_hosted_by_customer'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Admin screen self-checks (email, workers, storage, migrations, version support, secrets) with fix hints; emailed to admins.
+  check_hint: 'Stop the worker in a test install: the admin screen shows the problem within a few minutes.'
+  basis: practice
+  citations: []
+- id: area_admin.security_setting_changes
+  node_type: area_admin
+  name: Security setting changes
+  question: Who may change settings that weaken or strengthen security, and what guards those changes?
+  guidance: 'Standard answer: only the owner/admin role may change security-relevant settings (sign-in requirement, sign-up mode, upload visibility, external access); each change needs recent re-authentication,
+    is audited with old and new value (secrets redacted) and notifies the other admins.'
+  value_type: text
+  applies_when: exists node_type = 'config_setting'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Owner/admin only; recent re-auth; audited with old/new (secrets redacted); other admins notified.
+  check_hint: Changing a security setting without recent sign-in is refused; the audit log shows old and new value.
+  basis: source
+  citations:
+  - source: OSCAL-80053
+    section: CM-5 Access Restrictions for Change
+  - source: OSCAL-80053
+    section: CM-3 Configuration Change Control
+- id: area_quality.setting_matrix_tests
+  node_type: area_quality
+  name: Setting matrix tests
+  question: Are access checks tested under each value of every security-relevant setting?
+  guidance: 'Standard answer: yes; for each security-relevant config_setting, the authorization tests run with the setting on and off (for example login-required mode makes every public route, file and
+    feed need sign-in).'
+  value_type: text
+  applies_when: exists node_type = 'config_setting'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Authorization suite runs per value of each security-relevant setting.
+  check_hint: CI matrix runs the authorization suite once per value of each security-relevant setting.
+  basis: practice
+  citations: []
+- id: area_quality.ci_untrusted_code_isolation
+  node_type: area_quality
+  name: CI isolation of untrusted code
+  question: How does CI keep code from outside contributors away from secrets and write access?
+  guidance: 'Standard answer: workflows started by pull_request_target or workflow_run never check out or run the pull request''s code; jobs that run outside contributors'' code get a read-only token and
+    no secrets; the default workflow token is read-only and each job asks only for what it needs; untrusted values (PR titles, branch names) are passed through environment variables, never pasted into scripts.'
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: No PR-code checkout in pull_request_target/workflow_run; read-only token and no secrets for untrusted code; read-only default token; untrusted values via env vars.
+  check_hint: A Scorecard or workflow linter run shows no Dangerous-Workflow findings and read-only default token permissions.
+  basis: source
+  citations:
+  - source: OSPS
+    section: OSPS-BR-01.03
+    note: untrusted code snapshots get no privileged credentials
+  - source: OSPS
+    section: OSPS-BR-01.01
+    note: sanitize untrusted metadata
+  - source: OSPS
+    section: OSPS-AC-04.01
+    note: default to lowest permissions
+  - source: SCORECARD
+    section: Dangerous-Workflow; Token-Permissions
+  - source: GHSL-PWN
+    section: Preventing pwn requests
+  - source: ADV-GHSA-P3F6
+    section: pull_request_target ran fork code with write token
+  - source: ADV-GHSL-2024-163
+    section: workflow_run ran PR scripts with write token
+- id: area_quality.ci_dependency_pinning
+  node_type: area_quality
+  name: CI dependency pinning
+  question: Are third-party CI actions and build images pinned so a hijacked tag cannot change them?
+  guidance: 'Standard answer: third-party actions are pinned to a full commit SHA and base images to a digest; a bot proposes updates as reviewed pull requests.'
+  value_type: text
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Actions pinned to commit SHA, images to digest, bot-proposed updates.
+  check_hint: Workflow linter reports no unpinned third-party actions or images.
+  basis: source
+  citations:
+  - source: SCORECARD
+    section: Pinned-Dependencies
+  - source: GH-ACTIONS-HARDEN
+    section: 'Using third-party actions: pin to a full-length commit SHA'
+  - source: CISA-TJ-2025
+    section: compromised action tags leaked CI secrets
+- id: area_quality.route_inventory_check
+  node_type: area_quality
+  name: Route inventory check
+  question: How does CI make sure the built app serves only the routes the plan lists?
+  guidance: 'Standard answer: CI starts the built app, lists every route it actually serves (router table or generated OpenAPI), and fails when a route is not a planned action or a planned action is missing;
+    internal handler files are never reachable as routes.'
+  value_type: text
+  applies_when: exists node_type = 'action' and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: CI diffs served routes against planned actions and fails on any difference.
+  check_hint: The CI job output lists served routes and the diff against plan actions is empty.
+  basis: source
+  citations:
+  - source: OWASP-API10
+    section: API9:2023 Improper Inventory Management
+  - source: ASVS5
+    section: V15.2.3
+    note: no extraneous functionality in production
+  - source: ADV-GECKO-CALCOM
+    section: handler files reachable as routes bypassed auth middleware
+- id: area_reliability.backup_access_control
+  node_type: area_reliability
+  name: Backup access control
+  question: Who can create, download, upload and restore backups, and how?
+  guidance: 'Standard answer: only the owner role; downloads use a short-lived single-use link sent to the requester''s verified email; backup file names are chosen by the server and kept inside a per-tenant
+    directory; an uploaded backup is treated as untrusted on restore (format checked, restored with a database role that cannot run client meta-commands or reach other tenants); restore can be switched
+    off.'
+  value_type: text
+  applies_when: exists node_type = 'data_entity'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Owner only; single-use emailed download links; server-chosen names in per-tenant dirs; uploaded backups untrusted on restore; restore can be disabled.
+  check_hint: 'Tests: non-owner gets 403 on every backup action; a crafted file name cannot leave the tenant directory; a backup containing meta-commands is rejected.'
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V5.3.2
+    note: build file paths from internal ids
+  - source: ADV-GHSA-5J6V
+    section: backup path traversal across sites
+  - source: ADV-GHSA-7XJR
+    section: restore meta-command injection
+companion_rules:
+- id: R1-G4-001
+  name: Self-hosted software needs a safe first-run setup
+  when: &id001
+    node_type: product
+    condition: product.deployment_model = 'self_hosted_by_customer'
+  requires:
+    slot: area_distribution.first_run_setup
+  question: Software others install must not ship default logins or leave its setup step open. How is the first admin created and setup closed?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.2.3
+  - source: CISA-DEFPW
+    section: Eliminate default passwords
+  - source: ADV-CVE-2023-38646
+    section: setup token reuse
+  - source: ADV-CVE-2026-45675
+    section: first-admin race
+- id: R1-G4-002
+  name: Self-hosted software needs per-install secrets
+  when: *id001
+  requires:
+    slot: area_distribution.generated_secrets
+  question: Each install needs its own keys. How are they generated, and which can never change?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.1.4
+  - source: CISA-DEFPW
+    section: Eliminate default passwords
+- id: R1-G4-003
+  name: Self-hosted software needs an upgrade contract
+  when: *id001
+  requires:
+    slot: area_distribution.upgrade_contract
+  question: Operators upgrade on their own schedule. What may they skip, and what is promised between versions?
+  severity: should
+  basis: source
+  citations:
+  - source: SEMVER2
+    section: Item 8
+  - source: OSPS
+    section: OSPS-BR-04.01
+- id: R1-G4-004
+  name: Self-hosted software needs safe migrations on upgrade
+  when: *id001
+  requires:
+    slot: area_distribution.migration_on_upgrade
+  question: How are schema changes applied when an operator upgrades, and what if they fail?
+  severity: should
+  basis: source
+  citations:
+  - source: SSDF-1.2-IPD
+    section: PS.4
+  chain_from: R1-G4-003
+- id: R1-G4-005
+  name: Distributed software needs a security release process
+  when: &id002
+    node_type: area_distribution
+  requires:
+    slot: area_distribution.security_release_process
+  question: People running your software need fixes and warning. How do security releases reach them?
+  severity: must
+  basis: source
+  citations:
+  - source: SSDF-1.1
+    section: RV.2
+  - source: ISO30111
+    section: Vulnerability handling process
+  - source: OSPS
+    section: OSPS-VM-04.01
+- id: R1-G4-006
+  name: Distributed software publishes its own advisories
+  when: *id002
+  requires:
+    slot: area_distribution.own_advisory_publication
+  question: How will you publish vulnerabilities fixed in your own software (advisory, CVE id, affected versions)?
+  severity: should
+  basis: source
+  citations:
+  - source: OSPS
+    section: OSPS-VM-04.01
+  - source: ISO29147
+    section: Vulnerability disclosure
+  chain_from: R1-G4-005
+- id: R1-G4-007
+  name: Self-hosted software tells operators about updates
+  when: *id001
+  requires:
+    slot: area_distribution.update_check
+  question: How do operators learn that a newer or security release exists?
+  severity: should
+  basis: source
+  citations:
+  - source: OSPS
+    section: OSPS-DO-05.01
+  note: Mastodon test proposal CR-SELF-001 (update notices).
+- id: R1-G4-008
+  name: Self-hosted installs keep backing services private
+  when: *id001
+  requires:
+    slot: area_distribution.backing_service_exposure
+  question: Does the default install expose the database, cache, queue or internal services, and do they need credentials?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.2.1
+  - source: ASVS5
+    section: V12.3.5
+  - source: ADV-CVE-2021-43799
+    section: RabbitMQ port
+  - source: ADV-GHSA-72RM
+    section: internal ML service
+- id: R1-G4-009
+  name: Self-hosted software ships secure defaults
+  when: *id001
+  requires:
+    slot: area_distribution.secure_defaults
+  question: What security posture does a fresh install start with?
+  severity: should
+  basis: source
+  citations:
+  - source: SSDF-1.1
+    section: PW.9.1
+  - source: SSDF-1.1
+    section: PW.9.2
+- id: R1-G4-010
+  name: Self-hosted software documents config precedence
+  when: *id001
+  requires:
+    slot: area_distribution.config_precedence
+  question: When a setting is set in more than one place, which wins?
+  severity: should
+  basis: source
+  citations:
+  - source: 12FACTOR
+    section: III. Config
+  note: 'Immich and Open WebUI tests: a config file or a database copy silently overrides env or UI.'
+- id: R1-G4-011
+  name: Self-hosted software with data needs built-in backup and restore
+  when:
+    node_type: product
+    condition: product.deployment_model = 'self_hosted_by_customer' and exists node_type = 'data_entity'
+  requires:
+    slot: area_distribution.builtin_backup_restore
+  question: Operators, not you, will run backups. What backup and restore does the product give them?
+  severity: should
+  basis: source
+  citations:
+  - source: CISA-321
+    section: 3-2-1 rule
+- id: R1-G4-012
+  name: Self-hosted software shows its own health to admins
+  when: *id001
+  requires:
+    slot: area_admin.in_product_health_checks
+  question: Operators cannot see your monitoring. Which problems does the software detect and show them?
+  severity: should
+  basis: practice
+  citations: []
+  note: Discourse problem_check and Mastodon operator panel.
+- id: R1-G4-013
+  name: Self-hosted software gives operators compliance tools
+  when: *id001
+  requires:
+    slot: area_distribution.operator_compliance_tools
+  question: Each operator is responsible for their own install. Which tools let them handle reports, data requests and their own terms?
+  severity: should
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 16(1)-(2)
+  - source: GDPR
+    section: Art. 15
+  note: 'Mastodon rebuild gap: legal rules fired as if the author operated every server.'
+- id: R1-G4-014
+  name: Self-hosted paid calls need operator spend controls
+  when:
+    node_type: product
+    condition: product.deployment_model = 'self_hosted_by_customer' and (exists node_type = 'ai_feature' or exists feature.kind = 'sms_messaging')
+  requires:
+    slot: area_distribution.operator_spend_controls
+  question: Operators pay for AI or SMS calls. What caps and usage views does the software give them?
+  severity: should
+  basis: practice
+  citations: []
+  note: 'Open WebUI rebuild gap: vendor spend caps fired although the operator pays.'
+- id: R1-G4-015
+  name: Distributed software needs hardened publish credentials
+  when: *id002
+  requires:
+    slot: area_distribution.publish_credentials
+  question: A stolen publish token lets an attacker ship malware under your name. How are publish credentials protected?
+  severity: must
+  basis: source
+  citations:
+  - source: NPM-TRUSTED
+    section: Trusted publishing
+  - source: OSPS
+    section: OSPS-AC-01.01
+  - source: CISA-NPM-2025
+    section: npm worm
+  - source: ADV-GHSA-4V29
+    section: malicious versions published
+- id: R1-G4-016
+  name: Distributed software needs release provenance
+  when: *id002
+  requires:
+    slot: area_distribution.release_provenance
+  question: How can users check which source and build produced a release?
+  severity: should
+  basis: source
+  citations:
+  - source: SLSA1
+    section: Build L2
+  - source: SSDF-1.1
+    section: PS.3.2
+  - source: OSPS
+    section: OSPS-DO-03.01
+- id: R1-G4-017
+  name: Distributed software needs release signing
+  when: *id002
+  requires:
+    slot: area_security.release_signing
+  question: How can users verify a downloaded release is genuine on every channel you publish to?
+  severity: must
+  basis: source
+  citations:
+  - source: OSPS
+    section: OSPS-BR-06.01
+  - source: SSDF-1.1
+    section: PS.2.1
+  note: Widens CR-OPS-101 (cli_tool only) to every distributed product.
+- id: R1-G4-018
+  name: Release signing needs key custody
+  when: *id002
+  requires:
+    slot: area_distribution.signing_key_custody
+  question: Where do signing keys live, and what is the plan if one leaks?
+  severity: should
+  basis: source
+  citations:
+  - source: SSDF-1.1
+    section: PS.2.1
+  - source: CS-SECRETS
+    section: Secrets management lifecycle
+  chain_from: R1-G4-017
+- id: R1-G4-019
+  name: Desktop apps need code signing and notarization
+  when:
+    node_type: product
+    condition: product.platforms has 'desktop'
+  requires:
+    slot: area_distribution.desktop_code_signing
+  question: Unsigned desktop apps are blocked or warned about by macOS and Windows. How are builds signed?
+  severity: must
+  basis: source
+  citations:
+  - source: APPLE-NOTARIZE
+    section: Notarizing macOS software before distribution
+  - source: ELECTRON-SIGN
+    section: Code Signing
+- id: R1-G4-020
+  name: Desktop apps need a safe auto-update path
+  when:
+    node_type: product
+    condition: product.platforms has 'desktop'
+  requires:
+    slot: area_distribution.auto_update_mechanism
+  question: How does the desktop app update itself without trusting a tampered download?
+  severity: should
+  basis: source
+  citations:
+  - source: TUF
+    section: Specification
+  - source: SSDF-1.2-IPD
+    section: PS.4
+- id: R1-G4-021
+  name: Desktop apps need shell hardening
+  when:
+    node_type: product
+    condition: product.platforms has 'desktop'
+  requires:
+    slot: area_security.desktop_shell_hardening
+  question: How is the desktop shell locked down (isolation, sandbox, navigation, external links)?
+  severity: should
+  basis: source
+  citations:
+  - source: ELECTRON-SEC
+    section: Security checklist
+  note: Zulip test proposal CR-DESKTOP-001.
+- id: R1-G4-022
+  name: Browser extensions must meet store rules
+  when:
+    node_type: product
+    condition: product.platforms has 'browser_extension'
+  requires:
+    slot: area_distribution.extension_store_compliance
+  question: Extension stores reject broad permissions and remote code. How does the extension comply?
+  severity: must
+  basis: source
+  citations:
+  - source: CWS-POLICY
+    section: Program policies
+  - source: CWS-RHC
+    section: No remotely hosted code
+  - source: AMO-POLICY
+    section: Add-on policies
+- id: R1-G4-023
+  name: Installed software states what it sends home
+  when: *id002
+  requires:
+    slot: area_distribution.vendor_endpoints
+  question: Which outside services does the installed software contact by default, and can each be turned off?
+  severity: should
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V13.1.1
+  - source: GDPR
+    section: Art. 13
+  note: Discourse, Immich, Zulip tests (phone-home to vendor services).
+- id: R1-G4-024
+  name: EU market software needs a Cyber Resilience Act decision
+  when:
+    node_type: area_distribution
+    condition: (product.regions_served has 'eu' or product.regions_served has 'global')
+  requires:
+    slot: area_distribution.eu_cra_applies
+  question: Software supplied commercially in the EU falls under the Cyber Resilience Act. Does it apply to you? (Not legal advice.)
+  severity: legal_conditional
+  basis: source
+  citations:
+  - source: EU-CRA
+    section: Art. 2, Art. 71
+- id: R1-G4-025
+  name: CRA products need a declared support period
+  when:
+    node_type: area_distribution
+    condition: area_distribution.eu_cra_applies = 'applies'
+  requires:
+    slot: area_distribution.cra_support_period
+  question: How long will each version get security updates?
+  severity: legal_conditional
+  basis: source
+  citations:
+  - source: EU-CRA
+    section: Art. 13(8)
+  chain_from: R1-G4-024
+- id: R1-G4-026
+  name: CRA products need a 24-hour vulnerability report path
+  when:
+    node_type: area_distribution
+    condition: area_distribution.eu_cra_applies = 'applies'
+  requires:
+    slot: area_distribution.cra_vulnerability_reporting
+  question: Who reports actively exploited vulnerabilities to the EU authorities within 24 hours?
+  severity: legal_conditional
+  basis: source
+  citations:
+  - source: EU-CRA
+    section: Art. 14
+  chain_from: R1-G4-024
+- id: R1-G4-027
+  name: Webhook senders publish egress IPs
+  when:
+    node_type: feature
+    kind: outbound_webhooks
+    condition: product.deployment_model in ['hosted_saas', 'hybrid']
+  requires:
+    slot: area_hosting.published_egress_ips
+  question: Customers often allowlist webhook sources. Will outbound calls come from fixed, published addresses?
+  severity: should
+  basis: practice
+  citations: []
+  note: Svix test (static source IP addresses).
+- id: R1-G4-028
+  name: Multi-tenant apps isolate tenants outside the database
+  when:
+    node_type: product
+    condition: product.tenancy_model in ['shared_teams_or_orgs', 'separate_deployment_per_customer'] and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  requires:
+    slot: area_hosting.tenant_isolation_outside_db
+  question: Row filters do not protect files, caches, queues or backups. How is each tenant kept apart there?
+  severity: must
+  basis: source
+  citations:
+  - source: AWS-SAAS-ISO
+    section: Tenant isolation
+  - source: ADV-GHSA-5J6V
+    section: cross-site backup access
+- id: R1-G4-029
+  name: Backups need access control
+  when:
+    node_type: product
+    condition: exists node_type = 'data_entity' and (product.deployment_model = 'self_hosted_by_customer' or area_admin.console_scope in ['built_in_admin_pages', 'separate_admin_app', 'internal_tool_builder'])
+  requires:
+    slot: area_reliability.backup_access_control
+  question: When backups can be made, downloaded or restored from the app, who may do it and how is a restore kept safe?
+  severity: should
+  basis: source
+  citations:
+  - source: ADV-GHSA-5J6V
+    section: backup path traversal
+  - source: ADV-GHSA-7XJR
+    section: restore injection
+  - source: ASVS5
+    section: V5.3.2
+- id: R1-G4-030
+  name: Preview deploys need their own domain
+  when:
+    node_type: area_hosting
+    condition: area_hosting.preview_deploys = true
+  requires:
+    slot: area_hosting.preview_domain
+  question: Previews under your main domain can get it blocklisted. Where are previews served?
+  severity: should
+  basis: source
+  citations:
+  - source: PSL
+    section: Public Suffix List
+  - source: ADV-IMMICH-SB
+    section: Safe Browsing flag
+  note: Immich test proposal CR-OPS-PREVIEW-001.
+- id: R1-G4-031
+  name: User content needs origin isolation
+  when:
+    node_type: product
+    condition: product.platforms has 'web' and (product.hosts_user_content = true or exists feature.kind = 'file_upload')
+  requires:
+    slot: area_security.origin_isolation
+  question: Uploaded files and user HTML on the app's own origin can run script with your users' sessions. Where are they served from?
+  severity: should
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V3.5.4
+  - source: ASVS5
+    section: V3.2.1
+  - source: ADV-CVE-2026-53943
+    section: origin sharing
+- id: R1-G4-032
+  name: Web and email output needs an encoding baseline
+  when:
+    node_type: product
+    condition: product.platforms has 'web' or product.sends_email = true
+  requires:
+    slot: area_security.output_encoding
+  question: How are plain user values made safe in pages, emails and scripts?
+  severity: must
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V1.2.1
+  - source: ADV-GHSA-X8MP
+    section: email HTML injection
+  - source: ADV-GHSA-V94M
+    section: email HTML injection
+- id: R1-G4-033
+  name: User content needs a trusted-HTML decision
+  when:
+    node_type: product
+    condition: product.platforms has 'web' and product.hosts_user_content = true
+  requires:
+    slot: area_security.trusted_html_roles
+  question: Can any role publish raw HTML or script, and is that accepted as a trust boundary?
+  severity: should
+  basis: source
+  citations:
+  - source: ASVS5
+    section: V15.1.5
+  note: 'Ghost test: staff may inject code by design; the catalog assumed everything is sanitized.'
+- id: R1-G4-034
+  name: Server apps need a route inventory check
+  when:
+    node_type: product
+    condition: exists node_type = 'action' and product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  requires:
+    slot: area_quality.route_inventory_check
+  question: Built apps can expose routes the plan never listed. How does CI compare served routes with planned actions?
+  severity: should
+  basis: source
+  citations:
+  - source: OWASP-API10
+    section: API9:2023
+  - source: ASVS5
+    section: V15.2.3
+  - source: ADV-GECKO-CALCOM
+    section: unplanned handler routes
+- id: R1-G4-035
+  name: CI must isolate untrusted contributor code
+  when:
+    node_type: area_quality
+  requires:
+    slot: area_quality.ci_untrusted_code_isolation
+  question: How does CI keep outside contributors' code away from secrets and write tokens?
+  severity: must
+  basis: source
+  citations:
+  - source: OSPS
+    section: OSPS-BR-01.03
+  - source: SCORECARD
+    section: Dangerous-Workflow
+  - source: ADV-GHSA-P3F6
+    section: repo takeover
+- id: R1-G4-036
+  name: CI pins third-party actions
+  when:
+    node_type: area_quality
+  requires:
+    slot: area_quality.ci_dependency_pinning
+  question: Are CI actions and images pinned so a hijacked tag cannot change them?
+  severity: should
+  basis: source
+  citations:
+  - source: SCORECARD
+    section: Pinned-Dependencies
+  - source: CISA-TJ-2025
+    section: tj-actions compromise
+- id: R1-G4-037
+  name: Builds need malicious-dependency controls
+  when:
+    node_type: area_security
+  requires:
+    slot: area_security.malicious_dependency_controls
+  question: Vulnerability scanners miss freshly poisoned packages. How are malicious releases kept out?
+  severity: should
+  basis: source
+  citations:
+  - source: OSPS
+    section: OSPS-VM-05.03
+  - source: CISA-NPM-2025
+    section: npm worm
+- id: R1-G4-038
+  name: Server apps need trusted-proxy handling
+  when:
+    node_type: product
+    condition: product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']
+  requires:
+    slot: area_hosting.trusted_proxies
+  question: Rate limits and IP blocks depend on the real client IP. How is it derived behind proxies?
+  severity: should
+  basis: source
+  citations:
+  - source: RFC7239
+    section: Section 8.1
+  - source: ADV-GHSA-QP4R
+    section: client IP spoofing
+- id: R1-G4-039
+  name: Security settings need guarded changes
+  when:
+    node_type: config_setting
+  requires:
+    slot: area_admin.security_setting_changes
+  question: Runtime settings can switch security off. Who may change them and what guards apply?
+  severity: should
+  basis: source
+  citations:
+  - source: OSCAL-80053
+    section: CM-5 Access Restrictions for Change
+  note: Discourse test (login_required, must_approve_users and similar runtime switches).
+- id: R1-G4-040
+  name: Security settings need per-value tests
+  when:
+    node_type: config_setting
+  requires:
+    slot: area_quality.setting_matrix_tests
+  question: Access rules change with these settings. Are the authorization tests run for each value?
+  severity: should
+  basis: practice
+  citations: []
+  note: Discourse test (login-required mode must re-check every public route).
+crosslink_rules:
+- id: XL-R1-G4-001
+  name: Every config setting is wired to what it changes
+  description: Each config_setting has at least one incoming configured_by or gated_by link, so checks know which nodes to test under each value.
+  applies_to: config_setting
+  query_hint: config_setting nodes with zero incoming configured_by and gated_by edges
+  severity: warning
+  basis: practice
+  citations: []
+- id: XL-R1-G4-002
+  name: Kill switches are real gates
+  description: Each feature listed in area_admin.kill_switches has an outgoing gated_by link to a config_setting or feature flag, so the switch exists in the design and not only in the list.
+  applies_to: area_admin
+  uses_slots:
+  - area_admin.kill_switches
+  query_hint: 'for each id in area_admin.kill_switches: the feature has a gated_by edge to a config_setting or feature'
+  severity: warning
+  basis: practice
+  citations: []
+proposals:
+- what: 'core.yaml: add "exists feature.kind = ''cli_tool''" to area_distribution.applies_when'
+  why: A plan can have a cli_tool feature without product.platforms has 'cli'; area_hosting.cli_distribution is now derived from area_distribution.release_channels, and release rules R1-G4-015..018 hang
+    on the area node.
+  citations: []
+- what: Named condition macros in cond.py (for example @server_software = deployment_model in [hosted_saas, self_hosted_by_customer, hybrid]; @vendor_operates = deployment_model in [hosted_saas, hybrid])
+  why: Round 1 g4 fixes repeat these two conditions on about 150 slots and 25 rules; a macro avoids drift when product.deployment_model gains values.
+  citations: []
+- what: 'product.deployment_model: make ''hybrid'' unambiguous (or split into product.vendor_operates_production and product.customers_self_host)'
+  why: 'Mastodon test: open-source self-hosted software that is also run as a hosted service. Today hybrid counts as vendor-operated (gets SLOs) but not as self-hosted (gets no area_distribution self-host
+    slots). g1 owns product.'
+  citations: []

@@ -1,0 +1,96 @@
+# Core vocabulary: node types and link types (hand-written, reviewed by Tim)
+# Layout: typed graph with a containment tree, the pattern used by requirements
+# traceability tools (DOORS, Jama, Polarion): the tree is what people read, typed links
+# carry reads/writes/reaches/verifies so a program can check completeness without AI.
+catalog_version: "1.1.0-draft"
+node_types:
+  - {id: product, name: Product, scope: singleton, layer: requirement, description: "The idea: purpose, users, scope, constraints, and the trigger facts that switch conditional rules on."}
+  - {id: user_role, name: User role, scope: per_item, layer: requirement, description: "A kind of user or client (visitor, member, admin, API client)."}
+  - {id: feature, name: Feature, scope: per_item, layer: requirement, description: "A capability, typed by feature kind; holds acceptance criteria."}
+  - {id: journey, name: Journey, scope: per_item, layer: requirement, description: "An end-to-end path one role takes through the app, as ordered steps; used by walkthrough checks."}
+  - {id: screen, name: Screen, scope: per_item, layer: design, description: "A page, view, dialog or CLI output the user sees."}
+  - {id: data_entity, name: Data entity, scope: per_item, layer: design, description: "A stored record type."}
+  - {id: data_field, name: Data field, scope: per_item, layer: design, description: "One field of an entity."}
+  - {id: action, name: Action, scope: per_item, layer: design, description: "A server operation: API endpoint, server action, CLI command or inbound webhook."}
+  - {id: event_type, name: Event type, scope: per_item, layer: design, description: "A named event the app emits or consumes (webhook event, realtime topic, domain event)."}
+  - {id: data_source, name: Data source, scope: per_item, layer: design, description: "An external database or data store that users or tenants connect and the app queries on their behalf (BI tools, sync tools). Added round 1 (Metabase test)."}
+  - {id: config_setting, name: Config setting, scope: per_item, layer: design, description: "A runtime setting an operator or tenant admin can change that alters behaviour or security (e.g. login required, approval of new users). Added round 1 (Discourse test)."}
+  - {id: client_app, name: Client app, scope: per_item, layer: design, description: "A program the app ships to run on someone else's device or server: mobile app, desktop app, CLI binary, browser extension, SDK, self-hosted server package. Added round 1 (Immich, gh, Svix tests)."}
+  - {id: service_component, name: Service component, scope: per_item, layer: design, description: "A separately deployed part of the system: web server, worker, ML service, realtime server, queue, database. Added round 1 (Immich, Zulip tests)."}
+  - {id: integration, name: Integration, scope: per_item, layer: design, description: "A third-party service the app calls or is called by."}
+  - {id: notification, name: Notification, scope: per_item, layer: design, description: "An email, SMS, push or in-app message."}
+  - {id: background_job, name: Background job, scope: per_item, layer: design, description: "Scheduled or queued work with no user waiting."}
+  - {id: ai_feature, name: AI feature, scope: per_item, layer: design, description: "A feature that calls an AI model."}
+  - {id: area_hosting, name: Hosting and deploy, scope: singleton, layer: design}
+  - {id: area_observability, name: Observability, scope: singleton, layer: design}
+  - {id: area_reliability, name: Reliability and recovery, scope: singleton, layer: design}
+  - {id: area_performance, name: Performance, scope: singleton, layer: design}
+  - {id: area_security, name: Security baseline, scope: singleton, layer: design}
+  - {id: area_privacy_legal, name: Privacy and legal, scope: singleton, layer: design}
+  - {id: area_accessibility, name: Accessibility, scope: singleton, layer: design}
+  - {id: area_i18n, name: Languages and locales, scope: singleton, layer: design}
+  - {id: area_admin, name: Admin and operations, scope: singleton, layer: design}
+  - {id: area_billing, name: Billing, scope: singleton, layer: design, applies_when: "product.paid = true or exists feature.kind = 'checkout_cart'"}
+  - {id: area_email_delivery, name: Email delivery, scope: singleton, layer: design, applies_when: "product.sends_email = true or exists notification.channel = 'email'"}
+  - {id: area_mobile_release, name: Mobile release, scope: singleton, layer: design, applies_when: "product.platforms has 'ios' or product.platforms has 'android'"}
+  - {id: area_web_presence, name: Web presence, scope: singleton, layer: design, applies_when: "product.public_web_pages = true"}
+  - {id: area_support, name: Support, scope: singleton, layer: design}
+  - {id: area_quality, name: Quality and testing, scope: singleton, layer: design}
+  - {id: area_analytics, name: Product analytics, scope: singleton, layer: design}
+  - {id: area_distribution, name: Distribution and releases, scope: singleton, layer: design, applies_when: "product.deployment_model = 'self_hosted_by_customer' or product.platforms has 'desktop' or product.platforms has 'cli' or product.platforms has 'browser_extension' or exists node_type = 'client_app'", description: "Software that others install and run: release channels, versioning and upgrade contract, signing and provenance, update checks, telemetry to the vendor, first-run setup, supported versions, security advisories. Added round 1 (Mastodon, Immich, Discourse, Medusa, gh tests)."}
+  - {id: milestone, name: Milestone, scope: per_item, layer: build, description: "A unit of build work that delivers design nodes."}
+  - {id: check, name: Check, scope: per_item, layer: verify, description: "A runnable verification of a milestone or node."}
+
+# from / to use node type ids; '*design' = any requirement or design layer node; '*any' = any node
+link_types:
+  - {id: contains, from: ["*any"], to: ["*any"], description: "Parent to child in the tree."}
+  - {id: navigates_to, from: [screen], to: [screen]}
+  - {id: entry_point, from: [screen, notification, feature, journey], to: [screen], description: "How a user arrives at a screen (inverse helper)."}
+  - {id: shows, from: [screen], to: [data_entity, data_field]}
+  - {id: calls, from: [screen, background_job, ai_feature, integration, action], to: [action]}
+  - {id: reads, from: [action, background_job, ai_feature], to: [data_entity, data_field]}
+  - {id: writes, from: [action, background_job, ai_feature], to: [data_entity, data_field]}
+  - {id: allowed_for, from: [action, screen, feature], to: [user_role]}
+  - {id: owned_by, from: [data_entity], to: [user_role, data_entity]}
+  - {id: references, from: [data_field], to: [data_entity]}
+  - {id: uses, from: [feature, action, background_job, ai_feature, notification], to: [integration]}
+  - {id: delivered_by, from: [notification], to: [integration]}
+  - {id: sends, from: [action, background_job], to: [notification]}
+  - {id: addressed_to, from: [notification], to: [user_role]}
+  - {id: links_to, from: [notification], to: [screen]}
+  - {id: triggers, from: [action, event_type], to: [background_job, notification]}
+  - {id: emits, from: [action, background_job], to: [event_type]}
+  - {id: subscribes_to, from: [integration, background_job, action], to: [event_type]}
+  - {id: invokes, from: [action, background_job], to: [ai_feature]}
+  - {id: exposes_tool, from: [ai_feature], to: [action]}
+  - {id: exports, from: [feature, action, background_job], to: [data_entity]}
+  - {id: erases, from: [feature, action, background_job], to: [data_entity]}
+  - {id: depends_on, from: [milestone, feature], to: [milestone, feature]}
+  - {id: conflicts_with, from: [feature], to: [feature]}
+  - {id: performed_by, from: [journey], to: [user_role]}
+  - {id: step, from: [journey], to: [screen, action, notification], ordered: true, description: "Ordered journey step; carries seq."}
+  - {id: implies, from: ["*any"], to: ["*any"], description: "Companion created by a rule; carries rule id."}
+  - {id: delivers, from: [milestone], to: ["*design"]}
+  - {id: verifies, from: [check], to: ["*any"]}
+  # added round 1 from app tests
+  - {id: enforces, from: [action, background_job, notification, ai_feature, screen], to: [data_entity], description: "This reader applies the entity's access and visibility rules (checked: every reads/shows of a restricted entity needs it). Discourse, Immich, Ghost, Open WebUI, Zulip advisories."}
+  - {id: derived_from, from: [data_entity, data_field], to: [data_entity, data_field], description: "A derived copy (thumbnail, edit, embedding, search index, cache, export file) that must follow its source's access and deletion."}
+  - {id: returns, from: [action], to: [data_field], description: "Fields an action returns; checked against field read roles."}
+  - {id: scoped_by, from: [data_entity], to: [data_entity], description: "A visibility partition inside a tenant (sales channel, workspace, project)."}
+  - {id: gated_by, from: [action, screen, feature], to: [feature, config_setting], description: "Only available when that feature or setting is on; every path to the same capability must share the gate."}
+  - {id: configured_by, from: ["*design"], to: [config_setting]}
+  - {id: listens_to, from: [screen, client_app, integration, background_job], to: [event_type]}
+  - {id: delivered_to, from: [event_type], to: [user_role]}
+  - {id: compensates, from: [action, background_job], to: [action, background_job], description: "Undo step for a multi-step operation that can fail part-way."}
+  - {id: runs_on, from: [action, background_job, ai_feature, screen], to: [service_component, client_app]}
+  - {id: connects_to, from: [feature, action, background_job, ai_feature], to: [data_source]}
+
+severities:
+  companion: [must, should, legal_conditional]
+  crosslink: [error, warning]
+default_policies: [ask, draft, default_accept, derive]
+# ask = the user decides (a real choice); draft = the AI drafts it from the idea and the user reviews in bulk (not a question);
+# default_accept = pre-filled standard answer confirmed in bulk; derive = computed from other slots or links
+value_types: [text, enum, enum_list, bool, number, duration, ref, ref_list, url, json]
+source_aliases:
+  APPLE-ASRG: APPLE-ARG

@@ -1,0 +1,28 @@
+author: r2_d
+# Round 2 reviser d (findings 8, 44-49, blind-fill). New items only; changes to existing slots are in build/fixes_r2_d.yaml.
+authoring_rules:
+  - id: AR-R2D-01
+    rule: >-
+      Every slot carries review_group, one of: product_scope, identity, screens, data, server, security_baseline,
+      privacy, billing, commerce, ops, release, accessibility, i18n, quality, build, ai, content, notifications,
+      integrations, analytics, support. The review screen lists default_accept and draft values by group so a person
+      reviews one subject at a time; derive values are listed only where they differ from their source.
+    applies_to: all slots (field review_group)
+    program_check: merge lint - review_group present on every slot and in the list above.
+    basis: practice
+  - id: AR-R2D-02
+    rule: >-
+      A per-item slot with default_policy derive and an inherits_from path copies the value of that path (an area or
+      product slot, or a related node's slot). The plan stores a per-item value only when it differs from the source,
+      and the review list shows only those differences.
+    applies_to: slots with inherits_from
+    program_check: merge lint - inherits_from names an existing slot; per-item value equal to the inherited value is not stored.
+    basis: practice
+  - id: AR-R2D-03
+    rule: >-
+      A slot that can legitimately not apply on a node is answered Not needed with a one-line reason (for example
+      "top-level record owned by the user account"), never left blank and never answered with an invented value.
+      Such slots have not_needed_allowed true.
+    applies_to: slots with not_needed_allowed true
+    program_check: plan lint - every not_needed answer has a non-empty reason.
+    basis: practice

@@ -1,0 +1,262 @@
+[
+ {
+  "id": "data_field.location_precision",
+  "node_type": "data_field",
+  "name": "Location precision",
+  "question": "How precise is the stored location, and is it ever shown to other users?",
+  "guidance": "Store only the precision needed (city vs exact); exact location of a person is sensitive and needs a clear purpose and consent where required.",
+  "value_type": "text",
+  "applies_when": "data_field.type = 'geo_point'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "integration.baa_required",
+  "node_type": "integration",
+  "name": "Business associate agreement",
+  "question": "Is a HIPAA business associate agreement in place with this provider?",
+  "guidance": "Required when the provider will create, receive, keep or send PHI for you; pick a provider that signs BAAs. Not legal advice.",
+  "value_type": "text",
+  "applies_when": "integration.personal_data_sent = 'health_phi'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "integration.monthly_budget",
+  "node_type": "integration",
+  "name": "Monthly budget and alert",
+  "question": "What is the monthly budget for this service, and when does someone get alerted?",
+  "guidance": "Amount, alert thresholds (e.g. 50/80/100%), who is alerted, and whether a hard cap is set at the provider.",
+  "value_type": "text",
+  "applies_when": "always",
+  "default_policy": "ask"
+ },
+ {
+  "id": "notification.postal_address",
+  "node_type": "notification",
+  "name": "Physical postal address",
+  "question": "Which postal address appears in this commercial email's footer?",
+  "guidance": "A valid street address, registered PO box or private mailbox of the sender. Not legal advice.",
+  "value_type": "text",
+  "applies_when": "notification.channel = 'email' and notification.purpose_class = 'marketing'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "notification.sms_sender_registration",
+  "node_type": "notification",
+  "name": "Sender registration",
+  "question": "Which sending number type is used and is it registered with the carriers (US 10DLC brand and campaign, toll-free verification, or short code)?",
+  "guidance": "US A2P traffic from 10-digit numbers needs brand and campaign registration through the SMS provider before launch; approval takes days.",
+  "value_type": "text",
+  "applies_when": "notification.channel = 'sms'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "notification.voice_consent",
+  "node_type": "notification",
+  "name": "Automated call consent",
+  "question": "For automated, prerecorded or AI-voice calls, what consent covers this call?",
+  "guidance": "Prior express consent for calls to mobiles; prior express written consent for marketing. Not legal advice.",
+  "value_type": "text",
+  "applies_when": "notification.channel = 'voice_call'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "ai_feature.high_risk_human_review",
+  "node_type": "ai_feature",
+  "name": "Qualified human review",
+  "question": "Who reviews AI output before it reaches people in the high-risk domain, and can they change it?",
+  "guidance": "A qualified role with authority to edit or reject before delivery; for automated decisions with significant effects, a way to contest and get human review.",
+  "value_type": "text",
+  "applies_when": "ai_feature.high_risk_domain != 'none'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "data_source.who_connects",
+  "node_type": "data_source",
+  "name": "Who may add connections",
+  "question": "Who may connect a new database - only the operator, tenant admins, or any user?",
+  "guidance": "The real trade-off is reach versus risk; letting tenants or users connect arbitrary hosts turns the app into a network pivot and a driver-exploit surface, so it needs network_reachability limits.",
+  "value_type": "enum",
+  "enum_values": [
+   "operator_only",
+   "tenant_admin",
+   "any_user"
+  ],
+  "applies_when": "always",
+  "default_policy": "ask"
+ },
+ {
+  "id": "ai_feature.biometric_consent",
+  "node_type": "ai_feature",
+  "name": "Consent for biometric processing",
+  "question": "How do people agree before their faces or voices are recognised, and what about people in photos or recordings who are not users?",
+  "guidance": "State the consent step (off by default, explicit opt-in with written notice of purpose and retention where BIPA applies; explicit consent under GDPR Art. 9(2)(a)), whether processing is per user or for a whole library, and the position on non-user subjects. This records a decision; it is not legal advice.",
+  "value_type": "text",
+  "applies_when": "ai_feature.biometric_identification = true",
+  "default_policy": "ask"
+ },
+ {
+  "id": "notification.commercial_primary_purpose",
+  "node_type": "notification",
+  "name": "Is the newsletter mainly promotional",
+  "question": "Is the main purpose of this editorial email to promote your own products or paid tiers, rather than to deliver content people signed up for?",
+  "guidance": "If yes, treat it as marketing (purpose_class marketing) so the commercial-email rules apply; editorial issues with an occasional upgrade link are usually not, but this records your decision and is not legal advice.",
+  "value_type": "bool",
+  "applies_when": "notification.purpose_class = 'editorial_content'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "data_entity.sync_conflict_resolution",
+  "node_type": "data_entity",
+  "name": "Offline edit conflicts",
+  "question": "If two devices change this record while offline, how is the conflict settled?",
+  "guidance": "server_wins / last edit wins (by server receipt), field-level merge (different fields both kept), CRDT merge (text, lists), or a manual review queue. Money, stock and approvals should never use silent last-write-wins.",
+  "value_type": "enum",
+  "enum_values": [
+   "server_wins",
+   "last_edit_wins_by_server_time",
+   "field_level_merge",
+   "crdt_merge",
+   "manual_review_queue",
+   "append_only_no_conflict"
+  ],
+  "applies_when": "exists feature.kind = 'offline_sync' and data_entity.sync_direction = 'two_way'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "user_role.partition_role_combination",
+  "node_type": "user_role",
+  "name": "How workspace and project roles combine",
+  "question": "When someone has a workspace (tenant) role and a different project (partition) role, which one decides each permission?",
+  "guidance": "State: the partition role is capped by the tenant role; whether tenant admins get implicit access to every partition; whether guests are limited per partition. Checks must use the combined result.",
+  "value_type": "text",
+  "applies_when": "user_role.tenant_scope = 'per_partition' or (user_role.tenant_scope = 'per_tenant' and exists data_entity.partitioned = true)",
+  "default_policy": "ask"
+ },
+ {
+  "id": "client_app.device_support_period",
+  "node_type": "client_app",
+  "name": "Published security update period",
+  "question": "For how long will security updates be provided, and where is the end date published?",
+  "guidance": "UK PSTI requires publishing the minimum period of security updates at the point of sale; the EU CRA requires a support period of at least five years in most cases.",
+  "value_type": "text",
+  "applies_when": "client_app.kind = 'device_firmware'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "background_job.pipeline_load_semantics",
+  "node_type": "background_job",
+  "name": "How results are written",
+  "question": "How does the step write its output so a rerun or retry does not duplicate or lose data?",
+  "guidance": "Append-only needs dedupe keys; upsert/merge on a natural key; partition overwrite; full refresh.",
+  "value_type": "enum",
+  "enum_values": [
+   "append_with_dedupe_key",
+   "idempotent_upsert_merge",
+   "partition_overwrite",
+   "full_refresh"
+  ],
+  "applies_when": "background_job.job_kind = 'data_pipeline_step'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "background_job.pipeline_freshness_target",
+  "node_type": "background_job",
+  "name": "Freshness target",
+  "question": "How old may the output data be at most before it counts as late?",
+  "guidance": "The data equivalent of an SLO; drives alerts.",
+  "value_type": "duration",
+  "applies_when": "background_job.job_kind = 'data_pipeline_step'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "background_job.pipeline_personal_data",
+  "node_type": "background_job",
+  "name": "Personal data in the pipeline",
+  "question": "Does the pipeline copy personal data into the warehouse, and how is it minimised, masked and deleted on request?",
+  "guidance": "Mask or pseudonymise where analysis does not need identity; propagate erasure to derived datasets; restrict warehouse access.",
+  "value_type": "text",
+  "applies_when": "background_job.job_kind = 'data_pipeline_step' and (exists data_entity.contains_personal_data = true)",
+  "default_policy": "ask"
+ },
+ {
+  "id": "client_app.ext_store_targets",
+  "node_type": "client_app",
+  "name": "Extension stores",
+  "question": "Which browser stores will the extension ship in?",
+  "guidance": "Each store has its own review: Chrome Web Store, Firefox AMO (source code submission for minified code), Edge Add-ons, Safari (via App Store).",
+  "value_type": "enum_list",
+  "enum_values": [
+   "chrome_web_store",
+   "firefox_amo",
+   "edge_addons",
+   "safari_app_store",
+   "self_hosted_enterprise"
+  ],
+  "applies_when": "client_app.kind = 'browser_extension'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "client_app.ext_user_data_use",
+  "node_type": "client_app",
+  "name": "Use of browsing and user data",
+  "question": "Which user data does the extension read (pages, history, form input), and is it used only for the stated purpose, disclosed, and never sold?",
+  "guidance": "Chrome Limited Use: data only for the single purpose, no transfer for ads or sale, no human reading except stated exceptions; disclose in the privacy fields and policy.",
+  "value_type": "text",
+  "applies_when": "client_app.kind = 'browser_extension'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "client_app.voice_platforms",
+  "node_type": "client_app",
+  "name": "Voice platforms",
+  "question": "Which voice platforms does it run on?",
+  "guidance": "Google Assistant Conversational Actions were shut down in June 2023 and are not offered. Siri works through App Intents in an iOS app.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "alexa_skill",
+   "apple_app_intents",
+   "telephony_ivr",
+   "own_device_assistant"
+  ],
+  "applies_when": "client_app.kind = 'voice_skill'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "client_app.voice_invocation_name",
+  "node_type": "client_app",
+  "name": "Invocation name",
+  "question": "What do people say to open it, and does the name meet the platform's naming rules?",
+  "guidance": "Alexa invocation names must follow Amazon's invocation name requirements (no brand names you do not own, no wake words, easy to say).",
+  "value_type": "text",
+  "applies_when": "client_app.kind = 'voice_skill' and client_app.voice_platforms has 'alexa_skill'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "client_app.voice_recordings",
+  "node_type": "client_app",
+  "name": "Voice recordings and transcripts",
+  "question": "Does the app receive audio or transcripts of what people say, how long are they kept, and can people delete them?",
+  "guidance": "Utterances are personal data and may capture other people in the room; keep the minimum, state retention and deletion.",
+  "value_type": "text",
+  "applies_when": "client_app.kind = 'voice_skill'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "ai_feature.education_ai_use",
+  "node_type": "ai_feature",
+  "name": "Education AI use",
+  "question": "In education, what does this AI feature do - decide admission or placement, evaluate learning outcomes (grading), decide the level of education someone gets, watch test-takers for cheating, read emotions, or only support without deciding?",
+  "guidance": "The first four are high-risk uses in the EU (AI Act Annex III point 3). Inferring emotions of learners is banned in the EU (Art. 5(1)(f)) and must not be built for EU users.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "admission_or_placement",
+   "evaluate_learning_outcomes",
+   "decide_education_level",
+   "monitor_test_behaviour",
+   "emotion_recognition",
+   "support_only"
+  ],
+  "applies_when": "ai_feature.high_risk_domain = 'education'",
+  "default_policy": "ask"
+ }
+]

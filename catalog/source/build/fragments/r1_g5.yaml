@@ -1,0 +1,2384 @@
+# onplan requirements fragment r1_g5 (round 1, group g5): legal, commerce, mobile release, email, web presence, analytics
+# New commerce feature kinds (product_catalog, promotions, price_lists, returns_exchanges, order_management, stored_value,
+# gift_purchases, usage_credits, agent_payments) and their companion rules, from the Medusa, Ghost, Cal.com, Immich,
+# Mastodon, Zulip, gh-cli and Metabase app tests (round1_inputs.md).
+author: r1_g5
+sources:
+- id: EU-CRD
+  name: Directive 2011/83/EU on consumer rights (read on legislation.gov.uk article pages)
+  version: 2011/83/EU as published (article pages read for Arts 8, 9, 13, 16)
+  publisher: European Parliament and Council
+  kind: law
+  url: https://www.legislation.gov.uk/eudr/2011/83/contents
+  retrieved: '2026-12-23'
+  note: EU original at https://eur-lex.europa.eu/eli/dir/2011/83/oj; legislation.gov.uk copy used because eur-lex was rate limited. Art 6(1)(h) and Annex I(B) titles confirmed from the table of contents
+    only.
+- id: EU-PID
+  name: Directive 98/6/EC on price indication, Art 6a as inserted by Directive (EU) 2019/2161
+  version: consolidated 2022-05-28
+  publisher: European Parliament and Council
+  kind: law
+  url: https://eur-lex.europa.eu/eli/dir/1998/6/2022-05-28/eng
+  retrieved: '2026-12-23'
+  note: Art 6a text not served by eur-lex in this session (rate limit); substance (prior price = lowest price in at least the previous 30 days; member-state options for perishables, goods on sale under
+    30 days, progressive reductions) confirmed on the European Commission e-Justice summary https://webgate.ec.europa.eu/e-justice/599/EN/price_indication_directive_986
+- id: REG-E-GIFT
+  name: 12 CFR 1005.20 Requirements for gift cards and gift certificates (Regulation E)
+  publisher: Consumer Financial Protection Bureau (via Cornell LII)
+  kind: regulation
+  url: https://www.law.cornell.edu/cfr/text/12/1005.20
+  retrieved: '2026-12-23'
+- id: FTC-MAILORDER
+  name: 16 CFR Part 435 Mail, Internet, or Telephone Order Merchandise Rule
+  publisher: Federal Trade Commission (via Cornell LII)
+  kind: regulation
+  url: https://www.law.cornell.edu/cfr/text/16/435.2
+  retrieved: '2026-12-23'
+- id: TX-CUBI
+  name: Texas Business and Commerce Code 503.001 Capture or use of biometric identifier
+  publisher: State of Texas
+  kind: law
+  url: https://statutes.capitol.texas.gov/Docs/BC/htm/BC.503.htm
+  retrieved: '2026-12-23'
+  note: Section text read on texas.public.law (the official site served only its index page).
+- id: GPLAY-PHOTO
+  name: 'Google Play: Details on Google Play''s Photo and Video Permissions policy'
+  publisher: Google
+  kind: platform_policy
+  url: https://support.google.com/googleplay/android-developer/answer/14115180
+  retrieved: '2026-12-23'
+- id: GPLAY-FGS
+  name: 'Google Play: Understanding foreground service and full-screen intent requirements'
+  publisher: Google
+  kind: platform_policy
+  url: https://support.google.com/googleplay/android-developer/answer/13392821
+  retrieved: '2026-12-23'
+- id: GPLAY-BGLOC
+  name: 'Google Play: Access to location in the background (permissions declaration)'
+  publisher: Google
+  kind: platform_policy
+  url: https://support.google.com/googleplay/android-developer/answer/9799150?hl=en
+  retrieved: '2026-12-23'
+- id: ANDROID-FGS-TYPES
+  name: 'Android developers: Foreground service types'
+  publisher: Google
+  kind: vendor_doc
+  url: https://developer.android.com/develop/background-work/services/fgs/service-types
+  retrieved: '2026-12-23'
+- id: ANDROID-HIBERNATION
+  name: 'Android developers: App hibernation (auto-reset of permissions for unused apps)'
+  publisher: Google
+  kind: vendor_doc
+  url: https://developer.android.com/topic/performance/app-hibernation
+  note: 'UNVERIFIED: URL from search results, page not read in round 1.'
+- id: APPLE-LNP
+  name: 'Apple TN3179: Understanding local network privacy'
+  publisher: Apple
+  kind: vendor_doc
+  url: https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy
+  retrieved: '2026-12-23'
+- id: APPLE-ATT
+  name: 'Apple: NSUserTrackingUsageDescription (App Tracking Transparency)'
+  publisher: Apple
+  kind: vendor_doc
+  url: https://developer.apple.com/documentation/bundleresources/information-property-list/nsusertrackingusagedescription
+  retrieved: '2026-12-23'
+- id: RFC4287
+  name: The Atom Syndication Format (RFC 4287)
+  publisher: IETF
+  kind: spec
+  url: https://www.rfc-editor.org/rfc/rfc4287
+  retrieved: '2026-12-23'
+- id: STRIPE-HOLD
+  name: 'Stripe: Place a hold on a payment method'
+  publisher: Stripe
+  kind: vendor_doc
+  url: https://docs.stripe.com/payments/place-a-hold-on-a-payment-method
+  retrieved: '2026-12-23'
+- id: STRIPE-CONNECT-CHARGES
+  name: 'Stripe: Understand how charges work in a Connect integration'
+  publisher: Stripe
+  kind: vendor_doc
+  url: https://docs.stripe.com/connect/charges
+  retrieved: '2026-12-23'
+- id: X402-V2
+  name: x402 protocol specification v2
+  publisher: x402 Foundation
+  kind: spec
+  url: https://raw.githubusercontent.com/x402-foundation/x402/main/specs/x402-specification-v2.md
+  retrieved: '2026-12-23'
+- id: ADV-CVE-2026-70589
+  name: 'Ghost CVE-2026-70589: archived offers can still be redeemed'
+  publisher: GitLab advisory database
+  kind: advisory
+  url: https://advisories.gitlab.com/npm/ghost/CVE-2026-70589/
+  retrieved: '2026-12-23'
+  note: URL from build/apptests/ghost.yaml
+- id: ADV-CVE-2026-59817
+  name: 'Ghost CVE-2026-59817: paid gift memberships obtained through the donations checkout'
+  publisher: GitLab advisory database
+  kind: advisory
+  url: https://advisories.gitlab.com/npm/ghost/CVE-2026-59817/
+  retrieved: '2026-12-23'
+  note: URL from build/apptests/ghost.yaml
+- id: ADV-MEDUSA-17598
+  name: 'Medusa issue #17598: promotion spend budget checked per adjustment, rejected at completion'
+  publisher: medusajs/medusa
+  kind: advisory
+  url: https://github.com/medusajs/medusa/issues/17598
+  retrieved: '2026-12-23'
+  note: URL from build/apptests/medusa.yaml
+- id: ADV-MEDUSA-16997
+  name: 'Medusa issue #16997: revertUsage updates campaign budget without row locks'
+  publisher: medusajs/medusa
+  kind: advisory
+  url: https://github.com/medusajs/medusa/issues/16997
+  retrieved: '2026-12-23'
+  note: URL from build/apptests/medusa.yaml
+- id: ADV-IMMICH-23057
+  name: 'Immich issue #23057: Android app silently stops seeing new photos after permission auto-reset'
+  publisher: immich-app/immich
+  kind: advisory
+  url: https://github.com/immich-app/immich/issues/23057
+  retrieved: '2026-12-23'
+  note: URL from build/apptests/immich.yaml
+- id: GDPR
+  name: Regulation (EU) 2016/679 (General Data Protection Regulation)
+  publisher: European Parliament and Council
+  kind: law
+  url: https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng
+- id: DSA
+  name: Regulation (EU) 2022/2065 Digital Services Act (read on springlex.eu mirror of OJ L 277)
+  publisher: European Parliament and Council
+  kind: law
+  url: https://www.springlex.eu/en/packages/dsa/dsa-regulation/
+  retrieved: '2026-12-23'
+  note: Art 27 read on https://www.springlex.eu/en/packages/dsa/dsa-regulation/article-27/ in round 1.
+- id: APPLE-ARG
+  name: App Store Review Guidelines
+  publisher: Apple
+  kind: platform_policy
+  url: https://developer.apple.com/app-store/review/guidelines/
+- id: GMAIL-SENDER
+  name: Gmail Email sender guidelines
+  publisher: Google
+  kind: platform_policy
+  url: https://support.google.com/mail/answer/81126?hl=en
+- id: RFC8058
+  name: Signaling One-Click Functionality for List Email Headers (RFC 8058)
+  publisher: IETF
+  kind: spec
+  url: https://datatracker.ietf.org/doc/html/rfc8058
+- id: SCHEMAORG
+  name: schema.org vocabulary
+  publisher: schema.org
+  kind: dataset
+  url: https://github.com/schemaorg/schemaorg/blob/main/data/schema.ttl
+- id: STRIPE-IDEMP
+  name: 'Stripe API: Idempotent requests'
+  publisher: Stripe
+  kind: vendor_doc
+  url: https://docs.stripe.com/api/idempotent_requests
+- id: STRIPE-WEBHOOKS
+  name: 'Stripe: Receive Stripe events in your webhook endpoint'
+  publisher: Stripe
+  kind: vendor_doc
+  url: https://docs.stripe.com/webhooks
+- id: WCAG22
+  name: Web Content Accessibility Guidelines (WCAG) 2.2
+  publisher: W3C
+  kind: standard
+  url: https://www.w3.org/TR/WCAG22/
+- id: ADV-CVE-2026-157898
+  name: Medusa CVE-2026-157898 store routes expand products without sales-channel scoping
+  publisher: vulnpocalypse.ch (aggregator)
+  kind: advisory
+  url: https://vulnpocalypse.ch/cve/CVE-2026-157898
+  retrieved: '2026-12-23'
+- id: BIPA
+  name: Illinois Biometric Information Privacy Act, 740 ILCS 14
+  publisher: Illinois General Assembly
+  kind: law
+  url: https://www.ilga.gov/Documents/legislation/ilcs/documents/074000140K15.htm
+  retrieved: '2026-12-23'
+  note: Section 15 page read in round 1 by r1_g5 (retention policy 15(a), written release 15(b), no profit 15(c), disclosure limits 15(d), care 15(e)); added here as a verified alternate URL for the r1_g3
+    source.
+feature_kinds:
+- id: product_catalog
+  name: Product catalog
+  description: 'Products sold by the shop: option matrix and variants (SKU, barcode), publish status, categories and collections, physical attributes, per-channel availability. Medusa test.'
+  basis: source
+  citations:
+  - source: SCHEMAORG
+    section: Product, ProductGroup (variesBy, hasVariant)
+- id: promotions
+  name: Promotions and discounts
+  description: Automatic and code promotions (percentage, fixed, buy X get Y, free shipping) with rules, campaigns, start/end dates and budgets (spend, uses, per customer). Replaces the single area_billing.coupons
+    text for shops. Medusa and Ghost tests.
+  basis: source
+  citations:
+  - source: EU-PID
+    section: Art 6a (prior price on announced reductions)
+  - source: ADV-MEDUSA-17598
+    section: spend budget checked per adjustment
+  - source: ADV-CVE-2026-70589
+    section: archived offers redeemable
+- id: price_lists
+  name: Price lists and conditional prices
+  description: Sale or override prices scheduled by date, limited to customer groups, regions or channels, quantity tiers, currency-specific prices and the rule that picks one price when several apply.
+    Medusa test.
+  basis: source
+  citations:
+  - source: EU-PID
+    section: Art 6a
+- id: returns_exchanges
+  name: Returns, exchanges and claims
+  description: Customer- or staff-started returns with reasons and windows, received vs damaged quantities, return shipping, refund amount and method; exchanges that settle a price difference; claims for
+    wrong or defective items. Medusa test.
+  basis: source
+  citations:
+  - source: EU-CRD
+    section: Art 9(1)-(2), Art 13(1),(3)
+- id: order_management
+  name: Order management
+  description: 'Order lifecycle after checkout: separate order, payment and fulfilment statuses, staff draft orders, confirmed order edits with versioning, settlement of amounts owed or overpaid, cancellation
+    that releases stock and voids or refunds payment, order transfer. Medusa test.'
+  basis: source
+  citations:
+  - source: FTC-MAILORDER
+    section: 16 CFR 435.2(b)-(c)
+    note: delay notice and cancellation with prompt refund
+- id: stored_value
+  name: Stored value (gift cards, store credit, points)
+  description: Purchasable gift cards that mint a code and balance, store credit accounts and loyalty points, redeemed at checkout. Medusa test.
+  basis: source
+  citations:
+  - source: REG-E-GIFT
+    section: 12 CFR 1005.20(a)-(e)
+- id: gift_purchases
+  name: Gift purchases
+  description: A buyer pays once for time-limited paid access or an item for someone else; delivered by a redemption link or token, possibly scheduled, with expiry and refund rules. Ghost test (CVE-2026-59817).
+  basis: source
+  citations:
+  - source: ADV-CVE-2026-59817
+    section: paid gift memberships via the donations checkout
+- id: usage_credits
+  name: Usage credits
+  description: Prepaid or monthly-allotted credits spent by costly actions (SMS, AI minutes, voice), with a balance ledger, low-balance warning and a rule for what happens at zero. Cal.com test.
+  basis: practice
+  citations: []
+- id: agent_payments
+  name: Agent and machine payments
+  description: Pay-per-request access for AI agents or programs over HTTP 402 (for example x402 with stablecoin settlement through a facilitator, or card-based machine payments). Ghost test.
+  basis: source
+  citations:
+  - source: X402-V2
+    section: 2 Core Payment Flow; 7 Facilitator Interface
+- id: newsletter
+  name: Newsletter
+  description: Content email (posts, issues) sent to people who subscribed to it, often per newsletter and per tier, with web and email versions. email_campaigns stays for promotional broadcasts. Ghost
+    test.
+  basis: source
+  citations:
+  - source: GMAIL-SENDER
+    section: Requirements for sending more than 5,000 messages per day
+  - source: RFC8058
+    section: '3.1'
+slots:
+- id: feature.product_catalog_variant_model
+  node_type: feature
+  name: Options and variants
+  question: How do options (size, colour) combine into the variants a shopper buys?
+  guidance: Draft the option list per product type and the rule that each option combination maps to at most one variant; a variant is the unit with its own SKU, price and stock.
+  value_type: text
+  applies_when: feature.kind = 'product_catalog'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Creating two variants with the same option values is rejected; every purchasable line points at one variant.
+  basis: source
+  citations:
+  - source: SCHEMAORG
+    section: ProductGroup variesBy / hasVariant
+- id: feature.product_catalog_identifiers
+  node_type: feature
+  name: SKU and handle uniqueness
+  question: Which product identifiers must be unique, and across what (shop, channel)?
+  guidance: 'Default: SKU, barcode (EAN/UPC) and URL handle unique per shop; handle changes keep a redirect from the old URL.'
+  value_type: text
+  applies_when: feature.kind = 'product_catalog'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: SKU, barcode and handle unique per shop; old handles redirect after a rename.
+  check_hint: Duplicate SKU or handle is rejected by a database constraint; renamed handle returns a redirect.
+  basis: practice
+  citations: []
+- id: feature.product_catalog_publish_states
+  node_type: feature
+  name: Publish states
+  question: Which states can a product be in, and which states can shoppers see?
+  guidance: 'Default: draft, published, archived; only published products in an active channel are visible or purchasable through any store route, including related-object expansion.'
+  value_type: text
+  applies_when: feature.kind = 'product_catalog'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: draft, published, archived; shoppers see only published products in their channel.
+  check_hint: Draft and archived products are absent from every store API response, search index and sitemap.
+  basis: practice
+  citations: []
+- id: feature.product_catalog_channel_scope
+  node_type: feature
+  name: Channel visibility
+  question: If products are sold through several channels or storefronts, how is each request limited to its own channel?
+  guidance: Draft how a storefront key or domain maps to a channel and state that every store route, including routes that expand products from collections, categories or tags, filters by that channel.
+  value_type: text
+  applies_when: feature.kind = 'product_catalog'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: A request with channel A credentials never returns products only in channel B, through any route or expansion.
+  basis: source
+  citations:
+  - source: ADV-CVE-2026-157898
+    section: store collection/category/tag routes expand products without sales channel scoping
+- id: feature.product_catalog_shipping_attributes
+  node_type: feature
+  name: Weight, size and customs fields
+  question: Which physical attributes must a shippable variant have before it can be sold?
+  guidance: 'Default: weight required when shipping is calculated by carrier; dimensions when the carrier needs them; HS code and country of origin when shipping across borders.'
+  value_type: text
+  applies_when: feature.kind = 'product_catalog' and exists feature.kind = 'shipping'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Weight required for carrier-calculated shipping; HS code and origin country required for cross-border shipping.
+  check_hint: Publishing a shippable variant without the required fields fails validation.
+  basis: practice
+  citations: []
+- id: feature.product_catalog_structured_data
+  node_type: feature
+  name: Product structured data
+  question: Do public product pages carry Product markup (name, image, price, availability)?
+  guidance: 'Default yes: schema.org Product with Offer (price, currency, availability) generated from the same data the page shows.'
+  value_type: text
+  applies_when: feature.kind = 'product_catalog' and product.public_web_pages = true
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: schema.org Product + Offer on every public product page, generated from live price and stock.
+  check_hint: Structured data validator passes on a product page; price and availability match the page.
+  basis: source
+  citations:
+  - source: SCHEMAORG
+    section: Product, Offer
+- id: feature.promotions_types
+  node_type: feature
+  name: Promotion types
+  question: Which kinds of promotion are offered?
+  guidance: 'Draft from the idea: code or automatic; percentage, fixed amount, buy X get Y, free shipping; applied to items, shipping or the order.'
+  value_type: enum_list
+  enum_values:
+  - code
+  - automatic
+  - percentage
+  - fixed_amount
+  - buy_x_get_y
+  - free_shipping
+  - tiered_spend
+  applies_when: feature.kind = 'promotions'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Each listed type has an end-to-end checkout test; unlisted types cannot be created.
+  basis: practice
+  citations: []
+- id: feature.promotions_stacking_policy
+  node_type: feature
+  name: Stacking
+  question: Can several promotions apply to one cart, and if so how?
+  guidance: 'Default: one code plus automatic promotions; when several apply to the same line the best single discount wins; never below zero.'
+  value_type: enum
+  enum_values:
+  - one_promotion_only
+  - best_single_per_line
+  - stack_all_capped
+  - explicit_rules
+  applies_when: feature.kind = 'promotions'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: best_single_per_line
+  check_hint: Applying two eligible promotions gives the result the policy states; no line goes below zero.
+  basis: practice
+  citations: []
+- id: feature.promotions_budget_scope
+  node_type: feature
+  name: Budgets and limits
+  question: Which limits can a campaign have (total spend, total uses, uses per customer, uses per cart)?
+  guidance: Draft the limits each campaign supports; each limit is a counter that checkout reads and updates.
+  value_type: text
+  applies_when: feature.kind = 'promotions'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Each limit is enforced at completion, not only when the cart is priced.
+  basis: source
+  citations:
+  - source: ADV-MEDUSA-17598
+    section: budget enforced at completion
+- id: feature.promotions_budget_evaluation
+  node_type: feature
+  name: Budget check
+  question: When a cart draws on a limited budget, how is the check done?
+  guidance: 'Default: sum every line adjustment in the cart that draws on the same budget; if the remainder is short, the promotion is not applied to the cart at all (no partial discount shown then rejected);
+    re-check and record usage in one atomic write at order completion.'
+  value_type: text
+  applies_when: feature.kind = 'promotions'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Sum all lines per budget; all-or-nothing; re-checked atomically at completion.
+  check_hint: A cart whose summed discount exceeds the remaining budget shows no discount, and two concurrent completions cannot push usage past the cap.
+  basis: source
+  citations:
+  - source: ADV-MEDUSA-17598
+    section: per-adjustment check vs summed usage
+  - source: ADV-MEDUSA-16997
+    section: concurrent usage updates
+- id: feature.promotions_usage_reversal
+  node_type: feature
+  name: Usage given back
+  question: When an order with a promotion is cancelled or returned, is the promotion usage given back?
+  guidance: 'Default: cancellation before fulfilment gives the use and budget back; returns do not; the reversal takes the same lock as the original usage update.'
+  value_type: text
+  applies_when: feature.kind = 'promotions'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Cancel before fulfilment reverts usage under the same lock; returns keep the usage.
+  check_hint: Concurrent cancel and checkout leave the counter consistent (test under parallel load).
+  basis: source
+  citations:
+  - source: ADV-MEDUSA-16997
+    section: revertUsage without row locks
+- id: feature.promotions_code_guessing_limits
+  node_type: feature
+  name: Code guessing limits
+  question: How are promotion codes protected from being guessed or shared beyond their limits?
+  guidance: 'Default: single-use codes are random (at least 8 characters from a 30+ symbol alphabet); failed code attempts are rate-limited per session and per IP.'
+  value_type: text
+  applies_when: feature.kind = 'promotions'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Random single-use codes; failed attempts limited to 10 per hour per session and IP.
+  check_hint: Repeated wrong codes are throttled; generated codes are not sequential.
+  basis: practice
+  citations: []
+- id: feature.promotions_schedule_time_zone
+  node_type: feature
+  name: Campaign time zone
+  question: In which time zone do campaign start and end times apply?
+  guidance: 'Default: the shop''s time zone, stored as UTC instants; the admin screen shows the zone.'
+  value_type: text
+  applies_when: feature.kind = 'promotions'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Shop's configured time zone; stored as UTC.
+  check_hint: A campaign ending at 23:59 shop time stops applying at that instant.
+  basis: practice
+  citations: []
+- id: feature.price_lists_selection_rule
+  node_type: feature
+  name: Which price wins
+  question: When several prices apply to the same item (base, sale, customer group, quantity tier), which one is charged?
+  guidance: 'Default: the lowest applicable price for the customer, region, currency and quantity; override lists with explicit priority win over sale lists.'
+  value_type: text
+  applies_when: feature.kind = 'price_lists'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Lowest applicable price; explicit override lists take priority.
+  check_hint: A test matrix of overlapping lists gives the stated price for each case.
+  basis: practice
+  citations: []
+- id: feature.price_lists_conditions
+  node_type: feature
+  name: Price list conditions
+  question: What can limit a price list (customer group, region, channel, currency, date range)?
+  guidance: Draft the conditions supported and how customer groups are assigned.
+  value_type: text
+  applies_when: feature.kind = 'price_lists'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: A customer outside a list's conditions never sees or pays its price.
+  basis: practice
+  citations: []
+- id: feature.price_lists_quantity_tiers
+  node_type: feature
+  name: Quantity tiers
+  question: Are there quantity breaks, and are tier boundaries inclusive?
+  guidance: Draft tiers as min/max quantity ranges with no gaps or overlaps.
+  value_type: text
+  applies_when: feature.kind = 'price_lists'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Quantities at each boundary get the stated tier price.
+  basis: practice
+  citations: []
+- id: feature.price_lists_history
+  node_type: feature
+  name: Price history
+  question: Is every price change kept with its time and author?
+  guidance: 'Default yes: append-only price history per item, market and list; it also feeds the EU prior-price display.'
+  value_type: text
+  applies_when: feature.kind = 'price_lists'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Append-only price history per item, market and list.
+  check_hint: Changing a price adds a history row; old rows are never updated.
+  basis: source
+  citations:
+  - source: EU-PID
+    section: Art 6a(2)
+    note: prior price = lowest in the previous 30 days needs stored history
+- id: feature.returns_exchanges_window
+  node_type: feature
+  name: Return window
+  question: How long after delivery can a customer start a return?
+  guidance: A business decision; for EU consumers it cannot be shorter than the 14-day withdrawal period that starts on receipt of the goods.
+  value_type: duration
+  applies_when: feature.kind = 'returns_exchanges'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Return requests after the window are refused with a clear message; inside it they are accepted.
+  basis: source
+  citations:
+  - source: EU-CRD
+    section: Art 9(1)-(2)(b)
+- id: feature.returns_exchanges_initiators
+  node_type: feature
+  name: Who can start a return
+  question: 'Who can start a return: signed-in customers, guests with an order lookup, staff?'
+  guidance: 'Default: signed-in customers and guests (order number plus email, emailed link) self-serve; staff can start any return.'
+  value_type: text
+  applies_when: feature.kind = 'returns_exchanges'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Customers and verified guests self-serve; staff can start any return.
+  check_hint: A guest cannot start a return for an order without proving access to its email.
+  basis: practice
+  citations: []
+- id: feature.returns_exchanges_reasons
+  node_type: feature
+  name: Return reasons
+  question: Which return reasons are offered, and do any change who pays or what happens?
+  guidance: Draft the reason list (wrong size, defective, not as described, changed mind) and note reasons that switch to a claim.
+  value_type: text
+  applies_when: feature.kind = 'returns_exchanges'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Each reason is selectable and recorded on the return.
+  basis: practice
+  citations: []
+- id: feature.returns_exchanges_returnable_quantity
+  node_type: feature
+  name: Returnable quantity
+  question: How much of a line can be returned?
+  guidance: 'Default: fulfilled quantity minus quantity already returned or requested; checked on the server.'
+  value_type: text
+  applies_when: feature.kind = 'returns_exchanges'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Fulfilled minus already returned or requested, checked server-side.
+  check_hint: Requesting more than the returnable quantity is rejected, including by parallel requests.
+  basis: practice
+  citations: []
+- id: feature.returns_exchanges_restock_rule
+  node_type: feature
+  name: Restocking
+  question: What happens to stock when returned items arrive?
+  guidance: 'Default: items received in good condition go back to stock at the receiving location; damaged items are recorded and not restocked.'
+  value_type: text
+  applies_when: feature.kind = 'returns_exchanges'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Good items restocked at the receiving location; damaged recorded, not restocked.
+  check_hint: Receiving a return updates stock only for items marked good.
+  basis: practice
+  citations: []
+- id: feature.returns_exchanges_return_shipping_payer
+  node_type: feature
+  name: Return shipping cost
+  question: Who pays to send items back?
+  guidance: Money decision; EU rules let the trader charge the consumer the direct cost of return only if the consumer was told before the order.
+  value_type: text
+  applies_when: feature.kind = 'returns_exchanges'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Return shipping charge shown before the return is confirmed matches the stated policy.
+  basis: source
+  citations:
+  - source: EU-CRD
+    section: Art 6(1)(i); Art 14(1)
+    note: 'UNVERIFIED: paragraph text not read in round 1 (eur-lex rate limited).'
+- id: feature.returns_exchanges_refund_method
+  node_type: feature
+  name: Refund method
+  question: How is the money given back?
+  guidance: 'Default: to the original payment method within 14 days of the return being received or proven sent; store credit only when the customer chooses it.'
+  value_type: text
+  applies_when: feature.kind = 'returns_exchanges'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Original payment method within 14 days of receipt or proof of sending; store credit only by customer choice.
+  check_hint: Refund is issued to the original payment method unless the customer picked credit.
+  basis: source
+  citations:
+  - source: EU-CRD
+    section: Art 13(1), 13(3)
+- id: feature.returns_exchanges_exchange_settlement
+  node_type: feature
+  name: Exchange price difference
+  question: When an exchange item costs more or less, how is the difference settled?
+  guidance: 'Default: collect the difference before shipping the new item; refund a lower price to the original method.'
+  value_type: text
+  applies_when: feature.kind = 'returns_exchanges'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Collect before shipping; refund difference to original method.
+  check_hint: Exchange to a more expensive item cannot ship until the difference is paid.
+  basis: practice
+  citations: []
+- id: feature.returns_exchanges_claims
+  node_type: feature
+  name: Claims for wrong or defective items
+  question: How are wrong, missing or defective items handled?
+  guidance: 'Draft: customer reports with photos; staff choose refund or replacement; no return required below a value threshold.'
+  value_type: text
+  applies_when: feature.kind = 'returns_exchanges'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: A claim can end in refund or replacement and is recorded against the order.
+  basis: practice
+  citations: []
+- id: feature.order_management_status_axes
+  node_type: feature
+  name: Order status axes
+  question: Which separate statuses does an order have (order, payment, fulfilment) and which combinations are allowed?
+  guidance: Draft independent axes with their values and the forbidden combinations (e.g. fulfilled but payment not captured when capture is at fulfilment).
+  value_type: text
+  applies_when: feature.kind = 'order_management'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: State machine test rejects forbidden combinations on every axis.
+  basis: practice
+  citations: []
+- id: feature.order_management_edit_rules
+  node_type: feature
+  name: Order edits
+  question: Who may change an order after checkout, and what can no longer change once items are fulfilled?
+  guidance: 'Draft: staff propose changes; the customer confirms when the total rises; each confirmed change is a new order version; fulfilled lines are frozen.'
+  value_type: text
+  applies_when: feature.kind = 'order_management'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Editing a fulfilled line is rejected; each confirmed edit creates a version with author and time.
+  basis: practice
+  citations: []
+- id: feature.order_management_balance_settlement
+  node_type: feature
+  name: Amount owed or overpaid
+  question: After an edit, return or exchange, how is a difference between paid and owed settled?
+  guidance: 'Default: collect an amount owed with a payment link or saved method with consent; refund an overpaid amount to the original method; the order shows the outstanding amount until settled.'
+  value_type: text
+  applies_when: feature.kind = 'order_management'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: 'Owed: payment link or consented saved method; overpaid: refund to original method; outstanding amount shown until settled.'
+  check_hint: Order total, paid and outstanding always reconcile in tests of each change type.
+  basis: practice
+  citations: []
+- id: feature.order_management_cancel_effects
+  node_type: feature
+  name: Cancellation effects
+  question: What happens when an order is cancelled?
+  guidance: 'Default: release stock reservations, void the authorisation or refund the capture, give back promotion usage and gift card balance, notify the customer; all steps compensate if a later step
+    fails.'
+  value_type: text
+  applies_when: feature.kind = 'order_management'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Release stock, void or refund, revert promotion and gift card usage, notify customer; failed steps compensated.
+  check_hint: Cancelling an order restores stock, money, promotion usage and balance in one tested flow.
+  basis: practice
+  citations: []
+- id: feature.order_management_guest_access
+  node_type: feature
+  name: Guest order access
+  question: How can a guest see or manage their order?
+  guidance: 'Default: signed link emailed at checkout, or order number plus email that sends a fresh link; no order details from the number alone.'
+  value_type: text
+  applies_when: feature.kind = 'order_management'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Signed emailed link; order number plus email sends a new link.
+  check_hint: Order number alone reveals nothing; links are unguessable and expire.
+  basis: practice
+  citations: []
+- id: feature.order_management_ship_delay_handling
+  node_type: feature
+  name: Shipping delay notice
+  question: When an order cannot ship by the promised date, what does the customer get?
+  guidance: 'Default: before the promised date passes, a notice with the new date and a choice to wait or cancel for a prompt refund; silence never counts as consent beyond the rule''s limits.'
+  value_type: text
+  applies_when: feature.kind = 'order_management' and exists feature.kind = 'shipping'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Delay notice with new date and wait-or-cancel choice; cancel refunds promptly.
+  check_hint: An order past its ship-by date without a sent delay notice raises an alert.
+  basis: source
+  citations:
+  - source: FTC-MAILORDER
+    section: 16 CFR 435.2(a)-(c)
+- id: feature.stored_value_types
+  node_type: feature
+  name: Stored value types
+  question: 'Which kinds of stored value exist: gift cards, store credit, loyalty points?'
+  guidance: Draft from the idea; each type has its own balance rules.
+  value_type: enum_list
+  enum_values:
+  - gift_card
+  - store_credit
+  - loyalty_points
+  applies_when: feature.kind = 'stored_value'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Only listed types can be issued.
+  basis: practice
+  citations: []
+- id: feature.stored_value_code_format
+  node_type: feature
+  name: Gift card codes
+  question: How are gift card codes generated and protected from guessing?
+  guidance: 'Default: at least 16 random characters from a cryptographic generator; balance lookups and redemption attempts rate-limited; codes stored hashed or encrypted, shown in full only to the buyer
+    and recipient.'
+  value_type: text
+  applies_when: feature.kind = 'stored_value'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: 16+ random characters (CSPRNG); attempts rate-limited; codes stored hashed or encrypted.
+  check_hint: Brute-force test is throttled; codes are not sequential or derivable.
+  basis: practice
+  citations: []
+- id: feature.stored_value_ledger
+  node_type: feature
+  name: Balance ledger
+  question: How are balances recorded?
+  guidance: 'Default: append-only ledger of credits and debits, balance is their sum; every debit is a conditional write that fails if the balance would go negative; reversals take the same lock.'
+  value_type: text
+  applies_when: feature.kind = 'stored_value'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Append-only ledger; atomic conditional debits; reversals under the same lock.
+  check_hint: Two parallel redemptions cannot overspend a balance.
+  basis: source
+  citations:
+  - source: ADV-MEDUSA-16997
+    section: counter updates without locks (same class)
+- id: feature.stored_value_partial_redemption
+  node_type: feature
+  name: Partial redemption
+  question: Can a balance pay for part of an order, with the rest on a card?
+  guidance: Default yes, and any remainder stays on the card.
+  value_type: text
+  applies_when: feature.kind = 'stored_value'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Yes; remainder stays on the card or account.
+  check_hint: Split payment test leaves the right balance.
+  basis: practice
+  citations: []
+- id: feature.stored_value_expiry
+  node_type: feature
+  name: Expiry
+  question: Do balances expire?
+  guidance: 'Default: purchased gift cards and their funds do not expire; promotional credit may expire and says so on issue. US gift cards cannot expire within 5 years of issue or last load.'
+  value_type: text
+  applies_when: feature.kind = 'stored_value'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Purchased balances never expire; promotional credit shows its expiry on issue.
+  check_hint: No expiry job touches purchased balances.
+  basis: source
+  citations:
+  - source: REG-E-GIFT
+    section: 12 CFR 1005.20(e)(1)-(2)
+- id: feature.stored_value_fees
+  node_type: feature
+  name: Fees on balances
+  question: Are any dormancy, inactivity or service fees charged on balances?
+  guidance: Default none. In the US a dormancy fee needs a year without activity, a clear disclosure on the card and at most one fee a month.
+  value_type: text
+  applies_when: feature.kind = 'stored_value'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: No fees on balances.
+  check_hint: No code path deducts a fee from a balance.
+  basis: source
+  citations:
+  - source: REG-E-GIFT
+    section: 12 CFR 1005.20(d)(1)-(3)
+- id: feature.stored_value_disclosures
+  node_type: feature
+  name: Gift card terms shown
+  question: Where are gift card terms shown?
+  guidance: 'Default: before purchase on the product page and on the card or email itself (expiry or "does not expire", fees, where to check the balance).'
+  value_type: text
+  applies_when: feature.kind = 'stored_value'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Before purchase and on the delivered card or email.
+  check_hint: The delivered gift card email shows expiry status and a balance-check link.
+  basis: source
+  citations:
+  - source: REG-E-GIFT
+    section: 12 CFR 1005.20(c)(3)-(4), (e)(3)
+- id: feature.stored_value_unclaimed_balances
+  node_type: feature
+  name: Unused balances
+  question: What happens to balances never used (breakage), and who checks unclaimed-property rules?
+  guidance: Draft the accounting treatment and note that US state unclaimed-property laws may require reporting; a checklist item, not legal advice.
+  value_type: text
+  applies_when: feature.kind = 'stored_value'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Report of dormant balances by age exists.
+  basis: practice
+  citations: []
+  note: State unclaimed-property citations not gathered in round 1.
+- id: feature.stored_value_refund_to_credit
+  node_type: feature
+  name: Refunds to credit
+  question: When does a refund go to store credit instead of the original payment?
+  guidance: 'Default: only when the customer chooses it, or when the original payment was itself stored value.'
+  value_type: text
+  applies_when: feature.kind = 'stored_value'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Only by customer choice or when originally paid with stored value.
+  check_hint: Refund destination follows the rule in tests.
+  basis: source
+  citations:
+  - source: EU-CRD
+    section: Art 13(1)
+- id: feature.gift_purchases_redemption_token
+  node_type: feature
+  name: Redemption link
+  question: How does the recipient redeem the gift?
+  guidance: 'Default: single-use random token in a link, bound to the gift record, expiring at the redeem-by date; redemption is an atomic state change.'
+  value_type: text
+  applies_when: feature.kind = 'gift_purchases'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Single-use random token, expires at redeem-by date, redeemed atomically.
+  check_hint: A token works once; parallel redemptions give one success.
+  basis: practice
+  citations: []
+- id: feature.gift_purchases_price_source
+  node_type: feature
+  name: Gift price source
+  question: Where do the gift item and price come from at checkout?
+  guidance: 'Default: the server looks up item, price and duration from the catalog; the client sends only an item id; access is granted only from a verified payment event that matches that item and amount.'
+  value_type: text
+  applies_when: feature.kind = 'gift_purchases'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Server-side catalog lookup; access only from a verified matching payment event.
+  check_hint: Changing the client-sent amount or flow cannot produce a gift.
+  basis: source
+  citations:
+  - source: ADV-CVE-2026-59817
+    section: gift obtained through a cheaper checkout flow
+- id: feature.gift_purchases_delivery
+  node_type: feature
+  name: Gift delivery
+  question: How and when does the recipient learn about the gift, and what does the buyer get?
+  guidance: 'Draft: buyer receipt goes to the buyer; recipient email on the chosen date (or a link the buyer shares); buyer can change the recipient before redemption.'
+  value_type: text
+  applies_when: feature.kind = 'gift_purchases'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Scheduled gift email sends on the chosen date in the buyer's time zone.
+  basis: practice
+  citations: []
+- id: feature.gift_purchases_eligibility
+  node_type: feature
+  name: Who can redeem
+  question: Who can redeem a gift (new people, existing free users, current paying members)?
+  guidance: Draft the rule, e.g. not redeemable by an active paid member, one active gift per member.
+  value_type: text
+  applies_when: feature.kind = 'gift_purchases'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Ineligible accounts get a clear refusal at redemption.
+  basis: practice
+  citations: []
+- id: feature.gift_purchases_expiry
+  node_type: feature
+  name: Gift expiry
+  question: By when must a gift be redeemed, and how long does the gifted access last?
+  guidance: Draft redeem-by and access length; where the gift is a US gift certificate for a merchant's goods or services, funds cannot expire within 5 years.
+  value_type: text
+  applies_when: feature.kind = 'gift_purchases'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Expiry dates are shown to buyer and recipient.
+  basis: source
+  citations:
+  - source: REG-E-GIFT
+    section: 12 CFR 1005.20(e)
+- id: feature.gift_purchases_unredeemed_refund
+  node_type: feature
+  name: Unredeemed gifts
+  question: What happens to a gift that is never redeemed?
+  guidance: 'Default: buyer can get a refund before redemption; after expiry, a reminder to the buyer, then refund or credit per the stated policy.'
+  value_type: text
+  applies_when: feature.kind = 'gift_purchases'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Refundable before redemption; buyer reminded before expiry.
+  check_hint: Unredeemed gift report and reminder job exist.
+  basis: practice
+  citations: []
+- id: feature.usage_credits_cost_table
+  node_type: feature
+  name: Credit cost per action
+  question: How many credits does each costly action use?
+  guidance: A price fact the user sets, e.g. 1 credit per SMS, 29 credits per voice minute.
+  value_type: json
+  applies_when: feature.kind = 'usage_credits'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Each costly action debits exactly the listed credits.
+  basis: practice
+  citations: []
+- id: feature.usage_credits_allotment
+  node_type: feature
+  name: Allotment and top-ups
+  question: 'How do people get credits: monthly allotment per plan, purchased packs, or both?'
+  guidance: 'A pricing decision: allotment per plan and pack sizes with prices.'
+  value_type: text
+  applies_when: feature.kind = 'usage_credits'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Allotment is granted on each billing cycle; packs credit after verified payment.
+  basis: practice
+  citations: []
+- id: feature.usage_credits_expiry
+  node_type: feature
+  name: Credit expiry
+  question: Do credits expire?
+  guidance: 'Default: monthly allotment resets each cycle; purchased credits do not expire.'
+  value_type: text
+  applies_when: feature.kind = 'usage_credits'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Allotment resets monthly; purchased credits never expire.
+  check_hint: Reset job affects allotment only.
+  basis: practice
+  citations: []
+- id: feature.usage_credits_zero_balance
+  node_type: feature
+  name: At zero
+  question: What happens when the balance cannot cover an action?
+  guidance: 'Default: block the action before it starts with a clear message and a top-up link; no silent overdraft.'
+  value_type: enum
+  enum_values:
+  - block_before_action
+  - allow_overdraft_and_bill
+  - degrade_to_free_alternative
+  applies_when: feature.kind = 'usage_credits'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: block_before_action
+  check_hint: Action with insufficient credits does not run and does not debit.
+  basis: practice
+  citations: []
+- id: feature.usage_credits_reservation
+  node_type: feature
+  name: Reserve then settle
+  question: How are credits held for an action whose final cost is known only afterwards (a call, a long AI job)?
+  guidance: 'Default: reserve an estimate before starting, settle the actual amount after, release the rest; a failed action releases the reservation.'
+  value_type: text
+  applies_when: feature.kind = 'usage_credits'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Reserve estimate, settle actual, release on failure.
+  check_hint: Failed actions leave the balance unchanged; parallel actions cannot overspend.
+  basis: practice
+  citations: []
+- id: feature.usage_credits_low_balance_warning
+  node_type: feature
+  name: Low-balance warning
+  question: When are people warned that credits are running low?
+  guidance: 'Default: in-app and email at 20% of the allotment or a set threshold, once per cycle.'
+  value_type: text
+  applies_when: feature.kind = 'usage_credits'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: At 20% remaining, once per cycle, in-app and email.
+  check_hint: Warning sends once when crossing the threshold.
+  basis: practice
+  citations: []
+- id: feature.usage_credits_pool_scope
+  node_type: feature
+  name: Credit pool
+  question: Are credits held per user, per team, or both?
+  guidance: 'Draft from tenancy: team pool with optional per-member limits for team products.'
+  value_type: text
+  applies_when: feature.kind = 'usage_credits'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Debits come from the stated pool.
+  basis: practice
+  citations: []
+- id: feature.usage_credits_ledger
+  node_type: feature
+  name: Credit ledger
+  question: How are credit movements recorded and shown?
+  guidance: 'Default: append-only ledger (grant, purchase, reserve, debit, release, expiry) visible to the account owner.'
+  value_type: text
+  applies_when: feature.kind = 'usage_credits'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Append-only ledger visible to the account owner.
+  check_hint: Balance equals the ledger sum; ledger rows are never updated.
+  basis: practice
+  citations: []
+- id: feature.agent_payments_protocol
+  node_type: feature
+  name: Payment protocol
+  question: Which way do agents pay (x402 stablecoin through a facilitator, card-based machine payments, prepaid API credits)?
+  guidance: 'A legal and money choice: on-chain settlement brings sanctions, tax and no-refund duties; card rails bring chargebacks.'
+  value_type: enum_list
+  enum_values:
+  - x402_onchain
+  - card_machine_payments
+  - prepaid_credits
+  applies_when: feature.kind = 'agent_payments'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Only the listed protocols are accepted.
+  basis: source
+  citations:
+  - source: X402-V2
+    section: 1 Overview; 6 Payment Schemes
+- id: feature.agent_payments_pricing
+  node_type: feature
+  name: Price per resource
+  question: What does each paid resource cost an agent?
+  guidance: A price fact the user sets, per item or per request, in the settlement asset's units.
+  value_type: json
+  applies_when: feature.kind = 'agent_payments'
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: 402 responses state the listed price for each resource.
+  basis: source
+  citations:
+  - source: X402-V2
+    section: 5.1 PaymentRequired
+- id: feature.agent_payments_verification
+  node_type: feature
+  name: Verify before serving
+  question: When is the content released relative to payment?
+  guidance: 'Default: verify the payment payload against the stated requirements (facilitator verify), settle, and serve only after settlement succeeds; record the settlement transaction id with the request.'
+  value_type: text
+  applies_when: feature.kind = 'agent_payments'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Verify, settle, then serve; settlement id recorded.
+  check_hint: A request with an invalid or unsettled payment gets 402, never the content.
+  basis: source
+  citations:
+  - source: X402-V2
+    section: 7.1 verify; 7.2 settle
+- id: feature.agent_payments_replay_protection
+  node_type: feature
+  name: Replay protection
+  question: How is one payment kept from unlocking content twice?
+  guidance: 'Default: each authorisation has a unique nonce and validity window; the server records used authorisations and rejects reuse even if the chain would.'
+  value_type: text
+  applies_when: feature.kind = 'agent_payments'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Unique nonce plus validity window; used authorisations recorded and rejected on reuse.
+  check_hint: Replaying a captured payment header returns 402.
+  basis: source
+  citations:
+  - source: X402-V2
+    section: 10.1 Replay protection
+- id: feature.agent_payments_refunds
+  node_type: feature
+  name: Refunds for agents
+  question: What happens when an agent paid but the content failed to deliver?
+  guidance: 'Default: on-chain payments cannot be reversed; failed deliveries after settlement are retried with the same receipt for a set time, then refunded by a new transfer.'
+  value_type: text
+  applies_when: feature.kind = 'agent_payments'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Retry with receipt for 24 hours, then refund by new transfer.
+  check_hint: Failed delivery path is tested and logged.
+  basis: practice
+  citations: []
+- id: feature.agent_payments_sanctions_screening
+  node_type: feature
+  name: Payer screening
+  question: Are paying wallets or accounts screened against sanctions lists?
+  guidance: Draft the screening approach (facilitator-provided or own) and what happens on a match; a checklist item, not legal advice.
+  value_type: text
+  applies_when: feature.kind = 'agent_payments' and feature.agent_payments_protocol has 'x402_onchain'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Screening result is recorded per payer.
+  basis: practice
+  citations: []
+  note: Sanctions law citations not gathered in round 1.
+- id: feature.agent_payments_crawler_policy
+  node_type: feature
+  name: Agent access policy
+  question: Which content is sold to agents, which is free to crawl, and which is closed?
+  guidance: Draft consistently with area_web_presence.ai_crawler_policy and robots.txt.
+  value_type: text
+  applies_when: feature.kind = 'agent_payments'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: robots.txt, crawler policy and 402-gated paths agree.
+  basis: practice
+  citations: []
+- id: area_billing.money_recipients
+  node_type: area_billing
+  name: Who receives the money
+  question: 'Whose merchant account receives each kind of payment: yours for your own sales, each host or seller through a connected account, or a merchant-of-record provider?'
+  guidance: 'Default operator_own_sales. Add hosts_connected_accounts when tenants charge their own customers through the app (paid bookings, publisher memberships): then refunds, disputes and tax for those
+    sales sit with the account the charge type names.'
+  value_type: enum_list
+  enum_values:
+  - operator_own_sales
+  - hosts_connected_accounts
+  - provider_merchant_of_record
+  applies_when: (product.paid = true or exists feature.kind = 'checkout_cart' or exists feature.kind = 'payments_one_time')
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value:
+  - operator_own_sales
+  check_hint: Each payment flow in the plan names its receiving account; provider objects match (platform vs connected account).
+  basis: source
+  citations:
+  - source: STRIPE-CONNECT-CHARGES
+    section: Charge types; Refunds; Disputes and chargebacks
+- id: area_billing.connected_charge_type
+  node_type: area_billing
+  name: Charge type for hosts
+  question: When hosts or sellers are paid through connected accounts, which charge type is used and who bears refunds and disputes?
+  guidance: 'Draft: direct charges when the host is the seller of record (host bears refunds and disputes); destination or separate charges when the platform is (platform bears them and may reverse transfers).'
+  value_type: enum
+  enum_values:
+  - direct_charges
+  - destination_charges
+  - separate_charges_and_transfers
+  applies_when: area_billing.money_recipients has 'hosts_connected_accounts'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Charge creation code uses the stated type; dispute and refund handling debit the stated account.
+  basis: source
+  citations:
+  - source: STRIPE-CONNECT-CHARGES
+    section: Direct charges; Destination charges; Separate charges and transfers
+- id: area_billing.host_refund_rules
+  node_type: area_billing
+  name: Refund rules for host sales
+  question: For payments hosts collect (paid bookings, memberships), who sets the refund rule and how is it shown to the payer?
+  guidance: 'Draft: each host sets a refund rule (often tied to cancellation notice) from presets; the payer sees it before paying; the operator''s own refund policy covers only the operator''s own plans.'
+  value_type: text
+  applies_when: area_billing.money_recipients has 'hosts_connected_accounts'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Checkout for a host sale shows that host's refund rule; refunds follow it.
+  basis: practice
+  citations: []
+- id: area_billing.coupon_redemption_checks
+  node_type: area_billing
+  name: Checks at redemption
+  question: What does the server check each time a coupon or promotion is redeemed?
+  guidance: 'Default: offer is active (not archived, not expired, started), applies to this plan or item and billing interval, total and per-customer caps not exceeded, counters updated atomically at completion.'
+  value_type: text
+  applies_when: exists feature.kind = 'promotions' or (filled(area_billing.coupons) and not area_billing.coupons = 'none')
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Active (not archived or expired), applies to this item and interval, caps checked, counters updated atomically at completion.
+  check_hint: Redeeming an archived or expired offer fails at checkout and at completion; cap tests pass under concurrency.
+  basis: source
+  citations:
+  - source: ADV-CVE-2026-70589
+    section: archived offers redeemable
+- id: area_billing.entitlement_grant_source
+  node_type: area_billing
+  name: What grants paid access
+  question: What event is allowed to grant paid access or a paid item?
+  guidance: 'Default: only a verified provider event (webhook or server-side retrieve) whose product, price and amount match the item being granted; a client redirect, chosen flow or amount never grants
+    access.'
+  value_type: text
+  applies_when: exists feature.kind = 'subscriptions' or exists feature.kind = 'payments_one_time' or exists feature.kind = 'gift_purchases'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Only a verified provider event matching item, price and amount.
+  check_hint: A payment made through a different, cheaper flow does not grant the item (negative test).
+  basis: source
+  citations:
+  - source: ADV-CVE-2026-59817
+    section: donation checkout granted gift memberships
+  - source: STRIPE-WEBHOOKS
+    section: Verify webhook signatures
+- id: area_billing.payment_completion_race
+  node_type: area_billing
+  name: Webhook and return race
+  question: When the provider webhook and the shopper's return to the site can both complete the same order, how is a double order prevented?
+  guidance: 'Default: both paths take one lock or idempotency key per cart or payment; the second path finds the existing order and returns it; a test fires both at once.'
+  value_type: text
+  applies_when: exists feature.kind = 'checkout_cart' or exists feature.kind = 'payments_one_time'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Shared lock or idempotency key per cart; second path returns the existing order; concurrency test.
+  check_hint: Firing the webhook and the return request together creates exactly one order.
+  basis: source
+  citations:
+  - source: STRIPE-IDEMP
+    section: Idempotent requests
+- id: area_billing.capture_timing
+  node_type: area_billing
+  name: When money is captured
+  question: Is payment captured at checkout, or authorised at checkout and captured at fulfilment?
+  guidance: 'Default: capture at checkout for digital goods; for physical goods authorise at checkout and capture at fulfilment inside the card authorisation window (about 7 days online), re-authorising
+    or cancelling if fulfilment is later.'
+  value_type: text
+  applies_when: (exists feature.kind = 'checkout_cart' or exists feature.kind = 'product_catalog') or exists feature.kind = 'order_management'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: 'Digital: capture at checkout. Physical: authorise at checkout, capture at fulfilment within 7 days, else re-authorise or cancel.'
+  check_hint: Uncaptured authorisations older than the window raise an alert; cancel voids the hold.
+  basis: source
+  citations:
+  - source: STRIPE-HOLD
+    section: Authorization validity windows; Capture the funds; Cancel the authorization
+- id: area_billing.saved_payment_methods
+  node_type: area_billing
+  name: Saved payment methods
+  question: Can customers save a card for later, and how do they agree and remove it?
+  guidance: 'Default: saved only at the provider after an explicit opt-in at checkout that says how it will be used; removable in account settings; the app stores only the provider token.'
+  value_type: text
+  applies_when: (product.paid = true or exists feature.kind = 'checkout_cart' or exists feature.kind = 'payments_one_time')
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Opt-in checkbox at checkout; removable in settings; provider token only.
+  check_hint: No card is saved without the opt-in; removing it detaches it at the provider.
+  basis: practice
+  citations: []
+  note: Card-network stored-credential framework not read in round 1 (practice).
+- id: area_billing.inventory_reservation_rules
+  node_type: area_billing
+  name: Stock reservation
+  question: When is stock reserved and released, and from which location?
+  guidance: 'Default: reserve at checkout start for 15 minutes, convert at order, release on cancel, expiry or return received; allocate from the nearest location with stock; per-variant switches for tracked
+    stock and backorders.'
+  value_type: text
+  applies_when: exists feature.kind = 'inventory'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Reserve 15 min at checkout; convert at order; release on cancel, expiry, return; nearest location; per-variant tracking and backorder flags.
+  check_hint: Concurrent checkouts on the last unit give one order; cancel restores stock.
+  basis: practice
+  citations: []
+- id: area_billing.shipping_zones
+  node_type: area_billing
+  name: Where you ship and options per zone
+  question: Which countries or regions do you ship to, and which shipping options does each get?
+  guidance: 'Draft zones (countries, down to postal codes where needed) and options per zone: flat rate, carrier-calculated, free over a threshold, pickup; return-only options for returns.'
+  value_type: text
+  applies_when: exists feature.kind = 'shipping'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Checkout offers only the options listed for the shopper's address; unsupported addresses are refused before payment.
+  basis: practice
+  citations: []
+- id: area_billing.fulfillment_tracking
+  node_type: area_billing
+  name: Fulfilment and tracking
+  question: How are shipments recorded and tracked, including partial shipments?
+  guidance: 'Draft: split fulfilment per location; each shipment has carrier and tracking number; customer gets shipped and delivered notices.'
+  value_type: text
+  applies_when: exists feature.kind = 'shipping'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: A partially shipped order shows which lines shipped and sends one notice per shipment.
+  basis: practice
+  citations: []
+- id: area_billing.ship_time_promise
+  node_type: area_billing
+  name: Shipping time promise
+  question: What shipping time do you state, and what is it based on?
+  guidance: Draft a stated dispatch time per option with a reasonable basis; with no stated time, US mail-order rules assume 30 days.
+  value_type: text
+  applies_when: exists feature.kind = 'shipping'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Stated dispatch times appear at checkout and in the order email.
+  basis: source
+  citations:
+  - source: FTC-MAILORDER
+    section: 16 CFR 435.2(a)
+- id: area_billing.tax_jurisdictions
+  node_type: area_billing
+  name: Tax regions and rate overrides
+  question: Where is tax charged, at what rates, and are there overrides by product type or for shipping?
+  guidance: Draft tax regions (country, state or province), default rates or the tax provider per region, product-type overrides and whether shipping is taxed.
+  value_type: text
+  applies_when: area_billing.tax_approach in ['manual_rates', 'tax_provider_per_region']
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Tax test matrix for each region and override gives the stated amount.
+  basis: practice
+  citations: []
+- id: area_billing.eu_withdrawal_process
+  node_type: area_billing
+  name: EU withdrawal right
+  question: How do EU consumers learn about and use their 14-day right to withdraw?
+  guidance: 'Draft: withdrawal information and model form before the order and in the confirmation; a withdrawal button or form; refund within 14 days of being told, to the original payment method (may
+    wait for goods to come back); digital content delivered at once only with express consent and acknowledgement of losing the right. A checklist, not legal advice.'
+  value_type: text
+  applies_when: area_privacy_legal.laws_that_apply has 'eu_consumer_rights'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Withdrawal form reachable from the order; refund job meets 14 days; digital delivery checkbox recorded.
+  basis: source
+  citations:
+  - source: EU-CRD
+    section: Art 6(1)(h); Art 9(1)-(2); Art 13(1),(3); Art 16(m)
+    note: 'UNVERIFIED for Art 6(1)(h)/(i): only the article title was read in round 1 (eur-lex rate limited); other paragraphs cited were read.'
+- id: area_billing.order_button_label
+  node_type: area_billing
+  name: Order button wording
+  question: What does the final button that places a paid order say?
+  guidance: 'Default: "Order with obligation to pay" or an unambiguous equivalent such as "Buy now" or "Pay now", with the total and main terms shown right above it.'
+  value_type: text
+  applies_when: area_privacy_legal.laws_that_apply has 'eu_consumer_rights'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: '"Pay now" (or "Order with obligation to pay"), total and key terms shown directly above.'
+  check_hint: Final checkout button text matches; total is visible next to it.
+  basis: source
+  citations:
+  - source: EU-CRD
+    section: Art 8(2)
+- id: area_billing.contract_confirmation
+  node_type: area_billing
+  name: Order confirmation contents
+  question: What confirmation does the buyer get, and when?
+  guidance: 'Default: email after the order and before delivery or service start, with the order, price, seller identity, terms and withdrawal information.'
+  value_type: text
+  applies_when: area_privacy_legal.laws_that_apply has 'eu_consumer_rights'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Email before delivery with order, price, seller details, terms and withdrawal info.
+  check_hint: Confirmation email template contains each listed part.
+  basis: source
+  citations:
+  - source: EU-CRD
+    section: Art 8(7)
+- id: area_billing.prior_price_display
+  node_type: area_billing
+  name: Prior price on reductions
+  question: When a price reduction is announced to EU consumers, which earlier price is shown?
+  guidance: 'Default: the lowest price charged for that item in that market in the previous 30 days, from stored price history; struck-through prices never use a higher "list" price.'
+  value_type: text
+  applies_when: area_privacy_legal.laws_that_apply has 'eu_price_indication' and (exists feature.kind = 'promotions' or exists feature.kind = 'price_lists')
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Lowest price in the previous 30 days, from price history.
+  check_hint: For a sample item, the shown prior price equals the minimum in its 30-day history.
+  basis: source
+  citations:
+  - source: EU-PID
+    section: Art 6a(1)-(2)
+- id: area_billing.operator_configured_policies
+  node_type: area_billing
+  name: Money policies operators set
+  question: 'For software others run: which money policies does each operator set in the admin (refund policy, return window, shipping charges, tax regions and rates, terms), and what are the defaults?'
+  guidance: Draft the list and defaults. The vendor does not answer for each operator's policies; the software gives operators the settings and shows the values to their customers.
+  value_type: text
+  applies_when: product.deployment_model = 'self_hosted_by_customer' and (product.paid = true or exists feature.kind = 'checkout_cart' or exists feature.kind = 'payments_one_time')
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Each listed policy is editable in the admin and appears where buyers see it.
+  basis: practice
+  citations: []
+- id: area_i18n.markets
+  node_type: area_i18n
+  name: Selling markets
+  question: How are countries grouped into markets, and what differs per market (currency, payment and shipping providers, tax-inclusive prices)?
+  guidance: Draft one market per currency or legal zone with its countries, currency, tax display and providers; single-market shops state one.
+  value_type: text
+  applies_when: (exists feature.kind = 'checkout_cart' or exists feature.kind = 'product_catalog')
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Each country served belongs to exactly one market; checkout uses that market's currency and providers.
+  basis: practice
+  citations: []
+- id: area_i18n.operator_text_overrides
+  node_type: area_i18n
+  name: Operator text overrides
+  question: Can operators or tenant admins change interface and email wording, and how are overrides kept working after upgrades?
+  guidance: 'Default: not offered. If offered: plain text only (no HTML) unless sanitised, and overrides of strings changed upstream are flagged after an upgrade.'
+  value_type: text
+  applies_when: product.deployment_model = 'self_hosted_by_customer' or product.tenancy_model = 'shared_teams_or_orgs'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Not offered.
+  check_hint: If offered, an override containing script is rejected or sanitised.
+  basis: practice
+  citations: []
+- id: area_privacy_legal.legal_role_scope
+  node_type: area_privacy_legal
+  name: Who answers for running the service
+  question: Is this a service you operate for its users, software that others install and operate, or both?
+  guidance: 'Derive from product.deployment_model: hosted_saas or on_device_only -> vendor_operates_service; self_hosted_by_customer -> operators_operate_installs (each operator is the controller and service
+    provider for its users; the vendor answers only for its own website, telemetry, licences and support data); hybrid -> both.'
+  value_type: enum
+  enum_values:
+  - vendor_operates_service
+  - operators_operate_installs
+  - both
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: derive
+  check_hint: laws_that_apply and the legal companion rules match this value (self-hosted plans do not get service-operator duties).
+  basis: practice
+  citations: []
+- id: area_privacy_legal.uses_recommender
+  node_type: area_privacy_legal
+  name: Uses a recommender
+  question: Does the app order or suggest content using signals other than time or the user's own explicit choice (trends, suggestions, ranked feeds)?
+  guidance: 'Derive: true when the plan has a trending_recommendations or ranked activity_feed feature, follow or content suggestions, or search results ranked by signals other than relevance to the query;
+    otherwise false.'
+  value_type: bool
+  applies_when: product.hosts_user_content = true or exists feature.kind = 'trending_recommendations' or exists feature.kind = 'activity_feed'
+  not_needed_allowed: false
+  default_policy: derive
+  check_hint: Every ranking or suggestion feature in the plan is reflected here.
+  basis: practice
+  citations: []
+- id: area_privacy_legal.dsa_recommender_transparency
+  node_type: area_privacy_legal
+  name: Recommender explained in terms
+  question: Where in the terms are the recommender signals (from each feature's trend_signals) explained, and where is the switch between orderings when there is more than one?
+  guidance: 'Draft: one plain-language section of the terms that collects the main parameters of every ranking feature and why they matter; if several orderings exist (latest vs recommended), a switch directly
+    next to the feed that the user can change at any time. A checklist, not legal advice.'
+  value_type: text
+  applies_when: area_privacy_legal.laws_that_apply has 'dsa' and area_privacy_legal.uses_recommender = true
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Terms section exists; a feed with several orderings has a visible switch.
+  basis: source
+  citations:
+  - source: DSA
+    section: Art 27(1)-(3)
+- id: area_privacy_legal.retention_configurable_by
+  node_type: area_privacy_legal
+  name: Who sets retention
+  question: Is data retention fixed by you, or set by each organisation's admins?
+  guidance: 'Default fixed_by_plan. tenant_admin: admins set a period per organisation (and optionally per space), with an archive and restore window before final purge.'
+  value_type: enum
+  enum_values:
+  - fixed_by_plan
+  - tenant_admin
+  - tenant_admin_per_space
+  applies_when: product.tenancy_model = 'shared_teams_or_orgs' or product.deployment_model = 'self_hosted_by_customer'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: fixed_by_plan
+  check_hint: If tenant-set, the purge job reads each tenant's setting and respects the restore window.
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 5(1)(e)
+- id: area_privacy_legal.org_export_private_content
+  node_type: area_privacy_legal
+  name: Whole-organisation export
+  question: When an organisation admin exports all data, is private content (private channels, direct messages) included, and with whose consent?
+  guidance: 'Draft: public content by default; private content only with each member''s consent or a documented legal basis; who may download and delete export files; exports expire.'
+  value_type: text
+  applies_when: product.tenancy_model = 'shared_teams_or_orgs' and exists feature.kind = 'data_export'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: A public-only export contains no private message bodies or private-channel metadata.
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 5(1)(b)-(c); Art. 6(1)
+- id: area_privacy_legal.legal_hold_search
+  node_type: area_privacy_legal
+  name: Legal hold and compliance search
+  question: Can authorised admins search, export and hold data for legal requests, and how is that use logged?
+  guidance: 'Draft: role allowed, scope, audit of every search and export, and holds that pause retention purges. Default not offered for consumer apps.'
+  value_type: text
+  applies_when: product.audience has 'b2b_enterprise' or product.audience has 'public_sector'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Each compliance search writes an audit record; held items survive the purge job.
+  basis: practice
+  citations: []
+  note: FRCP Rule 37(e) not read in round 1.
+- id: area_mobile_release.background_execution
+  node_type: area_mobile_release
+  name: Background work
+  question: Which background mechanisms does the app use, and what happens when the OS stops a task part-way?
+  guidance: 'Draft: iOS background modes and task identifiers (the OS decides when they run); Android WorkManager constraints and the foreground-service type for user-started long work (dataSync, shortService...);
+    resume or restart rule for interrupted uploads.'
+  value_type: text
+  applies_when: (product.platforms has 'ios' or product.platforms has 'android')
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Killing the app mid-task and reopening resumes or restarts the task without data loss.
+  basis: source
+  citations:
+  - source: ANDROID-FGS-TYPES
+    section: Foreground service types (required from Android 14)
+  - source: GPLAY-FGS
+    section: Allowed use criteria
+- id: area_mobile_release.store_permission_declarations
+  node_type: area_mobile_release
+  name: Play Console declarations
+  question: Which Play Console permission declarations will the app file (photo and video, foreground service types, background location)?
+  guidance: Draft each declaration with the core use, the user impact if delayed, and the demo video; apps without a core need for broad media access use the system photo picker instead.
+  value_type: text
+  applies_when: product.platforms has 'android'
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Every sensitive permission in the manifest has a matching declaration; no unused one is declared.
+  basis: source
+  citations:
+  - source: GPLAY-PHOTO
+    section: Core-use apps; system picker
+  - source: GPLAY-FGS
+    section: Contents of each declaration
+  - source: GPLAY-BGLOC
+    section: Play Console declaration form and video
+- id: area_mobile_release.permission_revocation_handling
+  node_type: area_mobile_release
+  name: Partial or withdrawn permissions
+  question: What does the app do when a permission is only partly granted or later removed (limited photo access, auto-reset of unused apps)?
+  guidance: 'Default: re-check permissions at launch and before background work; when access is partial or gone, tell the user what is skipped and how to fix it; never silently skip.'
+  value_type: text
+  applies_when: (product.platforms has 'ios' or product.platforms has 'android')
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Re-check at launch and before background work; tell the user, never skip silently.
+  check_hint: Revoking the permission while the app is closed produces a visible notice on next launch.
+  basis: source
+  citations:
+  - source: ADV-IMMICH-23057
+    section: backup silently stopped after auto-reset
+  - source: ANDROID-HIBERNATION
+    section: permission auto-reset
+- id: area_mobile_release.custom_server_connection
+  node_type: area_mobile_release
+  name: Connecting to a chosen server
+  question: 'For apps that connect to a server the user chooses: how is the address entered and checked, and are local-network HTTP, self-signed certificates or custom headers allowed?'
+  guidance: 'Draft: URL entry with validation and a version check against the server; HTTPS by default; local-network HTTP only with an explicit exception and a local-network usage string on iOS; how self-signed
+    certificates or client certificates are trusted.'
+  value_type: text
+  applies_when: product.deployment_model = 'self_hosted_by_customer' and (product.platforms has 'ios' or product.platforms has 'android')
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Entering an http:// public address is refused or warned; a LAN server works after the local-network prompt.
+  basis: source
+  citations:
+  - source: APPLE-LNP
+    section: Essentials (NSLocalNetworkUsageDescription; arbitrary network addresses)
+- id: area_mobile_release.tracking_authorization
+  node_type: area_mobile_release
+  name: Tracking permission (iOS)
+  question: Does the iOS app or any SDK in it track people across other companies' apps or sites, and if so is the App Tracking Transparency prompt shown first?
+  guidance: Default no_tracking. If any ads or attribution SDK tracks, request tracking authorisation (with a usage string) before any tracking and respect a refusal.
+  value_type: enum
+  enum_values:
+  - no_tracking
+  - att_prompt_before_tracking
+  applies_when: product.platforms has 'ios'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: no_tracking
+  check_hint: With tracking denied, no SDK sends the advertising identifier.
+  basis: source
+  citations:
+  - source: APPLE-ARG
+    section: 5.1.2(i)
+  - source: APPLE-ATT
+    section: NSUserTrackingUsageDescription
+- id: area_email_delivery.newsletter_lists
+  node_type: area_email_delivery
+  name: Newsletter lists and sign-up
+  question: Which newsletters can people subscribe to, how do they confirm, and can they pick each one separately?
+  guidance: 'Draft: list of newsletters; double opt-in by default; per-newsletter subscription in the preference centre; segment rules (free vs paid tier) for who receives each send.'
+  value_type: text
+  applies_when: exists feature.kind = 'newsletter'
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: A subscriber receives only newsletters they confirmed; unsubscribing from one keeps the others.
+  basis: source
+  citations:
+  - source: GMAIL-SENDER
+    section: Requirements for sending more than 5,000 messages per day
+- id: area_email_delivery.tenant_custom_sender
+  node_type: area_email_delivery
+  name: Tenant sending domains
+  question: Can tenants send through their own domain or SMTP server, and how are those credentials and checks handled?
+  guidance: 'Default: not offered. If offered: verify domain ownership and SPF/DKIM alignment before use, store SMTP credentials encrypted, fall back to the platform sender on failure with an alert.'
+  value_type: text
+  applies_when: product.tenancy_model = 'shared_teams_or_orgs' or product.deployment_model = 'self_hosted_by_customer'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Not offered.
+  check_hint: If offered, an unverified domain cannot be used as the From address.
+  basis: practice
+  citations: []
+- id: area_web_presence.syndication_feeds
+  node_type: area_web_presence
+  name: Feeds
+  question: Which RSS or Atom feeds exist (whole site, per tag or author), and do they carry full text or an excerpt?
+  guidance: Draft the feeds and their content; stable entry ids that do not change when a post is edited or moved.
+  value_type: text
+  applies_when: exists feature.kind = 'newsletter' or exists feature.kind = 'content_publishing' or product.hosts_user_content = true
+  not_needed_allowed: true
+  default_policy: draft
+  check_hint: Each listed feed validates; entry ids stay the same after an edit.
+  basis: source
+  citations:
+  - source: RFC4287
+    section: 4.1.3 atom:content; 4.2.13 atom:summary; 4.2.6 atom:id
+- id: area_web_presence.feed_access_rule
+  node_type: area_web_presence
+  name: Gated content in feeds
+  question: How does members-only or paid content appear in feeds, sitemaps and social cards?
+  guidance: 'Default: only public items appear in full; gated items show title and excerpt with a link, or are left out; private items never appear.'
+  value_type: text
+  applies_when: exists feature.kind = 'content_paywall' or (filled(area_web_presence.syndication_feeds) and not area_web_presence.syndication_feeds = 'none')
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Public in full; gated as title and excerpt; private never.
+  check_hint: A paid-only post's body does not appear in any feed, sitemap or social card.
+  basis: practice
+  citations: []
+- id: area_analytics.signup_attribution
+  node_type: area_analytics
+  name: Signup attribution
+  question: Which source is recorded for each signup or purchase (referrer, campaign tags, the page that converted), where is it kept, and for how long?
+  guidance: 'Default: first-touch referrer and UTM tags stored on the account for 12 months, only after analytics consent where consent is required; never full URLs with personal data.'
+  value_type: text
+  applies_when: area_analytics.tool != 'none'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: First-touch referrer and UTM on the account, 12 months, consent-gated where required.
+  check_hint: Signup with UTM tags stores them; without consent (where required) nothing is stored.
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 5(1)(e)
+- id: area_accessibility.authored_content_alt_text
+  node_type: area_accessibility
+  name: Alt text for user uploads
+  question: Does the posting flow ask authors for a text description of images and media they upload, and flag missing ones?
+  guidance: 'Default yes: an alt-text field next to every uploaded image, a reminder before posting without one, and a visible marker on images that lack it.'
+  value_type: text
+  applies_when: product.hosts_user_content = true
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Alt-text field per upload, reminder before posting, marker when missing.
+  check_hint: Uploading an image shows the alt field; rendered images use it as alt.
+  basis: source
+  citations:
+  - source: WCAG22
+    section: 1.1.1 Non-text Content
+  note: ATAG 2.0 B.2.3 not added as a source in round 1.
+- id: area_accessibility.cli_accessibility
+  node_type: area_accessibility
+  name: Command-line accessibility
+  question: How does the command-line tool work for screen-reader and low-vision users?
+  guidance: 'Default: prompts readable by screen readers (no cursor-redraw-only menus), a no-animation progress mode, colour never the only signal, honours NO_COLOR.'
+  value_type: text
+  applies_when: product.platforms has 'cli'
+  not_needed_allowed: true
+  default_policy: default_accept
+  default_value: Screen-reader-safe prompts, no-animation mode, colour not sole signal, NO_COLOR honoured.
+  check_hint: Running with the accessible mode flag produces linear text output with no spinners.
+  basis: source
+  citations:
+  - source: WCAG22
+    section: 1.4.1 Use of Color; 2.2.2 Pause, Stop, Hide
+  note: WCAG2ICT applies WCAG to non-web software; not added as a source in round 1.
+companion_rules:
+- id: R1-G5-001
+  name: Promotions need redemption checks
+  when:
+    node_type: feature
+    kind: promotions
+  requires:
+    slot: area_billing.coupon_redemption_checks
+  question: An expired or archived offer must not work at checkout. What does the server check each time a promotion is redeemed?
+  severity: must
+  basis: source
+  citations:
+  - source: ADV-CVE-2026-70589
+    section: archived offers redeemable
+- id: R1-G5-002
+  name: EU price reductions show the prior price (promotions)
+  when:
+    node_type: feature
+    kind: promotions
+    condition: area_privacy_legal.laws_that_apply has 'eu_price_indication'
+  requires:
+    slot: area_billing.prior_price_display
+  question: Announced reductions to EU shoppers must show the lowest price of the previous 30 days. How is it shown?
+  severity: legal_conditional
+  basis: source
+  citations:
+  - source: EU-PID
+    section: Art 6a(1)-(2)
+- id: R1-G5-003
+  name: EU price reductions show the prior price (price lists)
+  when:
+    node_type: feature
+    kind: price_lists
+    condition: area_privacy_legal.laws_that_apply has 'eu_price_indication'
+  requires:
+    slot: area_billing.prior_price_display
+  question: Sale prices shown to EU shoppers must show the lowest price of the previous 30 days. How is it shown?
+  severity: legal_conditional
+  basis: source
+  citations:
+  - source: EU-PID
+    section: Art 6a(1)-(2)
+- id: R1-G5-004
+  name: A product catalog usually needs a cart and checkout
+  when:
+    node_type: feature
+    kind: product_catalog
+  requires:
+    node_type: feature
+    kind: checkout_cart
+  question: Products are listed for sale. How do shoppers buy them (cart and checkout), or is the catalog browse-only?
+  severity: should
+  basis: practice
+  citations: []
+- id: R1-G5-005
+  name: Returns need refunds
+  when:
+    node_type: feature
+    kind: returns_exchanges
+  requires:
+    node_type: feature
+    kind: refunds
+  question: Accepted returns end in money going back. How are refunds issued?
+  severity: must
+  basis: source
+  citations:
+  - source: EU-CRD
+    section: Art 13(1)
+- id: R1-G5-006
+  name: Returns need order management
+  when:
+    node_type: feature
+    kind: returns_exchanges
+  requires:
+    node_type: feature
+    kind: order_management
+  question: Returns change what an order owes and holds. How are order statuses and balances managed after checkout?
+  severity: should
+  basis: practice
+  citations: []
+- id: R1-G5-007
+  name: Order management states when money is captured
+  when:
+    node_type: feature
+    kind: order_management
+  requires:
+    slot: area_billing.capture_timing
+  question: Edits and cancellations behave differently before and after capture. When is payment captured?
+  severity: must
+  basis: source
+  citations:
+  - source: STRIPE-HOLD
+    section: Authorization validity windows
+- id: R1-G5-008
+  name: Checkout guards against webhook and return races
+  when:
+    node_type: feature
+    kind: checkout_cart
+  requires:
+    slot: area_billing.payment_completion_race
+  question: The payment webhook and the shopper returning to the site can both try to complete the order. How is a double order prevented?
+  severity: must
+  basis: source
+  citations:
+  - source: STRIPE-IDEMP
+    section: Idempotent requests
+- id: R1-G5-009
+  name: One-time payments guard against webhook and return races
+  when:
+    node_type: feature
+    kind: payments_one_time
+  requires:
+    slot: area_billing.payment_completion_race
+  question: The payment webhook and the buyer's return can both try to finish the purchase. How is a double grant prevented?
+  severity: must
+  basis: source
+  citations:
+  - source: STRIPE-IDEMP
+    section: Idempotent requests
+- id: R1-G5-010
+  name: Subscriptions grant access only from verified payment events
+  when:
+    node_type: feature
+    kind: subscriptions
+  requires:
+    slot: area_billing.entitlement_grant_source
+  question: Access must come from a verified payment for the exact plan, not from the browser. What grants paid access?
+  severity: must
+  basis: source
+  citations:
+  - source: STRIPE-WEBHOOKS
+    section: Verify webhook signatures
+  - source: ADV-CVE-2026-59817
+    section: grant from mismatched flow
+- id: R1-G5-011
+  name: One-time purchases grant items only from verified payment events
+  when:
+    node_type: feature
+    kind: payments_one_time
+  requires:
+    slot: area_billing.entitlement_grant_source
+  question: An item must be granted only for a verified payment of that item's price. What grants it?
+  severity: must
+  basis: source
+  citations:
+  - source: ADV-CVE-2026-59817
+    section: grant from mismatched flow
+- id: R1-G5-012
+  name: Gift purchases grant access only from verified payment events
+  when:
+    node_type: feature
+    kind: gift_purchases
+  requires:
+    slot: area_billing.entitlement_grant_source
+  question: A gift must be created only by a verified payment for the gift item. What grants it?
+  severity: must
+  basis: source
+  citations:
+  - source: ADV-CVE-2026-59817
+    section: gift memberships via donations checkout
+- id: R1-G5-013
+  name: Gift purchases need a payment flow
+  when:
+    node_type: feature
+    kind: gift_purchases
+  requires:
+    node_type: feature
+    kind: payments_one_time
+  question: Buyers pay once for a gift. Which one-time payment flow do they use?
+  severity: must
+  basis: practice
+  citations: []
+- id: R1-G5-014
+  name: Usage credits are granted only from verified payments
+  when:
+    node_type: feature
+    kind: usage_credits
+  requires:
+    slot: area_billing.entitlement_grant_source
+  question: Purchased or allotted credits must come from verified payment or plan events. What grants them?
+  severity: must
+  basis: practice
+  citations: []
+- id: R1-G5-015
+  name: Usage credits need a low-balance message
+  when:
+    node_type: feature
+    kind: usage_credits
+  requires:
+    node_type: notification
+  question: People should hear before credits run out. Which notification warns them?
+  severity: should
+  basis: practice
+  citations: []
+- id: R1-G5-016
+  name: US gift cards show the required terms
+  when:
+    node_type: feature
+    kind: stored_value
+    condition: area_privacy_legal.laws_that_apply has 'us_gift_card_rule'
+  requires:
+    slot: feature.stored_value_disclosures
+  question: US gift card rules require expiry and fee terms before purchase and on the card. Where are they shown?
+  severity: legal_conditional
+  basis: source
+  citations:
+  - source: REG-E-GIFT
+    section: 12 CFR 1005.20(c)(3)-(4)
+- id: R1-G5-017
+  name: US gift cards do not expire too early
+  when:
+    node_type: feature
+    kind: stored_value
+    condition: area_privacy_legal.laws_that_apply has 'us_gift_card_rule'
+  requires:
+    slot: feature.stored_value_expiry
+  question: US gift card funds cannot expire within 5 years of issue or last load. What is the expiry rule?
+  severity: legal_conditional
+  basis: source
+  citations:
+  - source: REG-E-GIFT
+    section: 12 CFR 1005.20(e)
+- id: R1-G5-018
+  name: US gift purchases follow gift card expiry limits
+  when:
+    node_type: feature
+    kind: gift_purchases
+    condition: area_privacy_legal.laws_that_apply has 'us_gift_card_rule'
+  requires:
+    slot: feature.gift_purchases_expiry
+  question: A gift that works like a US gift certificate cannot expire within 5 years. What are the redeem-by and access dates?
+  severity: legal_conditional
+  basis: source
+  citations:
+  - source: REG-E-GIFT
+    section: 12 CFR 1005.20(a)(1), (e)
+- id: R1-G5-019
+  name: Agent payments need a crawler policy
+  when:
+    node_type: feature
+    kind: agent_payments
+  requires:
+    slot: area_web_presence.ai_crawler_policy
+  question: Selling content to agents only works if free crawling of the same content is closed. What is the crawler policy?
+  severity: must
+  basis: practice
+  citations: []
+- id: R1-G5-020
+  name: Agent payments need a tax approach
+  when:
+    node_type: feature
+    kind: agent_payments
+  requires:
+    slot: area_billing.tax_approach
+  question: Sales to agents are still sales. How is tax handled?
+  severity: should
+  basis: practice
+  citations: []
+- id: R1-G5-021
+  name: Inventory needs reservation rules
+  when:
+    node_type: feature
+    kind: inventory
+  requires:
+    slot: area_billing.inventory_reservation_rules
+  question: Stock is held and released at several moments. When is it reserved and released, and from which location?
+  severity: must
+  basis: practice
+  citations: []
+- id: R1-G5-022
+  name: Shipping needs zones and options
+  when:
+    node_type: feature
+    kind: shipping
+  requires:
+    slot: area_billing.shipping_zones
+  question: Where do you ship, and which options does each place get?
+  severity: must
+  basis: practice
+  citations: []
+- id: R1-G5-023
+  name: Shipping needs fulfilment tracking
+  when:
+    node_type: feature
+    kind: shipping
+  requires:
+    slot: area_billing.fulfillment_tracking
+  question: Buyers expect to know what shipped and where it is. How are shipments and tracking recorded?
+  severity: should
+  basis: source
+  citations:
+  - source: FTC-MAILORDER
+    section: 16 CFR 435.2(b)
+- id: R1-G5-024
+  name: US shipping states a ship time with a basis
+  when:
+    node_type: feature
+    kind: shipping
+    condition: area_privacy_legal.laws_that_apply has 'ftc_mail_order'
+  requires:
+    slot: area_billing.ship_time_promise
+  question: US mail-order rules need a reasonable basis for any stated ship time (30 days if none). What do you state?
+  severity: legal_conditional
+  basis: source
+  citations:
+  - source: FTC-MAILORDER
+    section: 16 CFR 435.2(a)
+- id: R1-G5-025
+  name: US shipping delays need a notice and cancel option
+  when:
+    node_type: feature
+    kind: shipping
+    condition: area_privacy_legal.laws_that_apply has 'ftc_mail_order'
+  requires:
+    node_type: feature
+    kind: order_management
+  question: When an order will ship late, the buyer must be offered to wait or cancel for a prompt refund. Where is that handled?
+  severity: legal_conditional
+  basis: source
+  citations:
+  - source: FTC-MAILORDER
+    section: 16 CFR 435.2(b)-(c)
+- id: R1-G5-026
+  name: EU goods sales need the withdrawal process
+  when:
+    node_type: feature
+    kind: checkout_cart
+    condition: area_privacy_legal.laws_that_apply has 'eu_consumer_rights'
+  requires:
+    slot: area_billing.eu_withdrawal_process
+  question: EU consumers can withdraw from distance purchases within 14 days. How do they learn about it and use it?
+  severity: legal_conditional
+  basis: source
+  citations:
+  - source: EU-CRD
+    section: Art 6(1)(h); Art 9; Art 13
+- id: R1-G5-027
+  name: EU checkouts label the order button
+  when:
+    node_type: feature
+    kind: checkout_cart
+    condition: area_privacy_legal.laws_that_apply has 'eu_consumer_rights'
+  requires:
+    slot: area_billing.order_button_label
+  question: The final button must make clear the order costs money. What does it say?
+  severity: legal_conditional
+  basis: source
+  citations:
+  - source: EU-CRD
+    section: Art 8(2)
+- id: R1-G5-028
+  name: EU checkouts confirm the contract
+  when:
+    node_type: feature
+    kind: checkout_cart
+    condition: area_privacy_legal.laws_that_apply has 'eu_consumer_rights'
+  requires:
+    slot: area_billing.contract_confirmation
+  question: EU buyers must get a confirmation on a durable medium. What does it contain and when is it sent?
+  severity: legal_conditional
+  basis: source
+  citations:
+  - source: EU-CRD
+    section: Art 8(7)
+- id: R1-G5-029
+  name: EU subscriptions need the withdrawal process
+  when:
+    node_type: feature
+    kind: subscriptions
+    condition: area_privacy_legal.laws_that_apply has 'eu_consumer_rights'
+  requires:
+    slot: area_billing.eu_withdrawal_process
+  question: EU consumers can withdraw from online service contracts within 14 days of signing up. How is that handled?
+  severity: legal_conditional
+  basis: source
+  citations:
+  - source: EU-CRD
+    section: Art 9(2)(a); Art 16(m)
+- id: R1-G5-030
+  name: EU subscriptions label the order button
+  when:
+    node_type: feature
+    kind: subscriptions
+    condition: area_privacy_legal.laws_that_apply has 'eu_consumer_rights'
+  requires:
+    slot: area_billing.order_button_label
+  question: The subscribe button must make clear it costs money. What does it say?
+  severity: legal_conditional
+  basis: source
+  citations:
+  - source: EU-CRD
+    section: Art 8(2)
+- id: R1-G5-031
+  name: Host-collected payments need host refund rules
+  when:
+    node_type: product
+    condition: area_billing.money_recipients has 'hosts_connected_accounts'
+  requires:
+    slot: area_billing.host_refund_rules
+  question: Payers of host sales need to see that host's refund rule. Who sets it and where is it shown?
+  severity: must
+  basis: source
+  citations:
+  - source: STRIPE-CONNECT-CHARGES
+    section: Refunds
+- id: R1-G5-032
+  name: Host-collected payments state the charge type
+  when:
+    node_type: product
+    condition: area_billing.money_recipients has 'hosts_connected_accounts'
+  requires:
+    slot: area_billing.connected_charge_type
+  question: The charge type decides who bears refunds and disputes. Which one is used?
+  severity: must
+  basis: source
+  citations:
+  - source: STRIPE-CONNECT-CHARGES
+    section: Disputes and chargebacks
+- id: R1-G5-033
+  name: Shops define their selling markets
+  when:
+    node_type: feature
+    kind: checkout_cart
+  requires:
+    slot: area_i18n.markets
+  question: Currency, providers and tax display vary by market. How are countries grouped?
+  severity: should
+  basis: practice
+  citations: []
+- id: R1-G5-034
+  name: Self-hosted commerce lets operators set money policies
+  when:
+    node_type: product
+    condition: product.deployment_model = 'self_hosted_by_customer' and (product.paid = true or exists feature.kind = 'checkout_cart' or exists feature.kind = 'payments_one_time')
+  requires:
+    slot: area_billing.operator_configured_policies
+  question: Each operator sets its own refund, return, shipping and tax rules. Which settings does the admin offer?
+  severity: should
+  basis: practice
+  citations: []
+  note: 'Medusa and Mastodon rebuild tests: vendor-side policy questions do not fit software others run.'
+- id: R1-G5-035
+  name: Recommenders explained in the terms
+  when:
+    node_type: product
+    condition: area_privacy_legal.laws_that_apply has 'dsa' and area_privacy_legal.uses_recommender = true and not product.deployment_model = 'self_hosted_by_customer'
+  requires:
+    slot: area_privacy_legal.dsa_recommender_transparency
+  question: Platforms that rank or suggest content must explain the main signals and any options. Where is that explained?
+  severity: legal_conditional
+  basis: source
+  citations:
+  - source: DSA
+    section: Art 27(1)-(3)
+- id: R1-G5-036
+  name: Self-hosted software with user content gives operators moderation tools
+  when:
+    node_type: product
+    condition: product.deployment_model = 'self_hosted_by_customer' and product.hosts_user_content = true
+  requires:
+    slot: area_distribution.operator_compliance_tools
+  question: Each operator is the hosting service for its users. Which tools let them take reports, act on them and send a statement of reasons?
+  severity: should
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 16(1)-(2); Art. 17(1)
+  note: Companion replacing the DSA/UGC legal rules, which now skip self_hosted_by_customer (Mastodon test). Slot defined in r1_g4.
+- id: R1-G5-037
+  name: Self-hosted software with accounts gives operators data-rights tools
+  when:
+    node_type: product
+    condition: product.deployment_model = 'self_hosted_by_customer' and product.has_accounts = true
+  requires:
+    slot: area_distribution.operator_compliance_tools
+  question: Each operator is the controller for its users. Which tools let them answer access, export and erasure requests and set retention?
+  severity: should
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 15; Art. 17; Art. 20
+  note: Companion replacing the GDPR/CCPA rights rules, which now skip self_hosted_by_customer (Mastodon, Immich, Zulip tests). Slot defined in r1_g4.
+- id: R1-G5-038
+  name: Newsletters need one-click unsubscribe
+  when:
+    node_type: feature
+    kind: newsletter
+  requires:
+    slot: area_email_delivery.one_click_unsubscribe
+  question: Mailbox providers require one-click unsubscribe on subscribed bulk mail. How is it provided?
+  severity: must
+  basis: source
+  citations:
+  - source: RFC8058
+    section: '3.1'
+  - source: GMAIL-SENDER
+    section: Requirements for sending more than 5,000 messages per day
+- id: R1-G5-039
+  name: Newsletters need list and sign-up rules
+  when:
+    node_type: feature
+    kind: newsletter
+  requires:
+    slot: area_email_delivery.newsletter_lists
+  question: Which newsletters exist, how do people confirm, and who gets each send?
+  severity: must
+  basis: source
+  citations:
+  - source: GMAIL-SENDER
+    section: Requirements for sending more than 5,000 messages per day
+- id: R1-G5-040
+  name: Newsletters need DMARC
+  when:
+    node_type: feature
+    kind: newsletter
+  requires:
+    slot: area_email_delivery.dmarc
+  question: Bulk senders must publish DMARC. What is the policy?
+  severity: must
+  basis: source
+  citations:
+  - source: GMAIL-SENDER
+    section: Requirements for sending more than 5,000 messages per day
+- id: R1-G5-041
+  name: Public publications offer feeds
+  when:
+    node_type: feature
+    kind: newsletter
+    condition: product.public_web_pages = true
+  requires:
+    slot: area_web_presence.syndication_feeds
+  question: Readers and aggregators follow publications by feed. Which feeds exist?
+  severity: should
+  basis: source
+  citations:
+  - source: RFC4287
+    section: 4.1.3; 4.2.13
+- id: R1-G5-042
+  name: Public user content is in the sitemap
+  when:
+    node_type: feature
+    kind: user_generated_content
+    condition: product.public_web_pages = true
+  requires:
+    slot: area_web_presence.sitemap
+  question: Public posts should be findable. How do they get into the sitemap, and how do private ones stay out?
+  severity: should
+  basis: practice
+  citations: []
+  note: Ghost and Discourse rebuild tests.
+- id: R1-G5-043
+  name: Android apps file Play permission declarations
+  when:
+    node_type: product
+    condition: product.platforms has 'android'
+  requires:
+    slot: area_mobile_release.store_permission_declarations
+  question: Photo and video, foreground-service and background-location permissions need Play Console declarations. Which will you file?
+  severity: must
+  basis: source
+  citations:
+  - source: GPLAY-PHOTO
+    section: Core-use apps
+  - source: GPLAY-FGS
+    section: Declaration requirements
+  - source: GPLAY-BGLOC
+    section: Play Console declaration form and video
+- id: R1-G5-044
+  name: iOS apps state their tracking stance
+  when:
+    node_type: product
+    condition: product.platforms has 'ios'
+  requires:
+    slot: area_mobile_release.tracking_authorization
+  question: Tracking across other companies' apps needs the App Tracking Transparency prompt first. Does the app or any SDK track?
+  severity: must
+  basis: source
+  citations:
+  - source: APPLE-ARG
+    section: 5.1.2(i)
+  - source: APPLE-ATT
+    section: NSUserTrackingUsageDescription
+- id: R1-G5-045
+  name: Self-hosted mobile clients handle server connection
+  when:
+    node_type: product
+    condition: product.deployment_model = 'self_hosted_by_customer' and (product.platforms has 'ios' or product.platforms has 'android')
+  requires:
+    slot: area_mobile_release.custom_server_connection
+  question: People will point the app at their own server. How is the address entered and checked, and what network setups are allowed?
+  severity: must
+  basis: source
+  citations:
+  - source: APPLE-LNP
+    section: Essentials
+- id: R1-G5-046
+  name: Mobile apps with sync or upload plan background work
+  when:
+    node_type: product
+    condition: (product.platforms has 'ios' or product.platforms has 'android') and (exists feature.kind = 'offline_sync' or exists feature.kind = 'file_upload' or exists feature.kind = 'media_processing')
+  requires:
+    slot: area_mobile_release.background_execution
+  question: The OS decides when background work runs and may stop it. Which mechanisms do you use and how do interrupted tasks recover?
+  severity: should
+  basis: source
+  citations:
+  - source: ANDROID-FGS-TYPES
+    section: Foreground service types
+- id: R1-G5-047
+  name: Mobile apps handle withdrawn permissions
+  when:
+    node_type: product
+    condition: product.platforms has 'ios' or product.platforms has 'android'
+  requires:
+    slot: area_mobile_release.permission_revocation_handling
+  question: Permissions can be partial or removed while the app is closed. How does the app notice and tell the user?
+  severity: should
+  basis: source
+  citations:
+  - source: ADV-IMMICH-23057
+    section: silent backup gap
+- id: R1-G5-048
+  name: Organisation exports state private content handling
+  when:
+    node_type: feature
+    kind: data_export
+    condition: product.tenancy_model = 'shared_teams_or_orgs'
+  requires:
+    slot: area_privacy_legal.org_export_private_content
+  question: An admin export can reveal members' private messages. What does it include and with whose consent?
+  severity: should
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 5(1)(b)-(c)
+crosslink_rules:
+- id: XL-R1-G5-001
+  name: Prior-price display has a price history
+  description: When area_billing.prior_price_display is filled, a data_entity holding price history exists and every action that writes a price field also writes that entity.
+  applies_to: action
+  query_hint: actions with writes to any data_field named like price/amount on a product/variant/price-list entity must also write the price-history entity
+  severity: warning
+  basis: source
+  citations:
+  - source: EU-PID
+    section: Art 6a(2)
+- id: XL-R1-G5-002
+  name: Counter reversals touch the same counter
+  description: For promotions, stored_value and usage_credits, every action that reverses usage (cancel, return, refund, release) writes the same budget or balance entity that the consuming action writes,
+    so both can share one lock.
+  applies_to: action
+  query_hint: for each data_entity written by a checkout/redeem/debit action of these features, at least one cancel/return/refund action also writes it
+  severity: warning
+  basis: source
+  citations:
+  - source: ADV-MEDUSA-16997
+    section: revertUsage without row locks
+proposals:
+- what: Split product.paid into 'charges its own users for the service' and 'sells goods or services to shoppers' (or key billing on product.monetization only).
+  why: 'Medusa test: a shop with product.paid = true got SaaS plan questions. Round 1 worked around it in area_billing applies_when using product.monetization; the product slot is owned by g1.'
+  citations: []
+- what: A data_field kind or flag 'limited_counter' (budget used, usage limit, stock reserved, balance) so one rule can require atomic check-and-update for every such field.
+  why: 'Medusa issues #17598 and #16997; r1_g5 covers promotions, stored value and credits by feature slots and XL-R1-G5-002, but a field-level flag would let the checker find counters in custom features
+    too. Owned by g2.'
+  citations:
+  - source: ADV-MEDUSA-16997
+    section: revertUsage without row locks

@@ -1,0 +1,4537 @@
+# Round 3 fixes by reviser c (review round 3 part B and partly-fixed round-2 items). Generated; see reasons.
+round: r3
+group: c
+fixes:
+- op: set
+  target: slot
+  id: area_privacy_legal.laws_that_apply
+  path: derive_rules
+  value:
+  - value: gdpr
+    when: product.regions_served in ['eu', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true
+  - value: uk_gdpr
+    when: product.regions_served in ['uk', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true
+  - value: ccpa_cpra
+    when: product.regions_served in ['us_ca', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true and (product.us_privacy_thresholds
+      in ['ca_revenue_over_threshold', 'ca_100k_consumers', 'ca_half_revenue_from_selling_or_sharing', 'unsure'] or product.org_size = 'large')
+  - value: us_state_privacy
+    when: product.regions_served in ['us_tx', 'us_ut', 'us_other', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true and (product.us_privacy_thresholds
+      in ['state_law_consumer_volume', 'unsure'] or product.org_size = 'large')
+  - value: caloppa
+    when: product.regions_served in ['us_ca', 'global'] and product.audience has 'consumer' and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data
+      = true
+  - value: coppa
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data
+      = true and (product.youngest_user_band = 'children_under_13' or product.child_directed in ['mixed_audience', 'primarily_children'])
+  - value: gdpr_child_consent
+    when: product.regions_served in ['eu', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true and product.youngest_user_band
+      in ['children_under_13', 'teens_13_15']
+  - value: hipaa
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.handles_health_data = true and area_privacy_legal.hipaa_role in ['covered_entity', 'business_associate',
+      'unsure']
+  - value: tcpa
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and (product.sends_sms = true or exists feature.kind in ['sms_messaging', 'automated_voice_calls'])
+  - value: can_spam
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.sends_marketing_messages = true
+  - value: ca_auto_renewal
+    when: product.regions_served in ['us_ca', 'global'] and product.audience has 'consumer' and (product.has_free_trial_or_auto_renewal = true or exists feature.kind = 'subscriptions')
+  - value: eu_vat_oss
+    when: product.regions_served in ['eu', 'global'] and product.audience has 'consumer' and product.paid = true
+  - value: dsa
+    when: product.regions_served in ['eu', 'global'] and (product.hosts_user_content = true or exists feature.kind in ['user_generated_content', 'comments', 'messaging_chat', 'content_publishing']) and
+      not area_privacy_legal.legal_role_scope = 'operators_operate_installs'
+  - value: uk_osa
+    when: product.regions_served in ['uk', 'global'] and (product.hosts_user_content = true or exists feature.kind in ['user_generated_content', 'comments', 'messaging_chat', 'content_publishing']) and
+      not area_privacy_legal.legal_role_scope = 'operators_operate_installs'
+  - value: eaa
+    when: product.regions_served in ['eu', 'global'] and product.audience has 'consumer' and not product.org_size = 'individual_or_micro' and product.eu_consumer_service_sector in ['ecommerce', 'ebooks',
+      'consumer_banking', 'electronic_communications', 'passenger_transport', 'audiovisual_media_access']
+  - value: ada_title_ii
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.audience has 'public_sector'
+  - value: us_breach_notification
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and (product.has_accounts = true
+      or exists data_entity.contains_personal_data = true or product.handles_financial_data = true or product.handles_health_data = true)
+  - value: dmca_safe_harbor
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and (product.hosts_user_content = true or exists feature.kind in ['user_generated_content', 'comments', 'messaging_chat',
+      'content_publishing']) and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'
+  - value: eu_ai_act
+    when: product.regions_served in ['eu', 'global'] and (product.has_ai_features = true or exists node_type = 'ai_feature')
+  - value: app_store_age_laws
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'global'] and (product.platforms has 'ios' or product.platforms has 'android')
+  - value: eu_consumer_rights
+    when: product.regions_served in ['eu', 'global'] and product.audience has 'consumer' and product.paid = true
+  - value: eu_price_indication
+    when: product.regions_served in ['eu', 'global'] and product.audience has 'consumer' and exists feature.kind in ['promotions', 'price_lists', 'product_catalog']
+  - value: us_gift_card_rule
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.audience has 'consumer' and exists feature.kind in ['stored_value', 'gift_purchases']
+  - value: ftc_mail_order
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and exists feature.kind in ['shipping', 'checkout_cart']
+  - value: us_biometric
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and (exists ai_feature.biometric_identification = true or product.handles_special_category_data has 'biometric_for_identification')
+  - value: pipeda
+    when: product.regions_served in ['canada', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true
+  - value: lgpd
+    when: product.regions_served in ['brazil', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true
+  - value: au_privacy_act
+    when: product.regions_served in ['australia', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true and (not product.org_size
+      = 'individual_or_micro' or product.handles_health_data = true or product.sells_or_shares_personal_data = true)
+  - value: dpdp
+    when: product.regions_served in ['india', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true
+  - value: other_country_privacy_review
+    when: product.regions_served in ['other', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true
+  - value: glba
+    note: US users and handles_financial_data (many personal finance apps are financial institutions under the FTC rule)
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.handles_financial_data = true and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'
+  - value: cfpb_1033
+    note: bank_feed_sync with US users; check the rule status
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and exists feature.kind = 'bank_feed_sync' and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'
+  - value: psd2
+    note: bank_feed_sync with EU users; UK open banking follows the UK Payment Services Regulations 2017
+    when: product.regions_served in ['eu', 'global'] and exists feature.kind = 'bank_feed_sync' and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'
+  - value: info_blocking
+    note: applies to the developer of self-hosted certified software too, so no operators_operate_installs exclusion
+    when: area_privacy_legal.info_blocking_actor in ['health_care_provider', 'certified_health_it_developer', 'health_information_network']
+  - value: cfr42_part2
+    note: substance use disorder records held in the US
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.handles_health_data = true and exists feature.consent_sensitive_segments has 'substance_use_part2'
+  reason: 'B1 (hipaa reads the asked slot area_privacy_legal.hipaa_role and treats unsure as applying), B2 (CCPA/state thresholds from product.us_privacy_thresholds, org_size large as proxy), B7 (legal_role_scope
+    now derived), B8 (privacy laws need product.processes_personal_data), B10 (pipeda, lgpd, au_privacy_act, dpdp, other_country_privacy_review), finding 11 (app_store_age_laws adds us_ca for CA AB 1043).
+    Full list: other round-3 revisers adding law values must merge into this list (see fragment authoring rule AR-R3C-01).'
+- op: set
+  target: slot
+  id: area_privacy_legal.laws_that_apply
+  path: enum_values
+  value:
+  - pipeda
+  - lgpd
+  - au_privacy_act
+  - dpdp
+  - other_country_privacy_review
+  reason: 'B10: law values for Canada, Brazil, Australia, India and other countries.'
+- op: set
+  target: slot
+  id: area_privacy_legal.laws_that_apply
+  path: citations
+  value:
+  - source: GDPR
+    section: Art. 44
+  - source: CCPA
+    section: Civ. Code 1798.100(a)(3)
+  - source: CALOPPA
+    section: B&P 22575(a)
+  - source: COPPA
+    section: 16 CFR 312.2
+  - source: HIPAA-SR
+    section: 164.308(a)(1)(ii)(A)
+  - source: TCPA
+    section: 47 USC 227(b)(1)(A)(iii)
+  - source: CANSPAM
+    section: Act Sec. 5(a)(3)
+  - source: CA-ARL
+    section: 17602(a)(1)
+  - source: EU-VAT-OSS
+    section: place of supply
+  - source: DSA
+    section: Art. 16(1)-(2)
+  - source: UK-OSA
+    section: duties summary
+  - source: EAA
+    section: Art. 2(2)
+  - source: ADA-T2
+    section: 28 CFR 35.200 (2024 final rule)
+  - source: NCSL-BREACH
+    section: overview
+  - source: DMCA-REG
+    section: 201.38(a)(1)
+  - source: EU-AIA-50
+    section: Art. 50
+  - source: IAPP-STATES
+    section: overview
+  - source: PIPEDA
+    section: s. 4(1) application; Schedule 1 principles
+  - source: LGPD
+    section: Art. 3 territorial scope
+  - source: AU-PRIVACY-ACT
+    section: s. 6C-6D small business operator; Schedule 1 APPs
+  - source: DPDP-ACT
+    section: s. 3 application (incl. offering goods or services to people in India)
+  - source: CA-AB1043
+    section: Civ. Code 1798.501 developer duty to request an age signal
+  - source: GDPR
+    section: Art. 3(2) territorial scope
+  reason: 'B10: cite the new laws.'
+- op: set
+  target: slot
+  id: area_privacy_legal.laws_that_apply
+  path: guidance
+  value: 'Derive. First read area_privacy_legal.legal_role_scope: when operators_operate_installs, list only laws for the vendor''s own processing (website, licence sales, telemetry, support) and leave
+    service-operator duties to operator tools. Then: product.regions_served eu -> gdpr, dsa (if hosting user content), eu_consumer_rights and eu_price_indication (if selling to consumers); uk -> uk_gdpr,
+    uk_osa; us_* -> caloppa, ccpa_cpra if thresholds met, us_state_privacy, us_breach_notification; ftc_mail_order when shipping physical goods to US buyers; us_gift_card_rule when selling gift cards or
+    gift certificates to US consumers; us_biometric when US users and any biometric identification (ai_feature.biometric_identification or special category biometric). product.min_user_age <13 with US users
+    -> coppa; <16 with EU users -> gdpr_child_consent. product.handles_health_data -> hipaa when area_privacy_legal.hipaa_role is covered_entity, business_associate or unsure (unsure plans as a business
+    associate until counsel confirms). product.hosts_user_content -> dsa, uk_osa, dmca_safe_harbor. SMS -> tcpa; marketing email -> can_spam; paid subscriptions to California consumers -> ca_auto_renewal;
+    digital sales to EU consumers -> eu_vat_oss; AI features -> eu_ai_act. Internal tools for the operator''s own staff: no consumer-protection laws (consumer rights, auto-renewal, marketing email); privacy
+    laws can still apply to staff data. No accounts and no personal data collected: privacy-rights laws drop to the website and telemetry. A checklist, not legal advice. Round 3: privacy laws (gdpr, uk_gdpr,
+    caloppa, coppa, pipeda, lgpd, au_privacy_act, dpdp) need product.processes_personal_data = true; ccpa_cpra and us_state_privacy need a threshold in product.us_privacy_thresholds (or a large company);
+    canada -> pipeda (Quebec Law 25, Alberta and BC PIPA need their own review); brazil -> lgpd; australia -> au_privacy_act unless a small business (turnover AUD 3M or less) with no health data and no
+    trading in personal data; india -> dpdp (children are under 18); other or global -> other_country_privacy_review (e.g. China PIPL, Japan APPI, Switzerland FADP).'
+  reason: 'B1, B2, B8, B10: guidance matches the formula.'
+- op: set
+  target: slot
+  id: area_privacy_legal.laws_that_apply
+  path: duty_holder
+  value: null
+  reason: 'B13: meta slot, not a duty; label removed.'
+- op: set
+  target: slot
+  id: product.hipaa_role
+  path: derive_rules
+  value:
+  - value: covered_entity
+    when: area_privacy_legal.hipaa_role = 'covered_entity'
+  - value: business_associate
+    when: area_privacy_legal.hipaa_role = 'business_associate'
+  - value: unsure
+    when: area_privacy_legal.hipaa_role = 'unsure'
+  - value: not_applicable
+    when: area_privacy_legal.hipaa_role = 'not_applicable'
+  reason: 'B1: the area slot is the single owner (ask); this product copy is derived from it so old conditions keep working without inheritance.'
+- op: set
+  target: slot
+  id: product.hipaa_role
+  path: guidance
+  value: 'Do not ask: derived from area_privacy_legal.hipaa_role, the one owner of this fact. New conditions should read area_privacy_legal.hipaa_role.'
+  reason: 'B1: one owner.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_role
+  path: guidance
+  value: Health data alone does not trigger HIPAA; it applies when serving providers, plans or clearinghouses. unsure = plan as business_associate until counsel confirms; not legal advice. This is the one
+    owner of the HIPAA role; laws_that_apply reads it, and unsure counts as applying (hipaa derived) until counsel answers.
+  reason: B1
+- op: set
+  target: slot
+  id: product.org_size
+  path: default_policy
+  value: ask
+  reason: 'B2: org_size gates EAA, Australian Privacy Act and the large-company CCPA proxy; a micro default silently switched them off (finding 9 pattern).'
+- op: set
+  target: slot
+  id: product.org_size
+  path: default_value
+  value: null
+  reason: 'B2: no default.'
+- op: set
+  target: slot
+  id: product.org_size
+  path: guidance
+  value: 'TRIGGER, ask (no default): EU DSA micro/small exemptions, EAA microenterprise exemption, GDPR Art. 30(5) record exemption, Australian Privacy Act small-business exemption; large is also a proxy
+    for the CCPA revenue threshold. micro = <10 staff and <=EUR 2M turnover; small = <50 staff and <=EUR 10M; medium = <250 staff and <=EUR 50M; large = above that.'
+  reason: B2
+- op: set
+  target: slot
+  id: product.org_size
+  path: review_group
+  value: product_scope
+  reason: 'B2: company facts sit with product scope (was identity).'
+- op: set
+  target: slot
+  id: area_privacy_legal.sells_or_shares_pi
+  path: derive_rules
+  value:
+  - value: true
+    when: product.sells_or_shares_personal_data = true
+  - value: true
+    when: area_privacy_legal.third_party_tracking has 'ad_or_marketing_pixels'
+  - value: false
+    when: product.sells_or_shares_personal_data = false
+  reason: 'B2: derived from the user''s answer to product.sells_or_shares_personal_data (and ad pixels), no longer left to the model; CR-LEG-CCPA-003 can now fire.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sells_or_shares_pi
+  path: applies_when
+  value: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global']
+  reason: 'B2: applicability no longer depends on the law list that in turn needs this answer (circular); it applies to every plan with US users.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sells_or_shares_pi
+  path: guidance
+  value: 'Derived: true when product.sells_or_shares_personal_data is true or ad/marketing pixels are listed in area_privacy_legal.third_party_tracking; false when the user answered no and lists no pixels.'
+  reason: B2
+- op: set
+  target: slot
+  id: area_privacy_legal.sells_or_shares_pi
+  path: duty_holder
+  value: null
+  reason: 'B13: meta fact, not a duty.'
+- op: set
+  target: rule
+  id: CR-LEG-CCPA-003
+  path: when
+  value:
+    node_type: product
+    condition: area_privacy_legal.sells_or_shares_pi = true and (area_privacy_legal.laws_that_apply has 'ccpa_cpra' or area_privacy_legal.laws_that_apply has 'us_state_privacy') and not product.deployment_model
+      = 'self_hosted_by_customer'
+  reason: 'B2: sells_or_shares_pi now applies to every US plan, so the opt-out rule keeps its law gate explicitly.'
+- op: set
+  target: slot
+  id: area_privacy_legal.legal_role_scope
+  path: derive_rules
+  value:
+  - value: operators_operate_installs
+    when: product.deployment_model in ['self_hosted_by_customer', 'on_device_only']
+  - value: both
+    when: product.deployment_model = 'hybrid'
+  - value: vendor_operates_service
+    when: product.deployment_model in ['hosted_saas', 'static_cdn', 'byoc_managed_in_customer_cloud']
+  reason: 'B7: derive from product.deployment_model so the law formula and the companion rules key on the same fact.'
+- op: set
+  target: slot
+  id: area_privacy_legal.legal_role_scope
+  path: duty_holder
+  value: null
+  reason: 'B13: meta slot.'
+- op: set
+  target: slot
+  id: product.youngest_user_band
+  path: derive_rules
+  value:
+  - value: children_under_13
+    when: product.min_user_age < 13
+  - value: children_under_13
+    when: product.child_directed = 'primarily_children'
+  - value: teens_13_15
+    when: product.min_user_age < 16
+  - value: teens_16_17
+    when: product.min_user_age < 18
+  - value: adults_18_plus
+    when: product.min_user_age >= 18
+  reason: 'B9: computed from the asked product.min_user_age (GDPR Art. 8 consent ages 13-16, COPPA under 13).'
+- op: set
+  target: slot
+  id: product.has_accounts
+  path: default_policy
+  value: derive
+  reason: 'B8 / finding 29: has_accounts defaulted to true, so static sites and CLIs got sessions, terms acceptance, L2 and breach plans.'
+- op: set
+  target: slot
+  id: product.has_accounts
+  path: default_value
+  value: null
+  reason: 'B8: no default.'
+- op: set
+  target: slot
+  id: product.has_accounts
+  path: derive_rules
+  value:
+  - value: true
+    when: exists feature.kind in ['sign_up', 'sign_in_password', 'sign_in_magic_link', 'sign_in_oauth', 'sign_in_passkey', 'sign_in_enterprise_sso', 'sign_in_ldap', 'sign_in_trusted_header', 'account_settings',
+      'session_management', 'sign_out', 'password_reset', 'mfa', 'profile', 'teams_orgs']
+  - value: true
+    when: exists user_role.authenticated = true
+  - value: false
+    when: product.deployment_model in ['static_cdn', 'on_device_only']
+  reason: 'B8: true from sign-in/sign-up/account kinds; false for static or on-device products with none of them; otherwise ask.'
+- op: set
+  target: slot
+  id: product.has_accounts
+  path: derive_fallback
+  value: ask
+  reason: 'B8: unknown means ask, not true.'
+- op: set
+  target: slot
+  id: product.has_accounts
+  path: guidance
+  value: 'TRIGGER for sign-in, sessions, account settings and deletion. Derived: true when the plan has a sign-up, sign-in or account feature or a signed-in role; false for a static site or on-device tool
+    with none; otherwise ask.'
+  reason: B8
+- op: set
+  target: slot
+  id: area_privacy_legal.cookie_consent_mechanism
+  path: derive_rules
+  value:
+  - value: opt_in_banner_everywhere
+    when: area_analytics.consent_gating = 'opt_in_everywhere'
+  - value: opt_in_banner_eu_uk
+    when: (area_privacy_legal.laws_that_apply has 'gdpr' or area_privacy_legal.laws_that_apply has 'uk_gdpr') and area_analytics.consent_gating = 'opt_in_eu_uk'
+  - value: opt_in_banner_eu_uk
+    when: (area_privacy_legal.laws_that_apply has 'gdpr' or area_privacy_legal.laws_that_apply has 'uk_gdpr') and area_privacy_legal.third_party_tracking in ['ad_or_marketing_pixels', 'session_replay',
+      'embedded_media', 'chat_widget', 'social_plugins', 'ab_testing']
+  - value: opt_in_banner_eu_uk
+    when: (area_privacy_legal.laws_that_apply has 'gdpr' or area_privacy_legal.laws_that_apply has 'uk_gdpr') and (area_analytics.session_replay = 'on_masked_with_consent' or product.sells_or_shares_personal_data
+      = true or exists feature.kind = 'embeddable_widget')
+  - value: opt_out_link_us_state_laws
+    when: (area_privacy_legal.laws_that_apply has 'ccpa_cpra' or area_privacy_legal.laws_that_apply has 'us_state_privacy') and (area_privacy_legal.sells_or_shares_pi = true or area_privacy_legal.third_party_tracking
+      has 'ad_or_marketing_pixels')
+  reason: 'B11 / finding 13: consent also follows ad pixels, session replay, embedded media and other trackers (ePrivacy Art. 5(3)) and the sale/share answer; the US opt-out value is now reachable.'
+- op: set
+  target: slot
+  id: area_privacy_legal.cookie_consent_mechanism
+  path: applies_when
+  value: (area_privacy_legal.laws_that_apply has 'gdpr' or area_privacy_legal.laws_that_apply has 'uk_gdpr') or (area_privacy_legal.laws_that_apply has 'ccpa_cpra' or area_privacy_legal.laws_that_apply
+    has 'us_state_privacy')
+  reason: 'B11: the opt_out_link_us_state_laws value needs the slot to apply to CCPA/state-law plans.'
+- op: set
+  target: slot
+  id: area_privacy_legal.cookie_consent_mechanism
+  path: guidance
+  value: 'Derived. EU/UK: an opt-in banner before any non-essential storage when analytics needs consent or any tracker in area_privacy_legal.third_party_tracking (pixels, session replay, embeds, chat widgets,
+    social buttons, A/B tests) is present; strictly-necessary only otherwise. US-only plans that sell or share data: an opt-out link plus honouring GPC. Reject must be as easy as accept.'
+  reason: B11
+- op: set
+  target: slot
+  id: product.ships_hardware
+  path: default_policy
+  value: derive
+  reason: 'B12: a false default switched off PSTI/RED/CRA rules for plans with device firmware.'
+- op: set
+  target: slot
+  id: product.ships_hardware
+  path: default_value
+  value: null
+  reason: B12
+- op: set
+  target: slot
+  id: product.ships_hardware
+  path: derive_rules
+  value:
+  - value: true
+    when: exists client_app.kind = 'device_firmware'
+  - value: true
+    when: exists feature.kind = 'device_control'
+  reason: 'B12: derived from device firmware or device control; otherwise ask.'
+- op: set
+  target: slot
+  id: product.ships_hardware
+  path: derive_fallback
+  value: ask
+  reason: B12
+- op: set
+  target: slot
+  id: product.ships_hardware
+  path: review_group
+  value: product_scope
+  reason: 'B16: review_group missing.'
+- op: set
+  target: slot
+  id: product.is_game
+  path: default_policy
+  value: derive
+  reason: 'B12 / finding 37: a false default switched off game age ratings and frame-rate rules.'
+- op: set
+  target: slot
+  id: product.is_game
+  path: default_value
+  value: null
+  reason: B12
+- op: set
+  target: slot
+  id: product.is_game
+  path: derive_rules
+  value:
+  - value: true
+    when: product.platforms has 'game_console'
+  - value: true
+    when: exists client_app.kind = 'console_game'
+  - value: true
+    when: exists screen.kind in ['game_scene', 'game_hud']
+  - value: true
+    when: exists feature.kind in ['matchmaking', 'multiplayer_session', 'paid_random_items']
+  reason: 'B12: derived from game platforms, screens and kinds; otherwise ask.'
+- op: set
+  target: slot
+  id: product.is_game
+  path: derive_fallback
+  value: ask
+  reason: B12
+- op: set
+  target: slot
+  id: product.is_game
+  path: review_group
+  value: product_scope
+  reason: 'B16: review_group missing.'
+- op: set
+  target: slot
+  id: action.writable_fields
+  path: not_needed_allowed_when
+  value: action.operation in ['delete', 'command', 'upload']
+  reason: 'B5: create, update and import actions must state the client-writable field allowlist (ASVS V15.3.3 mass assignment); only deletes, commands and raw uploads may mark it Not needed.'
+- op: set
+  target: slot
+  id: action.realtime_auth
+  path: not_needed_allowed_when
+  value: action.authentication = 'none_public'
+  reason: 'B5: a realtime channel may skip authorization only when it is a public broadcast.'
+- op: set
+  target: slot
+  id: action.csrf_protection
+  path: not_needed_allowed_when
+  value: not action.authentication = 'session_cookie'
+  reason: 'Finding 14: the override slot must not read as "no CSRF here" for cookie-authenticated actions.'
+- op: set
+  target: slot
+  id: action.authentication
+  path: enum_values
+  value:
+  - none_local
+  reason: 'B14: commands that run on the user''s own device with no server call.'
+- op: set
+  target: slot
+  id: action.authentication
+  path: defaults
+  value:
+  - when: action.execution_side = 'client_local'
+    value: none_local
+  - when: action.kind = 'inbound_webhook'
+    value: webhook_signature
+  - when: action.kind in ['cli_command', 'device_command', 'voice_intent_handler']
+    value: bearer_token
+  - when: action.kind = 'mcp_tool'
+    value: oauth_access_token
+  - when: not product.platforms has 'web'
+    value: bearer_token
+  reason: 'B14: session_cookie on every action made cookie and CSRF rules fire for CLI commands and webhooks; defaults now follow action.kind (MCP authorization uses OAuth 2.1).'
+- op: set
+  target: slot
+  id: action.http_method
+  path: derive_rules
+  value:
+  - value: POST
+    when: action.operation in ['create', 'upload', 'import', 'command']
+  - value: GET
+    when: action.operation in ['read_one', 'list', 'search', 'download', 'export']
+  - value: PATCH
+    when: action.operation = 'update'
+  - value: DELETE
+    when: action.operation = 'delete'
+  reason: 'B14: derive http_method from operation (CR-DATA-027 reads it).'
+- op: set
+  target: slot
+  id: action.execution_side
+  path: derive_rules
+  value:
+  - value: client_local
+    when: product.deployment_model = 'on_device_only'
+  - value: client_local
+    when: action.authentication = 'none_local'
+  - value: server
+    when: action.kind in ['http_endpoint', 'server_action', 'graphql_operation', 'rpc', 'inbound_webhook', 'websocket_channel', 'sse_stream', 'long_poll', 'queue_consumer', 'graphql_subscription', 'inbound_email',
+      'scheduled_trigger']
+  reason: Finding 6 (derive slot gating 7 conditions had no formula); CLI, MCP, device and extension handlers stay for the planner (runs_on link).
+- op: drop
+  target: rule
+  id: CR-PAY-014
+  reason: 'B15 / finding 55: folded into the any-of rule R2-B-009.'
+  alias_of: R2-B-009
+- op: drop
+  target: rule
+  id: CR-SUB-016
+  reason: 'B15 / finding 55: folded into the any-of rule R2-B-009.'
+  alias_of: R2-B-009
+- op: drop
+  target: rule
+  id: CR-SHIP-003
+  reason: 'B15: physical goods are exempt from store billing (Apple 3.1.3(e)/3.1.5), so shipping does not need the IAP decision; iap_required now derives physical_goods_only_no_iap.'
+- op: set
+  target: rule
+  id: R2-B-009
+  path: when
+  value:
+    node_type: feature
+    condition: feature.kind in ['payments_one_time', 'subscriptions', 'in_app_purchase', 'usage_credits', 'stored_value', 'gift_purchases', 'content_paywall'] and (product.platforms has 'ios' or product.platforms
+      has 'android')
+  reason: 'B15: one any-of rule for the family, now including one-time payments and subscriptions.'
+- op: set
+  target: slot
+  id: area_billing.iap_required
+  path: derive_rules
+  value:
+  - value: physical_goods_only_no_iap
+    when: product.sells_digital_goods_in_app = false and exists feature.kind in ['shipping', 'checkout_cart']
+  - value: not_applicable
+    when: product.sells_digital_goods_in_app = false
+  - value: iap_required
+    when: product.sells_digital_goods_in_app = true
+  reason: 'Finding 6 / B15: derive from the asked product.sells_digital_goods_in_app; the user may change iap_required to reader_or_external_link_exception where an exception applies.'
+- op: set
+  target: rule
+  id: CR-SUB-017
+  path: chain_from
+  value: R2-B-009
+  reason: 'B15: parent CR-SUB-016 folded into R2-B-009.'
+- op: set
+  target: slot
+  id: area_mobile_release.age_assurance_apis
+  path: applies_when
+  value: (product.platforms has 'ios' or product.platforms has 'android') and area_privacy_legal.laws_that_apply has 'app_store_age_laws'
+  reason: 'Finding 10 (and/or precedence) and 11 (global): reads the derived law instead of a second region list.'
+- op: set
+  target: slot
+  id: area_mobile_release.account_deletion_in_app
+  path: applies_when
+  value: (product.platforms has 'ios' or product.platforms has 'android') and (exists feature.kind = 'sign_up' or product.has_accounts = true)
+  reason: 'Finding 10: parentheses.'
+- op: set
+  target: slot
+  id: area_mobile_release.ugc_safety_features
+  path: applies_when
+  value: (product.platforms has 'ios' or product.platforms has 'android') and product.hosts_user_content = true
+  reason: 'Finding 10: parentheses.'
+- op: set
+  target: slot
+  id: area_mobile_release.push_setup
+  path: applies_when
+  value: (product.platforms has 'ios' or product.platforms has 'android') and exists feature.kind = 'push_notifications'
+  reason: 'Finding 10: parentheses.'
+- op: set
+  target: slot
+  id: area_mobile_release.review_demo_account
+  path: applies_when
+  value: (product.platforms has 'ios' or product.platforms has 'android') and (exists feature.kind = 'sign_up' or product.has_accounts = true)
+  reason: 'Finding 10: parentheses.'
+- op: set
+  target: rule
+  id: CR-UGC-013
+  path: when
+  value:
+    node_type: feature
+    kind: user_generated_content
+    condition: (product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global']) and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Finding 11: include global.'
+- op: set
+  target: rule
+  id: CR-LEG-TCPA-004
+  path: when
+  value:
+    node_type: feature
+    kind: sms_messaging
+    condition: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global']
+  reason: 'Finding 11: include global.'
+- op: set
+  target: rule
+  id: CR-PAY-011
+  path: when
+  value:
+    node_type: feature
+    kind: payments_one_time
+    condition: product.regions_served in ['eu', 'uk', 'global']
+  reason: 'Finding 11: include global.'
+- op: set
+  target: slot
+  id: area_privacy_legal.copyright_agent
+  path: applies_when
+  value: product.hosts_user_content = true and product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global']
+  reason: 'Finding 11: include global.'
+- op: set
+  target: slot
+  id: area_privacy_legal.us_state_law_thresholds
+  path: applies_when
+  value: area_privacy_legal.laws_that_apply has 'us_state_privacy' or product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global']
+  reason: 'Finding 11: include global.'
+- op: drop
+  target: rule
+  id: R2-C-002
+  reason: 'B16 / finding 26: same-node rule (requires feature.offline_sync_offline_auth on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: feature.offline_sync_offline_auth
+- op: drop
+  target: rule
+  id: R2-C-003
+  reason: 'B16 / finding 26: same-node rule (requires feature.offline_sync_device_loss on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: feature.offline_sync_device_loss
+- op: drop
+  target: rule
+  id: R2-C-005
+  reason: 'B16 / finding 26: same-node rule (requires feature.roles on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated the slot.'
+  alias_of: feature.roles
+- op: drop
+  target: rule
+  id: R2-C-009
+  reason: 'B16 / finding 26: same-node rule (requires feature.audit_events on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated the slot.'
+  alias_of: feature.audit_events
+- op: drop
+  target: rule
+  id: R2-C-010
+  reason: 'B16 / finding 26: same-node rule (requires feature.reversibility on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated the slot.'
+  alias_of: feature.reversibility
+- op: drop
+  target: rule
+  id: R2-C-013
+  reason: 'B16 / finding 26: same-node rule (requires feature.custom_data_touched on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: feature.custom_data_touched
+- op: drop
+  target: rule
+  id: R2-C-014
+  reason: 'B16 / finding 26: same-node rule (requires feature.custom_fields_query_safety on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: feature.custom_fields_query_safety
+- op: drop
+  target: rule
+  id: R2-C-015
+  reason: 'B16 / finding 26: same-node rule (requires feature.custom_fields_link_schemes on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: feature.custom_fields_link_schemes
+- op: drop
+  target: rule
+  id: R2-C-018
+  reason: 'B16 / finding 26: same-node rule (requires feature.forms_anonymity_promise on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: feature.forms_anonymity_promise
+- op: drop
+  target: rule
+  id: R2-C-019
+  reason: 'B16 / finding 26: same-node rule (requires feature.targeted_tracking_consent on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: feature.targeted_tracking_consent
+- op: drop
+  target: rule
+  id: R2-C-023
+  reason: 'B16 / finding 26: same-node rule (requires feature.assignment_eligibility on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: feature.assignment_eligibility
+- op: drop
+  target: rule
+  id: R2-C-026
+  reason: 'B16 / finding 26: same-node rule (requires feature.sandbox_isolation on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated the
+    slot.'
+  alias_of: feature.sandbox_isolation
+- op: drop
+  target: rule
+  id: R2-C-027
+  reason: 'B16 / finding 26: same-node rule (requires feature.dashboard_viewer_scope on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: feature.dashboard_viewer_scope
+- op: drop
+  target: rule
+  id: R2-C-028
+  reason: 'B16 / finding 26: same-node rule (requires feature.dashboard_metric_definitions on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only
+    repeated the slot.'
+  alias_of: feature.dashboard_metric_definitions
+- op: drop
+  target: rule
+  id: R2-C-029
+  reason: 'B16 / finding 26: same-node rule (requires integration.sync_echo_suppression on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: integration.sync_echo_suppression
+- op: drop
+  target: rule
+  id: R2-C-030
+  reason: 'B16 / finding 26: same-node rule (requires integration.sync_conflict_rule on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: integration.sync_conflict_rule
+- op: drop
+  target: rule
+  id: R2-C-031
+  reason: 'B16 / finding 26: same-node rule (requires ai_feature.handoff_triggers on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: ai_feature.handoff_triggers
+- op: drop
+  target: rule
+  id: R2-C-034
+  reason: 'B16 / finding 26: same-node rule (requires feature.random_items_odds on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated the
+    slot.'
+  alias_of: feature.random_items_odds
+- op: drop
+  target: rule
+  id: R2-C-037
+  reason: 'B16 / finding 26: same-node rule (requires product.game_age_ratings on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated the
+    slot.'
+  alias_of: product.game_age_ratings
+- op: drop
+  target: rule
+  id: R2-C-040
+  reason: 'B16 / finding 26: same-node rule (requires client_app.device_default_passwords on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only
+    repeated the slot.'
+  alias_of: client_app.device_default_passwords
+- op: drop
+  target: rule
+  id: R2-C-041
+  reason: 'B16 / finding 26: same-node rule (requires client_app.device_vuln_reporting on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: client_app.device_vuln_reporting
+- op: drop
+  target: rule
+  id: R2-C-042
+  reason: 'B16 / finding 26: same-node rule (requires client_app.device_support_period on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: client_app.device_support_period
+- op: drop
+  target: rule
+  id: R2-C-043
+  reason: 'B16 / finding 26: same-node rule (requires client_app.device_update_signing on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: client_app.device_update_signing
+- op: drop
+  target: rule
+  id: R2-C-044
+  reason: 'B16 / finding 26: same-node rule (requires client_app.device_support_period on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: client_app.device_support_period
+- op: drop
+  target: rule
+  id: R2-C-045
+  reason: 'B16 / finding 26: same-node rule (requires action.device_command_authz on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: action.device_command_authz
+- op: drop
+  target: rule
+  id: R2-C-048
+  reason: 'B16 / finding 26: same-node rule (requires background_job.pipeline_freshness_target on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule
+    only repeated the slot.'
+  alias_of: background_job.pipeline_freshness_target
+- op: drop
+  target: rule
+  id: R2-C-049
+  reason: 'B16 / finding 26: same-node rule (requires background_job.pipeline_load_semantics on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only
+    repeated the slot.'
+  alias_of: background_job.pipeline_load_semantics
+- op: drop
+  target: rule
+  id: R2-C-050
+  reason: 'B16 / finding 26: same-node rule (requires client_app.ext_no_remote_code on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: client_app.ext_no_remote_code
+- op: drop
+  target: rule
+  id: R2-C-051
+  reason: 'B16 / finding 26: same-node rule (requires client_app.ext_message_trust on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: client_app.ext_message_trust
+- op: drop
+  target: rule
+  id: R2-C-052
+  reason: 'B16 / finding 26: same-node rule (requires client_app.ext_single_purpose on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: client_app.ext_single_purpose
+- op: drop
+  target: rule
+  id: R2-C-053
+  reason: 'B16 / finding 26: same-node rule (requires action.voice_request_verification on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: action.voice_request_verification
+- op: drop
+  target: rule
+  id: R2-C-054
+  reason: 'B16 / finding 26: same-node rule (requires client_app.voice_recordings on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: client_app.voice_recordings
+- op: drop
+  target: rule
+  id: R2-C-055
+  reason: 'B16 / finding 26: same-node rule (requires client_app.voice_certification on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated
+    the slot.'
+  alias_of: client_app.voice_certification
+- op: drop
+  target: rule
+  id: R2-C-056
+  reason: 'B16 / finding 26: same-node rule (requires feature.contact_form_spam on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only repeated the
+    slot.'
+  alias_of: feature.contact_form_spam
+- op: drop
+  target: rule
+  id: R2-C-057
+  reason: 'B16 / finding 26: same-node rule (requires feature.contact_form_marketing_consent on the trigger node); the condition now sits on the slot (Not needed forbidden when it holds), so the rule only
+    repeated the slot.'
+  alias_of: feature.contact_form_marketing_consent
+- op: set
+  target: slot
+  id: background_job.pipeline_freshness_target
+  path: not_needed_allowed
+  value: false
+  reason: 'B16: replaces the dropped same-node rule; the slot itself is required.'
+- op: set
+  target: slot
+  id: client_app.device_update_signing
+  path: citations
+  value:
+  - source: ETSI-303645
+    section: 5.3 Keep software updated
+    note: authenticity and integrity of updates
+  - source: NISTIR-8259A
+    section: Software update capability
+  - source: TUF
+    section: Specification
+  - source: EU-RED-DA
+    section: Art. 1
+  - source: EU-RED-DA-REPEAL
+    section: Art. 1
+    note: repeal from 11 Dec 2027 as CRA applies
+  - source: EU-CRA
+    section: Art. 13(8) support period
+  reason: 'B16: keep the dropped rule''s citations on the slot.'
+- op: set
+  target: slot
+  id: client_app.voice_certification
+  path: not_needed_allowed_when
+  value: not ((client_app.kind = 'voice_skill' and client_app.voice_platforms has 'alexa_skill' and product.child_directed != 'no'))
+  reason: 'B16: replaces the dropped same-node rule; Not needed is refused when the rule condition holds.'
+- op: set
+  target: slot
+  id: client_app.voice_recordings
+  path: not_needed_allowed
+  value: false
+  reason: 'B16: replaces the dropped same-node rule; the slot itself is required.'
+- op: set
+  target: slot
+  id: feature.audit_events
+  path: not_needed_allowed_when
+  value: not (feature.kind = 'custom' and (feature.custom_external_effects has 'changes_access'))
+  reason: 'B16: replaces the dropped same-node rule; Not needed is refused when the rule condition holds.'
+- op: set
+  target: slot
+  id: feature.audit_events
+  path: citations
+  value:
+  - source: OSCAL-80053
+    section: AU-02 Event Logging
+  - source: OSCAL-80053
+    section: AU-03 Content of Audit Records
+  - source: CS-LOGGING
+    section: Which events to log
+  - source: ASVS5
+    section: V16.3.1
+  - source: OSCAL-80053
+    section: AC-02(04) Automated Audit Actions
+  reason: 'B16: keep the dropped rule''s citations on the slot.'
+- op: set
+  target: slot
+  id: feature.contact_form_marketing_consent
+  path: not_needed_allowed_when
+  value: not (feature.kind = 'contact_form' and (area_privacy_legal.laws_that_apply has 'gdpr' or area_privacy_legal.laws_that_apply has 'uk_gdpr'))
+  reason: 'B16: replaces the dropped same-node rule; Not needed is refused when the rule condition holds.'
+- op: set
+  target: slot
+  id: feature.contact_form_marketing_consent
+  path: citations
+  value:
+  - source: EPRIVACY
+    section: Art. 13 (unsolicited communications)
+    note: direct marketing by email needs prior consent or a customer relationship
+  - source: GDPR
+    section: Art. 7(2)
+  - source: EPRIVACY
+    section: Art. 13 (unsolicited communications)
+  reason: 'B16: keep the dropped rule''s citations on the slot.'
+- op: set
+  target: slot
+  id: feature.contact_form_spam
+  path: not_needed_allowed
+  value: false
+  reason: 'B16: replaces the dropped same-node rule; the slot itself is required.'
+- op: set
+  target: slot
+  id: feature.custom_data_touched
+  path: citations
+  value:
+  - source: GDPR
+    section: Art. 30
+  reason: 'B16: keep the dropped rule''s citations on the slot.'
+- op: set
+  target: slot
+  id: feature.custom_data_touched
+  path: basis
+  value: source
+  reason: 'B16: slot now carries the dropped rule''s sources.'
+- op: set
+  target: slot
+  id: feature.custom_fields_link_schemes
+  path: citations
+  value:
+  - source: ASVS5
+    section: V1.2.2
+    note: only safe URL protocols
+  - source: CS-XSS
+    section: Output encoding rules
+  - source: ADV-CHATWOOT-156318
+    section: summary
+  - source: ASVS5
+    section: V1.2.2
+  reason: 'B16: keep the dropped rule''s citations on the slot.'
+- op: set
+  target: slot
+  id: feature.custom_fields_query_safety
+  path: citations
+  value:
+  - source: ASVS5
+    section: V1.2.4
+    note: parameterized queries
+  - source: ASVS5
+    section: V8.2.3
+  - source: ADV-CHATWOOT-44706
+    section: summary
+  - source: ASVS5
+    section: V1.2.4
+  reason: 'B16: keep the dropped rule''s citations on the slot.'
+- op: set
+  target: slot
+  id: feature.forms_anonymity_promise
+  path: not_needed_allowed_when
+  value: not (feature.kind = 'forms_surveys' and (feature.forms_respondent_identity = 'anonymous'))
+  reason: 'B16: replaces the dropped same-node rule; Not needed is refused when the rule condition holds.'
+- op: set
+  target: slot
+  id: feature.forms_anonymity_promise
+  path: citations
+  value:
+  - source: GDPR
+    section: Art. 5(1)(c)
+  - source: GDPR
+    section: Art. 5(1)(a)
+    note: transparency
+  - source: GDPR
+    section: Art. 5(1)(a)
+  reason: 'B16: keep the dropped rule''s citations on the slot.'
+- op: set
+  target: slot
+  id: feature.offline_sync_device_loss
+  path: not_needed_allowed
+  value: false
+  reason: 'B16: replaces the dropped same-node rule; the slot itself is required.'
+- op: set
+  target: slot
+  id: feature.offline_sync_offline_auth
+  path: not_needed_allowed
+  value: false
+  reason: 'B16: replaces the dropped same-node rule; the slot itself is required.'
+- op: set
+  target: slot
+  id: feature.random_items_odds
+  path: citations
+  value:
+  - source: APPLE-ARG
+    section: 3.1.1 In-App Purchase
+    note: odds disclosed before purchase
+  - source: GPLAY-PAYMENTS
+    section: Randomized virtual items
+  - source: APPLE-ARG
+    section: 3.1.1 In-App Purchase
+  reason: 'B16: keep the dropped rule''s citations on the slot.'
+- op: set
+  target: slot
+  id: feature.reversibility
+  path: not_needed_allowed_when
+  value: not (feature.kind = 'custom' and (feature.custom_external_effects has 'deletes_data'))
+  reason: 'B16: replaces the dropped same-node rule; Not needed is refused when the rule condition holds.'
+- op: set
+  target: slot
+  id: feature.roles
+  path: citations
+  value:
+  - source: ISO-29148
+    section: 9.6.6 User characteristics
+  - source: ASVS5
+    section: V8.1.1
+  - source: ASVS5
+    section: V8.2.1
+    note: function-level access only with explicit permission
+  reason: 'B16: keep the dropped rule''s citations on the slot.'
+- op: set
+  target: slot
+  id: feature.sandbox_isolation
+  path: citations
+  value:
+  - source: ASVS5
+    section: V8.4.1
+    note: multi-tenant isolation
+  - source: ASVS5
+    section: V8.4.1
+  reason: 'B16: keep the dropped rule''s citations on the slot.'
+- op: set
+  target: slot
+  id: feature.targeted_tracking_consent
+  path: not_needed_allowed_when
+  value: not (feature.kind = 'targeted_in_app_messages' and (area_privacy_legal.laws_that_apply has 'gdpr' or area_privacy_legal.laws_that_apply has 'uk_gdpr'))
+  reason: 'B16: replaces the dropped same-node rule; Not needed is refused when the rule condition holds.'
+- op: set
+  target: slot
+  id: integration.sync_conflict_rule
+  path: not_needed_allowed
+  value: false
+  reason: 'B16: replaces the dropped same-node rule; the slot itself is required.'
+- op: set
+  target: slot
+  id: product.game_age_ratings
+  path: not_needed_allowed
+  value: false
+  reason: 'B16: replaces the dropped same-node rule; the slot itself is required.'
+- op: set
+  target: rule
+  id: R2-C-006
+  path: severity
+  value: should
+  reason: 'B16 / finding 28: practice-basis rules are should, not must.'
+- op: set
+  target: rule
+  id: R2-C-008
+  path: severity
+  value: should
+  reason: 'B16 / finding 28: practice-basis rules are should, not must.'
+- op: set
+  target: rule
+  id: R2-C-012
+  path: severity
+  value: should
+  reason: 'B16 / finding 28: practice-basis rules are should, not must.'
+- op: set
+  target: rule
+  id: R2-C-024
+  path: severity
+  value: should
+  reason: 'B16 / finding 28: practice-basis rules are should, not must.'
+- op: set
+  target: rule
+  id: R2-C-039
+  path: severity
+  value: should
+  reason: 'B16 / finding 28: practice-basis rules are should, not must.'
+- op: set
+  target: rule
+  id: CR-TRACE-024
+  path: severity
+  value: should
+  reason: 'B16 / finding 28: practice-basis rules are should, not must.'
+- op: set
+  target: rule
+  id: R2-C-001
+  path: when
+  value:
+    node_type: feature
+    kind: offline_sync
+    condition: exists data_entity.sync_direction = 'two_way'
+  reason: 'B16: only fires when some synced record is two-way, the only records the slot applies to.'
+- op: set
+  target: rule
+  id: R2-C-001
+  path: requires
+  value:
+    node_type: data_entity
+    slot: data_entity.sync_conflict_resolution
+    condition: data_entity.sync_direction = 'two_way'
+  reason: 'B16: target only two-way entities.'
+- op: set
+  target: slot
+  id: feature.appeals_window
+  path: default_value
+  value: P6M
+  reason: 'B16 / finding 23: ISO 8601 duration (prose moved to guidance).'
+- op: set
+  target: slot
+  id: feature.cookie_consent_renewal
+  path: default_value
+  value: P12M
+  reason: 'B16 / finding 23: ISO 8601 duration (prose moved to guidance).'
+- op: set
+  target: slot
+  id: feature.cookie_consent_renewal
+  path: guidance
+  value: Re-ask after 12 months, or sooner when categories or vendors change materially.
+  reason: 'B16 / finding 23: prose that was in the default value.'
+- op: set
+  target: slot
+  id: feature.privacy_requests_records
+  path: default_value
+  value: P24M
+  reason: 'B16 / finding 23: ISO 8601 duration (prose moved to guidance).'
+- op: set
+  target: slot
+  id: feature.forms_response_retention
+  path: default_value
+  value: P2Y
+  reason: 'B16 / finding 23: ISO 8601 duration (prose moved to guidance).'
+- op: set
+  target: slot
+  id: feature.forms_response_retention
+  path: guidance
+  value: 'Default: responses kept 2 years unless the form owner deletes them sooner; respondents can request deletion.'
+  reason: 'B16 / finding 23: prose that was in the default value.'
+- op: set
+  target: slot
+  id: feature.targeted_global_cooldown
+  path: default_value
+  value: P7D
+  reason: 'B16 / finding 23: ISO 8601 duration (prose moved to guidance).'
+- op: set
+  target: slot
+  id: feature.inbox_retention
+  path: default_value
+  value: P2Y
+  reason: 'B16 / finding 23: ISO 8601 duration (prose moved to guidance).'
+- op: set
+  target: slot
+  id: feature.inbox_retention
+  path: guidance
+  value: Tenant-configurable; default 2 years after the last activity on the conversation.
+  reason: 'B16 / finding 23: prose that was in the default value.'
+- op: set
+  target: slot
+  id: feature.contact_form_retention
+  path: default_value
+  value: P12M
+  reason: 'B16 / finding 23: ISO 8601 duration (prose moved to guidance).'
+- op: set
+  target: slot
+  id: feature.contact_form_retention
+  path: guidance
+  value: Default 12 months, unless the sender becomes a customer and the record moves to the customer account.
+  reason: 'B16 / finding 23: prose that was in the default value.'
+- op: set
+  target: slot
+  id: milestone.variant_sweep
+  path: citations
+  value:
+  - source: ADV-PLANE-SECFIX
+    section: summary
+    note: SSRF and DNS-rebinding bypasses of earlier fixes
+  - source: ADV-CHATWOOT-SQLI
+    section: summary
+    note: second injection in another input of the same filter API
+  - source: SSDF-1.1
+    section: RV.3.3 review the software for similar vulnerabilities
+  reason: 'B16 / finding 32: advisories are evidence only; NIST SSDF RV.3.3 is the standard behind the variant sweep.'
+- op: set
+  target: rule
+  id: R2-A-003
+  path: citations
+  value:
+  - source: ADV-PLANE-SECFIX
+    section: summary
+  - source: ADV-CHATWOOT-SQLI
+    section: summary
+  - source: SSDF-1.1
+    section: RV.3.3 review the software for similar vulnerabilities
+  reason: 'B16 / finding 32: standard behind the item.'
+- op: set
+  target: slot
+  id: milestone.variant_sweep
+  path: review_group
+  value: quality
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: area_security.signed_token_verification
+  path: review_group
+  value: security_baseline
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: product.game_monetization
+  path: review_group
+  value: billing
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: product.game_age_ratings
+  path: review_group
+  value: release
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: product.hardware_certifications
+  path: review_group
+  value: release
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: product.game_input_methods
+  path: review_group
+  value: product_scope
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: product.desktop_operating_systems
+  path: review_group
+  value: product_scope
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: area_performance.frame_rate_target
+  path: review_group
+  value: ops
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: area_performance.game_load_time
+  path: review_group
+  value: ops
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: area_accessibility.game_controls_remap
+  path: review_group
+  value: accessibility
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: area_accessibility.game_subtitles_audio
+  path: review_group
+  value: accessibility
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: area_accessibility.game_difficulty_assists
+  path: review_group
+  value: accessibility
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: screen.game_hud_readability
+  path: review_group
+  value: accessibility
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.leaderboard_score_trust
+  path: review_group
+  value: security_baseline
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.multiplayer_anti_cheat
+  path: review_group
+  value: security_baseline
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.device_default_passwords
+  path: review_group
+  value: security_baseline
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.device_vuln_reporting
+  path: review_group
+  value: security_baseline
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.device_update_signing
+  path: review_group
+  value: security_baseline
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.device_local_interfaces
+  path: review_group
+  value: security_baseline
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.device_failure_behaviour
+  path: review_group
+  value: security_baseline
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: action.device_command_authz
+  path: review_group
+  value: security_baseline
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.ext_no_remote_code
+  path: review_group
+  value: security_baseline
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.ext_message_trust
+  path: review_group
+  value: security_baseline
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.ext_page_injection
+  path: review_group
+  value: security_baseline
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.ext_csp
+  path: review_group
+  value: security_baseline
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.ext_optional_permissions
+  path: review_group
+  value: security_baseline
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: action.voice_request_verification
+  path: review_group
+  value: security_baseline
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.contact_form_spam
+  path: review_group
+  value: security_baseline
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.contact_form_header_injection
+  path: review_group
+  value: security_baseline
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: area_hosting.static_https_headers
+  path: review_group
+  value: security_baseline
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.leaderboard_display_privacy
+  path: review_group
+  value: privacy
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.device_telemetry
+  path: review_group
+  value: privacy
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: background_job.pipeline_personal_data
+  path: review_group
+  value: privacy
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.ext_user_data_use
+  path: review_group
+  value: privacy
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.voice_recordings
+  path: review_group
+  value: privacy
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.voice_shared_device_privacy
+  path: review_group
+  value: privacy
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.contact_form_fields
+  path: review_group
+  value: privacy
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.contact_form_retention
+  path: review_group
+  value: privacy
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.contact_form_marketing_consent
+  path: review_group
+  value: privacy
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.leaderboard_resets_moderation
+  path: review_group
+  value: content
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.multiplayer_chat
+  path: review_group
+  value: content
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: area_web_presence.url_migration_redirects
+  path: review_group
+  value: content
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.content_source
+  path: review_group
+  value: content
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.content_rebuild_trigger
+  path: review_group
+  value: content
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.content_preview
+  path: review_group
+  value: content
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.matchmaking_criteria
+  path: review_group
+  value: product_scope
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.matchmaking_wait_fallback
+  path: review_group
+  value: product_scope
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.voice_platforms
+  path: review_group
+  value: product_scope
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.multiplayer_authority
+  path: review_group
+  value: server
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.multiplayer_netcode
+  path: review_group
+  value: server
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.multiplayer_reconnect
+  path: review_group
+  value: server
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.device_offline_commands
+  path: review_group
+  value: server
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.cloud_save_conflicts
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.cloud_save_limits
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.cloud_save_cross_platform
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.vcurrency_paid_vs_earned
+  path: review_group
+  value: billing
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.vcurrency_expiry
+  path: review_group
+  value: billing
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.vcurrency_real_price_display
+  path: review_group
+  value: billing
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.random_items_odds
+  path: review_group
+  value: billing
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.random_items_regions
+  path: review_group
+  value: billing
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.random_items_age
+  path: review_group
+  value: billing
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.device_support_period
+  path: review_group
+  value: release
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.device_update_rollout
+  path: review_group
+  value: release
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.ext_store_targets
+  path: review_group
+  value: release
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.ext_single_purpose
+  path: review_group
+  value: release
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.ext_update_rollback
+  path: review_group
+  value: release
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.voice_invocation_name
+  path: review_group
+  value: release
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.voice_certification
+  path: review_group
+  value: release
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.device_identity
+  path: review_group
+  value: identity
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.device_pairing
+  path: review_group
+  value: identity
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.device_ownership_transfer
+  path: review_group
+  value: identity
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.device_sharing
+  path: review_group
+  value: identity
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.voice_account_linking
+  path: review_group
+  value: identity
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.device_command_confirmation
+  path: review_group
+  value: screens
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.device_state_feedback
+  path: review_group
+  value: screens
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.contact_form_confirmation
+  path: review_group
+  value: screens
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: screen.voice_utterances
+  path: review_group
+  value: screens
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: screen.voice_reprompt
+  path: review_group
+  value: screens
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: screen.voice_no_match
+  path: review_group
+  value: screens
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: screen.voice_exit_help
+  path: review_group
+  value: screens
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: screen.voice_visual_fallback
+  path: review_group
+  value: screens
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: background_job.pipeline_orchestrator
+  path: review_group
+  value: ops
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: background_job.pipeline_failure_handling
+  path: review_group
+  value: ops
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: background_job.pipeline_cost_budget
+  path: review_group
+  value: ops
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: background_job.pipeline_upstream
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: background_job.pipeline_source
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: background_job.pipeline_load_semantics
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: background_job.pipeline_schema_evolution
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: background_job.pipeline_late_data
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: background_job.pipeline_backfill
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: background_job.pipeline_partitioning
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: background_job.pipeline_freshness_target
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: background_job.pipeline_quality_checks
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: background_job.pipeline_lineage
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.ext_service_worker_state
+  path: review_group
+  value: build
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: client_app.ext_storage
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.contact_form_destination
+  path: review_group
+  value: notifications
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: feature.contact_form_owner_alert
+  path: review_group
+  value: notifications
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: area_hosting.static_cache_policy
+  path: review_group
+  value: ops
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: area_hosting.static_asset_pipeline
+  path: review_group
+  value: ops
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: data_entity.self_relation
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: data_entity.relation_types
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: data_entity.relation_integrity
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: data_entity.relation_cross_partition
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: data_entity.live_merge_rules
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: data_entity.human_reference_scope
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: data_entity.human_reference_allocation
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: data_entity.human_reference_prefix_change
+  path: review_group
+  value: data
+  reason: 'B16 / finding 8: every slot needs a review_group (AR-R2D-01).'
+- op: set
+  target: slot
+  id: product.deployment_model
+  path: review_group
+  value: product_scope
+  reason: 'Finding 8: deployment model is a product-scope fact (was ai).'
+- op: set
+  target: slot
+  id: feature.audit_events
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_security.security_events_logged differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: feature.audit_events
+  path: derived_from
+  value: area_security.security_events_logged
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: feature.abuse_limits
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_security.rate_limiting differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: feature.abuse_limits
+  path: derived_from
+  value: area_security.rate_limiting
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: feature.concurrency_rule
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of data_entity.concurrency_control differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: feature.concurrency_rule
+  path: derived_from
+  value: data_entity.concurrency_control
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: feature.signout_client_cleanup
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_security.clear_site_data_on_logout differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: feature.signout_client_cleanup
+  path: derived_from
+  value: area_security.clear_site_data_on_logout
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: screen.platforms
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of product.platforms differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: screen.platforms
+  path: derived_from
+  value: product.platforms
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: screen.offline_state
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of product.offline_support differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: screen.offline_state
+  path: derived_from
+  value: product.offline_support
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: screen.a11y_names_roles
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_accessibility.target_standard differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: screen.a11y_names_roles
+  path: derived_from
+  value: area_accessibility.target_standard
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: screen.a11y_visual
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_accessibility.color_contrast_tokens differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: screen.a11y_visual
+  path: derived_from
+  value: area_accessibility.color_contrast_tokens
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: screen.a11y_layout_resilience
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_accessibility.reflow differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: screen.a11y_layout_resilience
+  path: derived_from
+  value: area_accessibility.reflow
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: screen.a11y_predictability
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_accessibility.consistent_navigation differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: screen.a11y_predictability
+  path: derived_from
+  value: area_accessibility.consistent_navigation
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: screen.social_preview
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_web_presence.social_cards differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: screen.social_preview
+  path: derived_from
+  value: area_web_presence.social_cards
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: screen.trust_links
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_web_presence.footer_links differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: screen.trust_links
+  path: derived_from
+  value: area_web_presence.footer_links
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: screen.performance_budget
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_performance.lcp_target differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: screen.performance_budget
+  path: derived_from
+  value: area_performance.lcp_target
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: screen.analytics_events
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_analytics.event_naming differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: screen.analytics_events
+  path: derived_from
+  value: area_analytics.event_naming
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: screen.cli_exit_codes
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of action.cli_exit_codes differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: screen.cli_exit_codes
+  path: derived_from
+  value: action.cli_exit_codes
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: screen.is_terminal
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of screen.exits differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: screen.is_terminal
+  path: derived_from
+  value: screen.exits
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: data_entity.tenant_scope
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of product.tenancy_model differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: data_entity.tenant_scope
+  path: derived_from
+  value: product.tenancy_model
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: data_entity.caching
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_performance.server_cache differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: data_entity.caching
+  path: derived_from
+  value: area_performance.server_cache
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: data_entity.included_in_backups
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_reliability.backup_scope differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: data_entity.included_in_backups
+  path: derived_from
+  value: area_reliability.backup_scope
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: data_field.unique
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of data_entity.uniqueness differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: data_field.unique
+  path: derived_from
+  value: data_entity.uniqueness
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: data_field.encryption
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_security.field_level_encryption differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: data_field.encryption
+  path: derived_from
+  value: area_security.field_level_encryption
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: data_field.loggable
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_observability.log_exclusions differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: data_field.loggable
+  path: derived_from
+  value: area_observability.log_exclusions
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: data_field.filterable
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of data_entity.query_patterns differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: data_field.filterable
+  path: derived_from
+  value: data_entity.query_patterns
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: data_field.sortable
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of data_entity.query_patterns differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: data_field.sortable
+  path: derived_from
+  value: data_entity.query_patterns
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: data_field.searchable
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of data_entity.search differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: data_field.searchable
+  path: derived_from
+  value: data_entity.search
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: data_field.translatable
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_i18n.localized_content_scope differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: data_field.translatable
+  path: derived_from
+  value: area_i18n.localized_content_scope
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: action.exposure
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of action.authentication differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: action.exposure
+  path: derived_from
+  value: action.authentication
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: action.audit_log
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_security.security_events_logged differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: action.audit_log
+  path: derived_from
+  value: area_security.security_events_logged
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: action.response_time_target
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_performance.api_latency_p95 differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: action.response_time_target
+  path: derived_from
+  value: area_performance.api_latency_p95
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: action.caching_headers
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_security.sensitive_cache_control differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: action.caching_headers
+  path: derived_from
+  value: area_security.sensitive_cache_control
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: action.openapi
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_quality.api_schema_check differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: action.openapi
+  path: derived_from
+  value: area_quality.api_schema_check
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: integration.environments_keys
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_hosting.secrets_store differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: integration.environments_keys
+  path: derived_from
+  value: area_hosting.secrets_store
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: notification.email_accessibility
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_accessibility.target_standard differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: notification.email_accessibility
+  path: derived_from
+  value: area_accessibility.target_standard
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: notification.security_event
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of notification.purpose_class differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: notification.security_event
+  path: derived_from
+  value: notification.purpose_class
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: background_job.timeout
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_reliability.default_timeout differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: background_job.timeout
+  path: derived_from
+  value: area_reliability.default_timeout
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: area_admin.impersonation_controls
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of feature.impersonation_controls differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: area_admin.impersonation_controls
+  path: derived_from
+  value: feature.impersonation_controls
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: area_i18n.money_storage
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of data_field.money_storage differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: area_i18n.money_storage
+  path: derived_from
+  value: data_field.money_storage
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: area_mobile_release.min_os_versions
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of product.min_os_versions differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: area_mobile_release.min_os_versions
+  path: derived_from
+  value: product.min_os_versions
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: area_web_presence.third_party_scripts
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_performance.third_party_scripts differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: area_web_presence.third_party_scripts
+  path: derived_from
+  value: area_performance.third_party_scripts
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: area_analytics.success_metrics
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of product.success_metrics differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: area_analytics.success_metrics
+  path: derived_from
+  value: product.success_metrics
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: milestone.evidence_required
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_quality.ci_required_checks differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: milestone.evidence_required
+  path: derived_from
+  value: area_quality.ci_required_checks
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: milestone.tests_first
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_quality.test_strategy differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: milestone.tests_first
+  path: derived_from
+  value: area_quality.test_strategy
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: milestone.reviewer
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_quality.code_review_policy differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: milestone.reviewer
+  path: derived_from
+  value: area_quality.code_review_policy
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: milestone.status
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of check.last_result differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: milestone.status
+  path: derived_from
+  value: check.last_result
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: check.determinism
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_quality.test_isolation differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: check.determinism
+  path: derived_from
+  value: area_quality.test_isolation
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: check.runs_in_ci
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_quality.ci_required_checks differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: check.runs_in_ci
+  path: derived_from
+  value: area_quality.ci_required_checks
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: check.flaky_policy
+  path: inherits_from
+  value: null
+  reason: 'B3: value_type or enum of area_quality.flaky_test_policy differs (or a singleton would copy a per-item value), so a literal copy would be invalid; kept as documentation in derived_from.'
+- op: set
+  target: slot
+  id: check.flaky_policy
+  path: derived_from
+  value: area_quality.flaky_test_policy
+  reason: 'B3: documentation-only link (not copied by the engine).'
+- op: set
+  target: slot
+  id: feature.impersonation_controls
+  path: derived_from
+  value: area_admin.impersonation_controls
+  reason: 'B3 / finding 20: direction reversed; per-item controls follow the app-wide policy.'
+- op: set
+  target: slot
+  id: data_field.money_storage
+  path: derived_from
+  value: area_i18n.money_storage
+  reason: 'B3 / finding 20: direction reversed; each money field follows the app-wide money storage rule.'
+- op: set
+  target: slot
+  id: screen.platforms
+  path: derive_rules
+  value:
+  - value: web
+    when: product.platforms has 'web'
+  - value: ios
+    when: product.platforms has 'ios'
+  - value: android
+    when: product.platforms has 'android'
+  - value: desktop
+    when: product.platforms has 'desktop'
+  - value: cli
+    when: product.platforms has 'cli'
+  - value: browser_extension
+    when: product.platforms has 'browser_extension'
+  - value: embedded_widget
+    when: product.platforms has 'embedded_widget'
+  - value: wearable
+    when: product.platforms has 'wearable'
+  - value: tv
+    when: product.platforms has 'tv'
+  - value: game_console
+    when: product.platforms has 'game_console'
+  - value: voice_assistant
+    when: product.platforms has 'voice_assistant'
+  - value: chat_platform_app
+    when: product.platforms has 'chat_platform_app'
+  - value: email_addin
+    when: product.platforms has 'email_addin'
+  - value: spreadsheet_addin
+    when: product.platforms has 'spreadsheet_addin'
+  reason: 'B3: screen.platforms was never set, so 50 platform-gated screen slots (route, deep_link, a11y...) never applied; derive the product''s UI platforms (api_only and headless dropped). A per-screen
+    subset is a user override.'
+- op: set
+  target: slot
+  id: data_entity.tenant_scope
+  path: derive_rules
+  value:
+  - value: not_tenant_scoped
+    when: data_entity.kind = 'reference_lookup'
+  - value: row_scoped_tenant_id
+    when: product.tenancy_model in ['shared_teams_or_orgs', 'nested_tenants']
+  - value: database_per_tenant
+    when: product.tenancy_model = 'separate_deployment_per_customer'
+  - value: not_tenant_scoped
+    when: product.tenancy_model in ['single_user_accounts', 'no_accounts']
+  reason: 'B3: tenant_scope from product.tenancy_model through a mapping (enums differ), so CR-DATA-023 (tenant isolation test) can fire.'
+- op: set
+  target: slot
+  id: action.exposure
+  path: derive_rules
+  value:
+  - value: webhook_receiver
+    when: action.kind = 'inbound_webhook' or action.authentication = 'webhook_signature'
+  - value: public_api
+    when: action.authentication in ['api_key', 'oauth_access_token']
+  - value: internal_ui_only
+    when: action.authentication = 'session_cookie'
+  reason: 'B3: exposure from authentication through a mapping (enums differ).'
+- op: set
+  target: slot
+  id: notification.security_event
+  path: derive_rules
+  value:
+  - value: none
+    when: notification.purpose_class != 'security'
+  reason: 'B3: purpose_class other than security means no security event; security notifications pick the event.'
+- op: set
+  target: slot
+  id: user_role.authenticated
+  path: derive_rules
+  value:
+  - value: false
+    when: user_role.kind in ['anonymous_visitor', 'placeholder_unclaimed']
+  - value: true
+    when: filled(user_role.kind)
+  reason: 'Finding 6: gates 12 conditions; derived from kind.'
+- op: set
+  target: slot
+  id: user_role.privileged
+  path: derive_rules
+  value:
+  - value: true
+    when: user_role.kind in ['tenant_owner', 'tenant_admin', 'platform_operator_admin', 'support_agent', 'moderator']
+  - value: false
+    when: filled(user_role.kind)
+  reason: 'Finding 6: the guidance already named these kinds.'
+- op: set
+  target: slot
+  id: user_role.tenant_scope
+  path: derive_rules
+  value:
+  - value: platform_wide
+    when: user_role.kind in ['platform_operator_admin', 'support_agent']
+  - value: per_tenant
+    when: user_role.kind in ['tenant_member', 'tenant_admin', 'tenant_owner', 'billing_contact']
+  - value: per_record_share
+    when: user_role.kind = 'guest_collaborator'
+  - value: not_applicable
+    when: user_role.kind in ['anonymous_visitor', 'system_bot', 'federated_remote_actor']
+  reason: 'Finding 6: clear kinds only; end users and moderators stay for the planner.'
+- op: set
+  target: slot
+  id: screen.has_form
+  path: derive_rules
+  value:
+  - value: true
+    when: screen.kind in ['form', 'wizard_step', 'auth', 'settings', 'checkout', 'onboarding']
+  - value: false
+    when: screen.kind in ['report', 'legal_page', 'help_page', 'error_page', 'empty_state_page', 'media_player', 'cli_command_output', 'confirmation']
+  reason: 'Finding 6: gates 15 conditions; clear kinds only.'
+- op: set
+  target: slot
+  id: screen.shows_collection
+  path: derive_rules
+  value:
+  - value: true
+    when: screen.kind in ['list', 'search_results', 'feed', 'board_kanban', 'calendar']
+  - value: false
+    when: screen.kind in ['form', 'wizard_step', 'auth', 'legal_page', 'confirmation', 'error_page', 'settings', 'checkout']
+  reason: 'Finding 6: clear kinds only.'
+- op: set
+  target: slot
+  id: ai_feature.eu_exposure
+  path: derive_rules
+  value:
+  - value: true
+    when: product.regions_served in ['eu', 'global']
+  - value: false
+    when: filled(product.regions_served)
+  reason: 'Finding 6: the guidance already states the formula.'
+- op: set
+  target: slot
+  id: area_accessibility.legal_drivers
+  path: derive_rules
+  value:
+  - value: ada_title_ii
+    when: area_privacy_legal.laws_that_apply has 'ada_title_ii'
+  - value: eaa
+    when: area_privacy_legal.laws_that_apply has 'eaa'
+  - value: en301549_procurement
+    when: product.audience has 'public_sector' and product.regions_served in ['eu', 'global']
+  reason: 'Finding 6: from the law list.'
+- op: set
+  target: slot
+  id: area_accessibility.legal_drivers
+  path: derive_fallback
+  value: none
+  reason: 'Finding 6: no driver means none beyond good practice (guidance).'
+- op: set
+  target: slot
+  id: area_privacy_legal.special_category_data
+  path: derive_rules
+  value:
+  - value: medical_health
+    when: exists data_field.special_category = 'health' or product.handles_health_data = true
+  - value: biometric
+    when: exists data_field.special_category = 'biometric' or product.handles_special_category_data has 'biometric_for_identification'
+  - value: genetic
+    when: exists data_field.special_category = 'genetic' or product.handles_special_category_data has 'genetic'
+  - value: racial_ethnic
+    when: exists data_field.special_category = 'racial_or_ethnic_origin' or product.handles_special_category_data has 'racial_or_ethnic'
+  - value: religious_philosophical
+    when: exists data_field.special_category = 'religious_or_philosophical_belief' or product.handles_special_category_data has 'religious_or_philosophical'
+  - value: political
+    when: exists data_field.special_category = 'political_opinion' or product.handles_special_category_data has 'political'
+  - value: sexual
+    when: exists data_field.special_category = 'sex_life_or_orientation' or product.handles_special_category_data has 'sex_life_or_orientation'
+  - value: trade_union
+    when: exists data_field.special_category = 'trade_union' or product.handles_special_category_data has 'trade_union'
+  reason: 'Finding 6: union from the field classes and the product answer.'
+- op: set
+  target: slot
+  id: area_privacy_legal.special_category_data
+  path: derive_fallback
+  value: none
+  reason: 'Finding 6: both sources say none.'
+- op: set
+  target: slot
+  id: area_privacy_legal.special_category_data
+  path: duty_holder
+  value: null
+  reason: 'B13: meta fact.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dpia_required
+  path: derive_rules
+  value:
+  - value: true
+    when: product.automated_significant_decisions = true
+  - value: true
+    when: area_privacy_legal.special_category_data in ['medical_health', 'biometric', 'genetic', 'racial_ethnic', 'religious_philosophical', 'political', 'sexual', 'trade_union']
+  - value: true
+    when: exists ai_feature.biometric_identification = true
+  - value: true
+    when: product.uses_precise_location = 'precise_background'
+  - value: true
+    when: product.youngest_user_band in ['children_under_13', 'teens_13_15'] and area_privacy_legal.sells_or_shares_pi = true
+  reason: 'Finding 6: GDPR Art. 35(3) cases; otherwise ask.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dpia_required
+  path: derive_fallback
+  value: ask
+  reason: 'Finding 6: never assume no DPIA.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dpia_required
+  path: duty_holder
+  value: null
+  reason: 'B13: meta fact.'
+- op: set
+  target: slot
+  id: area_email_delivery.sends_marketing_email
+  path: derive_rules
+  value:
+  - value: true
+    when: exists feature.kind in ['email_campaigns', 'newsletter']
+  - value: true
+    when: exists notification.purpose_class = 'marketing'
+  - value: false
+    when: product.sends_marketing_messages = false
+  reason: 'Finding 6: gates 8 conditions.'
+- op: set
+  target: slot
+  id: area_email_delivery.sends_marketing_email
+  path: derive_fallback
+  value: ask
+  reason: Finding 6
+- op: set
+  target: slot
+  id: area_privacy_legal.breach_notification_plan
+  path: enum_values
+  value:
+  - other_country_regulator
+  reason: 'B10: Canada (OPC), Brazil (ANPD), Australia (OAIC) and India (Data Protection Board) breach notices.'
+- op: set
+  target: slot
+  id: area_privacy_legal.breach_notification_plan
+  path: derive_rules
+  value:
+  - value: eu_authority_72h
+    when: area_privacy_legal.laws_that_apply has 'gdpr' or area_privacy_legal.laws_that_apply has 'uk_gdpr'
+  - value: affected_users_high_risk
+    when: area_privacy_legal.laws_that_apply in ['gdpr', 'uk_gdpr', 'pipeda', 'lgpd', 'au_privacy_act', 'dpdp']
+  - value: us_state_notices_30d
+    when: area_privacy_legal.laws_that_apply has 'us_breach_notification'
+  - value: us_attorney_general
+    when: area_privacy_legal.laws_that_apply has 'us_breach_notification'
+  - value: hipaa_individuals_60d
+    when: area_privacy_legal.laws_that_apply has 'hipaa'
+  - value: hipaa_hhs
+    when: area_privacy_legal.laws_that_apply has 'hipaa'
+  - value: hipaa_media_500
+    when: area_privacy_legal.laws_that_apply has 'hipaa'
+  - value: other_country_regulator
+    when: area_privacy_legal.laws_that_apply in ['pipeda', 'lgpd', 'au_privacy_act', 'dpdp']
+  - value: controller_without_delay
+    when: area_privacy_legal.controller_or_processor in ['processor', 'both']
+  - value: business_customers_contractual
+    when: product.audience in ['b2b_smb', 'b2b_enterprise']
+  reason: 'Finding 6: union from the law list (guidance already gave the mapping).'
+- op: set
+  target: slot
+  id: area_privacy_legal.breach_notification_plan
+  path: citations
+  value:
+  - source: GDPR
+    section: Art. 33(1)
+  - source: GDPR
+    section: Art. 33(2)
+  - source: GDPR
+    section: Art. 33(3)
+  - source: GDPR
+    section: Art. 34(1),(3)
+  - source: PRC-BREACH
+    section: 2026 50-state survey (28 Jan 2026)
+  - source: NCSL-BREACH
+    section: overview
+  - source: HIPAA-BN
+    section: 164.404(b)
+  - source: HIPAA-BN
+    section: '164.406'
+  - source: HIPAA-BN
+    section: 164.408(b)-(c)
+  - source: HIPAA-BN
+    section: '164.410'
+  - source: PIPEDA
+    section: s. 10.1 breach of security safeguards
+  - source: LGPD
+    section: Art. 48 communication of security incidents
+  - source: AU-PRIVACY-ACT
+    section: Part IIIC s. 26WK statement to the Commissioner
+  - source: DPDP-ACT
+    section: s. 8(6) intimation of personal data breach
+  reason: B10
+- op: set
+  target: slot
+  id: area_privacy_legal.rights_supported
+  path: derive_rules
+  value:
+  - value: access
+    when: area_privacy_legal.laws_that_apply has 'gdpr'
+  - value: rectify
+    when: area_privacy_legal.laws_that_apply has 'gdpr'
+  - value: erase
+    when: area_privacy_legal.laws_that_apply has 'gdpr'
+  - value: restrict
+    when: area_privacy_legal.laws_that_apply has 'gdpr'
+  - value: portability
+    when: area_privacy_legal.laws_that_apply has 'gdpr'
+  - value: object
+    when: area_privacy_legal.laws_that_apply has 'gdpr'
+  - value: object_direct_marketing
+    when: area_privacy_legal.laws_that_apply has 'gdpr'
+  - value: human_review_of_automated_decision
+    when: area_privacy_legal.laws_that_apply has 'gdpr'
+  - value: access
+    when: area_privacy_legal.laws_that_apply has 'uk_gdpr'
+  - value: rectify
+    when: area_privacy_legal.laws_that_apply has 'uk_gdpr'
+  - value: erase
+    when: area_privacy_legal.laws_that_apply has 'uk_gdpr'
+  - value: restrict
+    when: area_privacy_legal.laws_that_apply has 'uk_gdpr'
+  - value: portability
+    when: area_privacy_legal.laws_that_apply has 'uk_gdpr'
+  - value: object
+    when: area_privacy_legal.laws_that_apply has 'uk_gdpr'
+  - value: object_direct_marketing
+    when: area_privacy_legal.laws_that_apply has 'uk_gdpr'
+  - value: human_review_of_automated_decision
+    when: area_privacy_legal.laws_that_apply has 'uk_gdpr'
+  - value: know
+    when: area_privacy_legal.laws_that_apply has 'ccpa_cpra'
+  - value: delete
+    when: area_privacy_legal.laws_that_apply has 'ccpa_cpra'
+  - value: correct
+    when: area_privacy_legal.laws_that_apply has 'ccpa_cpra'
+  - value: opt_out_sale_share
+    when: area_privacy_legal.laws_that_apply has 'ccpa_cpra'
+  - value: limit_sensitive_pi
+    when: area_privacy_legal.laws_that_apply has 'ccpa_cpra'
+  - value: access
+    when: area_privacy_legal.laws_that_apply has 'us_state_privacy'
+  - value: correct
+    when: area_privacy_legal.laws_that_apply has 'us_state_privacy'
+  - value: delete
+    when: area_privacy_legal.laws_that_apply has 'us_state_privacy'
+  - value: portability
+    when: area_privacy_legal.laws_that_apply has 'us_state_privacy'
+  - value: opt_out_sale_share
+    when: area_privacy_legal.laws_that_apply has 'us_state_privacy'
+  - value: appeal_denial
+    when: area_privacy_legal.laws_that_apply has 'us_state_privacy'
+  - value: access
+    when: area_privacy_legal.laws_that_apply has 'lgpd'
+  - value: rectify
+    when: area_privacy_legal.laws_that_apply has 'lgpd'
+  - value: erase
+    when: area_privacy_legal.laws_that_apply has 'lgpd'
+  - value: portability
+    when: area_privacy_legal.laws_that_apply has 'lgpd'
+  - value: object
+    when: area_privacy_legal.laws_that_apply has 'lgpd'
+  - value: access
+    when: area_privacy_legal.laws_that_apply has 'pipeda'
+  - value: rectify
+    when: area_privacy_legal.laws_that_apply has 'pipeda'
+  - value: access
+    when: area_privacy_legal.laws_that_apply has 'au_privacy_act'
+  - value: rectify
+    when: area_privacy_legal.laws_that_apply has 'au_privacy_act'
+  - value: access
+    when: area_privacy_legal.laws_that_apply has 'dpdp'
+  - value: rectify
+    when: area_privacy_legal.laws_that_apply has 'dpdp'
+  - value: erase
+    when: area_privacy_legal.laws_that_apply has 'dpdp'
+  reason: 'Finding 6 / B10: rights from the law list (union).'
+- op: set
+  target: slot
+  id: area_privacy_legal.dpo_required
+  path: applies_when
+  value: area_privacy_legal.laws_that_apply in ['gdpr', 'uk_gdpr', 'lgpd']
+  reason: 'B10: LGPD Art. 41 requires an encarregado.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dpo_required
+  path: citations
+  value:
+  - source: GDPR
+    section: Art. 37(1)(a)-(c)
+  - source: GDPR
+    section: Art. 13(1)(a)-(f)
+    note: DPO contact goes in the notice
+  - source: LGPD
+    section: Art. 41 encarregado (data protection officer)
+  reason: B10
+- op: set
+  target: rule
+  id: CR-PRIV-001
+  path: when
+  value:
+    node_type: product
+    condition: area_privacy_legal.laws_that_apply in ['gdpr', 'uk_gdpr', 'ccpa_cpra', 'us_state_privacy', 'pipeda', 'lgpd', 'au_privacy_act', 'dpdp'] and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'B10: rights requests also for PIPEDA, LGPD, APP 12-13 and DPDP.'
+- op: set
+  target: rule
+  id: CR-PRIV-001
+  path: citations
+  value:
+  - source: GDPR
+    section: Art. 12(3)
+  - source: CCPA
+    section: Civ. Code 1798.130(a)(2)(A)
+  - source: LGPD
+    section: Art. 18 data subject rights
+  - source: DPDP-ACT
+    section: ss. 11-13 rights of the data principal
+  - source: AU-PRIVACY-ACT
+    section: Schedule 1 APP 12 access, APP 13 correction
+  - source: PIPEDA
+    section: Schedule 1 principle 4.9 individual access
+  reason: B10
+- op: set
+  target: slot
+  id: area_privacy_legal.legal_review_status
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.operator_legal_name
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.operator_postal_address
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.privacy_contact
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.controller_or_processor
+  path: duty_holder
+  value: null
+  reason: 'B13: meta slot; label removed.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dpo_required
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.eu_representative
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.personal_data_inventory
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.personal_data_inventory
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.special_category_condition
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.processing_purposes
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.processing_purposes
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.lawful_basis_by_purpose
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.legitimate_interests_assessment
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.records_of_processing
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.privacy_notice_url
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.privacy_notice_contents
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.privacy_notice_effective_date
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.privacy_notice_change_process
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.privacy_notice_change_process
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.do_not_track_response
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.do_not_track_response
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.consent_records
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.consent_records
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.consent_withdrawal
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.consent_not_bundled
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.cookie_inventory
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.cookie_inventory
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.cookie_consent_mechanism
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.cookie_consent_mechanism
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.consent_ui_parity
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.consent_ui_parity
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dark_pattern_review
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.processors
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.processors
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.processor_dpas
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.customer_dpa_and_subprocessors
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.international_transfers
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.retention_default
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.retention_default
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.retention_schedule
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.retention_schedule
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.rights_supported
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.rights_supported
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.rights_scope
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.rights_scope
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.rights_request_channel
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.rights_request_channel
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.rights_response_deadline
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.rights_request_tracking
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.rights_request_tracking
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.request_identity_verification
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.request_identity_verification
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.data_export_format
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.erasure_scope
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.erasure_of_public_content
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.erasure_of_public_content
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.restriction_of_processing
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.restriction_of_processing
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.objection_to_marketing
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.objection_to_marketing
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.automated_decisions
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.automated_decisions
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.opt_out_sale_share_method
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.opt_out_sale_share_method
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sensitive_pi_limited
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sensitive_pi_limited
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.non_discrimination
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.non_discrimination
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.us_state_law_thresholds
+  path: duty_holder
+  value: null
+  reason: 'B13: meta slot; label removed.'
+- op: set
+  target: slot
+  id: area_privacy_legal.age_gate
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.under_13_handling
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.under_13_handling
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.parental_consent_method
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.parental_consent_method
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.coppa_notice
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.coppa_notice
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.parental_review_delete
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.parental_review_delete
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.coppa_data_minimisation
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.coppa_data_minimisation
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.coppa_security_program
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.coppa_retention_policy
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.gdpr_child_consent_age
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.gdpr_child_consent_age
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.minors_sale_opt_in
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.minors_sale_opt_in
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.minors_protections
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.minors_protections
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dpia_summary
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.breach_response_owner
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.breach_notification_plan
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.breach_log
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.terms_url
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.terms_contents
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.terms_acceptance
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.terms_change_notice
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.terms_change_notice
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.acceptable_use_policy
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.governing_law
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.copyright_agent
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.repeat_infringer_policy
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.repeat_infringer_policy
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_enterprise_size
+  path: duty_holder
+  value: null
+  reason: 'B13: meta slot; label removed.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_point_of_contact
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_notice_and_action
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_notice_and_action
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_statement_of_reasons
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_statement_of_reasons
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_internal_complaints
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_internal_complaints
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_transparency_report
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_transparency_report
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_trusted_flaggers
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_trusted_flaggers
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.uk_osa_assessments
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.ai_data_sharing_disclosure
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_role
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_baa_customers
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_baa_vendors
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_security_official
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_risk_analysis
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_minimum_necessary
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_minimum_necessary
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_audit_review
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_audit_review
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_automatic_logoff
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_automatic_logoff
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_emergency_access
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_emergency_access
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_encryption
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_encryption
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_breach_process
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_documentation_retention
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.enterprise_security_reviews
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.soc2_scope
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.soc2_target
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_consent_by_type
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_consent_by_type
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_consent_record
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_consent_record
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_opt_out
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_opt_out
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_welcome_message
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_welcome_message
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_quiet_hours
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_quiet_hours
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_do_not_call
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_do_not_call
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_10dlc_registration
+  path: build_owner
+  value: service_operator
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_carrier_deactivations
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_carrier_deactivations
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.uses_recommender
+  path: duty_holder
+  value: null
+  reason: 'B13: meta slot; label removed.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_recommender_transparency
+  path: build_owner
+  value: both
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_recommender_transparency
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.retention_configurable_by
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.retention_configurable_by
+  path: duty_holder
+  value: both
+  reason: 'B13: a capability the publisher must build so operators can comply; liability alone stays with the operator, the build does not.'
+- op: set
+  target: slot
+  id: area_privacy_legal.org_export_private_content
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: slot
+  id: area_privacy_legal.legal_hold_search
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: build_owner says who has build or setup work (software_publisher builds the capability, service_operator runs a process, both); never skipped for self-hosted products.'
+- op: set
+  target: rule
+  id: CR-G1-ACCT-002
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-G1-ACCT-002
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-G1-ACCT-010
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-G1-ACCT-010
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-G1-ACCT-011
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-G1-ACCT-011
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-G1-AGE-001
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-G1-AGE-002
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-G1-AGE-002
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-G1-AGE-003
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-G1-AGE-003
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-G1-AGE-004
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-G1-AGE-004
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-DATA-001
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-DATA-001
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-DATA-002
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-DATA-002
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-DATA-008
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-DATA-008
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-DATA-051
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-DATA-051
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-FK-021
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-FK-021
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-OPS-108
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-OPS-108
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-UGC-010
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-UGC-010
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-UGC-011
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-UGC-011
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-UGC-012
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-UGC-012
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-UGC-013
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-UGC-014
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-SUB-007
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-SUB-007
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-SUB-009
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-SUB-009
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-001
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-002
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-002
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-003
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-003
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-004
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-005
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-006
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-007
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-008
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-008
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-009
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-010
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-011
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-012
+  path: build_owner
+  value: both
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-012
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-LEG-CCPA-001
+  path: build_owner
+  value: both
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-CCPA-001
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-LEG-CCPA-002
+  path: build_owner
+  value: both
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-CCPA-002
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-LEG-CCPA-003
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-CCPA-003
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-LEG-CCPA-004
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-CCPA-004
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-LEG-CALOPPA-001
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-COPPA-001
+  path: build_owner
+  value: both
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-COPPA-001
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-LEG-COPPA-002
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-COPPA-002
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-LEG-COPPA-003
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-COPPA-004
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-HIPAA-001
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-HIPAA-002
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-HIPAA-003
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-HIPAA-004
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-HIPAA-004
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-LEG-HIPAA-005
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-TCPA-001
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-TCPA-001
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-LEG-TCPA-002
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-TCPA-002
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-LEG-TCPA-003
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-TCPA-003
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-LEG-TCPA-005
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-TCPA-005
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-LEG-SPAM-002
+  path: build_owner
+  value: both
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-SPAM-002
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-LEG-SPAM-003
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-SPAM-003
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-LEG-SPAM-004
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-SPAM-004
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-LEG-EAA-001
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-ADA-001
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-DSA-001
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-VAT-001
+  path: build_owner
+  value: both
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-VAT-001
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-LEG-BREACH-001
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-LEG-AI-001
+  path: build_owner
+  value: service_operator
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-AN-001
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-AN-001
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: CR-PRIV-001
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: CR-PRIV-001
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: R1-G5-002
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: R1-G5-002
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: R1-G5-003
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: R1-G5-003
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: R1-G5-024
+  path: build_owner
+  value: both
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: R1-G5-024
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: R1-G5-025
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: R1-G5-025
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: R1-G5-026
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: R1-G5-026
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: R1-G5-027
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: R1-G5-027
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: R1-G5-028
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: R1-G5-028
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: R1-G5-029
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: R1-G5-029
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: R1-G5-030
+  path: build_owner
+  value: software_publisher
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: R1-G5-030
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: rule
+  id: R1-G5-035
+  path: build_owner
+  value: both
+  reason: 'B13: who builds what the rule requires; feature and node requirements are publisher build work.'
+- op: set
+  target: rule
+  id: R1-G5-035
+  path: duty_holder
+  value: both
+  reason: 'B13: requires a capability the publisher builds.'
+- op: set
+  target: slot
+  id: product.hosts_user_content
+  path: derive_rules
+  value:
+  - value: true
+    when: exists feature.kind in ['user_generated_content', 'comments', 'messaging_chat', 'reactions', 'polls_voting', 'anonymous_posting', 'content_publishing', 'federation', 'reviews_ratings']
+  reason: 'Finding 16: reviews other people read are user content (DSA, UK OSA, DMCA).'

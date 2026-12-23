@@ -1,0 +1,377 @@
+app: Firefly III
+repo: https://github.com/firefly-iii/firefly-iii
+status: complete
+docs_urls:
+- https://docs.firefly-iii.org/
+- https://raw.githubusercontent.com/firefly-iii/firefly-iii/main/readme.md
+- https://raw.githubusercontent.com/firefly-iii/firefly-iii/main/.env.example
+- https://raw.githubusercontent.com/firefly-iii/data-importer/main/.env.example
+- https://docs.firefly-iii.org/how-to/firefly-iii/features/rules/
+- https://docs.firefly-iii.org/explanation/financial-concepts/recurring/
+- https://docs.firefly-iii.org/how-to/data-importer/import/automated/
+- https://raw.githubusercontent.com/firefly-iii/firefly-iii/main/app/Enums/UserRoleEnum.php
+- https://raw.githubusercontent.com/firefly-iii/firefly-iii/main/app/Models/Transaction.php
+- https://github.com/firefly-iii/firefly-iii/security/advisories
+items_mapped: 80
+mapping_sample:
+- 'Financial administration (UserGroup) -> feature/teams_orgs: org_term, org_isolation, org_last_owner_protection, action.tenant_scoping'
+- 'Member roles ro/mng_trx/.../full/owner -> feature/roles_permissions: permission_matrix; user_role.permissions_summary per role'
+- 'TOTP 2FA + backup codes -> feature/mfa + mfa_recovery: mfa_all_auth_paths, recovery_codes_count'
+- 'Remote user guard -> feature/sign_in_trusted_header: trusted proxy list, header name'
+- 'Transaction journal with splits -> data_entity(transaction): integrity_rules, audit_trail, concurrency_control (balancing invariant: NO SLOT)'
+- 'Amount fields (decimal strings, 12 places) -> data_field(money): money_storage=fixed_point_decimal, currency, rounding'
+- 'Running balance (balance_before/after) -> data_field(computed): calculation; derived_from Transaction'
+- 'Rules -> feature/user_automations: automation_triggers_steps, automation_loop_limits, automation_runs_as'
+- 'Webhooks -> feature/outbound_webhooks: signing, retries, data_field.ssrf_controls'
+- CSV export -> feature/data_export + action.export_formula_injection
+- 'Cron endpoint -> action(http_endpoint, authentication=api_key) + background_job(cron_schedule): missed_run_alert, concurrency_lock'
+- Audit log page -> feature/audit_log + screen.untrusted_text_rendering
+- Admin block user -> area_admin.user_management_actions=suspend + area_admin.suspension_effect
+- 'CSV/CAMT import -> feature/import_csv: import_preview_mapping, import_duplicate_rule, import_error_report'
+- GoCardless/Enable Banking/SimpleFIN -> integration + (missing) feature/bank_feed_sync
+misfits:
+- type: missing_kind
+  proposed_id: double_entry_ledger
+  description: 'Money is recorded as balanced entries between accounts (Firefly: every journal moves an amount from a source to a destination account; asset, expense, revenue, liability, cash, initial-balance
+    and reconciliation account types; splits). Same shape in any accounting, wallet, marketplace-escrow or credits app. As custom it loses the invariants. Slots: ledger_account_types (which account types
+    exist and their normal sign), balancing_invariant (what must sum to zero per entry and how it is enforced: DB constraint, service check, nightly verify), sign_convention (is an expense stored negative
+    on the source line, positive on the destination, how is it shown), split_rules (can one entry have several lines with different categories/budgets; may splits mix currencies or accounts), edit_policy
+    (edit in place with audit vs reversing/correcting entries; can posted entries be deleted), opening_balance_method, internal_transfer_treatment (transfers between own accounts excluded from income/expense
+    totals), account_deletion_effect (what happens to entries when an account is deleted: cascade, block, move to another account), derived_balance_rebuild (running balances/caches and how they are rebuilt),
+    integrity_verification (periodic check + repair command and who is told). Companions: CR data_field.money_storage must be fixed-point; CR data_entity.audit_trail=all_changes_before_after on entries;
+    CR background_job integrity check with alert; XL every entry line references an account in the same tenant; CR bulk delete of accounts confirms the number of entries removed.'
+  evidence_url: https://raw.githubusercontent.com/firefly-iii/firefly-iii/main/app/Models/Transaction.php
+  suggested_source: practice (double-entry bookkeeping); ISO 20022 / CAMT.053 for statement balances
+- type: missing_kind
+  proposed_id: budgeting
+  description: 'Users set spending limits per category/envelope per period and track spent vs left (Firefly Budget, BudgetLimit per currency and date range, AvailableBudget, auto-budgets reset/rollover/adjusted).
+    Applies to PFM, team expense and project-cost apps. Slots: budget_period_types (weekly, monthly, quarterly, yearly, custom range), period_boundary_rule (which day starts a week/month/fiscal year, in
+    which time zone), rollover_policy (unspent and overspent amounts carry over, reset, or are adjusted), overspend_behavior (warn only, block, notify; at what threshold), multi_currency_budgets (one limit
+    per currency or converted to a base currency), available_amount_source (manual ''available to budget'' vs income-based), budget_change_history (are past periods frozen when a limit changes), budget_alerts
+    (who is told at 80/100%). Companions: CR auto-budget needs a background_job with catch_up for missed periods; CR feature.dashboard_metric_definitions must say whether transfers and refunds count against
+    a budget; CR area_i18n.fiscal_year_start (new) when yearly periods exist.'
+  evidence_url: https://raw.githubusercontent.com/firefly-iii/firefly-iii/main/app/Models/AutoBudget.php
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: savings_goals
+  description: 'Earmark money toward a target without moving it (Firefly piggy banks: target amount, optional target date, linked to one or more asset accounts, add/remove events, can be filled by rule
+    actions on transfers). Slots: goal_target (amount and optional date), funding_source (which accounts back the goal; may several goals share one account), earmark_vs_transfer (does adding money move
+    it or only reserve it), over_allocation_rule (can goals on an account add up to more than its balance; what happens when the balance drops below the earmarked total), contribution_history (append-only
+    events), completion_behavior (what happens at target: notify, lock, archive), currency_of_goal. Companions: CR events append-only (data_entity.append_only); CR notification at goal reached; XL goal
+    amounts can''t exceed account balance unless the over_allocation_rule allows it.'
+  evidence_url: https://docs.firefly-iii.org/explanation/financial-concepts/piggy-banks/
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: expected_payments
+  description: 'Track bills/subscriptions the USER pays to others (Firefly ''subscriptions'', formerly bills): expected amount range (min-max), repeat frequency with skip, matching of real transactions
+    to the expected payment (by rule), paid/unpaid per period, end date and extension date warnings. The catalog''s ''subscriptions'' kind is the app SELLING plans, so it is the wrong kind and brings billing
+    companions. Slots: expected_amount_range, repeat_frequency_and_skip, match_rule (how a real transaction is linked: rule, name, amount tolerance, manual), missed_payment_detection (when is a period marked
+    missed and who is told), due_reminder_lead (days before due), end_and_renewal_warning (notice before end or extension date), link_to_recurring_records (does it generate the transaction itself or only
+    expect it), currency. Companions: CR notification for due/missed with user_control; CR background_job to evaluate periods daily with catch_up; CR match_rule conflicts with import duplicate rule must
+    be stated.'
+  evidence_url: https://raw.githubusercontent.com/firefly-iii/firefly-iii/main/app/Models/Bill.php
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: recurring_records
+  description: 'The server creates records for the user on a repeating schedule (Firefly recurring transactions; also recurring invoices, repeating tasks, standing orders). scheduled_send covers one future
+    message and user_automations covers trigger workflows; neither asks how a series of generated records behaves. Slots: recurrence_patterns (daily, weekly on weekday, monthly on day, nth weekday of month,
+    yearly; every N), skip_and_exceptions, non_business_day_rule (weekend/holiday: create anyway, skip, move to previous Friday, next Monday), end_condition (forever, until date, after N occurrences), generation_time_and_zone
+    (which clock and time zone decides ''today''), catch_up_policy (after downtime or missed cron: create every missed occurrence, only the latest, or none; how far back), occurrence_idempotency (what stops
+    one occurrence being created twice when the job runs twice), series_edit_scope (edit this occurrence, future ones, or the whole series; effect on already-created records), side_effects_on_generation
+    (run rules? fire webhooks? notify?), generator_identity (whose permissions are re-checked when the record is made, and what if the user lost access). Companions: CR background_job with concurrency_lock
+    and missed_run_alert; CR action.idempotency on the generator keyed by series+date; CR area_i18n.local_time_scheduling for DST; XL generated records carry a reference to their series.'
+  evidence_url: https://docs.firefly-iii.org/explanation/financial-concepts/recurring/
+  suggested_source: practice; RFC 5545 RRULE for recurrence grammar
+- type: missing_kind
+  proposed_id: multi_currency
+  description: 'Records hold amounts in many currencies and totals are shown in one base currency (Firefly: per-account currency, optional foreign amount on each line, CurrencyExchangeRate table per user
+    group and date, native/primary amounts stored for every line, enable/disable currencies). Catalog has data_field.currency (which single currency), price_lists (selling prices) and area_i18n.currency_display
+    (format) only. Slots: supported_currencies (ISO 4217 list, custom/crypto allowed?), currency_per_record (account-level, line-level, both), foreign_amount_capture (original amount + converted amount
+    both stored?), rate_source (user-entered, provider API with name, both), rate_date_rule (rate of the transaction date, nearest earlier date, month-end), rate_history_storage (keep every daily rate;
+    who may edit), base_currency_conversion (where converted totals are stored vs computed on read), base_currency_change (what is recalculated when the base currency changes and how long that takes), conversion_rounding
+    (when converted values are rounded), missing_rate_behavior (show unconverted, block, use last known). Companions: CR data_field.money_storage fixed-point for both amounts; CR integration.monthly_budget/rate
+    limits when rate_source is an API; CR background_job for recalculation with progress; CR dashboard_metric_definitions say which currency totals use.'
+  evidence_url: https://docs.firefly-iii.org/how-to/firefly-iii/features/currencies/
+  suggested_source: ISO 4217; practice
+- type: missing_kind
+  proposed_id: account_reconciliation
+  description: 'Users confirm the app''s records match an outside statement for a period (Firefly: pick start/end date and statement balances, tick matched transactions, the difference becomes a reconciliation
+    transaction, reconciled flag on lines). Same need in accounting, inventory counts, payout reconciliation. Slots: reconciliation_inputs (period, statement start/end balance, file or manual), match_method
+    (manual tick, automatic by amount/date/reference), difference_handling (post an adjustment entry to which account, or refuse to finish), reconciled_item_edit_policy (can a reconciled line be edited
+    or deleted; warning, lock, or re-open), unreconcile (who may undo and what is recorded), reconciliation_record (stored statement balance and who reconciled when). Companions: CR audit_events include
+    reconcile/unreconcile; CR bulk_actions on reconciled items warn; XL reconciliation entries balance (double_entry_ledger).'
+  evidence_url: https://raw.githubusercontent.com/firefly-iii/firefly-iii/main/app/Models/Transaction.php
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: bank_feed_sync
+  description: 'Users connect bank/card accounts through an aggregator so transactions flow in (Firefly Data Importer: GoCardless/Nordigen PSD2, Enable Banking, SimpleFIN Bridge, Lunch Flow, Sophtron, Salt
+    Edge Spectre). connected_accounts is OAuth to a SaaS account and import_csv is a file; neither covers bank consent lifetimes, pending items or bank rate limits. Slots: aggregator_providers (and the
+    regions each covers), consent_lifetime_and_renewal (PSD2 requires re-authentication; 90 days historically, up to 180 days under Delegated Regulation (EU) 2022/2360; how users are reminded before it
+    lapses), history_depth (how far back the first sync reaches), pending_transaction_policy (import pending items or wait for booked; how a pending item that changes amount or disappears is handled), external_id_dedupe
+    (provider transaction id plus fallback content hash), counterparty_matching (map payee strings to expense/revenue accounts; fuzzy thresholds like SimpleFIN 0.7), balance_verification (compare the bank
+    balance with the computed balance after sync), provider_rate_limits (per-account calls per day, wait or stop), credential_custody (where aggregator secrets and per-user requisition ids live; PSU IP
+    address header), sync_schedule (manual, cron, on webhook) and failure notification. Companions: CR notification before consent expiry; CR feature.import_duplicate_rule; CR integration.provider_data_retention
+    and personal_data_sent=financial; CR legal_conditional: hosted service that retrieves account data for others may need AISP authorisation or must use a licensed aggregator (PSD2 Art 33/67), US: GLBA
+    Safeguards Rule and CFPB 12 CFR 1033 rights.'
+  evidence_url: https://raw.githubusercontent.com/firefly-iii/data-importer/main/.env.example
+  suggested_source: Directive (EU) 2015/2366 (PSD2) Art 67; Commission Delegated Regulation (EU) 2022/2360 (180-day re-authentication); 12 CFR Part 1033; 16 CFR Part 314
+- type: missing_slot
+  proposed_id: feature.automation_preview_and_backfill
+  description: 'Firefly lets users test a rule against existing transactions and then run a rule or whole group over past data. user_automations asks triggers/steps/loops/cost but not: can the user preview
+    which existing records match before saving; can it be applied retroactively, over what range, with what undo; is a backfill run as a bulk_action with confirmation and audit. Proposed slots: feature.automation_preview
+    (bool + scope), feature.automation_backfill_scope (date range, max records, undo), companion CR: backfill -> bulk_actions controls.'
+  evidence_url: https://docs.firefly-iii.org/how-to/firefly-iii/features/rules/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.automation_order_and_stop
+  description: 'Rules run in a set order inside groups, with ''stop processing other rules/triggers/actions''. When several automations act on the same record the result depends on order; no slot asks for
+    execution order and conflict resolution (last writer wins, first match stops). Proposed: feature.automation_execution_order (enum: user_ordered_groups, priority_number, unordered_parallel) and feature.automation_conflict_rule.'
+  evidence_url: https://docs.firefly-iii.org/how-to/firefly-iii/features/rules/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.automation_error_visibility
+  description: 'Firefly docs: failed rule actions are not shown in the UI because rules run asynchronously; users must read logs or route errors to Slack/Discord. No slot asks where a failed automation
+    step is reported to its owner (run history screen, notification, log only). Proposed slot with enum run_history_screen | owner_notification | operator_log_only.'
+  evidence_url: https://docs.firefly-iii.org/how-to/firefly-iii/features/rules/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: area_i18n.fiscal_year_start
+  description: 'Firefly has a ''custom fiscal year'' preference that changes yearly reports and budget periods. area_i18n.week_and_calendar applies only when booking/calendar features exist; nothing asks
+    fiscal year start or which week start finance periods use. Proposed: area_i18n.fiscal_year_start (per user/tenant, default 1 Jan) and widen week_and_calendar''s condition to any feature with periods
+    (budgeting, recurring_records, dashboard_analytics).'
+  evidence_url: https://raw.githubusercontent.com/firefly-iii/firefly-iii/main/app/Models/Preference.php
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.import_number_date_parsing
+  description: 'CSV/CAMT import parses amounts by locale (FALLBACK_LOCALE: decimal comma vs point, thousands separators, negative in brackets, debit/credit columns, date formats). import_csv slots ask preview,
+    errors, duplicates, undo but not how numbers, dates and signs in the file are interpreted. A mis-parse turns 1.234,56 into 1.23456. Proposed slot: feature.import_value_parsing (locale, date format,
+    sign convention, separate debit/credit columns).'
+  evidence_url: https://raw.githubusercontent.com/firefly-iii/data-importer/main/.env.example
+  suggested_source: practice; ISO 20022 camt.053
+- type: missing_slot
+  proposed_id: action.secret_in_url
+  description: 'Firefly''s cron endpoint takes its token in the URL path (/api/v1/cron/{token}) and the data importer takes ?secret=X for /autoimport. URLs land in proxy/access logs and browser history.
+    action.authentication enum has api_key but no slot asks where the credential travels (header vs URL) and whether URL-borne secrets are redacted from logs. Proposed: action.credential_location (header
+    | body | url_path_or_query_with_log_redaction).'
+  evidence_url: https://raw.githubusercontent.com/firefly-iii/firefly-iii/main/.env.example
+  suggested_source: OWASP ASVS 5.0 V14 (sensitive data in URL)
+- type: missing_slot
+  proposed_id: area_admin.suspension_revokes
+  description: 'area_admin.suspension_effect is free text. GHSA-3wcx shows the missing fact: a blocked user''s API tokens kept working because API middleware didn''t check the blocked flag. Make it an enum_list
+    the checker can test: ends_web_sessions, revokes_personal_tokens, revokes_oauth_grants, refuses_api_calls, pauses_scheduled_jobs_and_automations, blocks_self_service_unblock. Companion: check that a
+    suspended account gets 401 on every auth path (link to XL R1-G6-111 ''every sign-in path'').'
+  evidence_url: https://github.com/firefly-iii/firefly-iii/security/advisories/GHSA-3wcx-g7jc-h9vc
+  suggested_source: OWASP ASVS 5.0 V7 session termination
+- type: missing_rule
+  proposed_id: CR-SETTINGS-KV-001
+  description: 'Generic key/value stores (user preferences, metadata tables) written through an API need an allowlist of writable keys, and keys that hold security state (email_change tokens, blocked flags,
+    MFA secrets) must live outside the user-writable store. action.writable_fields exists but nothing makes a plan state it for a key/value endpoint or flags security keys sharing a user-writable table.
+    Rule: data_entity with a key/value shape and an update action -> action.writable_fields lists keys explicitly + data_field.sensitivity for any key used by auth flows.'
+  evidence_url: https://github.com/firefly-iii/firefly-iii/security/advisories/GHSA-3wcx-g7jc-h9vc
+  suggested_source: OWASP ASVS 5.0 V15 mass assignment
+- type: missing_rule
+  proposed_id: CR-FIN-PFM-001
+  description: 'legal_conditional: when product.handles_financial_data = true and a hosted deployment pulls bank data for others, the plan must say which financial-data laws apply (GLBA Safeguards Rule
+    for US financial institutions incl. many PFM apps, CFPB 1033 authorized third party duties, PSD2 AIS licensing or agent arrangement in EU, UK Open Banking). area_privacy_legal.laws_that_apply enum has
+    no glba, cfpb_1033 or psd2 values, so nothing prompts this. Self-hosted single-user installs (Firefly''s default) are out of scope.'
+  evidence_url: https://raw.githubusercontent.com/firefly-iii/data-importer/main/.env.example
+  suggested_source: 16 CFR Part 314; 12 CFR Part 1033; Directive (EU) 2015/2366
+- type: missing_rule
+  proposed_id: CR-FIN-DERIVED-001
+  description: 'Firefly caches a running balance per transaction line (balance_before/after, balance_dirty) and native-currency amounts; editing or deleting an older transaction, or changing the primary
+    currency, must mark every later cached value dirty and rebuild it. derived_from exists for access/deletion, but no rule asks what invalidates a computed money total and how a rebuild is triggered and
+    verified. Rule: data_field(type=computed, money) derived_from entries -> slot data_field.recompute_trigger (on write of any earlier entry, nightly, on demand) + check that totals equal a fresh recalculation.'
+  evidence_url: https://raw.githubusercontent.com/firefly-iii/firefly-iii/main/app/Models/Transaction.php
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: CR-OPS-MAINT-CLI-001
+  description: 'Self-hosted Firefly ships integrity and repair commands (artisan firefly-iii:correct-database, verify, upgrade-database) that operators run after upgrades or when data is inconsistent. No
+    rule asks a self-hosted product with invariant-heavy data to provide a verify/repair tool, say whether it is safe to rerun, and what it changes. Rule: product.deployment_model=self_hosted_by_customer
+    and exists data_entity.integrity_rules -> area_distribution.integrity_repair_tool (new slot).'
+  evidence_url: https://raw.githubusercontent.com/firefly-iii/firefly-iii/main/app/Console/Commands/Correction/CorrectsDatabase.php
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: feature.search_matching
+  description: Firefly search is a typed operator language (amount_more:100 category_is:Food -has_attachments:true). search_matching's enum (exact, prefix, typo-tolerant, full text, semantic) can't say
+    'structured query operators'; there is no slot for the operator grammar, negation, or what an unknown operator does. Add enum value structured_query_operators and slot feature.search_query_syntax.
+  evidence_url: https://raw.githubusercontent.com/firefly-iii/firefly-iii/main/app/Support/Search/OperatorQuerySearch.php
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: feature.kind=subscriptions
+  description: A planner reading 'subscriptions' for Firefly's subscriptions page (bills the user pays) will pick feature/subscriptions and get billing companions (renewal disclosure, dunning, Stripe).
+    The kind description is blank in the index; it should say 'the product sells recurring plans to its customers' and point to expected_payments for tracking a user's own bills.
+  evidence_url: https://raw.githubusercontent.com/firefly-iii/firefly-iii/main/app/Models/Bill.php
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: user_role.credential_scopes
+  description: 'Firefly PATs carry the full rights of the user (no scopes) and OAuth clients ask only the default scope. The question can be answered ''none'', but the catalog then raises no follow-up (CR
+    for least privilege on long-lived tokens, expiry). Suggest enum: none_full_user_rights | coarse_read_write | fine_grained, with a should-rule when none_full_user_rights and the token never expires.'
+  evidence_url: https://raw.githubusercontent.com/firefly-iii/data-importer/main/.env.example
+  suggested_source: OWASP ASVS 5.0 V10 OAuth
+bug_history:
+- id_or_title: 'GHSA-3wcx-g7jc-h9vc: blocked users self-unblock via arbitrary preference name (API /api/v1/preferences)'
+  url: https://github.com/firefly-iii/firefly-iii/security/advisories/GHSA-3wcx-g7jc-h9vc
+  summary: POST /api/v1/preferences accepted any preference name, so a blocked user set email_change_confirm_token and hit the unauthenticated confirm URL that clears the blocked flag; API auth middleware
+    also never checked blocked status, so tokens kept working (CWE-863). Fixed after 6.6.6.
+  covered_by:
+  - action.writable_fields
+  - area_admin.suspension_effect
+  - XL R1-G6-111
+  proposed: 'Partly covered: writable_fields would list allowed keys if the planner modelled the preference endpoint, but suspension_effect is free text. Proposed area_admin.suspension_revokes (enum_list
+    incl. refuses_api_calls, blocks_self_service_unblock) and CR-SETTINGS-KV-001 (security state never in a user-writable key/value store).'
+- id_or_title: 'GHSA-6jq6-x4cx-qvcm: stored XSS in audit log entry view via piggy bank name'
+  url: https://github.com/firefly-iii/firefly-iii/security/advisories/GHSA-6jq6-x4cx-qvcm
+  summary: The audit log template (ale.twig) printed a piggy bank name raw; a name with script ran when the audit page was viewed. Moderate, 2026.
+  covered_by:
+  - screen.untrusted_text_rendering
+  - area_security.csp
+  proposed: Covered if the audit screen's untrusted_text_rendering lists values copied from other entities. Suggest the slot guidance mention 'values quoted from other records in history/audit views'.
+- id_or_title: 'GHSA-5q8v-j673-m5v4: User API endpoints expose all users to any authenticated user (IDOR)'
+  url: https://github.com/firefly-iii/firefly-iii/security/advisories/GHSA-5q8v-j673-m5v4
+  summary: GET /api/v1/users and /users/{id} lacked the owner check that store/destroy had; any user could list emails, roles, blocked status and block reasons. Fixed 6.5.1.
+  covered_by:
+  - action.allowed_roles
+  - action.object_authz_rule
+  - CR-DATA-020
+  - user_role.field_restrictions
+  - check.security_scope=authz_matrix
+  proposed: null
+- id_or_title: 'GHSA-4gm4-c4mh-4p7w: MFA bypass in OAuth flow'
+  url: https://github.com/firefly-iii/firefly-iii/security/advisories/GHSA-4gm4-c4mh-4p7w
+  summary: Per its title, the OAuth authorization flow let a user with only the password obtain tokens without passing the 2FA step (advisory page not readable in this run because of a fetch-service rate
+    limit; summary from the listing). Moderate, Jun 2024.
+  covered_by:
+  - feature.mfa_all_auth_paths
+  - CR R1-G6-003
+  - XL R1-G6-111
+  proposed: Covered in spirit; add 'oauth_authorize_consent_screen' and 'personal_access_token_creation' to the mfa_all_auth_paths guidance list, since the app acting as OAuth server is a sign-in path people
+    forget.
+- id_or_title: 'GHSA-29w6-c52g-m8jc: CSV injection in exports (6.1.6)'
+  url: https://github.com/firefly-iii/firefly-iii/security/advisories/GHSA-29w6-c52g-m8jc
+  summary: Exported CSV cells beginning with = + - @ from user-entered descriptions were not neutralised. Jan 2024.
+  covered_by:
+  - action.export_formula_injection
+  - CR-DATA-074
+  proposed: CR-DATA-074 fires on export_reports only; Firefly's export is feature/data_export. Extend the rule trigger to data_export and any action.operation=export.
+- id_or_title: 'CVE-2021-3663: improper restriction of excessive authentication attempts (< 5.5.13)'
+  url: https://security.snyk.io/vuln/SNYK-PHP-GRUMPYDICTATORFIREFLYIII-1347827
+  summary: No effective throttling of failed sign-in attempts, enabling brute force and account takeover (CWE-307, CVSS 7.5).
+  covered_by:
+  - area_security.signin_throttling
+  proposed: null
+- id_or_title: 'CVE-2021-3901: cross-site request forgery'
+  url: https://advisories.gitlab.com/composer/grumpydictator/firefly-iii/CVE-2021-3901/
+  summary: State-changing requests could be forged from another site (CWE-352); one of a cluster of 2021 huntr reports (also CVE-2021-3819, CVE-2021-3921) fixed by adding CSRF checks.
+  covered_by:
+  - action.csrf_protection
+  proposed: Covered; XL-070 'Safe methods never write' also catches the GET routes that changed state.
+- id_or_title: 'Data importer: auto-import endpoints guarded by a URL secret and opt-in flags (design, not an advisory)'
+  url: https://raw.githubusercontent.com/firefly-iii/data-importer/main/.env.example
+  summary: The importer refuses /autoimport and /autoupload unless CAN_POST_AUTOIMPORT/CAN_POST_FILES are true AND a >=16 char AUTO_IMPORT_SECRET is sent, and restricts directory imports with IMPORT_DIR_ALLOWLIST.
+    Shows the protection set a plan should state for an unattended import endpoint.
+  covered_by:
+  - action.authentication
+  - action.filesystem_path_inputs
+  - gated_by link
+  - config_setting.security_impact
+  proposed: 'Secret-in-URL has no slot: action.credential_location (proposed).'
+- id_or_title: 'Data importer: VERIFY_TLS_SECURITY=false and DISABLE_CSP_HEADER/DISABLE_FRAME_HEADER escape hatches (design)'
+  url: https://raw.githubusercontent.com/firefly-iii/firefly-iii/main/.env.example
+  summary: Operator switches that turn off TLS verification to Firefly, CSP, and X-Frame-Options, documented as at-your-own-risk.
+  covered_by:
+  - config_setting.security_impact
+  - area_distribution.secure_defaults
+  proposed: null
+verdict: 'Firefly III maps cleanly onto the catalog for everything generic (auth, 2FA, trusted-header sign-in, multi-tenant ''financial administrations'' with fine-grained roles, API/PAT/OAuth server, webhooks,
+  CSV export, audit log, self-hosted distribution); all seven bug-history items have a slot or rule, with two needing a widened trigger (CR-DATA-074 on data_export; mfa_all_auth_paths naming the OAuth authorize
+  path) and one needing a structured version of a free-text slot (suspension effect). The money core does not fit: eight personal-finance capabilities have no feature kind and would fall to custom, losing
+  the invariants that matter most: double_entry_ledger (balancing, sign convention, splits, transfers, derived balances, integrity repair), budgeting (periods, rollover, overspend), savings_goals, expected_payments
+  (the user''s own bills; the existing ''subscriptions'' kind means the opposite and would pull in the wrong companions), recurring_records (series generation, catch-up, idempotency per occurrence), multi_currency
+  (rate source/date, base-currency conversion and recalculation), account_reconciliation, and bank_feed_sync (PSD2 consent lifetime, pending vs booked, dedupe, bank rate limits). Rules map to user_automations
+  but need preview/backfill, ordering and error-visibility slots. Legal: laws_that_apply lacks GLBA, CFPB 1033 and PSD2 values, so a hosted PFM would not be prompted about them.'
+mapping_full:
+- 'Site owner (first registered user, ''owner'' system role) -> user_role(platform_operator_admin): privileged, mfa_required, user_management_actions, access_review_cadence'
+- 'Regular user -> user_role(end_user): record_scope=own_records_only (per financial administration), session_idle_timeout, mfa_required=offered_optional'
+- 'Financial administration member roles (ro, mng_trx, mng_meta, read_*/mng_* per object type, view_reports, view_memberships, full, owner) -> feature/roles_permissions + user_role(tenant_member/tenant_admin/tenant_owner):
+  permission_matrix, org_roles, can_hold_with'
+- 'Personal access token client (data importer, Home Assistant, mobile apps) -> user_role(api_client): credential_type=personal_access_token, credential_scopes (PATs carry full user rights; no scopes)'
+- 'OAuth client (public/confidential, Passport) -> user_role(api_client) + feature/oauth_authorization_server: oauth_as_grant_types, client registration'
+- 'Static cron token caller (STATIC_CRON_TOKEN) -> user_role(service_account): credential_type=api_key; action.authentication (token is in the URL path, see misfits)'
+- 'Demo user (DEMO_USERNAME) -> user_role(end_user) with explicitly_denied (cannot change password/email/delete) '
+- 'Registration (closed by ''single user mode'' after first user) -> feature/sign_up gated_by config_setting single_user_mode: signup_allowed_domains, signup_activation_rule'
+- 'Password sign-in -> feature/sign_in_password: area_security.signin_throttling, signin_new_device_alert (Firefly emails on login from new IP)'
+- 'TOTP two-factor -> feature/mfa: mfa_factors, mfa_all_auth_paths (OAuth authorize path missed it: GHSA-4gm4)'
+- '2FA backup codes -> feature/mfa_recovery: recovery_codes_count'
+- Password reset -> feature/password_reset (+ area_email_delivery)
+- 'Remote user guard (AUTHENTICATION_GUARD=remote_user_guard, Authelia/Authentik header) -> feature/sign_in_trusted_header: trusted_proxy list (TRUSTED_PROXIES), header name'
+- Email change with confirm link and undo link to old address -> feature/email_change
+- 'Account deletion (self) and admin delete -> feature/account_deletion: deletion_owned_org_handling'
+- Session handling (file/redis driver, cookie samesite/secure) -> feature/session_management + area_security cookie slots; custom logout URL -> config_setting + feature/sign_out
+- 'Financial administrations (UserGroup, GroupMembership) -> feature/teams_orgs: org_term=''financial administration'', org_isolation, org_last_owner_protection; action.tenant_scoping'
+- 'Inviting users by email (InvitedUser, admin-only, expiring code) -> feature/invitations: invite_expiry, invite_revoke_resend'
+- 'Double-entry bookkeeping: every journal has a source and destination account, amounts sum to zero -> NO KIND (double_entry_ledger); falls to custom + data_entity.integrity_rules (one text slot)'
+- Account types (asset, expense, revenue, liability incl. loan/debt/mortgage with interest and direction, cash, initial-balance, reconciliation) -> data_entity(living) 'Account' + NO KIND (double_entry_ledger.ledger_account_types)
+- 'Transaction groups / journals / transaction lines with splits -> data_entity(transaction): status_transitions, concurrency_control; split rules have no slot'
+- Transfers between own accounts (and their exclusion from income/expense reports) -> NO SLOT (double_entry_ledger.internal_transfer_treatment)
+- Opening balance as a special 'initial balance' account transaction -> NO SLOT (double_entry_ledger.opening_balance_method)
+- Running balance cache on each transaction line (balance_before/after, balance_dirty) -> data_field(computed) + derived_from link; recalculation trigger has no slot
+- Budgets with per-period, per-currency limits (Budget, BudgetLimit, AvailableBudget) -> NO KIND (budgeting)
+- Auto-budgets (reset, rollover, adjusted) applied by cron -> background_job(scheduled) + NO KIND (budgeting.rollover_policy)
+- 'Categories, tags and object groups -> data_entity(reference_lookup) (plain lookups): merge_duplicates, delete handling of tagged journals'
+- Piggy banks (savings goals earmarked on asset accounts, PiggyBankEvent history) -> NO KIND (savings_goals)
+- Bills / subscriptions (expected payments with min-max amount, repeat frequency, skip, auto-match by rule) -> NO KIND (expected_payments); not 'subscriptions', which is the app selling plans
+- Recurring transactions (Recurrence, RecurrenceRepetition, weekend handling, end after N/at date, apply rules, fire webhooks) -> NO KIND (recurring_records); scheduled_send is for messages only
+- 'Rules and rule groups (triggers, strict/non-strict, stop processing, actions, run on existing transactions) -> feature/user_automations: automation_triggers_steps, automation_loop_limits (rules cannot
+  trigger rules); preview/retroactive slots missing'
+- Rule expression engine (actions computed from expressions) -> feature/user_automations + action.regex_safety / input_complexity_limits
+- 'Multi-currency: per-account currency, foreign amount per line, exchange rates (CurrencyExchangeRate), primary-currency conversion (native_amount) -> NO KIND (multi_currency); only data_field.currency
+  + area_i18n.currency_display'
+- Primary currency change recalculates native amounts for all records -> background_job(maintenance) + NO SLOT (multi_currency.base_currency_change)
+- Reconciliation of an asset account against a bank statement (start/end balance, difference posted to reconciliation account, reconciled flag) -> NO KIND (account_reconciliation)
+- 'Transaction links with link types (refund of, paid, reimbursed) -> data_entity(association): self_relation, relation_integrity'
+- 'Notes (markdown) on most objects -> data_field(markdown): rich_text_sanitizer, screen.untrusted_text_rendering'
+- 'Attachments on transactions, bills, budgets -> feature/file_upload: file_content_check, max size, storage location (area_hosting.object_storage = local storage/upload)'
+- 'Locations on transactions/tags (map with default lat/long) -> feature/maps_location: map tile provider, location precision'
+- 'Search with query operators (amount_more:, category_is:, has_attachments:) -> feature/search: search_scope, search_filters_sort; operator grammar has no slot (vague: search_matching)'
+- Bulk edit / bulk delete / mass reconcile of transactions -> feature/bulk_actions
+- 'Reports (default, audit, budget, category, tag, double report) with period and accounts -> feature/export_reports + dashboard_analytics: dashboard_metric_definitions (transfers excluded, currency conversion)'
+- 'Dashboard charts (net worth, account balance, budget, category pie) -> feature/dashboard_analytics: dashboard_viewer_scope, area_performance.report_query_budget'
+- CSV export of transactions -> feature/data_export + action.export_formula_injection (GHSA-29w6)
+- 'Purge soft-deleted data (Settings > delete / ''purge'') -> feature/trash_restore: purge timing (manual), restore? (none in UI)'
+- Preferences (language, locale, list page size, fiscal year start, first day of week, view range, primary currency) -> feature/account_settings + data_entity 'Preference' key/value; action.writable_fields
+  (GHSA-3wcx)
+- Language and locale switch -> feature/language_switcher + area_i18n.default_locale
+- Fiscal year start preference (custom fiscal year) -> NO SLOT (area_i18n has week start for booking only)
+- 'REST JSON API v1 (almost every object) -> feature/public_api: api_version, openapi, deprecation_policy'
+- 'Personal access tokens (/profile/oauth) -> feature/api_keys: key_scopes (none), key_expiry, key_shown_once'
+- 'OAuth authorization server (Passport, PKCE) -> feature/oauth_authorization_server: oauth_as_grant_types, consent screen; mfa_all_auth_paths'
+- 'Webhooks (on store/update/destroy transaction, budget limit change; signed payload; WebhookMessage/WebhookAttempt; retries) -> feature/outbound_webhooks: webhook signing, retry, ssrf_controls (CR-DATA-086)'
+- Notification channels (email, Slack, Discord, ntfy, Pushover) for owner/user notifications -> integration(chat_app/push) + notification.channel (incl. test message and import result mail)
+- 'Notification: login from new IP address -> notification(security): purpose_class=security, user_control=always_sent'
+- 'Notification: subscription/bill is due or ends soon -> notification(reminder) + NO SLOT (expected_payments.due_reminder_lead)'
+- 'Notification: rule failed / errors (sent to Slack/Discord because rules run async) -> notification(ops) ; automation_error_visibility missing'
+- 'Notification: owner told about new user registration and new version -> notification(admin)'
+- 'Cron endpoint GET /api/v1/cron/{token} (runs recurring, auto-budgets, bill warnings, exchange-rate/native recalcs) -> action(http_endpoint) + background_job(scheduled): missed_run_alert, catch_up'
+- Version check (opt-in, asks owner) -> area_distribution.update_check + telemetry_consent
+- 'Audit log entries on transactions (AuditLogEntry, viewed in ''audit'' page) -> feature/audit_log: audit_events; screen.untrusted_text_rendering (GHSA-6jq6)'
+- Separate audit log channel (AUDIT_LOG_LEVEL, off by default, contains financial data) -> area_observability.audit_log_store + data_field.audit_redaction
+- 'Admin: user list, block with reason, delete, change role -> feature/admin_console + area_admin.user_management_actions, suspension_effect (GHSA-3wcx: blocked user kept API access)'
+- 'Admin site configuration (single user mode, is_demo_site, version check, notification channels) -> config_setting(operator_global): security_impact, audited'
+- Security headers (CSP, X-Frame-Options; DISABLE_CSP_HEADER, DISABLE_FRAME_HEADER escape hatches) -> area_security.csp, config_setting.security_impact=loosens_access
+- APP_KEY, Passport keypair generation -> area_distribution.generated_secrets
+- Docker image, Kubernetes, Softaculous/Cloudron installs -> area_distribution.install_methods, migration_on_upgrade
+- 'Artisan CLI: upgrade, correct-database, verify, decrypt-all, report:integrity -> action(cli_command): cli_dangerous; integrity repair has no slot'
+- Matomo tracker (optional, TRACKER_URL) -> area_analytics + cookie_consent (operator choice)
+- Mail config (SMTP, Mailgun, Mandrill, Sparkpost, MailerSend) -> area_email_delivery + integration(email)
+- Database (MySQL/MariaDB, PostgreSQL, SQLite) with optional TLS -> area_distribution.supported_backing_services, area_security db TLS
+- 'Data Importer (separate app/container FIDI) -> client_app(self_hosted_server_package)/service_component: talks to Firefly via PAT/OAuth client'
+- GoCardless (Nordigen) bank account data (PSD2 AIS), rate limit handling (RESPOND_TO_GOCARDLESS_LIMIT) -> integration(accounting_tax?) + NO KIND (bank_feed_sync)
+- Enable Banking (PSU-IP-Address header), SimpleFIN Bridge, Lunch Flow, Sophtron, Salt Edge Spectre -> integration x5 + NO KIND (bank_feed_sync)
+- 'CSV and CAMT.053 file import with column roles, locale-aware amount parsing (FALLBACK_LOCALE) -> feature/import_csv: import_preview_mapping, import_error_report; locale parsing has no slot'
+- Duplicate detection on import (content hash / external id; IGNORE_DUPLICATE_ERRORS) -> feature.import_duplicate_rule
+- Pending vs booked bank transactions (rule to delete GoCardless pending items; IGNORE_NOT_FOUND_TRANSACTIONS) -> NO SLOT (bank_feed_sync.pending_transaction_policy)
+- SimpleFIN smart expense matching and clustering (similarity threshold 0.7, auto-create expense accounts) -> NO SLOT (bank_feed_sync.counterparty_matching); not an ai_feature
+- Auto-import endpoints /autoimport and /autoupload (AUTO_IMPORT_SECRET >=16 chars in query, CAN_POST_* flags, IMPORT_DIR_ALLOWLIST) -> action(http_endpoint) authentication=api_key, gated_by config_setting,
+  filesystem_path_inputs
+- Import configuration JSON files (saved, re-used in cron) -> data_entity(configuration)
+- VERIFY_TLS_SECURITY=false option for self-signed Firefly -> config_setting(security_impact=loosens_access)

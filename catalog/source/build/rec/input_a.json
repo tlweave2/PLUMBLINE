@@ -1,0 +1,942 @@
+[
+ {
+  "id": "feature.admin_key_escrow",
+  "node_type": "feature",
+  "name": "Admin account recovery",
+  "question": "Can tenant admins recover a member's account (key escrow), is it opt-in or forced by policy, and how is the member told?",
+  "guidance": "Escrow lets admins read the member's data; enrolment must be visible to the member.",
+  "value_type": "enum",
+  "enum_values": [
+   "none",
+   "opt_in",
+   "enforced_by_policy"
+  ],
+  "applies_when": "feature.kind = 'e2ee_group_sharing'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.agent_payments_pricing",
+  "node_type": "feature",
+  "name": "Price per resource",
+  "question": "What does each paid resource cost an agent?",
+  "guidance": "A price fact the user sets, per item or per request, in the settlement asset's units.",
+  "value_type": "json",
+  "applies_when": "feature.kind = 'agent_payments'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.agent_payments_protocol",
+  "node_type": "feature",
+  "name": "Payment protocol",
+  "question": "Which way do agents pay (x402 stablecoin through a facilitator, card-based machine payments, prepaid API credits)?",
+  "guidance": "A legal and money choice: on-chain settlement brings sanctions, tax and no-refund duties; card rails bring chargebacks.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "x402_onchain",
+   "card_machine_payments",
+   "prepaid_credits"
+  ],
+  "applies_when": "feature.kind = 'agent_payments'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.anonymous_marking",
+  "node_type": "feature",
+  "name": "Anonymous (blind) marking",
+  "question": "If marking can be anonymous, how are learners shown to markers, who can reveal identities and when, and which places must hide identity until then?",
+  "guidance": "Use a per-assignment pseudonym. List the places that could leak identity: URLs with user ids, search and filters, exports, logs, notifications, file names. Answer Not needed if marking is never anonymous.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'coursework_submission_marking'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.approval_items",
+  "node_type": "feature",
+  "name": "What needs approval",
+  "question": "Which actions need a second person's approval before they take effect?",
+  "guidance": "List actions with thresholds (e.g. refunds over $500); requester can never approve their own request.",
+  "value_type": "json",
+  "applies_when": "feature.kind = 'approval_workflow'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.assignment_method",
+  "node_type": "feature",
+  "name": "How work is assigned",
+  "question": "How are items assigned?",
+  "guidance": "",
+  "value_type": "enum",
+  "enum_values": [
+   "manual_claim_only",
+   "round_robin",
+   "balanced_least_load",
+   "skills_or_attribute_match",
+   "manual_and_auto"
+  ],
+  "applies_when": "feature.kind = 'work_assignment'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.backup_locations",
+  "node_type": "feature",
+  "name": "Backup locations",
+  "question": "Where can backups be stored, and how many are kept in each?",
+  "guidance": "At least one copy off the device (3-2-1).",
+  "value_type": "enum_list",
+  "enum_values": [
+   "local_disk",
+   "network_share",
+   "user_cloud_drive",
+   "vendor_cloud",
+   "download_to_device"
+  ],
+  "applies_when": "feature.kind = 'backup_restore'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.bank_feed_pending",
+  "node_type": "feature",
+  "name": "Pending transactions",
+  "question": "Are pending (not yet booked) transactions imported, and how is a pending item that changes or disappears handled?",
+  "guidance": "Replacing pending items with booked ones avoids duplicates.",
+  "value_type": "enum",
+  "enum_values": [
+   "import_booked_only",
+   "import_pending_and_replace_when_booked",
+   "import_pending_flagged"
+  ],
+  "applies_when": "feature.kind = 'bank_feed_sync'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.bank_feed_providers",
+  "node_type": "feature",
+  "name": "Aggregators",
+  "question": "Which aggregator(s) connect to banks, and which regions does each cover?",
+  "guidance": "Name each provider and region; each brings its own terms and data retention.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'bank_feed_sync'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.booking_payment_capture",
+  "node_type": "feature",
+  "name": "When paid bookings are charged",
+  "question": "For paid bookings, when is the card charged: at booking, held and charged later (e.g. for no-show fees), or after the meeting?",
+  "guidance": "none = free bookings; charge_at_booking; authorize_and_hold (card holds expire after about 7 days, so state when it is captured or released); charge_later. Unpaid slots are released after the hold time. How long an unpaid booking holds its slot is feature.booking_slot_hold.",
+  "value_type": "enum",
+  "enum_values": [
+   "none",
+   "charge_at_booking",
+   "authorize_and_hold",
+   "charge_later"
+  ],
+  "applies_when": "feature.kind = 'scheduling_booking'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.booking_payment_collector",
+  "node_type": "feature",
+  "name": "Who receives booking payments",
+  "question": "Does booking money go to your own merchant account, or to each host's own connected account?",
+  "guidance": "operator_account = you are the seller and handle refunds and disputes; each_host_connected_account = hosts are sellers through a platform account (e.g. Stripe Connect), which decides who carries refunds and disputes and needs onboarding of hosts.",
+  "value_type": "enum",
+  "enum_values": [
+   "operator_account",
+   "each_host_connected_account"
+  ],
+  "applies_when": "feature.booking_payment_capture in ['charge_at_booking', 'authorize_and_hold', 'charge_later']",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.break_glass_activation",
+  "node_type": "feature",
+  "name": "Activation model",
+  "question": "Is emergency access pre-provisioned accounts that an admin enables, a self-service override with a reason inside the record, or both?",
+  "guidance": "In-context override with a reason is faster; pre-provisioned accounts are simpler to audit.",
+  "value_type": "enum",
+  "enum_values": [
+   "preprovisioned_disabled_accounts",
+   "in_context_override_with_reason",
+   "both"
+  ],
+  "applies_when": "feature.kind = 'break_glass_access'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.break_glass_invokers",
+  "node_type": "feature",
+  "name": "Who may invoke",
+  "question": "Which roles may use emergency access?",
+  "guidance": "Keep the list short; each use is reviewed.",
+  "value_type": "ref_list",
+  "applies_when": "feature.kind = 'break_glass_access'",
+  "default_policy": "ask",
+  "ref_type": "user_role"
+ },
+ {
+  "id": "feature.broadcast_creators",
+  "node_type": "feature",
+  "name": "Who may broadcast",
+  "question": "Who may create a broadcast?",
+  "guidance": "User broadcasts need review and takedown.",
+  "value_type": "enum",
+  "enum_values": [
+   "operator_only",
+   "reviewed_users",
+   "any_user"
+  ],
+  "applies_when": "feature.kind = 'live_event_broadcast'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.broadcast_delay",
+  "node_type": "feature",
+  "name": "Transmission delay",
+  "question": "Is live data shown with a delay so players cannot get outside help while the event is running?",
+  "guidance": "Give the delay, or say none.",
+  "value_type": "duration",
+  "applies_when": "feature.kind = 'live_event_broadcast'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.broadcast_rights",
+  "node_type": "feature",
+  "name": "Republication rights",
+  "question": "Do you have the right to republish this event's data, video or commentary?",
+  "guidance": "Name the organiser's permission or the rule that makes the data free to use.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'live_event_broadcast'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.broadcast_source_types",
+  "node_type": "feature",
+  "name": "Event data sources",
+  "question": "How does live event data arrive?",
+  "guidance": "Polled URLs are fetched by your server, which brings SSRF controls.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "push_api",
+   "polled_url",
+   "manual_entry",
+   "partner_feed"
+  ],
+  "applies_when": "feature.kind = 'live_event_broadcast'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.budget_rollover",
+  "node_type": "feature",
+  "name": "Rollover",
+  "question": "At the end of a period, do unspent and overspent amounts carry over or reset?",
+  "guidance": "One rule per budget or one for all.",
+  "value_type": "enum",
+  "enum_values": [
+   "reset_each_period",
+   "carry_over_unspent",
+   "carry_over_unspent_and_overspent",
+   "user_choice_per_budget"
+  ],
+  "applies_when": "feature.kind = 'budgeting' and (feature.budget_types has 'spending_limits' or feature.budget_types has 'envelopes_zero_based')",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.budget_types",
+  "node_type": "feature",
+  "name": "Budget types",
+  "question": "Which kinds of budget exist: spending limits, envelope (zero-based) budgets, savings goals?",
+  "guidance": "Pick all that apply; savings goals bring their own questions.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "spending_limits",
+   "envelopes_zero_based",
+   "savings_goals"
+  ],
+  "applies_when": "feature.kind = 'budgeting'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.caption_auto_generation",
+  "node_type": "feature",
+  "name": "Automatic transcription",
+  "question": "Are captions generated automatically by a speech model, which engine and model, where does it run, and for which items (on upload, on request, backfill)?",
+  "guidance": "Answer Not needed if captions are only uploaded. If a third party runs the model, it receives the audio.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'captions_transcription'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.cds_intervention_types",
+  "node_type": "feature",
+  "name": "Intervention types",
+  "question": "Which kinds of intervention exist?",
+  "guidance": "Interruptive alerts cause fatigue; use them sparingly.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "interruptive_alert",
+   "passive_reminder",
+   "patient_reminder",
+   "order_set_suggestion"
+  ],
+  "applies_when": "feature.kind = 'clinical_decision_support'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.channel_sync",
+  "node_type": "feature",
+  "name": "Keeping a channel in sync",
+  "question": "Can users keep a channel in sync with an external channel or playlist, how often is it checked, and how many items per run?",
+  "guidance": "Answer Not needed if sync is not offered. Each run re-checks that the owner still has the right to publish there.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'remote_media_import'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.channel_transfer",
+  "node_type": "feature",
+  "name": "Transferring a channel",
+  "question": "Can a channel or item move to another account, must the receiver accept, and are their quota and rights checked?",
+  "guidance": "Answer Not needed if ownership cannot change.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'creator_channels'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.chart_legal_retention",
+  "node_type": "feature",
+  "name": "Legal retention",
+  "question": "What is the minimum retention for charts in each jurisdiction served (with longer periods for minors), and what stops deletion before it ends?",
+  "guidance": "Charts are not deleted on request while the legal period runs; erasure rights are limited. A checklist, not legal advice.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'patient_chart'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.chat_history_visibility",
+  "node_type": "feature",
+  "name": "History for people who join later",
+  "question": "When someone joins a private conversation, do they see messages sent before they joined?",
+  "guidance": "full_history_on_join = sees everything; history_from_join_only = sees only messages after joining; per_conversation_setting = owners choose per channel. The same rule must apply to reads, search, exports, file access and realtime events (edit/reaction events for old messages included).",
+  "value_type": "enum",
+  "enum_values": [
+   "full_history_on_join",
+   "history_from_join_only",
+   "per_conversation_setting"
+  ],
+  "applies_when": "feature.kind = 'messaging_chat'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.claims_formats",
+  "node_type": "feature",
+  "name": "Claim formats",
+  "question": "Which claim formats are produced?",
+  "guidance": "Electronic claims must use the adopted X12 version.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "x12_837p",
+   "x12_837i",
+   "cms_1500_paper",
+   "ub_04_paper"
+  ],
+  "applies_when": "feature.kind = 'medical_claims_billing'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.claims_submission",
+  "node_type": "feature",
+  "name": "Submission channel",
+  "question": "How are claims sent (clearinghouse, direct to payer), and where are its credentials kept?",
+  "guidance": "Name the clearinghouse; credentials encrypted server-side.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'medical_claims_billing'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.cloud_save_cross_platform",
+  "node_type": "feature",
+  "name": "Cross-platform progress",
+  "question": "Does progress carry across platforms (console, PC, mobile), and how are accounts linked?",
+  "guidance": "Store rules may restrict carrying purchased items across platforms; state how linking works.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'cloud_save'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.connected_accounts_sharing",
+  "node_type": "feature",
+  "name": "Personal or shared connection",
+  "question": "Is a connection personal to one user, or shared by a team, and who else may act through it?",
+  "guidance": "A shared connection acts as its owner; say who may use it and what happens when the owner leaves.",
+  "value_type": "enum",
+  "enum_values": [
+   "personal_only",
+   "shared_by_team",
+   "both"
+  ],
+  "applies_when": "feature.kind = 'connected_accounts'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.consent_sensitive_segments",
+  "node_type": "feature",
+  "name": "Sensitive record segments",
+  "question": "Which kinds of record get extra protection and labels?",
+  "guidance": "Each segment needs its own access and redisclosure rules.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "none",
+   "substance_use_part2",
+   "psychotherapy_notes",
+   "reproductive_health",
+   "hiv_sti",
+   "genetic",
+   "adolescent_confidential",
+   "behavioral_health"
+  ],
+  "applies_when": "feature.kind = 'consent_and_disclosures'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.contact_form_destination",
+  "node_type": "feature",
+  "name": "Where submissions go",
+  "question": "Where does each submission go: an email inbox, a CRM, a ticket system, a form service, or stored in the app?",
+  "guidance": "Name the destination and who reads it; on a static site this is usually a form service or serverless function.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'contact_form'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.container_completion_effect",
+  "node_type": "feature",
+  "name": "What completing a course triggers",
+  "question": "When someone completes a whole course or path, what happens (certificate, badge, enrolment in the next course, notice to a manager)?",
+  "guidance": "Answer Not needed if nothing happens.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'completion_conditional_release'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.content_source",
+  "node_type": "feature",
+  "name": "Where content is edited",
+  "question": "Where are pages and posts edited: Markdown files in the code repository, a Git-based CMS, a headless CMS, or a visual site builder?",
+  "guidance": "Decides who can edit without a developer and how preview works.",
+  "value_type": "enum",
+  "enum_values": [
+   "markdown_in_repo",
+   "git_based_cms",
+   "headless_cms_api",
+   "visual_site_builder",
+   "app_database"
+  ],
+  "applies_when": "feature.kind = 'content_publishing'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.credential_format",
+  "node_type": "feature",
+  "name": "Credential format",
+  "question": "In which format are certificates or badges issued (Open Badges 2, Open Badges 3, W3C verifiable credential, PDF with a verification code)?",
+  "guidance": "Open Badges 3 is a W3C verifiable credential; a PDF alone is verifiable only through your site.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "open_badges_2",
+   "open_badges_3",
+   "w3c_verifiable_credential",
+   "pdf_with_verification_code"
+  ],
+  "applies_when": "feature.kind = 'verifiable_credentials'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.custom_external_effects",
+  "node_type": "feature",
+  "name": "Effects outside the app",
+  "question": "Does this feature do any of these: send messages to people, charge or move money, call a third-party service, change who can access what, delete data, publish something publicly, control a physical device, or none?",
+  "guidance": "Pick every effect that applies; each one switches on the matching rules.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "none",
+   "sends_messages",
+   "charges_or_moves_money",
+   "calls_third_party",
+   "changes_access",
+   "deletes_data",
+   "publishes_publicly",
+   "controls_physical_device",
+   "handles_personal_data"
+  ],
+  "applies_when": "feature.kind = 'custom'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.custom_fields_definition_changes",
+  "node_type": "feature",
+  "name": "Renaming, retyping or deleting a field",
+  "question": "What happens to stored values when a field is renamed, its type changed, an option removed, or the field deleted?",
+  "guidance": "State per change: values kept, converted, blocked if values exist, or removed (and after what delay). Deleting must also clear search indexes, exports and caches.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'custom_fields'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.custom_fields_types",
+  "node_type": "feature",
+  "name": "Allowed field types",
+  "question": "Which field types can tenants create?",
+  "guidance": "Each type needs its own validation and display rule; link and rich text types carry injection risk.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "text",
+   "long_text",
+   "rich_text",
+   "number",
+   "currency",
+   "percent",
+   "date",
+   "datetime",
+   "boolean",
+   "single_select",
+   "multi_select",
+   "url",
+   "email",
+   "phone",
+   "user_reference",
+   "record_relation",
+   "file"
+  ],
+  "applies_when": "feature.kind = 'custom_fields'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.data_migration_cutover",
+  "node_type": "feature",
+  "name": "Switch-over plan",
+  "question": "How does the switch from the old system happen: downtime window, freeze, delta load, and what if it goes wrong?",
+  "guidance": "State freeze, final delta load, go/no-go check, and rollback to the old system.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'data_migration'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.device_command_confirmation",
+  "node_type": "feature",
+  "name": "Confirming risky commands",
+  "question": "Which commands need confirmation or local presence (unlock, open garage, heat on)?",
+  "guidance": "",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'device_control'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.dump_erasure_effect",
+  "node_type": "feature",
+  "name": "Erasure and past dumps",
+  "question": "When an account is closed or erased, is it removed from past dumps or only from future ones?",
+  "guidance": "Published copies cannot be recalled; say what you do and tell users before they agree.",
+  "value_type": "enum",
+  "enum_values": [
+   "removed_from_future_dumps_only",
+   "past_dumps_regenerated"
+  ],
+  "applies_when": "feature.kind = 'public_data_dumps' and feature.dump_personal_data in ['pseudonymous_usernames', 'identifiable']",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.dump_licence",
+  "node_type": "feature",
+  "name": "Dump licence",
+  "question": "Under what licence are dumps published?",
+  "guidance": "CC0 lets anyone reuse without terms.",
+  "value_type": "enum",
+  "enum_values": [
+   "cc0",
+   "cc_by",
+   "odbl",
+   "custom_terms"
+  ],
+  "applies_when": "feature.kind = 'public_data_dumps'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.dump_personal_data",
+  "node_type": "feature",
+  "name": "Personal data in dumps",
+  "question": "Do dumps contain personal data (usernames, ratings, timestamps)?",
+  "guidance": "Usernames are personal data; state the legal basis if included.",
+  "value_type": "enum",
+  "enum_values": [
+   "none",
+   "pseudonymous_usernames",
+   "identifiable"
+  ],
+  "applies_when": "feature.kind = 'public_data_dumps'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.e2ee_external_review",
+  "node_type": "feature",
+  "name": "Independent cryptography review",
+  "question": "Has the cryptography design been reviewed independently, and how often?",
+  "guidance": "Name the reviewer and cadence, or say none yet.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'end_to_end_encryption'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.e2ee_forgotten_secret_outcome",
+  "node_type": "feature",
+  "name": "When the user forgets their secret",
+  "question": "If a user forgets the secret that unlocks their data, what happens - data is lost, a recovery key they saved, an admin escrow, a trusted contact, or a device backup?",
+  "guidance": "A server-side password reset cannot recover end-to-end encrypted data without breaking the promise. Tell users the outcome at sign-up.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "data_lost",
+   "recovery_key",
+   "admin_escrow",
+   "trusted_contact",
+   "device_backup"
+  ],
+  "applies_when": "feature.kind = 'end_to_end_encryption'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.e2ee_threat_model",
+  "node_type": "feature",
+  "name": "What the encryption protects against",
+  "question": "Against whom does the encryption protect users - a server operator who reads stored data, a server that actively tampers with responses and keys, or only outsiders with operator trusted?",
+  "guidance": "Choose honestly: protecting against an actively malicious server needs authenticated keys and parameters, ciphertext bound to its item and field, and a client served by something other than the server.",
+  "value_type": "enum",
+  "enum_values": [
+   "passive_server_reader",
+   "actively_malicious_server",
+   "operator_trusted"
+  ],
+  "applies_when": "feature.kind = 'end_to_end_encryption'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.e2ee_web_client_integrity",
+  "node_type": "feature",
+  "name": "Trusting the served web client",
+  "question": "How can users trust that the web client the server sends has not been modified to steal their secret?",
+  "guidance": "Options include browser extensions or apps from stores, signed bundles, or stating that the web client trusts the server operator.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'end_to_end_encryption' and product.platforms has 'web'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.ea_access_levels",
+  "node_type": "feature",
+  "name": "Emergency access levels",
+  "question": "What can a trusted contact get - view-only access, or a full takeover that sets a new password?",
+  "guidance": "Takeover also changes sign-in for the owner; say what else it changes (two-factor removed, memberships, sessions ended).",
+  "value_type": "enum_list",
+  "enum_values": [
+   "view_only",
+   "takeover"
+  ],
+  "applies_when": "feature.kind = 'delegated_emergency_access'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.embed_auth_mode",
+  "node_type": "feature",
+  "name": "How embeds identify viewers",
+  "question": "How does an embed decide what the viewer may see: public only, a token signed by the host site, or the viewer's own sign-in?",
+  "guidance": "A real choice per product; signed embeds use short-lived tokens signed with a per-tenant secret kept on the host's server.",
+  "value_type": "enum",
+  "enum_values": [
+   "public_content_only",
+   "host_signed_token",
+   "viewer_sign_in_popup",
+   "sso_session"
+  ],
+  "applies_when": "feature.kind = 'embeddable_widget'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.enrol_methods",
+  "node_type": "feature",
+  "name": "Enrolment methods",
+  "question": "How can people join a course or class (staff add them, open self-enrolment, self-enrolment with a key, guest access, group or roster sync, payment, LTI launch, invitation link)?",
+  "guidance": "List every method offered. Each method needs its own default role and its own off switch per course.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "manual_by_staff",
+   "self_open",
+   "self_with_key",
+   "guest_access",
+   "cohort_or_group_sync",
+   "roster_sync_sis",
+   "paid",
+   "lti_launch",
+   "invitation_link"
+  ],
+  "applies_when": "feature.kind = 'course_enrolment'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.erx_controlled_substances",
+  "node_type": "feature",
+  "name": "Controlled substances",
+  "question": "Can controlled substances be prescribed electronically?",
+  "guidance": "EPCS brings DEA identity proofing, two-factor signing and audit rules.",
+  "value_type": "enum",
+  "enum_values": [
+   "not_supported",
+   "epcs"
+  ],
+  "applies_when": "feature.kind = 'e_prescribing'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.erx_network_route",
+  "node_type": "feature",
+  "name": "Network route",
+  "question": "Through which network and intermediary are prescriptions sent?",
+  "guidance": "Name the certified intermediary.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'e_prescribing'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.fair_play_decision",
+  "node_type": "feature",
+  "name": "Who decides a sanction",
+  "question": "Does software sanction players on its own, flag them for a person to decide, or do people do all of it?",
+  "guidance": "Automatic sanctions with significant effects need a human review path in GDPR regions.",
+  "value_type": "enum",
+  "enum_values": [
+   "automatic_sanction",
+   "automatic_flag_human_decision",
+   "human_only"
+  ],
+  "applies_when": "feature.kind = 'fair_play_enforcement'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.federation_allowlist_mode",
+  "node_type": "feature",
+  "name": "Open or allowlist federation",
+  "question": "Does the server federate with everyone except blocked servers, or only with servers on an allowlist?",
+  "guidance": "open_with_blocklist = reach everyone, moderate by blocking; allowlist_only = closed network, safer but smaller.",
+  "value_type": "enum",
+  "enum_values": [
+   "open_with_blocklist",
+   "allowlist_only"
+  ],
+  "applies_when": "feature.kind = 'federation'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.forms_anonymity_promise",
+  "node_type": "feature",
+  "name": "What anonymity is promised",
+  "question": "If a form says it is anonymous, which metadata is not captured (IP address, user agent, country, contact link, timestamps to the second)?",
+  "guidance": "The stored data must match the promise shown to respondents; changing the setting must not silently change past or future capture.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'forms_surveys'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.forms_question_types",
+  "node_type": "feature",
+  "name": "Question types",
+  "question": "Which question types can form builders use?",
+  "guidance": "Each type needs validation, accessible markup and its own results view; file upload reuses file_upload controls.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "short_text",
+   "long_text",
+   "single_choice",
+   "multiple_choice",
+   "dropdown",
+   "rating",
+   "nps",
+   "matrix",
+   "ranking",
+   "date",
+   "file_upload",
+   "address",
+   "contact_info",
+   "consent",
+   "cta",
+   "hidden_field"
+  ],
+  "applies_when": "feature.kind = 'forms_surveys'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.forms_respondent_identity",
+  "node_type": "feature",
+  "name": "Who the respondent is",
+  "question": "How is a respondent identified: fully anonymous, a per-link token, a signed-in user, a verified email, or a known contact?",
+  "guidance": "This sets what can be linked back to a person and how duplicates are stopped.",
+  "value_type": "enum",
+  "enum_values": [
+   "anonymous",
+   "link_token",
+   "signed_in_user",
+   "verified_email",
+   "known_contact"
+  ],
+  "applies_when": "feature.kind = 'forms_surveys'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.fx_amount_capture",
+  "node_type": "feature",
+  "name": "Original and converted amounts",
+  "question": "Is the original amount stored as well as the converted one, and at what level (account, line)?",
+  "guidance": "Storing both lets reports change base currency without losing the original.",
+  "value_type": "enum",
+  "enum_values": [
+   "account_currency_only",
+   "original_and_converted_both_stored",
+   "line_level_currency"
+  ],
+  "applies_when": "feature.kind = 'multi_currency'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.fx_rate_source",
+  "node_type": "feature",
+  "name": "Exchange-rate source",
+  "question": "Where do exchange rates come from?",
+  "guidance": "A provider API brings an integration and its limits.",
+  "value_type": "enum",
+  "enum_values": [
+   "user_entered",
+   "provider_api",
+   "both"
+  ],
+  "applies_when": "feature.kind = 'multi_currency'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.grade_outcomes_competencies",
+  "node_type": "feature",
+  "name": "Outcomes and competencies",
+  "question": "Besides grades, are learners rated against outcomes or competency frameworks, and who can see a learner's ratings and learning plans?",
+  "guidance": "Say where frameworks come from (authored or imported), the rating scale, and the viewers (the learner, teachers in linked courses, mentors). Answer Not needed if not offered.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'gradebook'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.grade_passback",
+  "node_type": "feature",
+  "name": "Grades sent to other systems",
+  "question": "Are grades sent to another system (a student information system or an LTI platform), which grade (final or running), and when?",
+  "guidance": "Say the target, the trigger and how a failed send is retried without duplicates. Answer Not needed if grades stay in the app.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'gradebook'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.group_modes",
+  "node_type": "feature",
+  "name": "Group modes",
+  "question": "Which group modes can an activity use - no groups, separate groups (members see only their own group), visible groups (see others, act only in their own)?",
+  "guidance": "List the modes offered and whether a space can force one mode on every activity.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "no_groups",
+   "separate_groups",
+   "visible_groups"
+  ],
+  "applies_when": "feature.kind = 'group_partitioning'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.health_admin_reports",
+  "node_type": "feature",
+  "name": "Admin reports on members' credentials",
+  "question": "Can tenant admins see members' credential health, and how is that done without decrypting their secrets?",
+  "guidance": "Answer Not needed if admins cannot see it.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'credential_health_reports'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.hub_discovery_sources",
+  "node_type": "feature",
+  "name": "Discovery sources",
+  "question": "How are devices found on the network?",
+  "guidance": "Each source is untrusted input from the local network.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "none",
+   "mdns_zeroconf",
+   "ssdp",
+   "dhcp",
+   "usb",
+   "bluetooth",
+   "mqtt",
+   "cloud_account_listing"
+  ],
+  "applies_when": "feature.kind = 'device_integration_hub'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.iap_refund_revocation",
+  "node_type": "feature",
+  "name": "Store refunds",
+  "question": "When a store refunds a purchase, what is taken back (access, unspent consumables, already spent items)?",
+  "guidance": "State the effect per product type, and what happens when the balance would go negative.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'in_app_purchase'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.import_duplicate_rule",
+  "node_type": "feature",
+  "name": "Duplicates during import",
+  "question": "When a row matches an existing record, is it skipped, updated or created again, and what is the match key?",
+  "guidance": "Name the match key (email, external id) and the action.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'import_csv'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.import_sources",
+  "node_type": "feature",
+  "name": "Import sources",
+  "question": "From where can users ask the server to fetch media (direct URLs, pages on other sites via an extractor tool, torrents or magnet links)?",
+  "guidance": "Each source has its own network exposure; torrents expose the server's IP to the swarm.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "direct_url",
+   "extractor_sites",
+   "torrent_magnet"
+  ],
+  "applies_when": "feature.kind = 'remote_media_import'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.inbox_channels",
+  "node_type": "feature",
+  "name": "Channels",
+  "question": "Through which channels do contacts write in?",
+  "guidance": "Each channel needs its own inbound auth (provider signatures) and identity rules.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "email",
+   "web_widget",
+   "sms",
+   "whatsapp",
+   "facebook_messenger",
+   "instagram",
+   "telegram",
+   "line",
+   "voice",
+   "api"
+  ],
+  "applies_when": "feature.kind = 'shared_inbox'",
+  "default_policy": "ask"
+ }
+]

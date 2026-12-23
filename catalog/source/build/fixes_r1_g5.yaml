@@ -1,0 +1,1136 @@
+round: r1
+group: g5
+fixes:
+- op: set
+  target: slot
+  id: area_privacy_legal.privacy_contact
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.privacy_contact
+  path: guidance
+  value: Draft privacy@ the primary domain (area_web_presence.primary_domain) unless the user names another address or form.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.special_category_condition
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.special_category_condition
+  path: guidance
+  value: Draft the Art. 9(2) condition per special category from the data inventory (usually explicit consent); flag for the user any category where consent cannot work.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.legitimate_interests_assessment
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.legitimate_interests_assessment
+  path: guidance
+  value: Draft a short three-part test (purpose, necessity, balance) per legitimate-interest purpose from lawful_basis_by_purpose.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.customer_dpa_and_subprocessors
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.customer_dpa_and_subprocessors
+  path: guidance
+  value: 'Draft: DPA template location and a public sub-processor page generated from area_privacy_legal.processors.'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.international_transfers
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.international_transfers
+  path: guidance
+  value: Derive the vendor list from area_privacy_legal.processors and draft the transfer tool per vendor (adequacy, EU-US Data Privacy Framework certification, or SCCs).
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.erasure_scope
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.erasure_scope
+  path: guidance
+  value: 'Draft from the data entities: what account deletion removes, what is anonymised, what is kept (invoices, legal holds) and for how long.'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.coppa_notice
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.coppa_notice
+  path: guidance
+  value: Draft where the direct notice to parents and the children's privacy notice live, with the retention policy linked.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.coppa_security_program
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.coppa_security_program
+  path: guidance
+  value: 'Draft: the operator named in operator_legal_name coordinates the written program, reviewed yearly, unless the user names someone else.'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.coppa_retention_policy
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.coppa_retention_policy
+  path: guidance
+  value: 'Draft per child-data field: kept only as long as needed for the purpose, then deleted; publish in the children''s notice.'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.minors_protections
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.minors_protections
+  path: guidance
+  value: 'Draft the protections that apply: no profiling-based ads to minors, high-privacy defaults, age-appropriate terms.'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.dpia_summary
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dpia_summary
+  path: guidance
+  value: Draft the impact assessment summary from the plan (processing, necessity, risks, mitigations); the user reviews it.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.breach_response_owner
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.breach_response_owner
+  path: guidance
+  value: 'Draft: the operator named in operator_legal_name decides and sends notifications, unless the user names a role or person.'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.acceptable_use_policy
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.acceptable_use_policy
+  path: guidance
+  value: 'Draft from the features (user content, messaging, AI, API): prohibited content and behaviour, and the enforcement steps.'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.governing_law
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.governing_law
+  path: guidance
+  value: Draft the law of the operator's home country or state (from operator_postal_address) and its courts; consumers keep the protections of their own country.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_point_of_contact
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_point_of_contact
+  path: guidance
+  value: Draft the privacy or support contact address and a form reachable in two clicks; must not be automated only.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_notice_and_action
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_notice_and_action
+  path: guidance
+  value: Draft the report form fields (reason, exact location, explanation, contact, good-faith statement) and the acknowledgement.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_statement_of_reasons
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_statement_of_reasons
+  path: guidance
+  value: 'Draft the statement template: what was restricted, the ground (law or terms), automation used, how to appeal.'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_internal_complaints
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_internal_complaints
+  path: guidance
+  value: 'Draft: appeal button on each decision, open 6 months, reviewed by a person who did not make the decision.'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_transparency_report
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_transparency_report
+  path: guidance
+  value: 'Draft: yearly machine-readable report at a fixed URL, generated from moderation records.'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_trusted_flaggers
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.dsa_trusted_flaggers
+  path: guidance
+  value: 'Draft: notices from listed trusted flaggers go to the front of the review queue.'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.uk_osa_assessments
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.uk_osa_assessments
+  path: guidance
+  value: Draft both assessments from the features and audience; the user reviews the conclusions.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.ai_data_sharing_disclosure
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.ai_data_sharing_disclosure
+  path: guidance
+  value: Derive the provider and data list from ai_feature nodes and their integrations; draft the notice text and, on iOS, the permission step.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_baa_customers
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_baa_customers
+  path: guidance
+  value: 'Draft: the operator signs BAAs using a standard template, stored with the contract.'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_baa_vendors
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_baa_vendors
+  path: guidance
+  value: Derive the vendor list from integrations that store or process PHI; draft the BAA status per vendor for the user to confirm.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_risk_analysis
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_risk_analysis
+  path: guidance
+  value: 'Draft: risk analysis before launch and yearly or after major changes.'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_audit_review
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_audit_review
+  path: guidance
+  value: 'Draft: every PHI read and change logged; logs reviewed weekly with alerts on unusual access.'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_emergency_access
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_emergency_access
+  path: guidance
+  value: Draft a break-glass procedure with reason capture and after-the-fact review.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_breach_process
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_breach_process
+  path: guidance
+  value: Draft the four-factor assessment and the notification timeline from the rule.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_consent_by_type
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_consent_by_type
+  path: guidance
+  value: Draft the consent per message type from the SMS features (conversational, informational, marketing).
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_do_not_call
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.sms_do_not_call
+  path: guidance
+  value: 'Draft: marketing texts checked against the internal do-not-call list and the national registry before each send.'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_i18n.translation_workflow
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_i18n.translation_workflow
+  path: guidance
+  value: 'Draft: who translates (professional, machine plus review, community), review step, and when strings are frozen before release.'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_billing.payment_page_script_protection
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_billing.payment_page_script_protection
+  path: guidance
+  value: 'Draft: CSP and script inventory with integrity checks on the page hosting the payment iframe.'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_billing.usage_metering
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_billing.usage_metering
+  path: guidance
+  value: 'Draft from the costly actions: what is counted, when it is reported to the provider, and the customer usage view.'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_billing.seat_management
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_billing.seat_management
+  path: guidance
+  value: 'Draft: seats counted as active members; added seats prorated immediately; removed seats credited at renewal.'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_billing.net_terms_invoicing
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_billing.net_terms_invoicing
+  path: guidance
+  value: 'Draft: net 30, reminders at 7 days before and 1, 7, 14 days after due, access review after 30 days overdue.'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_email_delivery.provider
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_email_delivery.provider
+  path: guidance
+  value: Draft a transactional email provider that fits the hosting choice and region (e.g. Postmark, Resend, Amazon SES); the user can swap it.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_email_delivery.from_addresses
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_email_delivery.from_addresses
+  path: guidance
+  value: 'Draft from product.name and the sending domain: one From per email kind (notifications@, billing@, no-reply only where replies are not wanted).'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_mobile_release.bundle_ids
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_mobile_release.bundle_ids
+  path: guidance
+  value: Draft reverse-domain ids from the primary domain and product name (e.g. com.example.app); they cannot change after release.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_mobile_release.minimum_functionality
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_mobile_release.minimum_functionality
+  path: guidance
+  value: 'Draft from the mobile features: what the app does beyond a website (notifications, offline, camera, widgets).'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_mobile_release.permissions
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_mobile_release.permissions
+  path: guidance
+  value: Derive from the features each device permission they need, with the purpose string and the moment it is asked; Android ones that need a Play Console declaration go to store_permission_declarations.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_mobile_release.prominent_disclosure
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_mobile_release.prominent_disclosure
+  path: guidance
+  value: Draft the in-app disclosure screen text for each sensitive data type, shown before the system prompt.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_mobile_release.age_rating_apple
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_mobile_release.age_rating_apple
+  path: guidance
+  value: Draft the questionnaire answers from the content and features (user content, AI chat, web access) and the rating they give.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_mobile_release.age_rating_iarc
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_mobile_release.age_rating_iarc
+  path: guidance
+  value: Draft the questionnaire answers and expected IARC rating.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_mobile_release.age_assurance_apis
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_mobile_release.age_assurance_apis
+  path: guidance
+  value: Draft whether the store age-range APIs are used, based on regions served and target_audience.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_mobile_release.store_listing
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_mobile_release.store_listing
+  path: guidance
+  value: Draft the listing text and screenshot list from the product and features; the user reviews.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_analytics.success_metrics
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_analytics.success_metrics
+  path: guidance
+  value: Draft 3-5 metrics from the product goal (activation rate, weekly active users, retention, conversion).
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_analytics.activation_event
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_analytics.activation_event
+  path: guidance
+  value: Draft from the core feature; reuse feature.onboarding_activation_event when the plan has one.
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_analytics.events
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_analytics.events
+  path: guidance
+  value: 'Draft the event list from features and journeys: name, trigger, properties (no personal data).'
+  reason: Guidance rewritten for a drafted value.
+- op: set
+  target: slot
+  id: area_privacy_legal.parental_consent_method
+  path: default_policy
+  value: derive
+  reason: 'Round 1 policy review: the value already exists in another slot; deriving avoids asking the same question twice.'
+- op: set
+  target: slot
+  id: area_privacy_legal.parental_consent_method
+  path: guidance
+  value: Derived from feature.parental_consent_method on the parental_consent feature; do not ask twice.
+  reason: Guidance states the derivation source.
+- op: set
+  target: slot
+  id: area_privacy_legal.parental_review_delete
+  path: default_policy
+  value: derive
+  reason: 'Round 1 policy review: the value already exists in another slot; deriving avoids asking the same question twice.'
+- op: set
+  target: slot
+  id: area_privacy_legal.parental_review_delete
+  path: guidance
+  value: Derived from feature.parental_review_controls on the parental_consent feature; do not ask twice.
+  reason: Guidance states the derivation source.
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_minimum_necessary
+  path: default_policy
+  value: derive
+  reason: 'Round 1 policy review: the value already exists in another slot; deriving avoids asking the same question twice.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_minimum_necessary
+  path: guidance
+  value: Derived from data_field.read_roles on PHI fields and allowed_for links on screens and actions that show them.
+  reason: Guidance states the derivation source.
+- op: set
+  target: slot
+  id: area_mobile_release.target_audience
+  path: default_policy
+  value: derive
+  reason: 'Round 1 policy review: the value already exists in another slot; deriving avoids asking the same question twice.'
+- op: set
+  target: slot
+  id: area_mobile_release.target_audience
+  path: guidance
+  value: 'Derived from product.min_user_age and product.audience: min_user_age >= 18 -> adults_only; 13-17 -> teens_and_adults; under 13 with a general audience -> mixed_including_children; an app made
+    for children -> children_primary. Child or mixed audiences trigger Apple Kids Category and Google Families rules.'
+  reason: Guidance states the derivation source.
+- op: set
+  target: slot
+  id: area_privacy_legal.age_gate
+  path: default_policy
+  value: draft
+  reason: 'Round 1 policy review: the AI can draft this from the idea and the existing plan; the user reviews it in bulk, not as a question. Keeps a simple app under the 30-40 question target.'
+- op: set
+  target: slot
+  id: area_privacy_legal.age_gate
+  path: applies_when
+  value: product.has_accounts = true and (product.min_user_age < 18 or area_privacy_legal.laws_that_apply has 'coppa' or area_privacy_legal.laws_that_apply has 'app_store_age_laws')
+  reason: 'Applied to every app before (always). gh-cli and Metabase tests: adult or internal tools with no accounts got an age question. Now only for accounts with an under-18 audience or age laws.'
+- op: set
+  target: slot
+  id: area_privacy_legal.age_gate
+  path: guidance
+  value: Draft none when the audience is 18+ and not directed at children; neutral age screen (date of birth, no hint of the cut-off) when min_user_age is between 13 and 17; store age-range APIs where app_store_age_laws
+    apply.
+  reason: Guidance for draft.
+- op: set
+  target: rule
+  id: CR-LEG-AGE-001
+  path: when.condition
+  value: product.min_user_age > 0 and product.min_user_age < 18 and product.has_accounts = true and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Bug: min_user_age defaults to 18, so the rule fired on every app (gh-cli, Metabase tests). An age screen is needed only when people under 18 are allowed but a lower bound exists (e.g. 13+); adult-only
+    services rely on the terms and store age ratings.'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-001
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'gdpr') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-002
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'gdpr') and not product.deployment_model = 'self_hosted_by_customer' and product.has_accounts = true
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013). Also needs accounts: gh-cli test (regions=global fired export/deletion features for a CLI with no accounts).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-003
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'gdpr') and not product.deployment_model = 'self_hosted_by_customer' and product.has_accounts = true
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013). Also needs accounts: gh-cli test (regions=global fired export/deletion features for a CLI with no accounts).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-004
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'gdpr') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-005
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'gdpr') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-006
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'gdpr') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-007
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'gdpr') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-008
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'gdpr') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-009
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'gdpr') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-010
+  path: when.condition
+  value: (area_privacy_legal.special_category_data != 'none' and area_privacy_legal.laws_that_apply has 'gdpr') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-011
+  path: when.condition
+  value: (area_privacy_legal.dpia_required = true) and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-GDPR-012
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'gdpr_child_consent') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-CCPA-001
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'ccpa_cpra') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-CCPA-002
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'ccpa_cpra') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-CCPA-003
+  path: when.condition
+  value: (area_privacy_legal.sells_or_shares_pi = true) and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-CCPA-004
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'ccpa_cpra' or area_privacy_legal.laws_that_apply has 'us_state_privacy') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-CALOPPA-001
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'caloppa') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-COPPA-001
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'coppa') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-COPPA-002
+  path: when.condition
+  value: (area_privacy_legal.under_13_handling = 'parental_consent_flow') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-COPPA-003
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'coppa') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-COPPA-004
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'coppa' and (product.platforms has 'ios' or product.platforms has 'android')) and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-HIPAA-001
+  path: when.condition
+  value: (product.handles_health_data = true) and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-HIPAA-002
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'hipaa') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-HIPAA-003
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'hipaa') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-HIPAA-004
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'hipaa') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-HIPAA-005
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'hipaa') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-DSA-001
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'dsa') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-VAT-001
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'eu_vat_oss') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-BREACH-001
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'us_breach_notification') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-SOC2-001
+  path: when.condition
+  value: (area_privacy_legal.enterprise_security_reviews = true) and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-PRIV-001
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'gdpr' or area_privacy_legal.laws_that_apply has 'ccpa_cpra' or area_privacy_legal.laws_that_apply has 'us_state_privacy') and not product.deployment_model
+    = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-AN-001
+  path: when.condition
+  value: (area_analytics.tool != 'none' and area_privacy_legal.laws_that_apply has 'gdpr') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-LEG-AI-001
+  path: when.condition
+  value: not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-UGC-010
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'dsa') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-UGC-011
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'dsa') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-UGC-012
+  path: when.condition
+  value: (area_privacy_legal.dsa_enterprise_size = 'medium_or_larger') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-UGC-013
+  path: when.condition
+  value: (product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other']) and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-UGC-014
+  path: when.condition
+  value: (area_privacy_legal.laws_that_apply has 'uk_osa') and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Self-hosted bug (Mastodon, Immich, Zulip, Discourse tests): for software customers install, each operator is the controller or service provider; these duties are the operator''s. Replaced by
+    R1-G5 companions requiring area_distribution.operator_compliance_tools (and r1_g4 R1-G4-013).'
+- op: set
+  target: rule
+  id: CR-CONS-001
+  path: when.condition
+  value: area_privacy_legal.cookie_consent_mechanism in ['opt_in_banner_eu_uk', 'opt_in_banner_everywhere', 'notice_only'] and not product.deployment_model = 'self_hosted_by_customer'
+  reason: 'Bug (Metabase, gh-cli tests): fired a cookie banner for any GDPR plan or any email campaign, including internal tools and CLIs with only strictly necessary cookies. Consent is needed only for
+    non-essential cookies or trackers, which cookie_consent_mechanism records.'
+- op: set
+  target: slot
+  id: area_privacy_legal.cookie_consent_mechanism
+  path: guidance
+  value: 'Pick none_strictly_necessary_only when the app sets only cookies needed for the service (session, CSRF, load balancing) and loads no analytics, ads, session replay or third-party embeds that track;
+    pick an opt-in banner when any non-essential cookie or tracker is used before consent. CLIs and API-only products: none.'
+  reason: Guidance makes the choice checkable; CR-CONS-001 now keys on it.
+- op: set
+  target: rule
+  id: CR-TERMS-001
+  path: when.condition
+  value: product.has_accounts = true and not product.audience has 'internal_tool'
+  reason: 'Metabase rebuild test: internal tools for a company''s own staff got a public terms-acceptance feature; staff use is governed by employment terms. Keeps r1_g1''s has_accounts condition.'
+- op: set
+  target: slot
+  id: area_privacy_legal.laws_that_apply
+  path: enum_values
+  value:
+  - gdpr
+  - uk_gdpr
+  - ccpa_cpra
+  - us_state_privacy
+  - caloppa
+  - coppa
+  - gdpr_child_consent
+  - hipaa
+  - tcpa
+  - can_spam
+  - ca_auto_renewal
+  - eu_vat_oss
+  - dsa
+  - uk_osa
+  - eaa
+  - ada_title_ii
+  - us_breach_notification
+  - dmca_safe_harbor
+  - eu_ai_act
+  - app_store_age_laws
+  - eu_consumer_rights
+  - eu_price_indication
+  - us_gift_card_rule
+  - ftc_mail_order
+  - us_biometric
+  reason: 'New law values from the Medusa, Ghost, Immich tests: EU Consumer Rights Directive, EU prior-price rule, US gift card rule, FTC mail-order rule, US biometric laws (BIPA, CUBI).'
+- op: set
+  target: slot
+  id: area_privacy_legal.laws_that_apply
+  path: guidance
+  value: 'Derive. First read area_privacy_legal.legal_role_scope: when operators_operate_installs, list only laws for the vendor''s own processing (website, licence sales, telemetry, support) and leave
+    service-operator duties to operator tools. Then: product.regions_served eu -> gdpr, dsa (if hosting user content), eu_consumer_rights and eu_price_indication (if selling to consumers); uk -> uk_gdpr,
+    uk_osa; us_* -> caloppa, ccpa_cpra if thresholds met, us_state_privacy, us_breach_notification; ftc_mail_order when shipping physical goods to US buyers; us_gift_card_rule when selling gift cards or
+    gift certificates to US consumers; us_biometric when US users and any biometric identification (ai_feature.biometric_identification or special category biometric). product.min_user_age <13 with US users
+    -> coppa; <16 with EU users -> gdpr_child_consent. product.handles_health_data -> hipaa only when serving a covered entity. product.hosts_user_content -> dsa, uk_osa, dmca_safe_harbor. SMS -> tcpa;
+    marketing email -> can_spam; paid subscriptions to California consumers -> ca_auto_renewal; digital sales to EU consumers -> eu_vat_oss; AI features -> eu_ai_act. Internal tools for the operator''s
+    own staff: no consumer-protection laws (consumer rights, auto-renewal, marketing email); privacy laws can still apply to staff data. No accounts and no personal data collected: privacy-rights laws drop
+    to the website and telemetry. A checklist, not legal advice.'
+  reason: Derivation now covers self-hosted software, internal tools, products without accounts, and the new commerce and biometric laws (gh-cli, Metabase, Mastodon, Medusa, Immich tests).
+- op: set
+  target: slot
+  id: area_privacy_legal.controller_or_processor
+  path: enum_values
+  value:
+  - controller
+  - processor
+  - both
+  - neither_software_vendor
+  reason: 'Mastodon test: for self-hosted software the vendor is neither; each server operator is the controller.'
+- op: set
+  target: slot
+  id: area_privacy_legal.controller_or_processor
+  path: guidance
+  value: Consumer apps are usually controller; B2B tools that hold customers' end-user data are processor for that data and controller for account data; software that customers install and run themselves
+    is neither_software_vendor for the operators' user data (the vendor stays controller for its own website, telemetry and licence data).
+  reason: Adds the self-hosted case.
+- op: set
+  target: slot
+  id: area_billing.pricing_model
+  path: applies_when
+  value: product.paid = true and (not filled(product.monetization) or product.monetization has 'subscription' or product.monetization has 'usage_based' or product.monetization has 'one_time_purchase' or
+    product.monetization has 'in_app_digital_items')
+  reason: 'Medusa test: product.paid = true for a shop selling goods switched on SaaS plan questions. These apply only when the product charges for its own service (or monetization is unset).'
+- op: set
+  target: slot
+  id: area_billing.plans
+  path: applies_when
+  value: product.paid = true and (not filled(product.monetization) or product.monetization has 'subscription' or product.monetization has 'usage_based' or product.monetization has 'one_time_purchase' or
+    product.monetization has 'in_app_digital_items')
+  reason: 'Medusa test: product.paid = true for a shop selling goods switched on SaaS plan questions. These apply only when the product charges for its own service (or monetization is unset).'
+- op: set
+  target: slot
+  id: area_billing.plan_limits
+  path: applies_when
+  value: product.paid = true and (not filled(product.monetization) or product.monetization has 'subscription' or product.monetization has 'usage_based' or product.monetization has 'one_time_purchase' or
+    product.monetization has 'in_app_digital_items')
+  reason: 'Medusa test: product.paid = true for a shop selling goods switched on SaaS plan questions. These apply only when the product charges for its own service (or monetization is unset).'
+- op: set
+  target: slot
+  id: area_billing.free_tier
+  path: applies_when
+  value: product.paid = true and (not filled(product.monetization) or product.monetization has 'subscription' or product.monetization has 'usage_based' or product.monetization has 'one_time_purchase' or
+    product.monetization has 'in_app_digital_items')
+  reason: 'Medusa test: product.paid = true for a shop selling goods switched on SaaS plan questions. These apply only when the product charges for its own service (or monetization is unset).'
+- op: set
+  target: slot
+  id: area_billing.plans
+  path: guidance
+  value: 'List each of the product''s own plans: name, price, currency, interval, limits and features; mark the default plan. If tenants define their own tiers and prices at runtime (publishers charging
+    members, hosts charging for bookings), describe that configurable model in the feature that offers it and set area_billing.money_recipients; do not list tenant prices here.'
+  reason: 'Ghost test: unclear whether to list Ghost(Pro) plans or the publisher-configurable tier model.'
+- op: set
+  target: slot
+  id: area_billing.refund_policy
+  path: guidance
+  value: The operator's refund policy for its own plans, credits and goods, and where it is shown. Refund rules for payments that hosts or sellers collect go in area_billing.host_refund_rules; returns of
+    physical goods in the returns_exchanges feature.
+  reason: 'Cal.com test: two refund policies (operator plans vs each host''s paid bookings) did not fit one answer.'
+- op: set
+  target: slot
+  id: area_billing.shipping_charges
+  path: name
+  value: Shipping costs
+  reason: Returns moved to the returns_exchanges feature kind (Medusa test).
+- op: set
+  target: slot
+  id: area_billing.shipping_charges
+  path: question
+  value: How are shipping costs calculated and shown before payment?
+  reason: 'Returns policy split out to feature.returns_exchanges_* (Medusa test: one text slot could not hold the RMA flow).'
+- op: set
+  target: slot
+  id: area_billing.shipping_charges
+  path: guidance
+  value: Flat, free over a threshold, or carrier-calculated per zone (see area_billing.shipping_zones); always shown before payment, never added after.
+  reason: Returns policy moved out.
+- op: set
+  target: slot
+  id: area_billing.coupons
+  path: guidance
+  value: State type and limits for a service product; shops with campaigns, budgets and automatic discounts use the promotions feature kind. Either way, area_billing.coupon_redemption_checks applies.
+  reason: 'Medusa and Ghost tests: one free-text slot could not hold promotions; CVE-2026-70589 (archived offers redeemable).'
+- op: set
+  target: slot
+  id: area_billing.tax_approach
+  path: enum_values
+  value:
+  - stripe_tax
+  - merchant_of_record
+  - manual_rates
+  - tax_provider_per_region
+  - not_registered_yet
+  reason: 'Medusa test: per-region tax providers (rate table in some regions, an external provider in others) had no value.'
+- op: set
+  target: slot
+  id: area_billing.product_tax_codes
+  path: applies_when
+  value: area_billing.tax_approach in ['stripe_tax', 'tax_provider_per_region']
+  reason: 'Medusa test: product tax codes apply to any tax provider that uses codes, not only Stripe Tax.'
+- op: set
+  target: slot
+  id: area_billing.tax_registrations
+  path: applies_when
+  value: area_billing.tax_approach in ['stripe_tax', 'manual_rates', 'tax_provider_per_region']
+  reason: Follows the new tax_approach value.
+- op: set
+  target: slot
+  id: area_i18n.timezone_display
+  path: guidance
+  value: 'App-wide default: the user''s profile time zone, else the browser or device zone, with the zone label on scheduled items. Where an item fixes its own zone (an event type locked to a zone, a host''s
+    temporary travel zone), state the override and show both zones when they differ.'
+  reason: 'Cal.com test: time zone is decided per event type and per host date range, not only app-wide.'
+- op: set
+  target: slot
+  id: area_analytics.opt_out_signals
+  path: guidance
+  value: 'Web and mobile: honour Global Privacy Control and an in-app setting by disabling or anonymising tracking. CLIs and desktop tools: an environment variable (DO_NOT_TRACK=1 and a product-specific
+    one) and a config key; CI runs excluded or marked.'
+  reason: 'gh-cli test: GPC is never seen by a CLI; the answer there is environment variables and a config key.'
+- op: set
+  target: slot
+  id: area_email_delivery.one_click_unsubscribe
+  path: applies_when
+  value: area_email_delivery.sends_marketing_email = true or exists feature.kind = 'newsletter' or exists notification.purpose_class = 'digest'
+  reason: 'Ghost and Discourse tests: newsletters and digests are subscribed bulk mail and need one-click unsubscribe even when not marketing (RFC 8058; Gmail bulk sender rules).'
+- op: set
+  target: slot
+  id: area_email_delivery.unsubscribe_endpoint
+  path: applies_when
+  value: area_email_delivery.sends_marketing_email = true or exists feature.kind = 'newsletter' or exists notification.purpose_class = 'digest'
+  reason: 'Ghost and Discourse tests: newsletters and digests are subscribed bulk mail and need one-click unsubscribe even when not marketing (RFC 8058; Gmail bulk sender rules).'
+- op: set
+  target: slot
+  id: area_email_delivery.unsubscribe_link_body
+  path: applies_when
+  value: area_email_delivery.sends_marketing_email = true or exists feature.kind = 'newsletter' or exists notification.purpose_class = 'digest'
+  reason: 'Ghost and Discourse tests: newsletters and digests are subscribed bulk mail and need one-click unsubscribe even when not marketing (RFC 8058; Gmail bulk sender rules).'
+- op: set
+  target: slot
+  id: area_email_delivery.unsubscribe_timing
+  path: applies_when
+  value: area_email_delivery.sends_marketing_email = true or exists feature.kind = 'newsletter' or exists notification.purpose_class = 'digest'
+  reason: 'Ghost and Discourse tests: newsletters and digests are subscribed bulk mail and need one-click unsubscribe even when not marketing (RFC 8058; Gmail bulk sender rules).'
+- op: set
+  target: slot
+  id: area_email_delivery.sends_marketing_email
+  path: guidance
+  value: 'Derive from features: email_campaigns and promotional mail are marketing; editorial newsletters and activity digests are not marketing by themselves (they still get unsubscribe slots), but count
+    as marketing when their main purpose is to promote a product or offer.'
+  reason: 'Ghost test: newsletters got marketing-only rules (postal address, CAN-SPAM) regardless of content.'

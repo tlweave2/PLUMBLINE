@@ -1,0 +1,3195 @@
+[
+ {
+  "id": "product.name",
+  "node_type": "product",
+  "name": "Product name",
+  "question": "What is the product called?",
+  "guidance": "The working name used in the UI, page titles, emails and store listings.",
+  "value_type": "text",
+  "applies_when": "always",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.business_model",
+  "node_type": "product",
+  "name": "Business model",
+  "question": "How does the product sustain itself (who pays, for what)?",
+  "guidance": "One short paragraph naming who pays and the value exchanged; 'none (free/personal project)' is valid.",
+  "value_type": "text",
+  "applies_when": "always",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.platforms",
+  "node_type": "product",
+  "name": "Platforms",
+  "question": "Which platforms will people use it on?",
+  "guidance": "List every client surface. api_only = no UI of your own but a public API (headless commerce). headless = no UI and no public API: a data pipeline, scheduled job or integration service (screen and journey rules should not apply). embedded_widget = script or iframe inside customers' sites. chat_platform_app = Slack, Teams or Discord app. email_addin / spreadsheet_addin = Outlook/Gmail or Excel/Sheets add-ins. voice_assistant = Alexa skill or Siri App Intents (Google Conversational Actions were shut down in 2023). Desktop operating systems are asked in product.desktop_operating_systems. TRIGGER - store rules, mobile release, CLI output rules.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "web",
+   "ios",
+   "android",
+   "desktop",
+   "cli",
+   "api_only",
+   "browser_extension",
+   "embedded_widget",
+   "wearable",
+   "tv",
+   "game_console",
+   "voice_assistant",
+   "chat_platform_app",
+   "email_addin",
+   "spreadsheet_addin",
+   "headless"
+  ],
+  "applies_when": "always",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.audience",
+  "node_type": "product",
+  "name": "Audience",
+  "question": "Who is it for: consumers, businesses, people inside one organisation, or government?",
+  "guidance": "TRIGGER for enterprise readiness (SSO, SOC 2), consumer law, and ADA Title II (public_sector). Pick all that apply.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "consumer",
+   "b2b_smb",
+   "b2b_enterprise",
+   "internal_tool",
+   "public_sector"
+  ],
+  "applies_when": "always",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.org_size",
+  "node_type": "product",
+  "name": "Size of the organisation running it",
+  "question": "How big is the company or team that will operate the product?",
+  "guidance": "TRIGGER, ask (no default): EU DSA micro/small exemptions, EAA microenterprise exemption, GDPR Art. 30(5) record exemption, Australian Privacy Act small-business exemption; large is also a proxy for the CCPA revenue threshold. micro = <10 staff and <=EUR 2M turnover; small = <50 staff and <=EUR 10M; medium = <250 staff and <=EUR 50M; large = above that.",
+  "value_type": "enum",
+  "enum_values": [
+   "individual_or_micro",
+   "small",
+   "medium",
+   "large"
+  ],
+  "applies_when": "always",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.regions_served",
+  "node_type": "product",
+  "name": "Regions served",
+  "question": "Where will your users be?",
+  "guidance": "TRIGGER for privacy and consumer law: eu (GDPR, DSA, EAA), uk (UK GDPR, Online Safety Act), us_ca (CCPA/CPRA, CA auto-renewal), us_tx/us_ut/us_la (app-store age laws), us_other, etc. Answering 'global' sets all.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "eu",
+   "uk",
+   "us_ca",
+   "us_tx",
+   "us_ut",
+   "us_la",
+   "us_other",
+   "canada",
+   "brazil",
+   "australia",
+   "india",
+   "other",
+   "global"
+  ],
+  "applies_when": "always",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.min_user_age",
+  "node_type": "product",
+  "name": "Minimum user age",
+  "question": "What is the youngest age of user you allow or expect?",
+  "guidance": "A number, asked with no default. TRIGGER: <13 brings COPPA (US) and store kids rules; <16 brings GDPR Art. 8 parental consent where consent is the basis; <18 brings minors protections (DSA Art. 28, UK OSA). This is the youngest user you allow; the store age rating is separate and follows the app's content (area_mobile_release.age_rating_apple).",
+  "value_type": "number",
+  "applies_when": "always",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.child_directed",
+  "node_type": "product",
+  "name": "Directed to children",
+  "question": "Is the product aimed at children, partly aimed at them, or not at all?",
+  "guidance": "TRIGGER: primary or mixed child audience brings COPPA consent/notice and the Apple Kids / Google Families rules (no third-party ads/analytics, no ad IDs). Ask; no default. Content, characters, ads or marketing aimed at children make it child-directed even if you say adults only.",
+  "value_type": "enum",
+  "enum_values": [
+   "no",
+   "mixed_audience",
+   "primarily_children"
+  ],
+  "applies_when": "always",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.has_accounts",
+  "node_type": "product",
+  "name": "User accounts",
+  "question": "Will people create accounts or sign in?",
+  "guidance": "TRIGGER for sign-in, sessions, account settings and deletion. Derived: true when the plan has a sign-up, sign-in or account feature or a signed-in role; false for a static site or on-device tool with none; otherwise ask.",
+  "value_type": "bool",
+  "applies_when": "always",
+  "default_policy": "derive",
+  "derive_rules": [
+   {
+    "value": true,
+    "when": "exists feature.kind in ['sign_up', 'sign_in_password', 'sign_in_magic_link', 'sign_in_oauth', 'sign_in_passkey', 'sign_in_enterprise_sso', 'sign_in_ldap', 'sign_in_trusted_header', 'account_settings', 'session_management', 'sign_out', 'password_reset', 'mfa', 'profile', 'teams_orgs']",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "feature.kind",
+       "in",
+       [
+        "sign_up",
+        "sign_in_password",
+        "sign_in_magic_link",
+        "sign_in_oauth",
+        "sign_in_passkey",
+        "sign_in_enterprise_sso",
+        "sign_in_ldap",
+        "sign_in_trusted_header",
+        "account_settings",
+        "session_management",
+        "sign_out",
+        "password_reset",
+        "mfa",
+        "profile",
+        "teams_orgs"
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "value": true,
+    "when": "exists user_role.authenticated = true",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "user_role.authenticated",
+       "=",
+       true
+      ]
+     }
+    }
+   },
+   {
+    "value": false,
+    "when": "product.deployment_model in ['static_cdn', 'on_device_only']",
+    "when_ast": {
+     "cmp": [
+      "product.deployment_model",
+      "in",
+      [
+       "static_cdn",
+       "on_device_only"
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "product.handles_health_data",
+  "node_type": "product",
+  "name": "Health data",
+  "question": "Will it store or process health or medical information about people?",
+  "guidance": "TRIGGER: GDPR Art. 9 special category; HIPAA if you work for a US covered entity; Apple/Google health data rules. Ask; no default. Count fitness, cycle, mood, symptom, medication and diagnosis data as health data; answering 'no' switches off the health rules.",
+  "value_type": "bool",
+  "applies_when": "always",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.uses_precise_location",
+  "node_type": "product",
+  "name": "Location data",
+  "question": "Will it use the device's location?",
+  "guidance": "TRIGGER: OS permission prompt with purpose string, consent before collection, location as sensitive data. Ask; no default. A maps_location, delivery, check-in or nearby feature means the answer is not 'no'.",
+  "value_type": "enum",
+  "enum_values": [
+   "no",
+   "approximate",
+   "precise_foreground",
+   "precise_background"
+  ],
+  "applies_when": "always",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.hosts_user_content",
+  "node_type": "product",
+  "name": "User-generated content",
+  "question": "Can users post content (text, images, files, profiles) that other people can see?",
+  "guidance": "TRIGGER: report/block/moderation (Apple 1.2, Google UGC), DSA notice-and-action (EU), UK OSA duties. Derived: true when the plan has a feature of kind user_generated_content, comments, messaging_chat, reactions, polls_voting, anonymous_posting, content_publishing, federation. Otherwise ask (no default): public profiles, shared files or links, reviews and listings other users can see also count.",
+  "value_type": "bool",
+  "applies_when": "always",
+  "default_policy": "derive",
+  "derive_rules": [
+   {
+    "value": true,
+    "when": "exists feature.kind in ['user_generated_content', 'comments', 'messaging_chat', 'reactions', 'polls_voting', 'anonymous_posting', 'content_publishing', 'federation', 'reviews_ratings']",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "feature.kind",
+       "in",
+       [
+        "user_generated_content",
+        "comments",
+        "messaging_chat",
+        "reactions",
+        "polls_voting",
+        "anonymous_posting",
+        "content_publishing",
+        "federation",
+        "reviews_ratings"
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "product.user_content_visibility",
+  "node_type": "product",
+  "name": "Who can see user content",
+  "question": "Who sees what users post: only invited people, all signed-in users, or the public?",
+  "guidance": "The widest audience any user content can reach; per-item choices (public, unlisted, followers-only, direct) go in feature.ugc_visibility_levels. TRIGGER - public dissemination makes you a DSA 'online platform' (Art. 19-28) unless micro/small.",
+  "value_type": "enum",
+  "enum_values": [
+   "private_to_author",
+   "shared_with_invited_people",
+   "all_signed_in_users",
+   "public_internet"
+  ],
+  "applies_when": "product.hosts_user_content = true",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.sells_or_shares_personal_data",
+  "node_type": "product",
+  "name": "Sells or shares personal data",
+  "question": "Will you sell personal data, or share it with ad networks or data brokers for cross-site advertising?",
+  "guidance": "TRIGGER: CCPA 'Do Not Sell or Share' link / opt-out signals; Apple App Tracking Transparency. Ask; no default. Ad networks, tracking pixels, data brokers and audience-sharing SDKs count as sharing; contextual ads with no personal data do not. If product.monetization has 'advertising', expect yes unless the ads are contextual only.",
+  "value_type": "bool",
+  "applies_when": "always",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.automated_significant_decisions",
+  "node_type": "product",
+  "name": "Automated decisions with significant effects",
+  "question": "Will the software alone make decisions with legal or similarly significant effects on people (approve/deny credit, jobs, access)?",
+  "guidance": "TRIGGER: GDPR Art. 22 human review and contest path. Ask; no default. Includes approving or refusing credit, jobs, housing, insurance, access to a service or account bans made by software alone.",
+  "value_type": "bool",
+  "applies_when": "always",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.has_ai_features",
+  "node_type": "product",
+  "name": "AI features",
+  "question": "Will any feature call an AI model (chat, generation, agents, classification)?",
+  "guidance": "TRIGGER for the ai_feature pack (OWASP LLM Top 10, EU AI Act Art. 50 disclosure, provider policies). Derived: true when the plan has any ai_feature node or an AI feature kind. Otherwise ask (no default).",
+  "value_type": "bool",
+  "applies_when": "always",
+  "default_policy": "derive",
+  "derive_rules": [
+   {
+    "value": true,
+    "when": "exists node_type = 'ai_feature'",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "node_type",
+       "=",
+       "ai_feature"
+      ]
+     }
+    }
+   },
+   {
+    "value": true,
+    "when": "exists feature.kind in ['ai_chat_assistant', 'ai_generation', 'ai_agent_tools', 'ai_classification', 'ai_retrieval', 'mcp_server']",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "feature.kind",
+       "in",
+       [
+        "ai_chat_assistant",
+        "ai_generation",
+        "ai_agent_tools",
+        "ai_classification",
+        "ai_retrieval",
+        "mcp_server"
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "product.safety_critical",
+  "node_type": "product",
+  "name": "Can it harm people or property",
+  "question": "Could a malfunction injure someone, damage property or the environment (devices, vehicles, medical, physical control)?",
+  "guidance": "TRIGGER for the ISO 25010 safety characteristics (fail-safe state, hazard warnings). Ask; no default. Includes controlling devices, vehicles, drones, machinery, medical or dosing advice.",
+  "value_type": "bool",
+  "applies_when": "always",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.paid",
+  "node_type": "product",
+  "name": "Paid product",
+  "question": "Will anyone pay money through the product?",
+  "guidance": "TRIGGER for area_billing. Derived: true when the plan has a payment feature (payments_one_time, subscriptions, checkout_cart, in_app_purchase, invoicing, marketplace_payouts, usage_credits, stored_value, gift_purchases, content_paywall, refunds). Otherwise ask (no default): ads, donations and commissions are money through the product too.",
+  "value_type": "bool",
+  "applies_when": "always",
+  "default_policy": "derive",
+  "derive_rules": [
+   {
+    "value": true,
+    "when": "exists feature.kind in ['payments_one_time', 'subscriptions', 'checkout_cart', 'in_app_purchase', 'invoicing', 'marketplace_payouts', 'usage_credits', 'stored_value', 'gift_purchases', 'content_paywall', 'refunds']",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "feature.kind",
+       "in",
+       [
+        "payments_one_time",
+        "subscriptions",
+        "checkout_cart",
+        "in_app_purchase",
+        "invoicing",
+        "marketplace_payouts",
+        "usage_credits",
+        "stored_value",
+        "gift_purchases",
+        "content_paywall",
+        "refunds"
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "product.monetization",
+  "node_type": "product",
+  "name": "How money comes in",
+  "question": "Which revenue models apply?",
+  "guidance": "Pick all; drives billing, tax, store payment and consumer-subscription rules.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "free",
+   "one_time_purchase",
+   "subscription",
+   "usage_based",
+   "in_app_digital_items",
+   "physical_goods",
+   "marketplace_commission",
+   "advertising",
+   "donations"
+  ],
+  "applies_when": "product.paid = true",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.sells_digital_goods_in_app",
+  "node_type": "product",
+  "name": "Digital goods sold inside a mobile app",
+  "question": "Will the iOS or Android app unlock paid features, subscriptions or digital items?",
+  "guidance": "TRIGGER: Apple In-App Purchase (3.1.1) and Google Play Billing unless an exception applies.",
+  "value_type": "bool",
+  "applies_when": "product.paid = true and (product.platforms has 'ios' or product.platforms has 'android')",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.has_free_trial_or_auto_renewal",
+  "node_type": "product",
+  "name": "Free trial or auto-renewal",
+  "question": "Do paid plans renew automatically or start with a free trial?",
+  "guidance": "TRIGGER for subscription disclosure, consent records, renewal reminders and easy online cancellation.",
+  "value_type": "bool",
+  "applies_when": "product.paid = true",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.sends_email",
+  "node_type": "product",
+  "name": "Sends email",
+  "question": "Will the product send email (sign-in, receipts, notifications, marketing)?",
+  "guidance": "TRIGGER for area_email_delivery. Derived: true when any notification uses the email channel or the plan has a feature that sends mail (password reset, magic link, verification, email change, campaigns, newsletter, invitations). Otherwise ask (no default).",
+  "value_type": "bool",
+  "applies_when": "always",
+  "default_policy": "derive",
+  "derive_rules": [
+   {
+    "value": true,
+    "when": "exists notification.channel = 'email'",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "notification.channel",
+       "=",
+       "email"
+      ]
+     }
+    }
+   },
+   {
+    "value": true,
+    "when": "exists feature.kind in ['password_reset', 'sign_in_magic_link', 'email_verification', 'email_change', 'email_campaigns', 'newsletter', 'invitations']",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "feature.kind",
+       "in",
+       [
+        "password_reset",
+        "sign_in_magic_link",
+        "email_verification",
+        "email_change",
+        "email_campaigns",
+        "newsletter",
+        "invitations"
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "product.sends_marketing_messages",
+  "node_type": "product",
+  "name": "Marketing messages",
+  "question": "Will it send marketing or promotional email/SMS/push?",
+  "guidance": "TRIGGER: CAN-SPAM unsubscribe and address, consent records, GDPR Art. 21 right to object. Derived: true when any notification has purpose_class marketing or the plan has email_campaigns. Otherwise ask (no default): upgrade nudges, win-back emails and promotional push count as marketing.",
+  "value_type": "bool",
+  "applies_when": "always",
+  "default_policy": "derive",
+  "derive_rules": [
+   {
+    "value": true,
+    "when": "exists notification.purpose_class = 'marketing'",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "notification.purpose_class",
+       "=",
+       "marketing"
+      ]
+     }
+    }
+   },
+   {
+    "value": true,
+    "when": "exists feature.kind = 'email_campaigns'",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "feature.kind",
+       "=",
+       "email_campaigns"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "product.sends_sms",
+  "node_type": "product",
+  "name": "Sends SMS or automated calls",
+  "question": "Will it send text messages or place automated calls?",
+  "guidance": "TRIGGER for TCPA/CTIA consent, STOP handling, 10DLC registration. Derived: true when any notification uses sms or voice_call, or the plan has sms_messaging, automated_voice_calls or phone_verification. Otherwise ask (no default).",
+  "value_type": "bool",
+  "applies_when": "always",
+  "default_policy": "derive",
+  "derive_rules": [
+   {
+    "value": true,
+    "when": "exists notification.channel in ['sms', 'voice_call']",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "notification.channel",
+       "in",
+       [
+        "sms",
+        "voice_call"
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "value": true,
+    "when": "exists feature.kind in ['sms_messaging', 'automated_voice_calls', 'phone_verification']",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "feature.kind",
+       "in",
+       [
+        "sms_messaging",
+        "automated_voice_calls",
+        "phone_verification"
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "product.budget_constraints",
+  "node_type": "product",
+  "name": "Build and running budget",
+  "question": "What can you spend to build it and per month to run it?",
+  "guidance": "Two numbers with currency: build budget, monthly run cost ceiling (hosting, APIs, email, AI).",
+  "value_type": "json",
+  "applies_when": "always",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.brand_visual_style",
+  "node_type": "product",
+  "name": "Brand and visual style",
+  "question": "How should it look (existing brand, colours, fonts, mood words like 'calm' or 'playful')?",
+  "guidance": "Name the brand assets or 3 mood words, primary colour (with 4.5:1 text contrast), font family; becomes design tokens.",
+  "value_type": "text",
+  "applies_when": "always",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_hosting.provider",
+  "node_type": "area_hosting",
+  "name": "Hosting provider",
+  "question": "Which company or platform will run the app in production?",
+  "guidance": "Name the provider and product (for example a VPS running Coolify, Fly.io, Vercel, AWS ECS); one answer per runtime part if they differ.",
+  "value_type": "text",
+  "applies_when": "product.deployment_model in ['hosted_saas', 'hybrid']",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_hosting.data_residency",
+  "node_type": "area_hosting",
+  "name": "Data residency decision",
+  "question": "Where must users' personal data be stored and processed, and are transfers outside that area allowed?",
+  "guidance": "State the storage region for personal data and, if data leaves the EU/UK (hosting, email, AI or analytics vendors), the transfer basis (adequacy decision or standard contractual clauses). This is a planning decision, not legal advice.",
+  "value_type": "text",
+  "applies_when": "(product.regions_served has 'eu' or product.regions_served has 'uk' or product.regions_served has 'global') and product.deployment_model in ['hosted_saas', 'hybrid']",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_hosting.domain",
+  "node_type": "area_hosting",
+  "name": "Production domain",
+  "question": "What domain and hostnames will production use?",
+  "guidance": "List apex and subdomains (app, api, status, docs); name the one canonical host and say whether www redirects to the apex or the reverse (301). Single source for area_web_presence.primary_domain.",
+  "value_type": "text",
+  "applies_when": "(product.platforms has 'web' or exists feature.kind = 'public_api') and product.deployment_model in ['hosted_saas', 'hybrid']",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_performance.peak_concurrent_users",
+  "node_type": "area_performance",
+  "name": "Peak concurrent users",
+  "question": "How many people may be using the app at the same moment at peak?",
+  "guidance": "A number for dynamic capacity (sessions, sockets, DB connections).",
+  "value_type": "number",
+  "applies_when": "product.deployment_model in ['hosted_saas', 'self_hosted_by_customer', 'hybrid']",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_privacy_legal.laws_that_apply",
+  "node_type": "area_privacy_legal",
+  "name": "Laws and rules that apply",
+  "question": "Which privacy, consumer and platform laws apply to this app, based on where users are, their ages, the data and the features?",
+  "guidance": "Derive. First read area_privacy_legal.legal_role_scope: when operators_operate_installs, list only laws for the vendor's own processing (website, licence sales, telemetry, support) and leave service-operator duties to operator tools. Then: product.regions_served eu -> gdpr, dsa (if hosting user content), eu_consumer_rights and eu_price_indication (if selling to consumers); uk -> uk_gdpr, uk_osa; us_* -> caloppa, ccpa_cpra if thresholds met, us_state_privacy, us_breach_notification; ftc_mail_order when shipping physical goods to US buyers; us_gift_card_rule when selling gift cards or gift certificates to US consumers; us_biometric when US users and any biometric identification (ai_feature.biometric_identification or special category biometric). product.min_user_age <13 with US users -> coppa; <16 with EU users -> gdpr_child_consent. product.handles_health_data -> hipaa when area_privacy_legal.hipaa_role is covered_entity, business_associate or unsure (unsure plans as a business associate until counsel confirms). product.hosts_user_content -> dsa, uk_osa, dmca_safe_harbor. SMS -> tcpa; marketing email -> can_spam; paid subscriptions to California consumers -> ca_auto_renewal; digital sales to EU consumers -> eu_vat_oss; AI features -> eu_ai_act. Internal tools for the operator's own staff: no consumer-protection laws (consumer rights, auto-renewal, marketing email); privacy laws can still apply to staff data. No accounts and no personal data collected: privacy-rights laws drop to the website and telemetry. A checklist, not legal advice. Round 3: privacy laws (gdpr, uk_gdpr, caloppa, coppa, pipeda, lgpd, au_privacy_act, dpdp) need product.processes_personal_data = true; ccpa_cpra and us_state_privacy need a threshold in product.us_privacy_thresholds (or a large company); canada -> pipeda (Quebec Law 25, Alberta and BC PIPA need their own review); brazil -> lgpd; australia -> au_privacy_act unless a small business (turnover AUD 3M or less) with no health data and no trading in personal data; india -> dpdp (children are under 18); other or global -> other_country_privacy_review (e.g. China PIPL, Japan APPI, Switzerland FADP).",
+  "value_type": "enum_list",
+  "enum_values": [
+   "gdpr",
+   "uk_gdpr",
+   "ccpa_cpra",
+   "us_state_privacy",
+   "caloppa",
+   "coppa",
+   "gdpr_child_consent",
+   "hipaa",
+   "tcpa",
+   "can_spam",
+   "ca_auto_renewal",
+   "eu_vat_oss",
+   "dsa",
+   "uk_osa",
+   "eaa",
+   "ada_title_ii",
+   "us_breach_notification",
+   "dmca_safe_harbor",
+   "eu_ai_act",
+   "app_store_age_laws",
+   "eu_consumer_rights",
+   "eu_price_indication",
+   "us_gift_card_rule",
+   "ftc_mail_order",
+   "us_biometric",
+   "glba",
+   "cfpb_1033",
+   "psd2",
+   "info_blocking",
+   "cfr42_part2",
+   "ferpa",
+   "ppra",
+   "us_student_privacy",
+   "uk_childrens_code",
+   "eu_avmsd_vsp",
+   "pipeda",
+   "lgpd",
+   "au_privacy_act",
+   "dpdp",
+   "other_country_privacy_review"
+  ],
+  "applies_when": "always",
+  "default_policy": "derive",
+  "derive_rules": [
+   {
+    "value": "gdpr",
+    "when": "product.regions_served in ['eu', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "eu",
+         "global"
+        ]
+       ]
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      },
+      {
+       "cmp": [
+        "product.processes_personal_data",
+        "=",
+        true
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "uk_gdpr",
+    "when": "product.regions_served in ['uk', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "uk",
+         "global"
+        ]
+       ]
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      },
+      {
+       "cmp": [
+        "product.processes_personal_data",
+        "=",
+        true
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "ccpa_cpra",
+    "when": "product.regions_served in ['us_ca', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true and (product.us_privacy_thresholds in ['ca_revenue_over_threshold', 'ca_100k_consumers', 'ca_half_revenue_from_selling_or_sharing', 'unsure'] or product.org_size = 'large')",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_ca",
+         "global"
+        ]
+       ]
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      },
+      {
+       "cmp": [
+        "product.processes_personal_data",
+        "=",
+        true
+       ]
+      },
+      {
+       "or": [
+        {
+         "cmp": [
+          "product.us_privacy_thresholds",
+          "in",
+          [
+           "ca_revenue_over_threshold",
+           "ca_100k_consumers",
+           "ca_half_revenue_from_selling_or_sharing",
+           "unsure"
+          ]
+         ]
+        },
+        {
+         "cmp": [
+          "product.org_size",
+          "=",
+          "large"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "us_state_privacy",
+    "when": "product.regions_served in ['us_tx', 'us_ut', 'us_other', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true and (product.us_privacy_thresholds in ['state_law_consumer_volume', 'unsure'] or product.org_size = 'large')",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_tx",
+         "us_ut",
+         "us_other",
+         "global"
+        ]
+       ]
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      },
+      {
+       "cmp": [
+        "product.processes_personal_data",
+        "=",
+        true
+       ]
+      },
+      {
+       "or": [
+        {
+         "cmp": [
+          "product.us_privacy_thresholds",
+          "in",
+          [
+           "state_law_consumer_volume",
+           "unsure"
+          ]
+         ]
+        },
+        {
+         "cmp": [
+          "product.org_size",
+          "=",
+          "large"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "caloppa",
+    "when": "product.regions_served in ['us_ca', 'global'] and product.audience has 'consumer' and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_ca",
+         "global"
+        ]
+       ]
+      },
+      {
+       "cmp": [
+        "product.audience",
+        "has",
+        "consumer"
+       ]
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      },
+      {
+       "cmp": [
+        "product.processes_personal_data",
+        "=",
+        true
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "coppa",
+    "when": "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true and (product.youngest_user_band = 'children_under_13' or product.child_directed in ['mixed_audience', 'primarily_children'])",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_ca",
+         "us_tx",
+         "us_ut",
+         "us_la",
+         "us_other",
+         "global"
+        ]
+       ]
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      },
+      {
+       "cmp": [
+        "product.processes_personal_data",
+        "=",
+        true
+       ]
+      },
+      {
+       "or": [
+        {
+         "cmp": [
+          "product.youngest_user_band",
+          "=",
+          "children_under_13"
+         ]
+        },
+        {
+         "cmp": [
+          "product.child_directed",
+          "in",
+          [
+           "mixed_audience",
+           "primarily_children"
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "gdpr_child_consent",
+    "when": "product.regions_served in ['eu', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true and product.youngest_user_band in ['children_under_13', 'teens_13_15']",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "eu",
+         "global"
+        ]
+       ]
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      },
+      {
+       "cmp": [
+        "product.processes_personal_data",
+        "=",
+        true
+       ]
+      },
+      {
+       "cmp": [
+        "product.youngest_user_band",
+        "in",
+        [
+         "children_under_13",
+         "teens_13_15"
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "hipaa",
+    "when": "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.handles_health_data = true and area_privacy_legal.hipaa_role in ['covered_entity', 'business_associate', 'unsure']",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_ca",
+         "us_tx",
+         "us_ut",
+         "us_la",
+         "us_other",
+         "global"
+        ]
+       ]
+      },
+      {
+       "cmp": [
+        "product.handles_health_data",
+        "=",
+        true
+       ]
+      },
+      {
+       "cmp": [
+        "area_privacy_legal.hipaa_role",
+        "in",
+        [
+         "covered_entity",
+         "business_associate",
+         "unsure"
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "tcpa",
+    "when": "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and (product.sends_sms = true or exists feature.kind in ['sms_messaging', 'automated_voice_calls'])",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_ca",
+         "us_tx",
+         "us_ut",
+         "us_la",
+         "us_other",
+         "global"
+        ]
+       ]
+      },
+      {
+       "or": [
+        {
+         "cmp": [
+          "product.sends_sms",
+          "=",
+          true
+         ]
+        },
+        {
+         "exists": {
+          "cmp": [
+           "feature.kind",
+           "in",
+           [
+            "sms_messaging",
+            "automated_voice_calls"
+           ]
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "can_spam",
+    "when": "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.sends_marketing_messages = true",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_ca",
+         "us_tx",
+         "us_ut",
+         "us_la",
+         "us_other",
+         "global"
+        ]
+       ]
+      },
+      {
+       "cmp": [
+        "product.sends_marketing_messages",
+        "=",
+        true
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "ca_auto_renewal",
+    "when": "product.regions_served in ['us_ca', 'global'] and product.audience has 'consumer' and (product.has_free_trial_or_auto_renewal = true or exists feature.kind = 'subscriptions')",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_ca",
+         "global"
+        ]
+       ]
+      },
+      {
+       "cmp": [
+        "product.audience",
+        "has",
+        "consumer"
+       ]
+      },
+      {
+       "or": [
+        {
+         "cmp": [
+          "product.has_free_trial_or_auto_renewal",
+          "=",
+          true
+         ]
+        },
+        {
+         "exists": {
+          "cmp": [
+           "feature.kind",
+           "=",
+           "subscriptions"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "eu_vat_oss",
+    "when": "product.regions_served in ['eu', 'global'] and product.audience has 'consumer' and product.paid = true",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "eu",
+         "global"
+        ]
+       ]
+      },
+      {
+       "cmp": [
+        "product.audience",
+        "has",
+        "consumer"
+       ]
+      },
+      {
+       "cmp": [
+        "product.paid",
+        "=",
+        true
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "dsa",
+    "when": "product.regions_served in ['eu', 'global'] and (product.hosts_user_content = true or exists feature.kind in ['user_generated_content', 'comments', 'messaging_chat', 'content_publishing']) and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "eu",
+         "global"
+        ]
+       ]
+      },
+      {
+       "or": [
+        {
+         "cmp": [
+          "product.hosts_user_content",
+          "=",
+          true
+         ]
+        },
+        {
+         "exists": {
+          "cmp": [
+           "feature.kind",
+           "in",
+           [
+            "user_generated_content",
+            "comments",
+            "messaging_chat",
+            "content_publishing"
+           ]
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "value": "uk_osa",
+    "when": "product.regions_served in ['uk', 'global'] and (product.hosts_user_content = true or exists feature.kind in ['user_generated_content', 'comments', 'messaging_chat', 'content_publishing']) and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "uk",
+         "global"
+        ]
+       ]
+      },
+      {
+       "or": [
+        {
+         "cmp": [
+          "product.hosts_user_content",
+          "=",
+          true
+         ]
+        },
+        {
+         "exists": {
+          "cmp": [
+           "feature.kind",
+           "in",
+           [
+            "user_generated_content",
+            "comments",
+            "messaging_chat",
+            "content_publishing"
+           ]
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "value": "eaa",
+    "when": "product.regions_served in ['eu', 'global'] and product.audience has 'consumer' and not product.org_size = 'individual_or_micro' and product.eu_consumer_service_sector in ['ecommerce', 'ebooks', 'consumer_banking', 'electronic_communications', 'passenger_transport', 'audiovisual_media_access']",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "eu",
+         "global"
+        ]
+       ]
+      },
+      {
+       "cmp": [
+        "product.audience",
+        "has",
+        "consumer"
+       ]
+      },
+      {
+       "not": {
+        "cmp": [
+         "product.org_size",
+         "=",
+         "individual_or_micro"
+        ]
+       }
+      },
+      {
+       "cmp": [
+        "product.eu_consumer_service_sector",
+        "in",
+        [
+         "ecommerce",
+         "ebooks",
+         "consumer_banking",
+         "electronic_communications",
+         "passenger_transport",
+         "audiovisual_media_access"
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "ada_title_ii",
+    "when": "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.audience has 'public_sector'",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_ca",
+         "us_tx",
+         "us_ut",
+         "us_la",
+         "us_other",
+         "global"
+        ]
+       ]
+      },
+      {
+       "cmp": [
+        "product.audience",
+        "has",
+        "public_sector"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "us_breach_notification",
+    "when": "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and (product.has_accounts = true or exists data_entity.contains_personal_data = true or product.handles_financial_data = true or product.handles_health_data = true)",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_ca",
+         "us_tx",
+         "us_ut",
+         "us_la",
+         "us_other",
+         "global"
+        ]
+       ]
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      },
+      {
+       "or": [
+        {
+         "cmp": [
+          "product.has_accounts",
+          "=",
+          true
+         ]
+        },
+        {
+         "exists": {
+          "cmp": [
+           "data_entity.contains_personal_data",
+           "=",
+           true
+          ]
+         }
+        },
+        {
+         "cmp": [
+          "product.handles_financial_data",
+          "=",
+          true
+         ]
+        },
+        {
+         "cmp": [
+          "product.handles_health_data",
+          "=",
+          true
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "dmca_safe_harbor",
+    "when": "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and (product.hosts_user_content = true or exists feature.kind in ['user_generated_content', 'comments', 'messaging_chat', 'content_publishing']) and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_ca",
+         "us_tx",
+         "us_ut",
+         "us_la",
+         "us_other",
+         "global"
+        ]
+       ]
+      },
+      {
+       "or": [
+        {
+         "cmp": [
+          "product.hosts_user_content",
+          "=",
+          true
+         ]
+        },
+        {
+         "exists": {
+          "cmp": [
+           "feature.kind",
+           "in",
+           [
+            "user_generated_content",
+            "comments",
+            "messaging_chat",
+            "content_publishing"
+           ]
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "value": "eu_ai_act",
+    "when": "product.regions_served in ['eu', 'global'] and (product.has_ai_features = true or exists node_type = 'ai_feature')",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "eu",
+         "global"
+        ]
+       ]
+      },
+      {
+       "or": [
+        {
+         "cmp": [
+          "product.has_ai_features",
+          "=",
+          true
+         ]
+        },
+        {
+         "exists": {
+          "cmp": [
+           "node_type",
+           "=",
+           "ai_feature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "app_store_age_laws",
+    "when": "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'global'] and (product.platforms has 'ios' or product.platforms has 'android')",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_ca",
+         "us_tx",
+         "us_ut",
+         "us_la",
+         "global"
+        ]
+       ]
+      },
+      {
+       "or": [
+        {
+         "cmp": [
+          "product.platforms",
+          "has",
+          "ios"
+         ]
+        },
+        {
+         "cmp": [
+          "product.platforms",
+          "has",
+          "android"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "eu_consumer_rights",
+    "when": "product.regions_served in ['eu', 'global'] and product.audience has 'consumer' and product.paid = true",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "eu",
+         "global"
+        ]
+       ]
+      },
+      {
+       "cmp": [
+        "product.audience",
+        "has",
+        "consumer"
+       ]
+      },
+      {
+       "cmp": [
+        "product.paid",
+        "=",
+        true
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "eu_price_indication",
+    "when": "product.regions_served in ['eu', 'global'] and product.audience has 'consumer' and exists feature.kind in ['promotions', 'price_lists', 'product_catalog']",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "eu",
+         "global"
+        ]
+       ]
+      },
+      {
+       "cmp": [
+        "product.audience",
+        "has",
+        "consumer"
+       ]
+      },
+      {
+       "exists": {
+        "cmp": [
+         "feature.kind",
+         "in",
+         [
+          "promotions",
+          "price_lists",
+          "product_catalog"
+         ]
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "value": "us_gift_card_rule",
+    "when": "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.audience has 'consumer' and exists feature.kind in ['stored_value', 'gift_purchases']",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_ca",
+         "us_tx",
+         "us_ut",
+         "us_la",
+         "us_other",
+         "global"
+        ]
+       ]
+      },
+      {
+       "cmp": [
+        "product.audience",
+        "has",
+        "consumer"
+       ]
+      },
+      {
+       "exists": {
+        "cmp": [
+         "feature.kind",
+         "in",
+         [
+          "stored_value",
+          "gift_purchases"
+         ]
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "value": "ftc_mail_order",
+    "when": "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and exists feature.kind in ['shipping', 'checkout_cart']",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_ca",
+         "us_tx",
+         "us_ut",
+         "us_la",
+         "us_other",
+         "global"
+        ]
+       ]
+      },
+      {
+       "exists": {
+        "cmp": [
+         "feature.kind",
+         "in",
+         [
+          "shipping",
+          "checkout_cart"
+         ]
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "value": "us_biometric",
+    "when": "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and (exists ai_feature.biometric_identification = true or product.handles_special_category_data has 'biometric_for_identification')",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_ca",
+         "us_tx",
+         "us_ut",
+         "us_la",
+         "us_other",
+         "global"
+        ]
+       ]
+      },
+      {
+       "or": [
+        {
+         "exists": {
+          "cmp": [
+           "ai_feature.biometric_identification",
+           "=",
+           true
+          ]
+         }
+        },
+        {
+         "cmp": [
+          "product.handles_special_category_data",
+          "has",
+          "biometric_for_identification"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "pipeda",
+    "when": "product.regions_served in ['canada', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "canada",
+         "global"
+        ]
+       ]
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      },
+      {
+       "cmp": [
+        "product.processes_personal_data",
+        "=",
+        true
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "lgpd",
+    "when": "product.regions_served in ['brazil', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "brazil",
+         "global"
+        ]
+       ]
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      },
+      {
+       "cmp": [
+        "product.processes_personal_data",
+        "=",
+        true
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "au_privacy_act",
+    "when": "product.regions_served in ['australia', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true and (not product.org_size = 'individual_or_micro' or product.handles_health_data = true or product.sells_or_shares_personal_data = true)",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "australia",
+         "global"
+        ]
+       ]
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      },
+      {
+       "cmp": [
+        "product.processes_personal_data",
+        "=",
+        true
+       ]
+      },
+      {
+       "or": [
+        {
+         "not": {
+          "cmp": [
+           "product.org_size",
+           "=",
+           "individual_or_micro"
+          ]
+         }
+        },
+        {
+         "cmp": [
+          "product.handles_health_data",
+          "=",
+          true
+         ]
+        },
+        {
+         "cmp": [
+          "product.sells_or_shares_personal_data",
+          "=",
+          true
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "dpdp",
+    "when": "product.regions_served in ['india', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "india",
+         "global"
+        ]
+       ]
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      },
+      {
+       "cmp": [
+        "product.processes_personal_data",
+        "=",
+        true
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "other_country_privacy_review",
+    "when": "product.regions_served in ['other', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "other",
+         "global"
+        ]
+       ]
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      },
+      {
+       "cmp": [
+        "product.processes_personal_data",
+        "=",
+        true
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "glba",
+    "note": "US users and handles_financial_data (many personal finance apps are financial institutions under the FTC rule)",
+    "when": "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.handles_financial_data = true and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_ca",
+         "us_tx",
+         "us_ut",
+         "us_la",
+         "us_other",
+         "global"
+        ]
+       ]
+      },
+      {
+       "cmp": [
+        "product.handles_financial_data",
+        "=",
+        true
+       ]
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "value": "cfpb_1033",
+    "note": "bank_feed_sync with US users; check the rule status",
+    "when": "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and exists feature.kind = 'bank_feed_sync' and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_ca",
+         "us_tx",
+         "us_ut",
+         "us_la",
+         "us_other",
+         "global"
+        ]
+       ]
+      },
+      {
+       "exists": {
+        "cmp": [
+         "feature.kind",
+         "=",
+         "bank_feed_sync"
+        ]
+       }
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "value": "psd2",
+    "note": "bank_feed_sync with EU users; UK open banking follows the UK Payment Services Regulations 2017",
+    "when": "product.regions_served in ['eu', 'global'] and exists feature.kind = 'bank_feed_sync' and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "eu",
+         "global"
+        ]
+       ]
+      },
+      {
+       "exists": {
+        "cmp": [
+         "feature.kind",
+         "=",
+         "bank_feed_sync"
+        ]
+       }
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "value": "info_blocking",
+    "note": "applies to the developer of self-hosted certified software too, so no operators_operate_installs exclusion",
+    "when": "area_privacy_legal.info_blocking_actor in ['health_care_provider', 'certified_health_it_developer', 'health_information_network']",
+    "when_ast": {
+     "cmp": [
+      "area_privacy_legal.info_blocking_actor",
+      "in",
+      [
+       "health_care_provider",
+       "certified_health_it_developer",
+       "health_information_network"
+      ]
+     ]
+    }
+   },
+   {
+    "value": "cfr42_part2",
+    "note": "substance use disorder records held in the US",
+    "when": "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.handles_health_data = true and exists feature.consent_sensitive_segments has 'substance_use_part2'",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_ca",
+         "us_tx",
+         "us_ut",
+         "us_la",
+         "us_other",
+         "global"
+        ]
+       ]
+      },
+      {
+       "cmp": [
+        "product.handles_health_data",
+        "=",
+        true
+       ]
+      },
+      {
+       "exists": {
+        "cmp": [
+         "feature.consent_sensitive_segments",
+         "has",
+         "substance_use_part2"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "value": "ferpa",
+    "when": "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.serves_schools in ['k12', 'higher_education', 'k12_and_higher_education']",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_ca",
+         "us_tx",
+         "us_ut",
+         "us_la",
+         "us_other",
+         "global"
+        ]
+       ]
+      },
+      {
+       "cmp": [
+        "product.serves_schools",
+        "in",
+        [
+         "k12",
+         "higher_education",
+         "k12_and_higher_education"
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "ppra",
+    "when": "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.serves_schools in ['k12', 'k12_and_higher_education']",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_ca",
+         "us_tx",
+         "us_ut",
+         "us_la",
+         "us_other",
+         "global"
+        ]
+       ]
+      },
+      {
+       "cmp": [
+        "product.serves_schools",
+        "in",
+        [
+         "k12",
+         "k12_and_higher_education"
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "us_student_privacy",
+    "when": "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.serves_schools in ['k12', 'k12_and_higher_education']",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "us_ca",
+         "us_tx",
+         "us_ut",
+         "us_la",
+         "us_other",
+         "global"
+        ]
+       ]
+      },
+      {
+       "cmp": [
+        "product.serves_schools",
+        "in",
+        [
+         "k12",
+         "k12_and_higher_education"
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": "uk_childrens_code",
+    "when": "product.regions_served in ['uk', 'global'] and (product.min_user_age < 18 or product.child_directed in ['mixed_audience', 'primarily_children']) and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "uk",
+         "global"
+        ]
+       ]
+      },
+      {
+       "or": [
+        {
+         "cmp": [
+          "product.min_user_age",
+          "<",
+          18
+         ]
+        },
+        {
+         "cmp": [
+          "product.child_directed",
+          "in",
+          [
+           "mixed_audience",
+           "primarily_children"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "value": "eu_avmsd_vsp",
+    "when": "product.regions_served in ['eu', 'global'] and exists feature.kind in ['live_streaming', 'adaptive_streaming_delivery', 'creator_channels'] and product.hosts_user_content = true and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.regions_served",
+        "in",
+        [
+         "eu",
+         "global"
+        ]
+       ]
+      },
+      {
+       "exists": {
+        "cmp": [
+         "feature.kind",
+         "in",
+         [
+          "live_streaming",
+          "adaptive_streaming_delivery",
+          "creator_channels"
+         ]
+        ]
+       }
+      },
+      {
+       "cmp": [
+        "product.hosts_user_content",
+        "=",
+        true
+       ]
+      },
+      {
+       "not": {
+        "cmp": [
+         "area_privacy_legal.legal_role_scope",
+         "=",
+         "operators_operate_installs"
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "area_privacy_legal.operator_legal_name",
+  "node_type": "area_privacy_legal",
+  "name": "Operator legal name",
+  "question": "What is the legal name of the person or company that runs this app?",
+  "guidance": "Give the exact legal entity name and country; it appears in the privacy notice, terms, receipts and marketing email.",
+  "value_type": "text",
+  "applies_when": "always",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_privacy_legal.operator_postal_address",
+  "node_type": "area_privacy_legal",
+  "name": "Operator postal address",
+  "question": "What postal address will be published for the operator?",
+  "guidance": "A street address, registered PO box or private mailbox; needed for marketing email footers, DMCA agent filing and the contact page.",
+  "value_type": "text",
+  "applies_when": "product.deployment_model != 'self_hosted_by_customer' and (product.public_web_pages = true or area_email_delivery.sends_marketing_email = true or exists feature.kind = 'user_generated_content')",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_privacy_legal.eu_representative",
+  "node_type": "area_privacy_legal",
+  "name": "EU representative",
+  "question": "If the operator has no establishment in the EU, who is its representative in the EU?",
+  "guidance": "Name the appointed representative, or state the Art. 27(2) exemption (occasional, low-risk processing with no large-scale sensitive data).",
+  "value_type": "text",
+  "applies_when": "area_privacy_legal.laws_that_apply has 'gdpr'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_privacy_legal.under_13_handling",
+  "node_type": "area_privacy_legal",
+  "name": "Users under 13",
+  "question": "What happens when a US user under 13 signs up?",
+  "guidance": "Either block sign-up, or collect verifiable parental consent before collecting any personal information.",
+  "value_type": "enum",
+  "enum_values": [
+   "block",
+   "parental_consent_flow"
+  ],
+  "applies_when": "area_privacy_legal.laws_that_apply has 'coppa'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_privacy_legal.dpia_required",
+  "node_type": "area_privacy_legal",
+  "name": "Impact assessment needed",
+  "question": "Does the processing need a data protection impact assessment?",
+  "guidance": "Yes for systematic profiling with significant effects, large-scale special-category data, large-scale public monitoring, or high-risk new technology; also US state laws for targeted ads, profiling or sensitive data.",
+  "value_type": "bool",
+  "applies_when": "area_privacy_legal.laws_that_apply has 'gdpr' or area_privacy_legal.laws_that_apply has 'uk_gdpr' or area_privacy_legal.laws_that_apply has 'us_state_privacy'",
+  "default_policy": "derive",
+  "derive_rules": [
+   {
+    "value": true,
+    "when": "product.automated_significant_decisions = true",
+    "when_ast": {
+     "cmp": [
+      "product.automated_significant_decisions",
+      "=",
+      true
+     ]
+    }
+   },
+   {
+    "value": true,
+    "when": "area_privacy_legal.special_category_data in ['medical_health', 'biometric', 'genetic', 'racial_ethnic', 'religious_philosophical', 'political', 'sexual', 'trade_union']",
+    "when_ast": {
+     "cmp": [
+      "area_privacy_legal.special_category_data",
+      "in",
+      [
+       "medical_health",
+       "biometric",
+       "genetic",
+       "racial_ethnic",
+       "religious_philosophical",
+       "political",
+       "sexual",
+       "trade_union"
+      ]
+     ]
+    }
+   },
+   {
+    "value": true,
+    "when": "exists ai_feature.biometric_identification = true",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "ai_feature.biometric_identification",
+       "=",
+       true
+      ]
+     }
+    }
+   },
+   {
+    "value": true,
+    "when": "product.uses_precise_location = 'precise_background'",
+    "when_ast": {
+     "cmp": [
+      "product.uses_precise_location",
+      "=",
+      "precise_background"
+     ]
+    }
+   },
+   {
+    "value": true,
+    "when": "product.youngest_user_band in ['children_under_13', 'teens_13_15'] and area_privacy_legal.sells_or_shares_pi = true",
+    "when_ast": {
+     "and": [
+      {
+       "cmp": [
+        "product.youngest_user_band",
+        "in",
+        [
+         "children_under_13",
+         "teens_13_15"
+        ]
+       ]
+      },
+      {
+       "cmp": [
+        "area_privacy_legal.sells_or_shares_pi",
+        "=",
+        true
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "area_privacy_legal.copyright_agent",
+  "node_type": "area_privacy_legal",
+  "name": "Copyright (DMCA) agent",
+  "question": "Who is the designated agent for copyright infringement notices, and is it registered with the US Copyright Office and shown on the site?",
+  "guidance": "Register online, post the same details on the site, and renew every three years; needed for safe harbour when users upload content.",
+  "value_type": "text",
+  "applies_when": "product.hosts_user_content = true and product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global']",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_privacy_legal.hipaa_role",
+  "node_type": "area_privacy_legal",
+  "name": "HIPAA role",
+  "question": "Is the operator a HIPAA covered entity, a business associate of one, or neither?",
+  "guidance": "Health data alone does not trigger HIPAA; it applies when serving providers, plans or clearinghouses. unsure = plan as business_associate until counsel confirms; not legal advice. This is the one owner of the HIPAA role; laws_that_apply reads it, and unsure counts as applying (hipaa derived) until counsel answers.",
+  "value_type": "enum",
+  "enum_values": [
+   "not_applicable",
+   "covered_entity",
+   "business_associate",
+   "unsure"
+  ],
+  "applies_when": "product.handles_health_data = true",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_privacy_legal.hipaa_security_official",
+  "node_type": "area_privacy_legal",
+  "name": "HIPAA security official",
+  "question": "Who is the named security official responsible for the HIPAA security program?",
+  "guidance": "One named person.",
+  "value_type": "text",
+  "applies_when": "area_privacy_legal.laws_that_apply has 'hipaa'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_accessibility.ada_title_ii_deadline",
+  "node_type": "area_accessibility",
+  "name": "ADA Title II compliance date",
+  "question": "If built for a public entity, which compliance date applies?",
+  "guidance": "2027-04-26 for entities of 50,000+ people; 2028-04-26 for smaller entities and special districts.",
+  "value_type": "enum",
+  "enum_values": [
+   "2027-04-26",
+   "2028-04-26"
+  ],
+  "applies_when": "area_accessibility.legal_drivers has 'ada_title_ii'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_billing.pricing_model",
+  "node_type": "area_billing",
+  "name": "Pricing model",
+  "question": "How does the app charge money?",
+  "guidance": "Pick one or more; drives which billing slots apply.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "one_time_purchase",
+   "subscription",
+   "usage_based",
+   "seat_based",
+   "freemium",
+   "tiered",
+   "marketplace_commission",
+   "donations",
+   "invoice_net_terms"
+  ],
+  "applies_when": "product.paid = true and (not filled(product.monetization) or product.monetization has 'subscription' or product.monetization has 'usage_based' or product.monetization has 'one_time_purchase' or product.monetization has 'in_app_digital_items')",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_billing.plans",
+  "node_type": "area_billing",
+  "name": "Plans and prices",
+  "question": "What plans exist, with price, billing interval and what each includes?",
+  "guidance": "List each of the product's own plans: name, price, currency, interval, limits and features; mark the default plan. If tenants define their own tiers and prices at runtime (publishers charging members, hosts charging for bookings), describe that configurable model in the feature that offers it and set area_billing.money_recipients; do not list tenant prices here.",
+  "value_type": "json",
+  "applies_when": "product.paid = true and (not filled(product.monetization) or product.monetization has 'subscription' or product.monetization has 'usage_based' or product.monetization has 'one_time_purchase' or product.monetization has 'in_app_digital_items')",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_billing.trial_length",
+  "node_type": "area_billing",
+  "name": "Trial length",
+  "question": "How long is the free trial?",
+  "guidance": "Duration, e.g. 14d.",
+  "value_type": "duration",
+  "applies_when": "area_billing.free_trial != 'none'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_billing.tax_registrations",
+  "node_type": "area_billing",
+  "name": "Tax registrations",
+  "question": "Where is the operator registered to collect tax?",
+  "guidance": "List jurisdictions; with no registration, tax calculates as zero.",
+  "value_type": "text",
+  "applies_when": "area_billing.tax_approach in ['stripe_tax', 'manual_rates', 'tax_provider_per_region']",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_billing.eu_vat_oss",
+  "node_type": "area_billing",
+  "name": "EU VAT on digital sales",
+  "question": "For EU consumers, how is destination VAT handled (location evidence, OSS registration or merchant of record)?",
+  "guidance": "Capture and keep customer country evidence; non-EU sellers register for the non-Union OSS, or use a merchant of record.",
+  "value_type": "text",
+  "applies_when": "area_privacy_legal.laws_that_apply has 'eu_vat_oss'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_billing.refund_policy",
+  "node_type": "area_billing",
+  "name": "Refund policy",
+  "question": "What is the refund policy and where is it shown?",
+  "guidance": "The operator's refund policy for its own plans, credits and goods, and where it is shown. Refund rules for payments that hosts or sellers collect go in area_billing.host_refund_rules; returns of physical goods in the returns_exchanges feature.",
+  "value_type": "text",
+  "applies_when": "product.paid = true",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_billing.shipping_charges",
+  "node_type": "area_billing",
+  "name": "Shipping costs",
+  "question": "How are shipping costs calculated and shown before payment?",
+  "guidance": "Flat, free over a threshold, or carrier-calculated per zone (see area_billing.shipping_zones); always shown before payment, never added after.",
+  "value_type": "text",
+  "applies_when": "exists feature.kind = 'shipping'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_email_delivery.sends_marketing_email",
+  "node_type": "area_email_delivery",
+  "name": "Sends marketing email",
+  "question": "Does the app send marketing or newsletter email (anything promoting a product or service)?",
+  "guidance": "Derive from features: email_campaigns and promotional mail are marketing; editorial newsletters and activity digests are not marketing by themselves (they still get unsubscribe slots), but count as marketing when their main purpose is to promote a product or offer.",
+  "value_type": "bool",
+  "applies_when": "exists node_type = 'notification' or exists feature.kind = 'email_campaigns'",
+  "default_policy": "derive",
+  "derive_rules": [
+   {
+    "value": true,
+    "when": "exists feature.kind in ['email_campaigns', 'newsletter']",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "feature.kind",
+       "in",
+       [
+        "email_campaigns",
+        "newsletter"
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "value": true,
+    "when": "exists notification.purpose_class = 'marketing'",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "notification.purpose_class",
+       "=",
+       "marketing"
+      ]
+     }
+    }
+   },
+   {
+    "value": false,
+    "when": "product.sends_marketing_messages = false",
+    "when_ast": {
+     "cmp": [
+      "product.sends_marketing_messages",
+      "=",
+      false
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "area_mobile_release.store_accounts",
+  "node_type": "area_mobile_release",
+  "name": "Store developer accounts",
+  "question": "Which store developer accounts will publish the app, and are they organisation or individual accounts?",
+  "guidance": "Organisation accounts show the company as seller (Apple needs a D-U-N-S number); check current Play rules for new personal accounts' testing requirements.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "apple_organization",
+   "apple_individual",
+   "google_organization",
+   "google_personal"
+  ],
+  "applies_when": "product.platforms has 'ios' or product.platforms has 'android'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_mobile_release.app_framework",
+  "node_type": "area_mobile_release",
+  "name": "Mobile app technology",
+  "question": "How is the mobile app built (native Swift/Kotlin, React Native/Expo, Flutter, wrapped web)?",
+  "guidance": "A wrapped website risks rejection for minimum functionality.",
+  "value_type": "enum",
+  "enum_values": [
+   "native",
+   "react_native_expo",
+   "flutter",
+   "capacitor_web_wrapper",
+   "other"
+  ],
+  "applies_when": "product.platforms has 'ios' or product.platforms has 'android'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_distribution.telemetry_consent",
+  "node_type": "area_distribution",
+  "name": "Telemetry consent",
+  "question": "How does the software ask before sending usage data back to you?",
+  "guidance": "Choose: no_telemetry; opt_in (off until the operator or user turns it on); opt_out_with_first_run_notice (on, but announced at first run with a one-step off switch). For CLIs honour DO_NOT_TRACK and exclude CI. If the data can identify a person, privacy law notice and consent rules apply.",
+  "value_type": "enum",
+  "enum_values": [
+   "no_telemetry",
+   "opt_in",
+   "opt_out_with_first_run_notice"
+  ],
+  "applies_when": "product.deployment_model = 'self_hosted_by_customer' or product.platforms has 'desktop' or product.platforms has 'cli' or product.platforms has 'browser_extension' or exists client_app.kind in ['desktop_app', 'cli', 'sdk_library', 'server_package', 'browser_extension', 'embed_script']",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_distribution.project_license",
+  "node_type": "area_distribution",
+  "name": "Project license",
+  "question": "Under which license will you distribute the software?",
+  "guidance": "Pick one (for example MIT, Apache-2.0, AGPL-3.0, or a proprietary licence agreement). This is your decision with legal and business effects (AGPL obliges source for network use of modified versions); it is not legal advice.",
+  "value_type": "text",
+  "applies_when": "product.deployment_model = 'self_hosted_by_customer' or area_distribution.source_model in ['open_source', 'source_available']",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_distribution.eu_cra_applies",
+  "node_type": "area_distribution",
+  "name": "EU Cyber Resilience Act",
+  "question": "Is the software sold or otherwise supplied commercially on the EU market, so the Cyber Resilience Act applies?",
+  "guidance": "Choose applies, does_not_apply_non_commercial_open_source, does_not_apply_not_on_eu_market, or unsure. The Act covers products with digital elements (installable software included); a pure hosted service is outside it. Its vulnerability reporting duty applies from 11 September 2026 and most other duties from 11 December 2027. This prompts a decision; it is not legal advice.",
+  "value_type": "enum",
+  "enum_values": [
+   "applies",
+   "does_not_apply_non_commercial_open_source",
+   "does_not_apply_not_on_eu_market",
+   "unsure"
+  ],
+  "applies_when": "(product.regions_served has 'eu' or product.regions_served has 'global')",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_security.customer_mandated_auth_rules",
+  "node_type": "area_security",
+  "name": "Customer-mandated password rules",
+  "question": "Which customer contract imposes password composition or rotation rules, and what exactly does it require?",
+  "guidance": "Name the customer, the contract clause and the exact rule; the app applies it only to that customer's tenant where possible, and keeps the recommended rule elsewhere.",
+  "value_type": "text",
+  "applies_when": "area_security.password_composition_rules = 'customer_mandated_rules' or area_security.password_rotation = 'customer_mandated_schedule'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.is_game",
+  "node_type": "product",
+  "name": "Is it a game",
+  "question": "Is the product a game (or is a game its main part)?",
+  "guidance": "TRIGGER for frame-rate, input, save, rating and monetisation questions.",
+  "value_type": "bool",
+  "applies_when": "always",
+  "default_policy": "derive",
+  "derive_rules": [
+   {
+    "value": true,
+    "when": "product.platforms has 'game_console'",
+    "when_ast": {
+     "cmp": [
+      "product.platforms",
+      "has",
+      "game_console"
+     ]
+    }
+   },
+   {
+    "value": true,
+    "when": "exists client_app.kind = 'console_game'",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "client_app.kind",
+       "=",
+       "console_game"
+      ]
+     }
+    }
+   },
+   {
+    "value": true,
+    "when": "exists screen.kind in ['game_scene', 'game_hud']",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "screen.kind",
+       "in",
+       [
+        "game_scene",
+        "game_hud"
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "value": true,
+    "when": "exists feature.kind in ['matchmaking', 'multiplayer_session', 'paid_random_items']",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "feature.kind",
+       "in",
+       [
+        "matchmaking",
+        "multiplayer_session",
+        "paid_random_items"
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "product.game_input_methods",
+  "node_type": "product",
+  "name": "Game input methods",
+  "question": "Which input methods must the game support?",
+  "guidance": "List every supported input; each needs remapping and an accessible alternative where possible.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "touch",
+   "keyboard_mouse",
+   "gamepad",
+   "motion_tilt",
+   "voice",
+   "switch_access"
+  ],
+  "applies_when": "product.is_game = true",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.game_monetization",
+  "node_type": "product",
+  "name": "How the game makes money",
+  "question": "How does the game make money?",
+  "guidance": "Paid random items (loot boxes) and virtual currency switch on odds-disclosure and age-rating rules.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "premium_paid",
+   "in_app_items",
+   "virtual_currency",
+   "paid_random_items",
+   "season_pass_subscription",
+   "ads",
+   "none"
+  ],
+  "applies_when": "product.is_game = true",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.game_age_ratings",
+  "node_type": "product",
+  "name": "Age ratings",
+  "question": "Which age-rating systems apply, and who completes each questionnaire?",
+  "guidance": "IARC covers Google Play, Microsoft and Nintendo eShop digital storefronts; consoles and retail need ESRB/PEGI/USK etc.; Apple uses its own age rating.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "iarc",
+   "esrb",
+   "pegi",
+   "usk",
+   "cero",
+   "apple_age_rating",
+   "steam_self_assessment",
+   "web_only_none"
+  ],
+  "applies_when": "product.is_game = true",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_performance.frame_rate_target",
+  "node_type": "area_performance",
+  "name": "Frame-rate target",
+  "question": "What frame rate must the game hold, on which minimum device, and what is the worst acceptable frame time?",
+  "guidance": "Give target fps, the 1% low or max frame time, and the reference device per platform.",
+  "value_type": "text",
+  "applies_when": "product.is_game = true",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.ships_hardware",
+  "node_type": "product",
+  "name": "Ships a connected device",
+  "question": "Does the product include a physical connected device (sensor, controller, wearable, appliance) that you make or sell, with firmware you control?",
+  "guidance": "TRIGGER for device identity, pairing, firmware update and IoT security-law questions. Add a client_app node of kind device_firmware for each device model.",
+  "value_type": "bool",
+  "applies_when": "always",
+  "default_policy": "derive",
+  "derive_rules": [
+   {
+    "value": true,
+    "when": "exists client_app.kind = 'device_firmware'",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "client_app.kind",
+       "=",
+       "device_firmware"
+      ]
+     }
+    }
+   },
+   {
+    "value": true,
+    "when": "exists feature.kind = 'device_control'",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "feature.kind",
+       "=",
+       "device_control"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "product.desktop_operating_systems",
+  "node_type": "product",
+  "name": "Desktop operating systems",
+  "question": "Which desktop operating systems must the desktop app run on?",
+  "guidance": "Each needs its own signing, packaging and update path.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "macos",
+   "windows",
+   "linux",
+   "chromeos"
+  ],
+  "applies_when": "product.platforms has 'desktop'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_privacy_legal.cfpb_1033_role",
+  "node_type": "area_privacy_legal",
+  "name": "Role under 12 CFR 1033",
+  "question": "Under the personal financial data rights rule, are you an authorized third party, a data aggregator acting for one, or a data provider?",
+  "guidance": "Authorized third parties must limit use to the requested product and re-obtain authorization yearly. Check the rule's current status. A checklist, not legal advice.",
+  "value_type": "enum",
+  "enum_values": [
+   "authorized_third_party",
+   "data_aggregator",
+   "data_provider",
+   "unsure"
+  ],
+  "applies_when": "area_privacy_legal.laws_that_apply has 'cfpb_1033' or (product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and exists feature.kind = 'bank_feed_sync' and not area_privacy_legal.legal_role_scope = 'operators_operate_installs')",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_privacy_legal.psd2_ais_basis",
+  "node_type": "area_privacy_legal",
+  "name": "Basis for EU account access",
+  "question": "For EU bank account access: do you hold your own account information service registration, act as an agent of a licensed provider, or use a licensed aggregator that holds the consent?",
+  "guidance": "Retrieving account data for others is a regulated payment service. A checklist, not legal advice.",
+  "value_type": "enum",
+  "enum_values": [
+   "own_aisp_registration",
+   "agent_of_licensed_provider",
+   "licensed_aggregator_holds_consent",
+   "unsure"
+  ],
+  "applies_when": "area_privacy_legal.laws_that_apply has 'psd2' or (product.regions_served in ['eu', 'global'] and exists feature.kind = 'bank_feed_sync' and not area_privacy_legal.legal_role_scope = 'operators_operate_installs')",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_privacy_legal.info_blocking_actor",
+  "node_type": "area_privacy_legal",
+  "name": "Information-blocking actor",
+  "question": "Are you, or will customers be, a US health care provider, a developer of certified health IT, or a health information network or exchange?",
+  "guidance": "These actors must not unreasonably block patient access to their electronic health information. A checklist, not legal advice.",
+  "value_type": "enum",
+  "enum_values": [
+   "health_care_provider",
+   "certified_health_it_developer",
+   "health_information_network",
+   "none",
+   "unsure"
+  ],
+  "applies_when": "product.handles_health_data = true and product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global']",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_privacy_legal.part2_role",
+  "node_type": "area_privacy_legal",
+  "name": "Role under 42 CFR Part 2",
+  "question": "For substance use disorder records: are you a Part 2 program, a lawful holder receiving them under consent, or a qualified service organization?",
+  "guidance": "Each role has its own consent, redisclosure and breach duties. A checklist, not legal advice.",
+  "value_type": "enum",
+  "enum_values": [
+   "part2_program",
+   "lawful_holder",
+   "qualified_service_organization",
+   "unsure"
+  ],
+  "applies_when": "area_privacy_legal.laws_that_apply has 'cfr42_part2' or (product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.handles_health_data = true and exists feature.consent_sensitive_segments has 'substance_use_part2')",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.serves_schools",
+  "node_type": "product",
+  "name": "Sold to or run by schools",
+  "question": "Is the product used by schools, districts or universities on behalf of their learners, and if so which level?",
+  "guidance": "TRIGGER for FERPA, PPRA and state student-privacy laws (us_student_privacy). k12 = primary and secondary schools; higher_education = colleges and universities. Answer not_schools for consumer learning apps bought by individuals and for corporate training. Ask; no default.",
+  "value_type": "enum",
+  "enum_values": [
+   "not_schools",
+   "k12",
+   "higher_education",
+   "k12_and_higher_education"
+  ],
+  "applies_when": "exists feature.kind in ['course_enrolment', 'coursework_submission_marking', 'online_assessment', 'gradebook', 'lti_interop', 'guardian_observer_access', 'learning_content_packages'] or product.audience has 'public_sector'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_privacy_legal.ferpa_directory_information",
+  "node_type": "area_privacy_legal",
+  "name": "Directory information and opt-outs",
+  "question": "Which learner fields can a school mark as directory information, and how is a learner's opt-out honoured in participant lists, profiles, search, autocomplete and APIs?",
+  "guidance": "Opted-out learners must disappear from every place another user can find them.",
+  "value_type": "text",
+  "applies_when": "area_privacy_legal.laws_that_apply has 'ferpa'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_privacy_legal.ppra_survey_rules",
+  "node_type": "area_privacy_legal",
+  "name": "Surveys of pupils on protected topics",
+  "question": "If pupils answer surveys about protected topics (politics, mental health, sex, illegal behaviour, appraisals of relatives, privileged relationships, religion, income), how are parental consent or notice and opt-out handled?",
+  "guidance": "Prior written consent where the survey is funded by the US Department of Education; otherwise notice and opt-out; the same for collecting pupil data for marketing. Not legal advice.",
+  "value_type": "text",
+  "applies_when": "area_privacy_legal.laws_that_apply has 'ppra'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "product.processes_personal_data",
+  "node_type": "product",
+  "name": "Vendor collects personal data",
+  "question": "Will you (the people building and running it) collect or store any information about people: accounts, emails, form entries, analytics, IP addresses in server logs, telemetry?",
+  "guidance": "TRIGGER for privacy laws (GDPR, UK GDPR, CalOPPA, PIPEDA, LGPD, Australian Privacy Act, DPDP). Derived true when the plan has accounts, personal data fields, a form, analytics, tracking scripts, health data, or a service you host (server and CDN logs hold IP addresses, which are personal data). Otherwise ask: an on-device tool with no telemetry, crash reports or licence accounts answers false; anything that phones home answers true.",
+  "value_type": "bool",
+  "applies_when": "always",
+  "default_policy": "derive",
+  "derive_rules": [
+   {
+    "value": true,
+    "when": "product.has_accounts = true",
+    "when_ast": {
+     "cmp": [
+      "product.has_accounts",
+      "=",
+      true
+     ]
+    }
+   },
+   {
+    "value": true,
+    "when": "exists data_field.personal_data != 'none'",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "data_field.personal_data",
+       "!=",
+       "none"
+      ]
+     }
+    }
+   },
+   {
+    "value": true,
+    "when": "exists data_entity.contains_personal_data = true",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "data_entity.contains_personal_data",
+       "=",
+       true
+      ]
+     }
+    }
+   },
+   {
+    "value": true,
+    "when": "exists feature.kind in ['sign_up', 'contact_form', 'newsletter', 'forms_surveys', 'waitlist', 'email_campaigns', 'sms_messaging', 'checkout_cart', 'payments_one_time', 'subscriptions', 'push_notifications', 'maps_location', 'in_app_feedback', 'help_support']",
+    "when_ast": {
+     "exists": {
+      "cmp": [
+       "feature.kind",
+       "in",
+       [
+        "sign_up",
+        "contact_form",
+        "newsletter",
+        "forms_surveys",
+        "waitlist",
+        "email_campaigns",
+        "sms_messaging",
+        "checkout_cart",
+        "payments_one_time",
+        "subscriptions",
+        "push_notifications",
+        "maps_location",
+        "in_app_feedback",
+        "help_support"
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "value": true,
+    "when": "area_analytics.tool != 'none'",
+    "when_ast": {
+     "cmp": [
+      "area_analytics.tool",
+      "!=",
+      "none"
+     ]
+    }
+   },
+   {
+    "value": true,
+    "when": "area_privacy_legal.third_party_tracking in ['analytics', 'ad_or_marketing_pixels', 'session_replay', 'embedded_media', 'chat_widget', 'social_plugins', 'ab_testing']",
+    "when_ast": {
+     "cmp": [
+      "area_privacy_legal.third_party_tracking",
+      "in",
+      [
+       "analytics",
+       "ad_or_marketing_pixels",
+       "session_replay",
+       "embedded_media",
+       "chat_widget",
+       "social_plugins",
+       "ab_testing"
+      ]
+     ]
+    }
+   },
+   {
+    "value": true,
+    "when": "product.sells_or_shares_personal_data = true or product.handles_health_data = true",
+    "when_ast": {
+     "or": [
+      {
+       "cmp": [
+        "product.sells_or_shares_personal_data",
+        "=",
+        true
+       ]
+      },
+      {
+       "cmp": [
+        "product.handles_health_data",
+        "=",
+        true
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "value": true,
+    "when": "product.deployment_model in ['hosted_saas', 'hybrid', 'static_cdn', 'byoc_managed_in_customer_cloud']",
+    "when_ast": {
+     "cmp": [
+      "product.deployment_model",
+      "in",
+      [
+       "hosted_saas",
+       "hybrid",
+       "static_cdn",
+       "byoc_managed_in_customer_cloud"
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "product.us_privacy_thresholds",
+  "node_type": "product",
+  "name": "US privacy law size thresholds",
+  "question": "Which of these apply to the company running it: yearly revenue over the CCPA figure (about USD 26.6 million in 2025), personal data of 100,000+ Californians a year, half or more of revenue from selling or sharing personal data, or 100,000+ residents of another US state with a privacy law?",
+  "guidance": "TRIGGER for ccpa_cpra and us_state_privacy. Pick every one that applies, none_of_these, or unsure (treated as applying until checked). The CCPA revenue figure is adjusted every two years; state laws differ (Texas and Nebraska cover any business that is not a small business). A checklist, not legal advice.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "ca_revenue_over_threshold",
+   "ca_100k_consumers",
+   "ca_half_revenue_from_selling_or_sharing",
+   "state_law_consumer_volume",
+   "none_of_these",
+   "unsure"
+  ],
+  "applies_when": "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.processes_personal_data = true",
+  "default_policy": "ask"
+ },
+ {
+  "id": "area_privacy_legal.third_party_tracking",
+  "node_type": "area_privacy_legal",
+  "name": "Third-party scripts and SDKs that track",
+  "question": "Which kinds of outside scripts or SDKs will run in the app or site: analytics, ad or marketing pixels, session replay, embedded videos or maps, chat widgets, social buttons, A/B testing, or none?",
+  "guidance": "TRIGGER for cookie consent (ePrivacy Art. 5(3)) and the CCPA/state opt-out of sharing. List every kind present, or none. Ad and retargeting pixels count as sharing personal data for cross-context advertising; session replay and embedded media set non-essential storage too. Self-hosted fonts and your own error tracking do not count.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "none",
+   "analytics",
+   "ad_or_marketing_pixels",
+   "session_replay",
+   "embedded_media",
+   "chat_widget",
+   "social_plugins",
+   "ab_testing"
+  ],
+  "applies_when": "product.platforms in ['web', 'ios', 'android', 'desktop', 'browser_extension', 'embedded_widget', 'tv', 'game_console']",
+  "default_policy": "ask"
+ }
+]

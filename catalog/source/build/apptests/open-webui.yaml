@@ -1,0 +1,442 @@
+app: open-webui
+repo: https://github.com/open-webui/open-webui
+docs_urls:
+  - https://docs.openwebui.com/features/
+  - https://docs.openwebui.com/features/authentication-access/rbac/permissions.md
+  - https://docs.openwebui.com/security/vendor-dispositions/cve-2026-0766.md
+  - https://raw.githubusercontent.com/open-webui/open-webui/main/backend/open_webui/config.py
+  - https://raw.githubusercontent.com/open-webui/open-webui/main/backend/open_webui/env.py
+  - https://raw.githubusercontent.com/open-webui/open-webui/main/backend/open_webui/models/access_grants.py
+  - https://feedly.com/cve/vendors/openwebui
+tested_on: 2026-12-23
+catalog_version: 1.0.0-draft
+items_mapped: 98
+mapping_sample:
+  - "Admin / user / pending roles -> user_role kind=platform_operator_admin / end_user; pending = feature/sign_up signup_activation_rule (no enum value for admin approval)"
+  - "Groups + group permissions (additive, Everyone defaults) -> feature/roles_permissions: permission_matrix, custom_roles=true (no slot for additive combination)"
+  - "Chat with a model (Ollama / OpenAI-compatible providers) -> feature/ai_chat_assistant + ai_feature pattern=single_call: model_and_provider (vague: picked at run time), latency_streaming, provider_failure, provider_data_terms"
+  - "Custom model presets (base model + system prompt + knowledge + tools) -> data_entity model + ai_feature.system_prompt (no slot for who may see the prompt)"
+  - "Model access control (private / group / public; BYPASS_MODEL_ACCESS_CONTROL) -> no ai_feature slot (misfit ai_feature.model_access_control)"
+  - "Knowledge bases / RAG -> feature/ai_retrieval + ai_feature uses_retrieval=true: retrieval_access_control, retrieval_ingest_trust, citations_display; data_field.embedding_model; CR-AI-007"
+  - "Web search (20+ engines) + web loader -> ai_feature uses_tools=true: tools; integration category=search: user_supplied_urls=true, ssrf_protection"
+  - "Native tool calling, built-in tools -> feature/ai_agent_tools + ai_feature: tools, authorization_outside_model, human_confirmation, tool_rate_limits"
+  - "MCP / OpenAPI tool servers (admin and user 'direct') -> ai_feature.third_party_tools; integration account_scope=per_user_connected"
+  - "Code interpreter (Pyodide in browser, Jupyter) -> ai_feature executes_code=true: code_sandbox; CR-AI-009"
+  - "Image generation / edit (OpenAI, ComfyUI, Automatic1111, Gemini) -> feature/ai_generation + ai_feature output_types=[image]: content_marking (EU), CR-AI-011"
+  - "Memory (+ background review) -> ai_feature has_memory=true: memory_controls; CR-AI-010"
+  - "Evaluation: message ratings, arena, leaderboard -> ai_feature.user_feedback, eval_set, monitoring; data_entity feedback"
+  - "Analytics: usage and token spend -> ai_feature.cost_tracking; area_observability.cost_monitoring"
+  - "Tools & Functions (Python run on the server, community import) -> feature kind=custom (misfit plugin_extensions)"
+ai_feature_slot_review:
+  # how each ai_feature slot fared for Open WebUI's chat feature (the main AI part)
+  answered_clearly: [purpose_and_limits, pattern, provider_data_terms, prompt_sources, pii_in_prompts, system_prompt, output_rendering, uses_tools, tools, third_party_tools, executes_code, code_sandbox, uses_retrieval, retrieval_access_control, retrieval_ingest_trust, has_memory, memory_controls, citations_display, latency_streaming, output_types, end_user_id, user_feedback, logging_retention, cost_tracking, disclosure, limitations_notice, untrusted_input_handling, human_confirmation, provider_failure, kill_switch, content_filter]
+  vague_or_split: [model_and_provider, pattern, rate_limits, spend_cap]
+  app_lacks_but_catalog_asks: [rate_limits, spend_cap, eval_set, regression_evals, agent_loop_limits, rule_of_two]
+  note: >-
+    The catalog asks for per-user request/token limits and hard spend caps (ai_feature.rate_limits,
+    ai_feature.spend_cap, CR-AI-013, XL-116); Open WebUI ships no built-in per-user quota (only token
+    analytics), and CVE-2026-45667 (unauthenticated memory-embedding endpoint usable for cost abuse) shows
+    the catalog is right to ask. Here the catalog is ahead of the app.
+items:
+  # roles and auth
+  - "Admin -> user_role kind=platform_operator_admin: privileged=true, mfa_required; first sign-up becomes admin"
+  - "User -> user_role kind=end_user: permissions_summary, usage_limits"
+  - "Pending (awaiting approval, DEFAULT_USER_ROLE=pending, custom overlay text) -> feature/sign_up signup_activation_rule (misfit: no admin-approval value)"
+  - "API key principal -> user_role kind=api_client: credential_type=api_key, credential_scopes; feature/api_keys (ENABLE_API_KEY_ENDPOINT_RESTRICTIONS)"
+  - "SCIM client -> user_role kind=service_account; user_role.provisioning_method=api_provisioning_scim"
+  - "Email+password sign-in (ENABLE_PASSWORD_AUTH, ENABLE_LOGIN_FORM) -> feature/sign_in_password: signin_throttling, password_min_length"
+  - "Sign-up on/off (ENABLE_SIGNUP) -> feature/sign_up: signup_allowed_domains, signup_bot_protection"
+  - "Password change form -> feature/password_change"
+  - "OAuth / OIDC (Google, Microsoft, GitHub, generic OIDC), role and group management from claims -> feature/sign_in_oauth: oauth_account_matching, signup_allowed_domains"
+  - "OAuth token exchange endpoint -> action (second sign-in path; misfit XL-AUTH-001)"
+  - "Backchannel logout -> action kind=http_endpoint: authentication, rate_limit"
+  - "LDAP with group creation/management -> feature kind=custom (misfit sign_in_ldap)"
+  - "Trusted header auth from reverse proxy (WEBUI_AUTH_TRUSTED_EMAIL_HEADER) -> feature kind=custom (misfit sign_in_trusted_header)"
+  - "MFA (ENABLE_MFA, trusted-header bypass option) -> feature/mfa: mfa_factors, mfa_enforcement; feature/mfa_recovery"
+  - "Re-authentication for sensitive actions (ENABLE_REAUTHENTICATION) -> feature/step_up_reauth: reauth_required_for"
+  - "Session / JWT lifetime (JWT_EXPIRES_IN, BROWSER_SESSION_MAX_AGE, WEBUI_SECRET_KEY) -> feature/session_management: session_absolute_timeout, session_token_handling"
+  - "Account settings, profile (name, avatar, bio, timezone, status) -> feature/account_settings + feature/profile: profile_fields, profile_avatar"
+  - "Avatar from OAuth picture URL fetched by server -> data_field type=url url_fetched_by_server=true: ssrf_controls; image_processing"
+  # permissions and sharing
+  - "Groups with nested parents -> feature/roles_permissions: permission_matrix, custom_roles"
+  - "Permission categories (workspace, sharing, chat, features, settings) -> feature/roles_permissions: permission_matrix (json)"
+  - "Everyone defaults via USER_PERMISSIONS_* env -> feature.permission_matrix + area_hosting.config_inventory"
+  - "Access grants (resource_type, principal user/group/anyone, read/write) -> data_entity access_grant kind=association (misfit resource_sharing_acl)"
+  - "Teams (share folders, models, knowledge with a group) -> feature/teams_orgs (partial: no tenant isolation, just sharing)"
+  - "Admin access to user workspaces and chats (ENABLE_ADMIN_WORKSPACE_CONTENT_ACCESS) -> area_admin.operator_data_access_audit; screen.personal_data_access_reason"
+  - "Tools Access permission (root-equivalent) -> user_role.privileged (misfit plugin_extensions)"
+  # chat and content
+  - "Chats (message tree with branches, regenerate, continue, edit) -> data_entity chat kind=living: versioning, data_field json"
+  - "Temporary chat / enforce temporary chat -> ai_feature.logging_retention + data_entity.retention_period"
+  - "Multiple models in one chat (side by side) -> ai_feature pattern=parallel"
+  - "Chat share (link) and community sharing -> feature kind=custom (misfit public_share_links)"
+  - "Chat import / export (JSON format) -> feature/data_export: export_format; feature/import_csv (closest, JSON not CSV)"
+  - "Folders (shared model, prompt, knowledge; collaborators) -> data_entity folder: data_field type=reference self-referencing (misfit CR-DATA-101)"
+  - "Comments on chats -> feature/comments: CR-UGC-006..008"
+  - "Prompts library with / commands, history -> data_entity prompt: versioning"
+  - "Notes with pages, links, version history, AI help -> feature/user_generated_content + data_entity note, note_history, note_link"
+  - "Canvas (shared whiteboard with AI help) -> feature/realtime_updates + feature/ai_generation"
+  - "Calendar (CalDAV, publishing, subscriptions) -> feature/calendar_sync: integration category=calendar"
+  - "Channels (team chat with models, members, threads, pins, webhooks) -> feature/messaging_chat + feature/realtime_updates: action.realtime_channel_authz"
+  - "Encrypted channels -> feature/messaging_chat (no slot for end-to-end encryption model)"
+  - "Channel inbound webhooks (channel_webhook) -> feature/inbound_webhooks: action.webhook_signature"
+  - "Files (chat_file, channel_file) -> feature/file_upload: data_field.file_allowed_types, file_malware_scan, file_serving"
+  - "Cloud pickers (Google Drive, OneDrive personal/business) -> feature/connected_accounts: integration auth_method=oauth2_authorization_code_pkce"
+  - "Search across chats -> feature/search: search_permission_filtering"
+  - "Tags, pins, archive -> data_entity fields; feature/bulk_actions (archive all)"
+  - "URL parameters that preconfigure a chat -> screen.deep_link"
+  - "Socket.IO realtime (streaming, presence, collaborative docs) -> action kind=websocket_channel: realtime_auth, realtime_channel_authz, realtime_limits"
+  # AI features
+  - "Chat completion with providers (Ollama, OpenAI-compatible, many base URLs) -> ai_feature: model_and_provider (vague), provider_failure, latency_streaming"
+  - "Provider connections configured at run time (ENABLE_OLLAMA_API, ENABLE_OPENAI_API, per-connection keys) -> integration category=ai_model (misfit integration.runtime_configurable)"
+  - "Direct connections (user's own provider key) -> integration account_scope=per_user_connected: token_storage"
+  - "Custom models / presets (base_model_id, params, meta) -> data_entity model + ai_feature.system_prompt"
+  - "Model access control and hidden models -> misfit ai_feature.model_access_control"
+  - "Router models -> ai_feature pattern=routing"
+  - "Reasoning models (show/hide thinking) -> ai_feature.output_rendering"
+  - "System task models: title, tags, follow-ups, autocomplete, search and retrieval query generation, context compaction -> one ai_feature each (misfit CR-AI-021: nothing prompts listing them)"
+  - "Knowledge bases (knowledge, knowledge_file, knowledge_directory) -> feature/ai_retrieval + ai_feature: retrieval_access_control, retrieval_ingest_trust"
+  - "Document extraction engines (Tika, Docling, OCR providers) -> integration category=other + background_job job_kind=media_processing"
+  - "Embeddings engine and vector DB choice (Chroma, pgvector, Qdrant, Milvus, multitenancy modes) -> data_field type=vector_embedding: embedding_model; area_hosting.backing_services"
+  - "Hybrid search and reranking -> ai_feature.grounding"
+  - "Async embedding / knowledge sync and file retention -> background_job job_kind=search_indexing: retention_rule; CR-AI-007"
+  - "Web search engines + Playwright web loader -> ai_feature tools; integration category=search: ssrf_protection"
+  - "Web search confirmation (ENABLE_WEB_SEARCH_CONFIRMATION) -> ai_feature.human_confirmation"
+  - "Native tool calling, tool permissions (ENABLE_TOOL_PERMISSIONS) -> ai_feature: tools, human_confirmation, authorization_outside_model"
+  - "Built-in tools and tool search -> ai_feature.tools"
+  - "MCP and OpenAPI tool servers -> ai_feature.third_party_tools; integration.user_supplied_urls=true (misfit tool_credential_isolation)"
+  - "Programmatic tool calling, sub-agents, to-dos, timers -> ai_feature pattern=orchestrator_workers: agent_loop_limits; CR-AI-019"
+  - "Skills (instructions + files loaded on demand) -> ai_feature.untrusted_input_handling, retrieval_ingest_trust"
+  - "Functions: pipes, filters, actions; valves (per-function settings, secrets) -> feature kind=custom (misfit plugin_extensions)"
+  - "Tool sandbox (ENABLE_TOOL_SANDBOX, default off) and SAFE_MODE (disable all functions) -> ai_feature.code_sandbox + ai_feature.kill_switch"
+  - "Code interpreter (Pyodide / Jupyter) and code execution -> ai_feature executes_code=true: code_sandbox"
+  - "Open Terminal (model gets a computer) -> ai_feature executes_code=true, pattern=autonomous_agent: code_sandbox, agent_loop_limits"
+  - "Artifacts (HTML/JS previews, versions, sharing) -> ai_feature.output_rendering (misfit active_content_isolation)"
+  - "Mermaid, Vega, KaTeX, SVG rendering of model output -> ai_feature.output_rendering (misfit active_content_isolation)"
+  - "Image generation and edit, video generation -> feature/ai_generation + ai_feature output_types=[image, video]: content_marking"
+  - "Speech to text (local Whisper, cloud engines) -> ai_feature (misfit ai_feature.input_types: audio input not asked)"
+  - "Text to speech and voice calls -> ai_feature output_types=[audio]: disclosure"
+  - "Memory and memory background review -> ai_feature has_memory=true: memory_controls"
+  - "Message ratings, arena mode, leaderboard -> ai_feature.user_feedback, monitoring; data_entity feedback"
+  - "Response watermark (RESPONSE_WATERMARK) -> ai_feature.disclosure / content_marking"
+  - "Forward user info headers to providers (ENABLE_FORWARD_USER_INFO_HEADERS, optional signed JWT) -> ai_feature.end_user_id + ai_feature.pii_in_prompts"
+  - "Ollama model pull/delete from admin -> action exposure=admin_only + ai_feature.model_change_management"
+  - "Automations (prompts on schedule or webhook; automation, automation_run) -> background_job + ai_feature (misfit scheduled_user_automations)"
+  - "Usage and token spend analytics (ENABLE_ADMIN_ANALYTICS) -> ai_feature.cost_tracking"
+  # admin and ops
+  - "Admin panel (users, settings, models, documents, interface) -> feature/admin_console + area_admin.console_scope=built_in_admin_pages"
+  - "Persistent config in DB overriding env (ENABLE_PERSISTENT_CONFIG) -> area_hosting.config_via_env (vague: precedence)"
+  - "Banners -> area_admin.announcement_banner; data_field.rich_text_sanitizer"
+  - "Admin webhook on new sign-up (WEBHOOK_URL) and user webhooks -> feature/outbound_webhooks: integration.user_supplied_urls"
+  - "In-app notifications -> feature/notifications_center + notification channel=in_app"
+  - "Audit logs (AUDIT_LOG_LEVEL, default NONE; file/stdout) -> feature/audit_log + area_observability.audit_log_store, audit_log_retention"
+  - "OpenTelemetry (ENABLE_OTEL) -> area_observability.tracing, otel_service_name"
+  - "Database export by admin (ENABLE_ADMIN_EXPORT) -> feature/data_export + action.reauth_required"
+  - "Storage providers (local, S3, GCS, Azure) -> area_hosting.object_storage"
+  - "Redis for multi-instance websockets and locks -> area_hosting.realtime_hosting, queue_service"
+  - "Version update check and OFFLINE_MODE (no outbound calls) -> misfit area_hosting.self_hosted_release"
+  - "First user becomes admin -> user_role.provisioning_method=seeded_at_setup (misfit CR-SELF-001)"
+  - "Interface translations (many languages) -> area_i18n.launch_languages; feature/language_switcher"
+  - "PWA install -> product.platforms=web"
+  - "Docker / pip install, Helm -> product.deployment_model=self_hosted_by_customer"
+  - "Security policy and vendor disposition pages -> area_security.vuln_disclosure_policy, security_contact"
+  - "Licence and branding rules -> area_privacy_legal.terms_contents (closest)"
+misfits:
+  - type: missing_kind
+    proposed_id: plugin_extensions
+    description: >-
+      Tools and Functions are Python that users with Tools Access or admins write or import from a
+      community site; the server runs it with exec(). The vendor calls the permission equal to shell access
+      and rejected CVE-2026-0766 as by design. Companions the plan should state: who may install (and that
+      the permission is root-equivalent), review or pinning of imported code, sandbox (ENABLE_TOOL_SANDBOX
+      is off by default), where per-plugin secrets (valves) are stored, who may read plugin source
+      (CVE-2026-70491), a safe mode that turns all plugins off (SAFE_MODE), update and removal. custom loses
+      all of this; ai_feature.code_sandbox only covers model-written code.
+    evidence_url: https://docs.openwebui.com/security/vendor-dispositions/cve-2026-0766.md
+    suggested_source: SLSA; OWASP ASVS 5 (secure code loading); practice
+  - type: missing_kind
+    proposed_id: resource_sharing_acl
+    description: >-
+      Records (models, knowledge, prompts, tools, notes, channels, files, folders) carry per-record grants to
+      a user, a group or anyone, with read or write (access_grant table). Companions: who may change grants
+      (owner only?), whether read exposes all fields (CVE-2026-45387 system prompts), inherited access in
+      folders and what write lets you delete (CVE-2026-70494), and that read can never be upgraded to write
+      (CVE-2026-59212). data_entity.ownership_model=shared_between_users plus read_rule is too coarse.
+    evidence_url: https://raw.githubusercontent.com/open-webui/open-webui/main/backend/open_webui/models/access_grants.py
+    suggested_source: NIST SP 800-162; practice
+  - type: missing_kind
+    proposed_id: public_share_links
+    description: >-
+      Chats, notes, artifacts and calendars can be shared publicly (Chats Public Sharing, Open Sharing,
+      community sharing). Companions: who may create links, link entropy, revoke, what a shared chat
+      exposes (attached files: CVE-2026-45671 let shared-chat access delete files), noindex.
+    evidence_url: https://docs.openwebui.com/features/authentication-access/rbac/permissions.md
+    suggested_source: practice
+  - type: missing_kind
+    proposed_id: sign_in_ldap
+    description: >-
+      LDAP sign-in with group creation and management (ENABLE_LDAP, ENABLE_LDAP_GROUP_MANAGEMENT).
+      Companions: TLS, bind account, filter escaping, group sync and removal. Nothing in the catalog mentions LDAP.
+    evidence_url: https://raw.githubusercontent.com/open-webui/open-webui/main/backend/open_webui/config.py
+    suggested_source: OWASP LDAP Injection Prevention Cheat Sheet
+  - type: missing_kind
+    proposed_id: sign_in_trusted_header
+    description: >-
+      Identity taken from a header set by a reverse proxy (WEBUI_AUTH_TRUSTED_EMAIL_HEADER), with an option
+      to skip MFA for it. Companions: accept the header only from the proxy's address, strip it at the edge,
+      what happens if the app is reached directly, MFA bypass decision.
+    evidence_url: https://raw.githubusercontent.com/open-webui/open-webui/main/backend/open_webui/env.py
+    suggested_source: practice; OWASP ASVS 5 (authentication)
+  - type: missing_kind
+    proposed_id: scheduled_user_automations
+    description: >-
+      Users schedule prompts or webhook-triggered runs that call models and tools under their identity
+      (Automations; Metabase has the same shape as subscriptions). Companions: run-time re-check that the
+      owner is still active and still has each permission (CVE-2026-59226: deactivated users kept running
+      scheduled executions), per-user caps on number and frequency, cost per run, failure notice to owner,
+      webhook trigger auth.
+    evidence_url: https://docs.openwebui.com/features/
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: ai_feature.model_access_control
+    description: >-
+      Which roles or groups may use which models, and that the check runs on every path (chat, legacy
+      completions API, arena/router wrappers, direct backend index URLs). Open WebUI has private/group/public
+      models plus BYPASS_MODEL_ACCESS_CONTROL; CVE-2026-59225 (arena wrapper reached restricted models) and
+      CVE-2026-54021 (index URL reached unauthorized Ollama backends). No ai_feature slot asks this.
+    evidence_url: https://raw.githubusercontent.com/open-webui/open-webui/main/backend/open_webui/env.py
+    suggested_source: practice; OWASP Top 10 for LLM Applications (excessive agency / access)
+  - type: missing_slot
+    proposed_id: ai_feature.system_prompt_visibility
+    description: >-
+      Whether users who may use a model may also see its system prompt and configuration, and how the
+      prompt is kept from API responses. ai_feature.system_prompt only asks what it contains and where it is
+      versioned. CVE-2026-45387 and CVE-2026-45351 exposed admin-set system prompts.
+    evidence_url: https://feedly.com/cve/vendors/openwebui
+    suggested_source: OWASP Top 10 for LLM Applications 2025 (LLM07 system prompt leakage)
+  - type: missing_slot
+    proposed_id: ai_feature.active_content_isolation
+    description: >-
+      Where model-generated HTML, JS, SVG, Mermaid, Vega and math are rendered: separate origin or iframe
+      sandbox without allow-same-origin, and whether rendered content may make network requests.
+      ai_feature.output_rendering asks only about encoding. At least seven Open WebUI CVEs (54011, 54013,
+      45346, 70480, 70486, 70492, 87995) are this one decision.
+    evidence_url: https://feedly.com/cve/vendors/openwebui
+    suggested_source: OWASP Top 10 for LLM Applications 2025 (LLM05 improper output handling); HTML iframe sandbox spec
+  - type: missing_slot
+    proposed_id: ai_feature.tool_credential_isolation
+    description: >-
+      How credentials for tool servers are held and passed: per user or shared, per server, which cookies or
+      tokens go to which server, whether user identity is forwarded. CVE-2026-87015: a shared cookie jar
+      leaked session cookies across tool servers. ai_feature.third_party_tools only asks about pinning and review.
+    evidence_url: https://feedly.com/cve/vendors/openwebui
+    suggested_source: MCP specification (authorization, token passthrough); practice
+  - type: missing_slot
+    proposed_id: ai_feature.input_types
+    description: >-
+      What the model takes in (text, images, audio, files, screen). The catalog asks output_types only, but
+      audio input (dictation, voice calls) and images change pii_in_prompts, content_filter scope and
+      retention.
+    evidence_url: https://docs.openwebui.com/features/
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: action.realtime_revalidation
+    description: >-
+      How an open WebSocket or SSE connection is re-checked when the user's token is revoked, role lowered
+      or account disabled. CVE-2026-87014 (demoted admin kept access over an open Socket.IO connection) and
+      CVE-2026-59219 (revoked JWTs still authenticated realtime). action.realtime_auth and
+      feature.role_change_effect cover it only if the answer happens to mention it.
+    evidence_url: https://feedly.com/cve/vendors/openwebui
+    suggested_source: OWASP ASVS 5 (session management, WebSocket)
+  - type: missing_slot
+    proposed_id: feature.permission_combination
+    description: >-
+      Open WebUI permissions are additive: any group or the defaults granting a permission grants it, and
+      groups cannot remove. The plan should state this; permission_matrix does not.
+    evidence_url: https://docs.openwebui.com/features/authentication-access/rbac/permissions.md
+    suggested_source: NIST SP 800-162
+  - type: missing_slot
+    proposed_id: feature.signup_activation_rule value admin_approval
+    description: >-
+      New accounts default to 'pending' until an admin approves (DEFAULT_USER_ROLE=pending). The enum only
+      covers email verification states; waitlist is about batches. Companions: what pending users can reach
+      (CVE-2026-70490: pending users opened terminal WebSockets), admin notice of new sign-ups.
+    evidence_url: https://raw.githubusercontent.com/open-webui/open-webui/main/backend/open_webui/config.py
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: data_entity.cache_key_scope
+    description: >-
+      What a cache of permission-dependent results is keyed by. CVE-2026-59213: the model list cache key was
+      a static value, so per-user model lists were shared across callers.
+    evidence_url: https://feedly.com/cve/vendors/openwebui
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: integration.runtime_configurable
+    description: >-
+      Model providers, vector DBs (Chroma, pgvector, Qdrant, Milvus...), search engines, extraction, image,
+      STT/TTS engines are all chosen by the operator at run time from adapters. integration.provider asks
+      for one company; runtime base URLs also need SSRF thinking.
+    evidence_url: https://raw.githubusercontent.com/open-webui/open-webui/main/backend/open_webui/config.py
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: area_hosting.self_hosted_release (group)
+    description: >-
+      Self-hosted only: version update check, OFFLINE_MODE (no outbound calls, no model auto-download),
+      supported versions, customer-run upgrades and migrations, secret key generation (WEBUI_SECRET_KEY must
+      be set when auth is on). No slot applies to customer-run installs.
+    evidence_url: https://raw.githubusercontent.com/open-webui/open-webui/main/backend/open_webui/env.py
+    suggested_source: NIST SSDF (PW.9, RV.1)
+  - type: missing_rule
+    proposed_id: CR-AI-020
+    description: >-
+      When an ai_feature has a tool or loader that fetches URLs chosen by the model, search results or
+      users (web search, web fetch, headless browser), require integration.ssrf_protection, covering
+      redirects, DNS rebinding, IPv6/NAT64 and sub-resources a headless browser loads. CR-INT-015 fires only
+      if integration.user_supplied_urls is set, and search-result URLs are easy to miss. More than ten Open
+      WebUI SSRF CVEs.
+    evidence_url: https://feedly.com/cve/vendors/openwebui
+    suggested_source: OWASP SSRF Prevention Cheat Sheet
+  - type: missing_rule
+    proposed_id: CR-AI-021
+    description: >-
+      An ai_chat_assistant usually makes hidden extra model calls (title, tags, follow-ups, autocomplete,
+      search-query generation, context compaction, memory review), often to a separate task model or
+      provider. Rule: list each as its own ai_feature so provider_data_terms, pii_in_prompts and cost apply.
+    evidence_url: https://raw.githubusercontent.com/open-webui/open-webui/main/backend/open_webui/config.py
+    suggested_source: practice
+  - type: missing_rule
+    proposed_id: CR-DATA-101
+    description: >-
+      A reference field that points to its own entity (folder parent, message parent, note links) needs a
+      no-cycles rule and a depth limit, enforced on write and assumed on read. CVE-2026-87013, 88000, 88002
+      were loops on cyclic trees. data_entity.integrity_rules is free text and nothing prompts it.
+    evidence_url: https://feedly.com/cve/vendors/openwebui
+    suggested_source: CWE-835 (loop with unreachable exit)
+  - type: missing_rule
+    proposed_id: CR-DATA-100
+    description: >-
+      Regular expressions over user input need a ReDoS decision (timeout, linear engine, input cap).
+      CVE-2026-70493 (regex grep over knowledge files) and CVE-2026-59220.
+    evidence_url: https://feedly.com/cve/vendors/openwebui
+    suggested_source: CWE-1333
+  - type: missing_rule
+    proposed_id: XL-AUTH-001
+    description: >-
+      Crosslink: every sign-in path (password, OAuth callback, OAuth token exchange, LDAP, trusted header,
+      SCIM) applies the same signup_allowed_domains, role assignment and pending-approval rules. CVE-2026-88005
+      and 88006: token exchange skipped the domain allowlist and role management.
+    evidence_url: https://feedly.com/cve/vendors/openwebui
+    suggested_source: OWASP ASVS 5 (authentication)
+  - type: missing_rule
+    proposed_id: CR-SELF-001
+    description: >-
+      Self-hosted apps where the first account becomes admin need race-safe bootstrap on every sign-in path.
+      CVE-2026-45675: TOCTOU race in first-user admin assignment for LDAP and OAuth.
+    evidence_url: https://feedly.com/cve/vendors/openwebui
+    suggested_source: practice
+  - type: missing_link
+    proposed_id: gated_by (action -> feature)
+    description: >-
+      Lets the checker confirm that every action reaching a capability enforces that capability's global
+      switch and per-user permission. Open WebUI repeatedly gated a feature on one endpoint but not another:
+      image generation in legacy completions (CVE-2026-70484), image edit (59227), code execution ignoring
+      the disabled setting (45672), completions not checking tool permissions (45350). With gated_by, a
+      crosslink rule can require every action that calls the same ai_feature or integration to carry the gate.
+    evidence_url: https://feedly.com/cve/vendors/openwebui
+    suggested_source: practice
+  - type: vague_slot
+    proposed_id: ai_feature.model_and_provider
+    description: >-
+      Asks for one exact model id; Open WebUI serves whatever models the operator connects and users pick
+      per chat. Needs allowed providers/models, a default, and who may add more.
+    evidence_url: https://docs.openwebui.com/features/
+    suggested_source: practice
+  - type: vague_slot
+    proposed_id: ai_feature.pattern
+    description: >-
+      One chat feature is a single call, parallel (multi-model), routing (router models) or an agent (tools,
+      sub-agents, terminal) depending on runtime choices. A single enum per ai_feature does not fit; it
+      needs enum_list or one ai_feature per mode.
+    evidence_url: https://docs.openwebui.com/features/
+    suggested_source: practice
+  - type: vague_slot
+    proposed_id: area_hosting.config_via_env
+    description: >-
+      Settings start from env vars but are then stored in the DB and edited in the admin UI, and the DB copy
+      wins (ENABLE_PERSISTENT_CONFIG). The slot does not ask which source wins.
+    evidence_url: https://raw.githubusercontent.com/open-webui/open-webui/main/backend/open_webui/config.py
+    suggested_source: practice (12-factor app, config)
+bug_history:
+  - id_or_title: CVE-2026-0766 Tool source passed to exec() by low-privilege users (rejected as by design)
+    url: https://docs.openwebui.com/security/vendor-dispositions/cve-2026-0766.md
+    summary: Saving a Tool runs its Python on the server; the vendor says the permission is shell-equivalent and off by default.
+    covered_by: null
+    proposed: plugin_extensions kind (who may install; root-equivalent permission flagged; sandbox)
+  - id_or_title: CVE-2026-59225 arena wrapper bypasses model access; CVE-2026-54021 index URL reaches unauthorized Ollama backends
+    url: https://feedly.com/cve/vendors/openwebui
+    summary: Model restrictions enforced on the main path only.
+    covered_by: null
+    proposed: ai_feature.model_access_control
+  - id_or_title: CVE-2026-45387 / CVE-2026-45351 system prompts exposed to group-read and regular users
+    url: https://feedly.com/cve/vendors/openwebui
+    summary: Admin-set model system prompts leaked through read access and request responses.
+    covered_by: null
+    proposed: ai_feature.system_prompt_visibility
+  - id_or_title: SSRF series in web fetch and loaders (CVE-2026-45401, 54018, 54020, 70479, 87996, 88001)
+    url: https://feedly.com/cve/vendors/openwebui
+    summary: Redirects, DNS rebinding and headless-browser sub-resources reached internal addresses.
+    covered_by: [integration.user_supplied_urls, integration.ssrf_protection, CR-INT-015]
+    proposed: CR-AI-020 so the protection is prompted for AI fetch tools, plus enum_list of required checks
+  - id_or_title: Arbitrary file IDs attached to chats or models (CVE-2026-54010, 54009, 54012, 70487)
+    url: https://feedly.com/cve/vendors/openwebui
+    summary: Client-supplied file and knowledge references not checked against read access before reaching the model.
+    covered_by: [ai_feature.retrieval_access_control, action.object_authz_rule, CR-DATA-020, CR-AI-006]
+    proposed: null
+  - id_or_title: Model-output rendering XSS (CVE-2026-54011 Mermaid, 45346 SVG, 70492 KaTeX, 87995 / 70486 iframe sandbox)
+    url: https://feedly.com/cve/vendors/openwebui
+    summary: Rendered model output and previews ran script in the app's origin.
+    covered_by: null
+    proposed: ai_feature.active_content_isolation
+  - id_or_title: CVE-2026-87014 demoted admin keeps realtime access; CVE-2026-59219 revoked JWTs still authenticate realtime
+    url: https://feedly.com/cve/vendors/openwebui
+    summary: Open Socket.IO connections not re-checked after role change or revocation.
+    covered_by: [feature.role_change_effect, action.realtime_auth]
+    proposed: action.realtime_revalidation (make the re-check its own slot)
+  - id_or_title: CVE-2026-59226 deactivated users keep running scheduled model executions
+    url: https://feedly.com/cve/vendors/openwebui
+    summary: Scheduled automations did not re-check owner status at run time.
+    covered_by: null
+    proposed: scheduled_user_automations kind (owner re-check at run time)
+  - id_or_title: CVE-2026-88005 / 88006 OAuth token exchange skips domain allowlist and role management; CVE-2026-45675 first-user admin race
+    url: https://feedly.com/cve/vendors/openwebui
+    summary: A second sign-in path missed policies the main path applied; first-admin assignment raced.
+    covered_by: null
+    proposed: XL-AUTH-001 + CR-SELF-001
+  - id_or_title: Access-grant escalations (CVE-2026-59212 read upgraded to write, 45345 change access on others' models, 70494 inherited folder write deletes owner's subtree)
+    url: https://feedly.com/cve/vendors/openwebui
+    summary: Per-record sharing grants were changeable or stronger than intended.
+    covered_by: null
+    proposed: resource_sharing_acl kind
+  - id_or_title: Capability gate missing on alternate endpoints (CVE-2026-70484, 59227, 45672, 45350)
+    url: https://feedly.com/cve/vendors/openwebui
+    summary: Image generation, image edit, code execution and tool permissions checked on one endpoint but not others.
+    covered_by: null
+    proposed: gated_by link + crosslink rule
+  - id_or_title: CVE-2026-45667 unauthenticated memory embedding endpoint enables cost abuse
+    url: https://feedly.com/cve/vendors/openwebui
+    summary: An endpoint that calls the embedding model needed no sign-in.
+    covered_by: [action.authentication, action.public_reason, action.cost_quota, CR-DATA-025, CR-DATA-033, XL-DATA-001, XL-066]
+    proposed: null
+verdict: >-
+  Open WebUI is the AI-heavy test the catalog needed, and the ai_feature slots hold up well: retrieval access
+  control, ingest trust, tools, human confirmation, code sandbox, memory controls, citations, end-user id,
+  provider data terms and cost tracking all have clear answers. The catalog is ahead of the app on usage
+  limits and spend caps, which Open WebUI does not build in. The gaps are where an AI app becomes a platform.
+  (1) Model governance: no slot for who may use which model on every path, or who may see a preset's system
+  prompt. (2) Rendering untrusted model output: output_rendering covers encoding but not origin isolation,
+  and that one decision accounts for at least seven XSS CVEs. (3) Extensibility: server-run Python plugins,
+  MCP/OpenAPI tool servers and their credentials need a plugin_extensions kind and a credential-isolation
+  slot. (4) Sharing: per-record grants and public links need kinds. (5) Enforcement consistency: the most
+  common Open WebUI bug is a check present on one endpoint and missing on another (sign-in paths,
+  capability toggles, realtime sockets). A gated_by link plus crosslink rules would let a program catch this
+  without AI. Of 12 bug-history items, 4 are covered by existing slots or rules and 8 need the proposals above.

@@ -1,0 +1,529 @@
+app: Moodle LMS
+repo: https://github.com/moodle/moodle
+docs_urls:
+- https://docs.moodle.org/
+- https://github.com/moodle/moodle/tree/MOODLE_500_STABLE
+- https://moodle.org/security/
+- https://packagist.org/packages/moodle/moodle/advisories
+status: complete
+notes: docs.moodle.org could not be fetched in this session (blocked); facts taken from MOODLE_500_STABLE source (lib/db/install.xml, mod/quiz and mod/assign schemas, auth/classes/digital_consent.php, tool_dataprivacy)
+  and moodle.org security pages.
+items_mapped: 86
+mapping_sample:
+- 'role: editing teacher in one course, student in another -> user_role tenant_scope=per_partition + partition_role_combination (partial; context inheritance and overrides have no slot)'
+- 'role: parent/mentor in student''s user context -> user_role kind=parent_guardian: record_scope (no slot for what a parent sees, linking or rights transfer at majority)'
+- 'feature: MFA with factors and SMS -> feature/mfa: mfa_factors, mfa_recovery (enrol before MFA complete: no rule)'
+- 'feature: digital age of consent -> feature/age_gate: age_gate_method, age_gate_minimal_data (per-country age map: no slot)'
+- 'feature: site policies, accept on behalf of minors -> feature/terms_acceptance + parental_consent: parental_consent_method'
+- 'feature: data requests with DPO approval -> feature/privacy_requests: privacy_requests_authorized_agents, privacy_requests_records'
+- 'feature: forums with digests and post-by-email -> feature/comments + inbound_email + notification channel=email'
+- 'feature: feedback activity anonymous mode -> feature/forms_surveys: forms_anonymity_promise'
+- 'feature: BigBlueButton -> feature/video_conferencing: video_room_access, video_recording_retention'
+- 'feature: report builder scheduled reports -> feature/export_reports + user_automations: export_formula_injection, owner_recheck'
+- 'feature: plugin install from admin UI -> feature/plugin_extensions: extension_install_source, extension_isolation'
+- 'ai_feature: AI placements (summarise, explain, generate) -> ai_feature: output_rendering, disclosure, rate_limits'
+- 'ai_feature: students-at-risk analytics -> ai_feature high_risk_domain=education: high_risk_human_review'
+- 'client_app: Moodle App offline -> client_app: offline_behaviour, local_data_store, background_tasks'
+- 'feature: quiz / assignment / gradebook / enrolment / groups / LTI / SCORM / competencies -> NO KIND (see misfits)'
+items:
+- 'role: site administrator -> user_role kind=platform_operator_admin: privileged, mfa_required, audited_actions'
+- 'role: manager (category/site context) -> user_role kind=tenant_admin: tenant_scope=per_partition; MISFIT scoped_role_assignment (category-level scope)'
+- 'role: course creator -> user_role kind=tenant_member: permissions_summary; assigned_by'
+- 'role: editing teacher (per course) -> user_role kind=tenant_admin?: tenant_scope=per_partition, partition_role_combination; VAGUE user_role.kind'
+- 'role: non-editing teacher (marks, cannot edit) -> user_role: field_restrictions, record_scope; MISFIT group_partitioning (teacher outside any group)'
+- 'role: student -> user_role kind=end_user: age_range (can be minors), record_scope=own_records_only'
+- 'role: guest (course guest access, optional password) -> user_role kind=anonymous_visitor: unauthenticated_actions_reason'
+- 'role: parent/mentor assigned in a student''s user context -> user_role kind=parent_guardian: record_scope; MISFIT guardian_observer_access'
+- 'role: privacy officer (DPO, handles data requests) -> user_role kind=support_agent: audited_actions; area_privacy_legal.dpo_required'
+- 'role: LTI-launched external user (auto-provisioned from platform) -> user_role provisioning_method=api_provisioning_scim? VAGUE; MISFIT lti_interop'
+- 'role: web service client (token per user per service) -> user_role kind=api_client: credential_type=personal_access_token, credential_scopes'
+- 'feature: email-based self-registration with confirmation -> feature/sign_up + email_verification: signup_ban_evasion'
+- 'feature: manual accounts and bulk upload users CSV -> feature/import_csv + data_migration: import_duplicate_rule, import_error_report'
+- 'feature: OAuth 2 services (Google, Microsoft, custom issuers) -> feature/sign_in_oauth + account_linking: oauth account matching'
+- 'feature: LDAP, CAS, Shibboleth/SAML auth plugins -> feature/sign_in_ldap, sign_in_enterprise_sso'
+- 'feature: password policy, lockout threshold, password history -> feature/sign_in_password: area_security password slots'
+- 'feature: MFA (TOTP, WebAuthn, email, SMS, IP range, trusted device) -> feature/mfa + mfa_recovery: mfa_factors; MISFIT missing_rule partial-auth (CVE-2025-3634)'
+- 'feature: digital age of consent verification (age + country form, per-country age map) -> feature/age_gate: age_gate_method; MISFIT feature.age_gate_country_thresholds'
+- 'feature: site policies with versioning, acceptance on behalf of minors by parent -> feature/terms_acceptance + parental_consent: terms_acceptance; MISFIT guardian_observer_access.act_on_behalf'
+- 'feature: data requests (export, delete) with DPO approval queue -> feature/privacy_requests + data_export + account_deletion: privacy_requests_authorized_agents'
+- 'feature: data registry (purposes, categories, retention per context level) and expired-context deletion -> area_privacy_legal.retention_schedule + background_job retention_delete; MISFIT data_entity.retention_trigger
+  value from_container_end'
+- 'feature: session handling, log in as (impersonation) -> feature/session_management + impersonation: impersonation_controls'
+- 'entity: course categories (nested) -> data_entity: access_inherited_from; product.tenancy_model=nested_tenants VAGUE'
+- 'entity: course (format, visibility, start/end dates, custom fields) -> data_entity + feature/teams_orgs (org_term=course): org_isolation; MISFIT course_enrolment.course_lifecycle'
+- 'entity: context (system, category, course, module, block, user) -> data_entity access_inherited_from; MISFIT scoped_role_assignment (no context-tree slots or link)'
+- 'feature: roles, capabilities, per-context overrides, prohibit, switch role, role renaming -> feature/roles_permissions: permission_matrix, custom_roles; MISFIT scoped_role_assignment'
+- 'feature: enrolment methods (manual, self with key, guest, cohort sync, meta link, paid via enrol_fee, LTI, database, flat file) -> NO KIND; MISFIT course_enrolment'
+- 'feature: cohorts (site/category user sets) and cohort sync -> feature/teams_orgs? VAGUE; MISFIT course_enrolment.enrol_methods'
+- 'feature: groups and groupings, group modes (none, separate, visible), hidden groups -> NO KIND (scoped_by link only); MISFIT group_partitioning'
+- 'feature: course request/approval -> feature/approval_workflow'
+- 'feature: course reset (end of term), course copy, recycle bin -> feature/trash_restore + bulk_actions; MISFIT course_archive_backup_restore'
+- 'feature: course backup and restore (.mbz with or without user data), automated backups -> NO KIND; MISFIT course_archive_backup_restore'
+- 'feature: assignment (due/cut-off dates, extensions, overrides, team submission, submission statement, marking workflow and allocation, blind marking, annotate PDF feedback, attempts/reopen) -> feature/file_upload
+  + user_generated_content; MISFIT coursework_submission_marking'
+- 'feature: grade penalties for late submission (grade/penalty/duedate) -> NO SLOT; MISFIT coursework_submission_marking.late_penalty_rule'
+- 'feature: quiz (time limit, grace period, open/close, attempts, grading method, navigation, review options, overrides, access rules: password, IP subnet, Safe Exam Browser, delay between attempts, offline
+  mobile attempts) -> NO KIND; MISFIT online_assessment'
+- 'feature: question bank with versions, categories, random questions, import/export (GIFT, Moodle XML) -> data_entity versioning=full_version_history + import_csv; MISFIT online_assessment.question_bank_versioning'
+- 'feature: quiz statistics and item analysis -> feature/dashboard_analytics: dashboard_metric_definitions'
+- 'feature: forums (types, subscriptions, digests, ratings, post-by-email, private replies, Q&A posting rule, grading of forum) -> feature/comments + messaging_chat + inbound_email + reactions; forum ratings
+  visibility (MSA-25-0058) partly covered'
+- 'feature: workshop (peer assessment with allocation, assessment of assessments, anonymity of reviewers) -> NO KIND; MISFIT peer_review_assessment'
+- 'feature: lesson, wiki, glossary, database activity, book, page -> feature/user_generated_content + content_publishing'
+- 'feature: feedback/survey activity with anonymous mode -> feature/forms_surveys: forms_anonymity_promise'
+- 'feature: choice (single question poll) -> feature/polls_voting'
+- 'feature: SCORM packages, H5P activity and content bank, IMS content package -> NO KIND (plugin_extensions/file_upload are the wrong shape); MISFIT learning_content_packages'
+- 'feature: external tool (LTI 1.3 Advantage consumer: deep linking, AGS grades, NRPS roster) -> feature/connected_accounts? wrong shape; MISFIT lti_interop'
+- 'feature: publish course or activity as LTI tool (enrol_lti) -> feature/oauth_authorization_server? partial; MISFIT lti_interop.lti_role'
+- 'feature: BigBlueButton meetings and recordings -> feature/video_conferencing: video_room_access, video_recording_retention, video_recording_consent'
+- 'feature: gradebook (categories, aggregation, weights, scales, letters, outcomes, hidden/hidden-until, locked, overridden, grade history, import/export, regrade) -> NO KIND; MISFIT gradebook'
+- 'feature: advanced grading methods (rubric, marking guide, checklist) -> NO SLOT; MISFIT coursework_submission_marking.grading_method'
+- 'feature: plagiarism API (Turnitin, Urkund/Ouriginal plugins) -> integration + NO KIND; MISFIT originality_checking'
+- 'feature: activity and course completion, restrict access (date, grade, completion, group, profile field) -> NO KIND; MISFIT completion_conditional_release'
+- 'feature: competency frameworks, learning plans and templates, evidence, course competency ratings -> NO KIND; MISFIT competency_tracking'
+- 'feature: badges (criteria, Open Badges 2.1 backpack export, endorsements, expiry) -> feature/badges_achievements: badge_grant_rule, badge_revocation; MISFIT verifiable_credentials'
+- 'feature: calendar (site, category, course, group, user events) and timeline -> feature/calendar_sync (export iCal) + custom; event audience check (CVE-2024-33996) generic authz'
+- 'feature: messaging (1:1, group conversations, contact requests, privacy setting who can message) -> feature/messaging_chat: chat_dm_eligibility; MISFIT missing_rule minors safeguarding'
+- 'feature: notification preferences per provider and processor (web, email, mobile push) -> feature/notifications_center + push_notifications'
+- 'feature: communication subsystem (Matrix rooms per course/group) -> integration category=messaging + feature/messaging_chat'
+- 'feature: SMS gateways (AWS SNS) for MFA codes -> feature/sms_messaging + integration category=sms_voice'
+- 'feature: comments, blogs, tags, global search (Solr/Elastic) -> feature/comments, user_generated_content, search: search permission filtering'
+- 'ai_feature: AI subsystem placements (generate text, generate image, summarise, explain) with providers (OpenAI, Azure, Ollama) and AI usage policy acceptance -> ai_feature: disclosure, output_rendering
+  (MSA-25-0053), provider; MISFIT ai_feature.usage_policy_acceptance vague vs disclosure'
+- 'ai_feature: analytics models (students at risk of dropping out, no teaching) with predictions and actions -> ai_feature high_risk_domain=education + ai_classification: high_risk_human_review'
+- 'feature: report builder custom reports with audiences and scheduled emailing -> feature/export_reports + user_automations: export_formula_injection (MSA-25-0055 covered)'
+- 'feature: logs, live logs, event monitoring rules -> feature/audit_log: audit_log_retention; course logs group filter (MSA-25-0038) MISFIT group_partitioning'
+- 'feature: site administration, admin presets, feature toggles, maintenance mode -> feature/admin_console + feature_flags: product.operational_modes'
+- 'feature: plugins directory install from admin UI, upgrade -> feature/plugin_extensions: extension_install_source, extension_integrity'
+- 'feature: payments subsystem (PayPal gateway, paid enrolment, paid course) -> feature/payments_one_time + area_billing'
+- 'feature: antivirus scanning of uploads (ClamAV) -> data_field.file_malware_scan'
+- 'feature: user tours, accessibility toolkit (Brickfield) for authored course content -> feature/onboarding; MISFIT area_accessibility.authoring_tool_support'
+- 'feature: language packs and language import -> feature/language_switcher + area_i18n'
+- 'feature: MoodleNet share and repositories (Google Drive, OneDrive) -> feature/connected_accounts'
+- 'feature: portfolios (export to external portfolio) -> feature/data_export (partial)'
+- 'feature: inbound message handlers (reply by email to forum) -> feature/inbound_email'
+- 'action: external functions / web services (REST, AJAX), tokens, per-function capability checks -> action kind=http_endpoint: tenant_scoping, rate_limit; enforces link (many IDOR advisories)'
+- 'client_app: Moodle App (iOS/Android) with offline mode, push via Airnotifier, offline quiz attempts -> client_app kind=ios_app/android_app: offline_behaviour, local_data_store, credential_storage'
+- 'background_job: cron scheduled tasks and adhoc tasks (notifications, analytics, backups, grade regrade, enrolment expiry, expired contexts, quiz overdue close, plagiarism polling, search index) -> background_job:
+  trigger_type, manual_control, idempotency'
+- 'service_component: cron runner, MUC cache stores (Redis), file system/object storage, document converter (unoconv/Google), Solr -> service_component: network_exposure, caller_auth'
+- 'entity: user (+ custom profile fields, ID number) -> data_entity contains_personal_data: data_field.personal_data, field_restrictions'
+- 'entity: role_assignments (user, role, context, component) -> data_entity; MISFIT scoped_role_assignment'
+- 'entity: user_enrolments (status, timestart, timeend) -> data_entity; MISFIT course_enrolment'
+- 'entity: grade_items / grade_grades / grade_grades_history -> data_entity versioning=full_version_history; MISFIT gradebook'
+- 'entity: quiz_attempts, question_attempts and steps -> data_entity append_only; MISFIT online_assessment'
+- 'entity: assign_submission, assign_grades, assign_user_mapping (blind marking pseudonyms), assign_overrides -> data_entity; MISFIT coursework_submission_marking'
+- 'entity: competency_usercomp, competency_evidence -> data_entity; MISFIT competency_tracking'
+- 'entity: tool_dataprivacy_request, ai_policy_register, ai_action_register -> data_entity kind=chronicle'
+- 'notification: assignment submitted/graded, due-date and late notices, quiz attempt notices, forum digests, enrolment expiry, badge awarded, new sign-in notice, data request status -> notification: channel,
+  addressed_to; MISFIT notification.recipient_status_recheck'
+- 'area: legal for schools (FERPA, COPPA via school consent, state student privacy laws, UK Children''s Code) -> area_privacy_legal.laws_that_apply; MISFIT missing enum values and FERPA slots'
+- 'area: accessibility (WCAG 2.1 AA statement, accessible editors) -> area_accessibility.target_standard, statement_url'
+misfit_counts:
+  missing_node_type: 0
+  missing_kind: 15
+  missing_slot: 10
+  missing_rule: 6
+  missing_link: 2
+  vague_slot: 5
+misfits:
+- type: missing_kind
+  proposed_id: course_enrolment
+  description: 'People join a time-bounded learning space (course, class, cohort program) through one or more enrolment methods, each with its own role, window and status. Teams/invitations do not prompt
+    for: enrolment windows, suspended vs removed, method precedence, keys, expiry and what happens to grades on unenrol. SLOTS: feature.enrol_methods (enum_list manual, self_open, self_with_key, guest_access,
+    cohort_sync, meta_link, paid, lti, external_db, roster_sync_sis); feature.enrol_key_policy (key strength, group keys, brute-force limit, rotation); feature.enrol_window (start/end per enrolment, what
+    the learner sees after end); feature.enrol_status_effect (what suspended vs ended vs removed users keep: grades, submissions, forum posts, messages); feature.enrol_unenrol_data (unenrol keeps or deletes
+    grades; recover grades on re-enrol); feature.enrol_capacity (max enrolled, waitlist); feature.enrol_default_role (role given per method); feature.enrol_expiry_notice (who is told before access ends);
+    feature.enrol_auth_completion (enrolment allowed only after full sign-in incl. MFA and policy acceptance); feature.course_lifecycle_end (after course end date: read-only, hidden, reset, archived, retention
+    start). COMPANIONS: self_with_key -> action.rate_limit on key entry (should); paid -> area_billing + refunds (must); enrol_window -> background_job (expiry) + notification (should); enrol_status_effect
+    -> data_entity.access_change_effects on every course-scoped entity (must); roster_sync_sis or cohort_sync -> integration.sync_delete_propagation (should); course_lifecycle_end -> data_entity.retention_trigger
+    (should).'
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/enrol
+  suggested_source: IMS OneRoster 1.2 (enrolment/class/term model); practice
+- type: missing_kind
+  proposed_id: scoped_role_assignment
+  description: 'Roles are assigned at a node of a container tree (site > category > course > activity, plus a user''s own context for mentors) and inherit downward, with per-node capability overrides (allow,
+    prevent, prohibit), local role renames, ''switch role to'' view-as, and a matrix of which roles may assign/override/switch which. roles_permissions (permission_matrix, custom_roles, role_change_effect)
+    and user_role.tenant_scope=per_partition assume one flat scope. SLOTS: feature.role_scope_levels (ordered list of container levels where roles can be assigned); feature.role_inheritance (does a role
+    at a parent apply to children; can a child block it); feature.role_override_model (allow/prevent/prohibit and which wins; is prohibit absolute); feature.role_assign_matrix (which role may assign, override,
+    switch to or view which roles); feature.role_view_as (can a teacher view as a student; which data changes during view-as and how writes are blocked); feature.role_local_rename (can a container rename
+    a role, and do audit logs show the real role); feature.role_assignment_expiry (time-limited assignments); feature.role_change_revalidation (how caches, sessions, tokens and scheduled jobs pick up a
+    removed capability). COMPANIONS: role_override_model -> check.security_scope has authz_matrix per level (must); role_assign_matrix -> user_role.privileged_grant_confirmation for any role with capabilities
+    to assign (should); role_change_revalidation -> action.realtime_revalidation + background_job.owner_recheck (must). Links: needs missing_link user_role scoped_to data_entity.'
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/lib/accesslib.php
+  suggested_source: NIST RBAC (INCITS 359-2012) hierarchical RBAC; OWASP ASVS 5.0 V8.2
+- type: missing_kind
+  proposed_id: group_partitioning
+  description: 'Inside one container, members are split into groups (and groupings of groups) and each activity runs in a group mode: no groups, separate groups (members see only their group''s work) or
+    visible groups (see others, act in own). Groups can be hidden or members-only. Every report, log, export, notification, search result, web service and AI summary must apply the same group filter; that
+    is where Moodle keeps getting advisories. scoped_by link exists but no kind prompts for modes, hidden groups or users who belong to no group. SLOTS: feature.group_modes (enum_list none, separate, visible);
+    feature.group_mode_forced (is the container mode forced on every activity); feature.group_visibility (visible to all, only to members, hidden from members); feature.group_no_group_users (what staff
+    or students in no group see: all groups, nothing, or only their own work); feature.groupings (can an activity be limited to a grouping); feature.group_self_selection (can learners pick or switch groups,
+    with limits); feature.group_filter_surfaces (list of every report, export, log view, notification, calendar, search and API that must apply the group filter); feature.group_change_effect (what a moved
+    member keeps and loses). COMPANIONS: group_modes has separate -> crosslink: every reads/shows of a group-scoped entity carries enforces (error) (must); group_visibility = hidden -> group names hidden
+    from member lists, autocomplete and APIs (must); group_filter_surfaces -> check.security_scope object_level_authz per surface (should).'
+  evidence_url: https://moodle.org/security/index.php?o=3&p=9 (MSA-25-0038, MSA-25-0039); https://packagist.org/packages/moodle/moodle/advisories (CVE-2025-62400, CVE-2025-26526, CVE-2022-40316)
+  suggested_source: practice; OWASP ASVS 5.0 V8.2.2 (object-level access)
+- type: missing_kind
+  proposed_id: coursework_submission_marking
+  description: 'Learners submit work against a deadline and staff mark it: due and cut-off dates, per-person or per-group extensions and overrides, drafts vs final submit, attempts and reopen rules, team
+    submission, an academic-integrity statement, marking workflow (in marking, ready for release, released), marker allocation, anonymous (blind) marking with an identity reveal step, rubric or marking
+    guide, annotated feedback, late penalties. file_upload and user_generated_content prompt none of it. SLOTS: feature.submission_deadlines (due, cut-off, grading due; time zone of the deadline); feature.submission_extensions
+    (who grants per-person extensions and overrides; caps); feature.submission_finality (drafts allowed; submit locks; can staff revert to draft); feature.submission_attempts (number and reopen rule: manual,
+    until pass); feature.submission_statement (integrity declaration text and record of acceptance); feature.team_submission (one per group, all members must confirm, members in no group); feature.marking_workflow_states
+    (states and who may release); feature.marker_allocation (who marks whom; second marking or moderation); feature.anonymous_marking (pseudonym scheme; when and by whom identities are revealed; surfaces
+    that must hide identity); feature.late_penalty_rule (penalty formula, cap, recalculated on extension); feature.grading_method (simple points, scale, rubric, marking guide) and feature.feedback_types.
+    COMPANIONS: anonymous_marking -> crosslink every screen/action/notification/export/log that returns submission or grade fields hides user identity until reveal (must, Moodle CVE-2025-67857 and CVE-2025-3628);
+    submission_deadlines -> notification (reminder) + area_i18n time zone (should); late_penalty_rule -> gradebook recalculation rule (should); submission_extensions -> audit_log (should); submission_statement
+    -> action.non_repudiation (should).'
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/mod/assign/db/install.xml
+  suggested_source: practice; QAA UK Quality Code (assessment); 34 CFR 99 (education records)
+- type: missing_kind
+  proposed_id: online_assessment
+  description: 'Timed, auto-marked tests drawn from a versioned question bank: open and close times, time limit enforced on the server with grace period and overdue handling, attempts and grading method,
+    free vs sequential navigation enforced on the server, per-person or per-group overrides (extra time and attempts as disability accommodations), when results and right answers are released, access rules
+    (password, IP range, lockdown browser such as Safe Exam Browser, delay between attempts), autosave, offline attempts from the mobile app, regrade after a question fix, item statistics. SLOTS: feature.assessment_time_limit
+    (limit, grace period, overdue action: auto-submit, grace then submit, never; enforced server-side); feature.assessment_window (open, close, time zone); feature.assessment_attempts (count, grading method
+    highest/average/first/last, delay between); feature.assessment_navigation (free or sequential, server-enforced); feature.assessment_review_release (which of marks, right answers, feedback are shown
+    when: during, immediately after, later while open, after close); feature.assessment_overrides (per-person/group time and attempt changes for accommodations; who may set); feature.assessment_access_rules
+    (password, IP subnets, lockdown browser, proctoring); feature.question_bank_versioning (versions, which version an attempt uses, regrade on edit); feature.assessment_randomisation (shuffled questions/answers,
+    random draws per attempt, fairness across attempts); feature.assessment_autosave_offline (autosave interval; offline attempts and how a late sync is timed); feature.assessment_integrity_signals (what
+    is logged about an attempt and who sees it). COMPANIONS: assessment_time_limit -> area_accessibility.session_timeout_warning + assessment_overrides (must, WCAG 2.2.1 Timing Adjustable as accommodation);
+    assessment_review_release -> crosslink every action returning question attempts honours review options (must, CVE-2018-1044); assessment_navigation = sequential -> check server-side enforcement (must,
+    CVE-2022-40208); assessment_access_rules has proctoring -> ai_feature high_risk_domain=education + EU AI Act Annex III 3(d) review (legal_conditional); assessment_autosave_offline -> client_app.offline_behaviour
+    (should).'
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/mod/quiz/db/install.xml
+  suggested_source: WCAG 2.2 SC 2.2.1; EU AI Act Annex III point 3; IMS QTI 3.0 (item model)
+- type: missing_kind
+  proposed_id: gradebook
+  description: 'A per-container grade ledger: grade items from activities plus manual items, categories with aggregation (mean, weighted, natural sum, highest, mode), weights and extra credit, scales, letter
+    boundaries, outcomes, hidden and hidden-until grades, locked grades, overrides of calculated grades, a full grade history, import and export, release to learners, passback to a student information system,
+    and recalculation when anything upstream changes. No kind or slot covers grade release, hiding or history; data_entity.versioning is generic. SLOTS: feature.grade_aggregation (methods allowed, empty
+    grades counted or excluded, rounding and decimal places); feature.grade_scales_letters (scales and letter boundaries, per container or site); feature.grade_visibility (hidden, hidden-until date, released
+    by workflow; which surfaces respect it); feature.grade_locking (who can lock, effect on recalculation and imports); feature.grade_override (can a calculated grade be overridden, shown as such); feature.grade_history
+    (every change kept with who, when, old/new, reason); feature.grade_recalculation (triggers: weight, item, penalty, extension changes; synchronous or queued; who is told); feature.grade_import_export
+    (formats, matching key, preview, conflicts with locked grades); feature.grade_passback (to SIS or LTI platform; final vs running grade; when sent); feature.grade_student_view (what a learner sees: rank,
+    range, percentage, feedback, course total). COMPANIONS: grade_visibility -> crosslink every reader of grade data (reports, APIs, mobile, notifications, calendar, analytics, AI) enforces hidden state
+    (must, CVE-2025-32045, CVE-2021-20184); grade_history -> audit_log + data_entity.append_only (must where FERPA amendment rights apply); grade_import_export -> action.export_formula_injection (must);
+    grade_passback -> integration + idempotency (should); laws_that_apply has ferpa -> grade data is an education record (legal_conditional).'
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/lib/db/install.xml (grade_items, grade_grades_history)
+  suggested_source: 34 CFR 99.20-99.22 (FERPA amendment); 1EdTech LTI AGS 2.0; practice
+- type: missing_kind
+  proposed_id: originality_checking
+  description: 'Submitted work is sent to a third-party similarity or AI-writing detector (Turnitin, Ouriginal, Copyleaks) through a plugin API, and a report and score come back. Needs: what is sent (text,
+    files, learner name and email or a pseudonym), notice to learners, whether learners see their report, whether the work is stored in the vendor''s global repository and how to opt out, when it runs (on
+    submit, on due date), resubmission rules, human review before any misconduct finding, retention at the vendor, and appeal. ai_classification and integration slots don''t prompt the education-specific
+    duties. SLOTS: feature.originality_data_sent (fields sent; pseudonymised or not); feature.originality_student_notice (where and when learners are told); feature.originality_report_visibility (learner
+    sees score/report: never, after due date, immediately); feature.originality_repository (vendor keeps a copy for future matching: yes/no/per course; opt-out; deletion on request); feature.originality_trigger
+    (on submit, on due date, manual); feature.originality_ai_detection (AI-writing scores used or not; caution text; never sole evidence); feature.originality_misconduct_process (human review, learner hears
+    the evidence, appeal path); feature.originality_vendor_terms (DPA; school-official terms under FERPA; data location). COMPANIONS: originality_checking -> integration with personal_data_sent and processor_dpas
+    (must); -> appeals kind for misconduct decisions (should); originality_ai_detection = used -> ai_feature high_risk_domain=education + high_risk_human_review (must); product.youngest_user_band in teens/children
+    -> parental notice (legal_conditional).'
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/lib/plagiarismlib.php
+  suggested_source: 34 CFR 99.31(a)(1)(i)(B) (school official exception); GDPR Art 13, 22; practice
+- type: missing_kind
+  proposed_id: lti_interop
+  description: 'The app launches or is launched by other learning tools over 1EdTech LTI 1.3 / Advantage: as platform (adds external tools) and/or as tool (publishes its content). Needs registration (dynamic
+    or manual), platform/tool key pairs and JWKS rotation, OIDC third-party login with state and nonce, what identity is shared (name, email, roles) per tool, deep linking, Assignment and Grade Services,
+    Names and Role Provisioning (roster sharing), who may add tools (site admin preconfigured vs teacher ad hoc), course-level restrictions, legacy LTI 1.1 sunset. oauth_authorization_server and connected_accounts
+    are the wrong shape. SLOTS: feature.lti_role (platform, tool, both); feature.lti_versions (1.3 only, 1.1 legacy until date); feature.lti_registration (dynamic registration, manual; who approves); feature.lti_keys
+    (key generation, JWKS URL, rotation, revocation); feature.lti_launch_security (state, nonce, replay window, iframe vs new window, cookie handling in third-party iframes); feature.lti_privacy (name,
+    email, roles, custom params shared per tool; default off); feature.lti_tool_scope (who can add a tool, where it is available); feature.lti_services (AGS, NRPS, deep linking enabled per tool); feature.lti_user_provisioning
+    (as tool: auto-create accounts, match on which claim, role mapping). COMPANIONS: lti_privacy -> integration.personal_data_sent + processor_dpas (must); lti_services has NRPS -> roster is personal data
+    shared with vendor (must); lti_keys -> area_security.key_management (should); lti_launch_security -> check security_scope (should); lti_role has tool -> sign_in rules for launched users (should).'
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/mod/lti/service/gradebookservices
+  suggested_source: 1EdTech LTI 1.3 Core and LTI Advantage (AGS 2.0, NRPS 2.0, Deep Linking 2.0), 1EdTech Security Framework 1.0
+- type: missing_kind
+  proposed_id: learning_content_packages
+  description: 'Teachers upload packaged interactive content (SCORM 1.2/2004, H5P, IMS Content Package, xAPI/cmi5) that runs its own HTML/JS inside the app and writes tracking data (score, completion, time,
+    suspend data) back. Needs runtime isolation (separate origin or sandboxed iframe), allowed library updates (H5P libraries are code), tracking data model, attempt and grading rules, package validation.
+    plugin_extensions assumes admins installing code; file_upload assumes inert files. SLOTS: feature.package_standards (enum_list scorm_1_2, scorm_2004, h5p, ims_cp, xapi, cmi5, ims_common_cartridge);
+    feature.package_runtime_isolation (separate origin, sandboxed iframe flags, CSP); feature.package_library_policy (who may install or update H5P libraries; pinned versions); feature.package_tracking_model
+    (which data is stored: score, completion, time, interactions; size limits); feature.package_attempts_grading (attempt count, which attempt grades); feature.package_validation (manifest checks, path
+    limits, zip bombs); feature.package_external_lrs (xAPI statements sent to an external learning record store, with which identity). COMPANIONS: package_runtime_isolation -> area_security.origin_isolation
+    (must); package_validation -> data_field.archive_handling (must); package_library_policy -> plugin_extensions.extension_who_may_install (should); package_external_lrs -> integration personal_data_sent
+    (should).'
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/mod/scorm/db/install.xml
+  suggested_source: ADL SCORM 2004 4th Ed; ADL xAPI 2.0 (IEEE 9274.1.1-2023); cmi5
+- type: missing_kind
+  proposed_id: completion_conditional_release
+  description: 'Progress tracking and gated release: each activity has completion criteria (viewed, submitted, passing grade, manual tick), the container has completion criteria, and content is released
+    only when conditions hold (date, grade range, completion of another item, group, profile field, AND/OR sets), either hidden entirely or shown greyed with the condition. Every path to the content (API,
+    mobile, search, calendar, overview cards) must apply the same condition. SLOTS: feature.completion_criteria (per item kinds of criteria); feature.completion_manual_override (can staff mark complete;
+    audited); feature.container_completion (criteria and what completion triggers: certificate, badge, enrolment in next course); feature.release_conditions (enum_list date, grade, completion, group, profile_field,
+    other); feature.release_display (hidden vs shown with condition text); feature.release_enforcement_surfaces (every path that must evaluate the condition); feature.completion_recalculation (when criteria
+    change after people completed); feature.completion_data_retention. COMPANIONS: release_conditions -> crosslink every reader of gated content enforces release (must, CVE-2025-62393 overview fragment);
+    container_completion -> verifiable_credentials or badges (should); completion_recalculation -> background_job (should).'
+  evidence_url: https://moodle.org/security/index.php?o=3&p=9 (MSA-25-0041)
+  suggested_source: practice; IMS Caliper 1.2 (assessment/learning events)
+- type: missing_kind
+  proposed_id: competency_tracking
+  description: 'Skills frameworks with scales and proficiency, linked to courses and activities, learner evidence of prior learning, learning plans built from templates and assigned to cohorts, reviewer
+    workflow, ratings by teachers, and sharing of a learner''s competency profile with mentors. Badges cover awards, not frameworks or plans. SLOTS: feature.competency_framework_source (authored, imported
+    CASE/CSV); feature.competency_scale (scale values, proficient threshold); feature.competency_links (which activities and courses rate which competencies; rating on completion); feature.learning_plan_templates
+    (assignment to cohorts; due dates); feature.learning_plan_review (who reviews, states); feature.competency_evidence (types; who may add; files); feature.competency_visibility (who sees a learner''s
+    plan and ratings: self, teachers in linked courses, mentors). COMPANIONS: competency_visibility -> enforces on every API returning user competencies (must, MSA-24-0051); competency_evidence -> file_upload
+    (should).'
+  evidence_url: https://moodle.org/mod/forum/discuss.php?d=464554
+  suggested_source: 1EdTech CASE 1.0 (Competencies and Academic Standards Exchange)
+- type: missing_kind
+  proposed_id: verifiable_credentials
+  description: 'Certificates and digital badges that a third party can verify outside the app: issuer identity and keys, Open Badges 2.x/3.0 or W3C Verifiable Credentials format, hosted or signed assertions,
+    recipient identity (hashed email), verification URL, expiry and revocation lists, backpack or wallet export, PDF certificate with a verification code. badges_achievements is about in-app profile badges.
+    SLOTS: feature.credential_format (open_badges_2, open_badges_3_vc, pdf_with_code, w3c_vc); feature.credential_issuer_identity (issuer profile, keys, rotation); feature.credential_recipient_identity
+    (hashed email, salt); feature.credential_verification (public verify page or endpoint; what it reveals); feature.credential_expiry; feature.credential_revocation (revocation list or status; reason shown);
+    feature.credential_export (backpacks, wallets, LinkedIn); feature.credential_award_rule_check (criteria evaluated on actual role/state at award time). COMPANIONS: credential_verification -> public page
+    without personal data beyond what the learner chose (should); credential_revocation -> notification to recipient (should); credential_award_rule_check -> check (should, CVE-2025-67856).'
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/badges/classes/badge.php
+  suggested_source: 1EdTech Open Badges 3.0; W3C Verifiable Credentials Data Model 2.0
+- type: missing_kind
+  proposed_id: guardian_observer_access
+  description: 'A parent, guardian or mentor is linked to one or more learners and sees their progress, grades, attendance or messages, and may act for them (accept policies, consent). Needs: how links
+    are made and verified, what each observer sees, whether the learner is told, custody or protective-order restrictions, and that rights move to the learner at majority or on entering postsecondary education
+    (FERPA eligible student). parental_consent covers COPPA consent only; parent_guardian role kind has no slots. SLOTS: feature.observer_link_method (staff-assigned, invite code from school, SIS sync);
+    feature.observer_verification (how the adult''s authority is checked); feature.observer_visible_data (grades, submissions, messages, attendance, calendar; per data type); feature.observer_actions (accept
+    policies or consent on behalf, message teachers, excuse absences); feature.observer_restrictions (custody limits, court orders; who records them); feature.observer_rights_transfer (at age 18 or postsecondary
+    enrolment; what changes automatically); feature.observer_learner_notice (is the learner told who observes them); feature.observer_audit (observer views logged). COMPANIONS: observer_rights_transfer
+    -> background_job on birthday or enrolment change (legal_conditional, FERPA 34 CFR 99.5); observer_visible_data -> enforces on every grade/submission reader (must); observer_actions has consent -> terms_acceptance
+    records who accepted for whom (must).'
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/blocks/mentees/version.php; https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/admin/tool/policy/accept.php
+  suggested_source: 34 CFR 99.3 and 99.5 (FERPA parent and eligible student); COPPA 16 CFR 312.5
+- type: missing_kind
+  proposed_id: course_archive_backup_restore
+  description: 'Users with a staff role export a whole space (course with activities, files, settings, optionally user data, grades and logs) into an archive and restore or copy it elsewhere, including
+    on another site. The restore parses a large structured archive into server objects and paths: Moodle had RCE and local-file-include advisories through crafted backups. area_reliability is about operator
+    DR; data_export is per-user; import_csv is rows. SLOTS: feature.space_archive_scope (content only vs with user data, anonymise option); feature.space_archive_who (roles allowed to back up, restore,
+    copy; with user data needs higher right); feature.space_archive_validation (schema validation, no serialized objects, path containment, size limits); feature.space_archive_cross_site (restore of archives
+    from other sites or versions allowed?); feature.space_archive_retention (automated backups kept how long, where, encrypted?); feature.space_archive_personal_data (archives count as copies for erasure
+    and retention). COMPANIONS: space_archive_validation -> data_field.archive_handling + data_field.file_parser_isolation (must, MSA-26-0001, CVE-2024-34002/34003); space_archive_personal_data -> background_job.retention_scope
+    (must); space_archive_scope with user data -> audit_log (should).'
+  evidence_url: https://moodle.org/security/index.php?o=3&p=7 (MSA-26-0001); https://moodle.org/security/index.php?o=3&p=8 (MSA-24-0013, MSA-24-0014)
+  suggested_source: OWASP ASVS 5.0 V1.5 (safe deserialization), V5.3 (file paths)
+- type: missing_kind
+  proposed_id: peer_review_assessment
+  description: 'Participants review and grade each other''s submissions (Moodle workshop; also conference paper review, code review courses): allocation (manual, random, scheduled, self-review), reviewer
+    anonymity in both directions, assessment forms, grading of the quality of assessments, phases with switch times, conflict of interest. forms_surveys and approval_workflow are not this. SLOTS: feature.peer_allocation
+    (method, reviews per submission, include own); feature.peer_anonymity (author hidden, reviewer hidden, until when); feature.peer_phases (setup, submission, assessment, evaluation, closed; scheduled
+    switching); feature.peer_assessment_form (accumulative, rubric, comments only); feature.peer_grading_of_assessments (how reviewer quality affects their grade); feature.peer_conflicts (same group exclusions,
+    conflict of interest); feature.peer_abuse_handling (offensive reviews hidden, reported). COMPANIONS: peer_anonymity -> crosslink identity fields hidden on every surface (must); peer_abuse_handling ->
+    reporting_abuse (should).'
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/mod/workshop/db/install.xml
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: area_privacy_legal.laws_that_apply (enum values ferpa, ppra, us_state_student_privacy, uk_childrens_code)
+  description: 'The derived law list has no education privacy laws, so a school-facing plan never asks FERPA questions (directory information, school-official contract terms, record of disclosures, amendment
+    rights), PPRA (surveys about protected topics need parent consent/opt-out), state student-privacy laws (California SOPIPA, NY Education Law 2-d: no targeted ads, no selling, deletion on request of the
+    school) or the UK Age Appropriate Design Code. Trigger: product.serves_schools = true (new product slot) or youngest_user_band below 18 with educational purpose.'
+  evidence_url: https://www.ecfr.gov/current/title-34/subtitle-A/part-99
+  suggested_source: 34 CFR Part 99 (FERPA); 34 CFR Part 98 (PPRA); Cal. Bus. & Prof. Code 22584 (SOPIPA); ICO Age Appropriate Design Code
+- type: missing_slot
+  proposed_id: product.serves_schools
+  description: Whether the product is sold to or run by schools, districts or universities on behalf of learners. Switches on FERPA/state student-privacy rules, school-as-controller (app is processor),
+    procurement accessibility (Section 508/EN 301 549) and parental rights.
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/auth/classes/digital_consent.php
+  suggested_source: 34 CFR 99.31; practice
+- type: missing_slot
+  proposed_id: area_privacy_legal.ferpa_directory_information
+  description: Which user fields the institution designates as directory information (name, photo, email, enrolment) and how a learner's opt-out is honoured across participant lists, profile pages, messaging
+    search, autocomplete and APIs. In Moodle these surface through participants page, user identity fields and user search.
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/lib/db/install.xml
+  suggested_source: 34 CFR 99.37
+- type: missing_slot
+  proposed_id: area_privacy_legal.education_record_disclosure_log
+  description: Record of each disclosure of a learner's education record to a third party (LTI tool, originality vendor, analytics provider) with party and legitimate interest, kept with the record. No
+    slot or rule prompts a disclosure log.
+  evidence_url: https://www.ecfr.gov/current/title-34/subtitle-A/part-99/subpart-D/section-99.32
+  suggested_source: 34 CFR 99.32
+- type: missing_slot
+  proposed_id: feature.age_gate_country_thresholds
+  description: Moodle's digital age of consent takes age and country and compares against a per-country map (agedigitalconsentmap, default * 16 with overrides). age_gate_method and area_privacy_legal.gdpr_child_consent_age
+    hold one value; a global product needs the country table and where the country comes from.
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/auth/classes/digital_consent.php
+  suggested_source: GDPR Art 8(1) (member states may set 13-16)
+- type: missing_slot
+  proposed_id: notification.recipient_status_recheck
+  description: At send time, is the recipient still eligible (account active, enrolment not suspended/ended, still in the group, still holds the role)? Moodle sent quiz messages to suspended users (CVE-2025-62394).
+    Existing rechecks cover the author/owner (owner_recheck, scheduled_send_permission_recheck), not the recipient.
+  evidence_url: https://packagist.org/packages/moodle/moodle/advisories (CVE-2025-62394)
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: data_entity.retention_trigger (enum value from_container_end)
+  description: 'Learner data in a course is usually kept for N years after the course end date (Moodle data registry: retention per context with ''expired contexts'' deleted after course end + retention,
+    with DPO approval). retention_trigger has from_creation, from_last_activity, from_account_closure, from_final_status, fixed_legal_period, from_parent_record_deletion but not ''from end date of the containing
+    space'', and no slot for approval before bulk expiry deletion.'
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/admin/tool/dataprivacy/classes/expired_contexts_manager.php
+  suggested_source: GDPR Art 5(1)(e); practice
+- type: missing_slot
+  proposed_id: area_privacy_legal.retention_expiry_approval
+  description: Does an expiry deletion of whole containers wait for a named person (DPO) to approve, and can a container be flagged to protect it (legal hold, ongoing appeal)? Moodle's expired contexts
+    need approval and support 'protected' purposes.
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/admin/tool/dataprivacy/classes/expired_contexts_manager.php
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: area_accessibility.authoring_tool_support
+  description: 'When staff or users author content shown to others (course pages, quizzes, forums), does the editor help them make it accessible: accessibility checker, alt-text prompts for every media
+    type, heading structure, contrast warnings, caption upload for video, and a report of inaccessible content across courses (Moodle Brickfield toolkit)? authored_content_alt_text covers only alt text
+    in posts.'
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/admin/tool/brickfield/version.php
+  suggested_source: W3C ATAG 2.0 Part B (B.2.1-B.3.1)
+- type: missing_slot
+  proposed_id: ai_feature.usage_policy_acceptance
+  description: Must a user accept an AI usage policy before any AI placement works, is the acceptance recorded per user (Moodle ai_policy_register), and what do minors or users who decline see? ai_feature.disclosure
+    is a notice, not a recorded acceptance gate.
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/ai/classes/manager.php
+  suggested_source: EU AI Act Art 4 (AI literacy) and Art 50; practice
+- type: missing_rule
+  proposed_id: R-EDU-MFA-ENROL (feature/mfa -> no state-changing action before all factors pass)
+  description: 'Moodle let users self-enrol in courses after the password step and before the second factor (CVE-2025-3634). No rule says a session that has passed only some factors may do nothing but finish
+    sign-in. Proposed rule: when feature.kind = ''mfa'' require slot feature.mfa_partial_session_scope (''Which requests may a half-signed-in session make?'') answered ''none except completing the factor
+    and signing out''.'
+  evidence_url: https://packagist.org/packages/moodle/moodle/advisories (CVE-2025-3634)
+  suggested_source: OWASP ASVS 5.0 V6.3 (MFA), V7.2
+- type: missing_rule
+  proposed_id: R-EDU-MINOR-CONTACT (messaging_chat or comments when youngest_user_band below adults -> safeguarding controls)
+  description: 'When minors use messaging and adults (teachers, other users) can contact them, a plan must state who may message a minor, whether 1:1 adult-minor chats are visible to staff or blocked, report
+    paths, and retention for safeguarding review. Moodle has a messaging privacy setting (who can message me: site, course members, contacts). chat_dm_eligibility asks who may message whom but nothing triggers
+    it from the minors facts.'
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/lib/db/install.xml (message_conversations, message_users_blocked)
+  suggested_source: ICO Age Appropriate Design Code std 7 and 11; UK KCSIE (safeguarding in schools); practice
+- type: missing_rule
+  proposed_id: R-EDU-HIDDEN-GRADES (gradebook hidden/hidden-until -> enforces on every reader)
+  description: 'Crosslink: any action, screen, notification, export, mobile endpoint, calendar or AI feature that reads grade data must carry an enforces link to the grade entity whose rule includes hidden
+    state. Three Moodle advisories (CVE-2025-32045, CVE-2021-20184, CVE-2024-43429) are grade reports or fetch functions ignoring hidden or visibility flags.'
+  evidence_url: https://packagist.org/packages/moodle/moodle/advisories
+  suggested_source: OWASP ASVS 5.0 V8.2.2
+- type: missing_rule
+  proposed_id: R-EDU-ANON-SURFACES (anonymous marking or anonymous feedback -> identity hidden on URLs, search, filters, exports, logs, notifications)
+  description: Moodle leaked student identities in anonymous assignments through user ids in URLs (CVE-2025-67857) and through submissions search (CVE-2025-3628). forms_anonymity_promise covers form metadata
+    only. A rule should require listing every surface that returns or filters by user identity and stating how each masks it until reveal.
+  evidence_url: https://moodle.org/security/index.php?o=3&p=7 (MSA-25-0061)
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: R-EDU-AIACT-PROCTOR (ai_feature monitoring tests or assigning grades -> EU AI Act high-risk duties; emotion recognition banned in education)
+  description: ai_feature.high_risk_domain=education exists, but no rule names the EU AI Act Annex III point 3 uses (admission, evaluating learning outcomes, steering the learning process, monitoring prohibited
+    behaviour during tests) or the Art 5(1)(f) ban on emotion recognition in education. Moodle analytics (at-risk prediction) and proctoring plugins sit here.
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/admin/tool/analytics/version.php
+  suggested_source: EU AI Act (Reg. 2024/1689) Art 5(1)(f), Annex III(3)
+- type: missing_rule
+  proposed_id: R-EDU-AWARD-ACTUAL-STATE (rule-based awards check the actual role or state, not a proxy capability)
+  description: 'Badges with a role criterion were awarded to users who did not hold the role because the check used a capability (CVE-2025-67856). Rule for badges_achievements/verifiable_credentials: badge_grant_rule
+    must name the source of truth checked at award time, with a test that a near-miss user is refused.'
+  evidence_url: https://moodle.org/security/index.php?o=3&p=7 (MSA-25-0060)
+  suggested_source: practice
+- type: missing_link
+  proposed_id: scoped_to (user_role -> data_entity)
+  description: A role is held in a particular container (course, category, activity, user) and inherits to its children. user_role.tenant_scope=per_partition is one enum on the role, so the checker cannot
+    verify that an action allowed_for 'teacher' checks the teacher role in the record's own course rather than anywhere. Needed for every course-scoped advisory (IDOR on recently accessed courses, badges
+    lists, recipients).
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/lib/accesslib.php
+  suggested_source: NIST RBAC hierarchical roles
+- type: missing_link
+  proposed_id: visible_after (data_entity|data_field -> action|background_job|data_field)
+  description: 'Some records become visible to a role only after an event: grades after marking workflow ''released'', quiz right answers after close, anonymous identities after reveal, activity after a
+    completion condition. enforces says a reader applies access rules but cannot say which release event the checker must find on the path. Lets XL check that every reader of quiz review data or grades
+    refers to the release gate.'
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/mod/assign/db/install.xml (workflowstate, revealidentities)
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: user_role.kind
+  description: Teacher is tenant_admin in one course and the same person is a student (end_user) in another; course creator, manager and non-editing teacher fit none of the enum values cleanly. The enum
+    assumes kind is a property of the person, not of a person-in-container assignment.
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/lib/accesslib.php
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: product.tenancy_model
+  description: Moodle has one site, nested categories, and courses as membership spaces; categories are not tenants and courses are not orgs with owners. Neither shared_teams_or_orgs nor nested_tenants
+    fits; course could be a partition (scoped_by) but has its own enrolment.
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/lib/db/install.xml (course_categories, course, context)
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: area_privacy_legal.gdpr_child_consent_age
+  description: One number cannot hold a per-country table; also unclear whether it should hold the institution's own consent age (schools often rely on school consent rather than the learner's).
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/auth/classes/digital_consent.php
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: feature.ugc_visibility_levels
+  description: 'Course content visibility is: visible, hidden, available but not shown on course page (stealth), restricted by condition, limited to group or grouping. The enum (public, unlisted, signed_in_only,
+    followers_only, group_or_channel_members, mentioned_only, private_draft) has no enrolled-members or stealth value.'
+  evidence_url: https://github.com/moodle/moodle/blob/MOODLE_500_STABLE/lib/db/install.xml (course_modules.visible, visibleoncoursepage)
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: feature.forms_anonymity_promise
+  description: For Moodle feedback activities, anonymity must hold also against teachers and group-mode filters, and response deletion must respect separate groups (CVE-2025-26526); the slot asks about
+    captured metadata, not who can see or delete responses.
+  evidence_url: https://packagist.org/packages/moodle/moodle/advisories (CVE-2025-26526)
+  suggested_source: practice
+bug_history:
+- id_or_title: MSA-25-0061 / CVE-2025-67857 User IDs exposed in URLs with anonymous submissions; CVE-2025-3628 identities revealed through submissions search
+  url: https://moodle.org/security/index.php?o=3&p=7 ; https://packagist.org/packages/moodle/moodle/advisories
+  summary: With blind marking on, user ids stayed in URLs, and search on the submissions page matched student names.
+  covered_by: null
+  proposed: coursework_submission_marking.anonymous_marking + R-EDU-ANON-SURFACES (list every surface incl. URLs, search, filters).
+- id_or_title: CVE-2025-32045 Hidden grades shown to users without permission on some grade reports (also CVE-2021-20184, CVE-2024-43429)
+  url: https://packagist.org/packages/moodle/moodle/advisories
+  summary: Some grade reports and grade fetch functions ignored hidden grade state or user visibility.
+  covered_by:
+  - data_entity.read_rule
+  - link:enforces
+  proposed: gradebook.grade_visibility + R-EDU-HIDDEN-GRADES crosslink (generic read_rule does not name hidden/hidden-until as a state every reader must honour).
+- id_or_title: MSA-25-0038/0039 (CVE-2025-62436, CVE-2025-62437) Logs and feedback results ignored Separate Groups; CVE-2025-62400 hidden group names exposed
+  url: https://moodle.org/security/index.php?o=3&p=9 ; https://packagist.org/packages/moodle/moodle/advisories
+  summary: Course logs and feedback results showed all groups, including to teachers in no group; hidden group names were visible.
+  covered_by:
+  - link:scoped_by
+  proposed: group_partitioning (group_filter_surfaces, group_no_group_users, group_visibility) + crosslink enforces for group-scoped entities.
+- id_or_title: CVE-2022-40208 Students could bypass sequential navigation during a quiz attempt
+  url: https://packagist.org/packages/moodle/moodle/advisories
+  summary: Sequential navigation was enforced only in the UI.
+  covered_by:
+  - action.step_order
+  proposed: online_assessment.assessment_navigation with server-side check; action.step_order is close but nothing triggers it for assessments.
+- id_or_title: CVE-2018-1044 Privilege escalation in quiz web services
+  url: https://packagist.org/packages/moodle/moodle/advisories
+  summary: Quiz web services let users get attempt data they should not.
+  covered_by:
+  - link:enforces
+  - feature.permission_matrix
+  proposed: online_assessment.assessment_review_release + visible_after link.
+- id_or_title: CVE-2025-3634 Self enrolment available before completing second factor with MFA enabled
+  url: https://packagist.org/packages/moodle/moodle/advisories
+  summary: After password, before MFA, a user could self-enrol.
+  covered_by: null
+  proposed: 'R-EDU-MFA-ENROL: feature.mfa_partial_session_scope; course_enrolment.enrol_auth_completion.'
+- id_or_title: MSA-26-0001 / CVE-2026-26045 RCE via file restore; MSA-24-0013/0014 (CVE-2024-34002/34003) LFI via modified feedback/workshop backup
+  url: https://moodle.org/security/index.php?o=3&p=7 ; https://moodle.org/security/index.php?o=3&p=8
+  summary: Crafted restore content led to remote code execution, and modified activity backups could include local files.
+  covered_by:
+  - data_field.archive_handling
+  - data_field.file_parser_isolation
+  proposed: 'course_archive_backup_restore.space_archive_validation (no slot fires: archive_handling only applies to file fields, not to a restore feature).'
+- id_or_title: MSA-25-0060 / CVE-2025-67856 Badges with role criterion awarded to non-holders
+  url: https://moodle.org/security/index.php?o=3&p=7
+  summary: Award check used a capability, not the role.
+  covered_by:
+  - feature.badge_grant_rule
+  proposed: R-EDU-AWARD-ACTUAL-STATE.
+- id_or_title: CVE-2025-62394 Quiz-related messages sent to inactive/suspended users
+  url: https://packagist.org/packages/moodle/moodle/advisories
+  summary: Notifications ignored the recipient's suspended enrolment.
+  covered_by: null
+  proposed: notification.recipient_status_recheck; course_enrolment.enrol_status_effect.
+- id_or_title: MSA-25-0055 / CVE-2025-67851 Formula injection in CSV/Excel exports (and MSA-25-0053 XSS via AI responses)
+  url: https://moodle.org/security/index.php?o=3&p=7
+  summary: Exports could carry spreadsheet formulas; AI provider output was rendered unsanitised.
+  covered_by:
+  - action.export_formula_injection
+  - CR-DATA-074
+  - ai_feature.output_rendering
+  proposed: null
+bug_history_counts:
+  total: 10
+  covered: 1
+  partly: 6
+  not_covered: 3
+verdict: 'The catalog describes Moodle''s generic platform well (sign-in incl. LDAP/OAuth/MFA, privacy requests, terms, plugins, forums, chat, video meetings, AI output handling, exports, client app, jobs)
+  but has no vocabulary for the education domain itself: of ~86 parts, about 30 map to ''no kind''. Fifteen new feature kinds are needed, the most load-bearing being online_assessment, coursework_submission_marking,
+  gradebook, course_enrolment, group_partitioning and scoped_role_assignment; most Moodle advisories are exactly these: hidden grades, separate-groups filters, blind-marking identity leaks, quiz navigation/review
+  leaks. Two structural gaps sit below the kinds: roles are scoped to a container tree (needs a scoped_to link and inheritance/override slots) and records become visible only after a release event (visible_after
+  link). The legal layer lacks education laws (FERPA, PPRA, state student privacy, UK Children''s Code), per-country consent ages, observer/parent access with rights transfer at majority, and minors'' contact
+  safeguards. No new node type is needed.'

@@ -1,0 +1,185 @@
+# Round 3 fixes by reviser a (law values, enum extensions and pointers to the new kinds).
+round: r3
+group: a
+fixes:
+- op: set
+  target: slot
+  id: area_privacy_legal.laws_that_apply
+  path: enum_values
+  value:
+  - glba
+  - cfpb_1033
+  - psd2
+  - info_blocking
+  - cfr42_part2
+  reason: 'Round 3 (Firefly III, OpenEMR tests): add glba, cfpb_1033, psd2, info_blocking, cfr42_part2 (enum lists are unioned).'
+- op: set
+  target: slot
+  id: area_privacy_legal.laws_that_apply
+  path: derive_rules
+  value:
+  - value: gdpr
+    when: product.regions_served in ['eu', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true
+  - value: uk_gdpr
+    when: product.regions_served in ['uk', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true
+  - value: ccpa_cpra
+    when: product.regions_served in ['us_ca', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true
+      and (product.us_privacy_thresholds in ['ca_revenue_over_threshold', 'ca_100k_consumers', 'ca_half_revenue_from_selling_or_sharing', 'unsure'] or product.org_size = 'large')
+  - value: us_state_privacy
+    when: product.regions_served in ['us_tx', 'us_ut', 'us_other', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data
+      = true and (product.us_privacy_thresholds in ['state_law_consumer_volume', 'unsure'] or product.org_size = 'large')
+  - value: caloppa
+    when: product.regions_served in ['us_ca', 'global'] and product.audience has 'consumer' and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data
+      = true
+  - value: coppa
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and
+      product.processes_personal_data = true and (product.youngest_user_band = 'children_under_13' or product.child_directed in ['mixed_audience', 'primarily_children'])
+  - value: gdpr_child_consent
+    when: product.regions_served in ['eu', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true and
+      product.youngest_user_band in ['children_under_13', 'teens_13_15']
+  - value: hipaa
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.handles_health_data = true and area_privacy_legal.hipaa_role in ['covered_entity',
+      'business_associate', 'unsure']
+  - value: tcpa
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and (product.sends_sms = true or exists feature.kind in ['sms_messaging', 'automated_voice_calls'])
+  - value: can_spam
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.sends_marketing_messages = true
+  - value: ca_auto_renewal
+    when: product.regions_served in ['us_ca', 'global'] and product.audience has 'consumer' and (product.has_free_trial_or_auto_renewal = true or exists feature.kind = 'subscriptions')
+  - value: eu_vat_oss
+    when: product.regions_served in ['eu', 'global'] and product.audience has 'consumer' and product.paid = true
+  - value: dsa
+    when: product.regions_served in ['eu', 'global'] and (product.hosts_user_content = true or exists feature.kind in ['user_generated_content', 'comments', 'messaging_chat',
+      'content_publishing']) and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'
+  - value: uk_osa
+    when: product.regions_served in ['uk', 'global'] and (product.hosts_user_content = true or exists feature.kind in ['user_generated_content', 'comments', 'messaging_chat',
+      'content_publishing']) and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'
+  - value: eaa
+    when: product.regions_served in ['eu', 'global'] and product.audience has 'consumer' and not product.org_size = 'individual_or_micro' and product.eu_consumer_service_sector
+      in ['ecommerce', 'ebooks', 'consumer_banking', 'electronic_communications', 'passenger_transport', 'audiovisual_media_access']
+  - value: ada_title_ii
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.audience has 'public_sector'
+  - value: us_breach_notification
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and
+      (product.has_accounts = true or exists data_entity.contains_personal_data = true or product.handles_financial_data = true or product.handles_health_data = true)
+  - value: dmca_safe_harbor
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and (product.hosts_user_content = true or exists feature.kind in ['user_generated_content',
+      'comments', 'messaging_chat', 'content_publishing']) and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'
+  - value: eu_ai_act
+    when: product.regions_served in ['eu', 'global'] and (product.has_ai_features = true or exists node_type = 'ai_feature')
+  - value: app_store_age_laws
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'global'] and (product.platforms has 'ios' or product.platforms has 'android')
+  - value: eu_consumer_rights
+    when: product.regions_served in ['eu', 'global'] and product.audience has 'consumer' and product.paid = true
+  - value: eu_price_indication
+    when: product.regions_served in ['eu', 'global'] and product.audience has 'consumer' and exists feature.kind in ['promotions', 'price_lists', 'product_catalog']
+  - value: us_gift_card_rule
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.audience has 'consumer' and exists feature.kind in ['stored_value',
+      'gift_purchases']
+  - value: ftc_mail_order
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and exists feature.kind in ['shipping', 'checkout_cart']
+  - value: us_biometric
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and (exists ai_feature.biometric_identification = true or product.handles_special_category_data
+      has 'biometric_for_identification')
+  - value: pipeda
+    when: product.regions_served in ['canada', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true
+  - value: lgpd
+    when: product.regions_served in ['brazil', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true
+  - value: au_privacy_act
+    when: product.regions_served in ['australia', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data =
+      true and (not product.org_size = 'individual_or_micro' or product.handles_health_data = true or product.sells_or_shares_personal_data = true)
+  - value: dpdp
+    when: product.regions_served in ['india', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true
+  - value: other_country_privacy_review
+    when: product.regions_served in ['other', 'global'] and not area_privacy_legal.legal_role_scope = 'operators_operate_installs' and product.processes_personal_data = true
+  - value: glba
+    note: US users and handles_financial_data (many personal finance apps are financial institutions under the FTC rule)
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.handles_financial_data = true and not area_privacy_legal.legal_role_scope
+      = 'operators_operate_installs'
+  - value: cfpb_1033
+    note: bank_feed_sync with US users; check the rule status
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and exists feature.kind = 'bank_feed_sync' and not area_privacy_legal.legal_role_scope
+      = 'operators_operate_installs'
+  - value: psd2
+    note: bank_feed_sync with EU users; UK open banking follows the UK Payment Services Regulations 2017
+    when: product.regions_served in ['eu', 'global'] and exists feature.kind = 'bank_feed_sync' and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'
+  - value: info_blocking
+    note: applies to the developer of self-hosted certified software too, so no operators_operate_installs exclusion
+    when: area_privacy_legal.info_blocking_actor in ['health_care_provider', 'certified_health_it_developer', 'health_information_network']
+  - value: cfr42_part2
+    note: substance use disorder records held in the US
+    when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.handles_health_data = true and exists feature.consent_sensitive_segments
+      has 'substance_use_part2'
+  reason: 'Round 3 (Firefly III, OpenEMR tests): full list = the list in fixes_r3_c.yaml (round-3 review fixes) + glba, cfpb_1033, psd2, info_blocking, cfr42_part2, so it is
+    a superset of that list.'
+- op: set
+  target: slot
+  id: integration.category
+  path: enum_values
+  value:
+  - financial_data_aggregator
+  - clinical_network
+  reason: 'Round 3 (Firefly III bank feeds; OpenEMR e-prescribing and lab interfaces): categories the new companion rules point at.'
+- op: set
+  target: kind
+  id: subscriptions
+  path: description
+  value: The product sells recurring plans to its own customers (renewal, dunning, cancellation). For tracking bills a user pays to others, use expected_payments.
+  reason: 'Round 3 Firefly III test vague_slot: subscriptions was picked for a bill tracker and pulled billing companions.'
+- op: set
+  target: slot
+  id: feature.multiplayer_netcode
+  path: applies_when
+  value: feature.kind = 'multiplayer_session' and not feature.multiplayer_turn_structure in ['turn_based_clocked', 'turn_based_correspondence', 'turn_based_untimed']
+  reason: 'Round 3 Lichess test vague_slot: tick rate and latency compensation do not fit turn-based games; those use game_time_controls and game_clock_authority.'
+- op: set
+  target: slot
+  id: feature.multiplayer_anti_cheat
+  path: guidance
+  value: One-line summary of detection layers and penalties. When results feed ratings, boards or tournaments, add a feature of kind fair_play_enforcement, which holds signals,
+    decision authority, sanctions, repair for other players, evidence retention and disclosure. Client anti-tamper must be disclosed in privacy notices if it scans the device.
+  reason: 'Round 3 Lichess test vague_slot: one text slot carried five facts; point to the new kind.'
+- op: set
+  target: slot
+  id: area_distribution.builtin_backup_restore
+  path: guidance
+  value: Summary only. When users back up and restore through the product itself, add a feature of kind backup_restore, which asks schedule, locations, encryption, key custody,
+    restore paths and version compatibility.
+  reason: 'Round 3 Home Assistant test vague_slot: user-facing backup questions fell to one text slot.'
+- op: set
+  target: slot
+  id: area_i18n.week_and_calendar
+  path: applies_when
+  value: exists feature.kind in ['scheduling_booking', 'calendar_sync', 'budgeting', 'recurring_records', 'expected_payments']
+  reason: 'Round 3 Firefly III test: budget periods, recurring records and bill due dates depend on week start and calendar rules too.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_automatic_logoff
+  path: applies_when
+  value: area_privacy_legal.laws_that_apply has 'hipaa' or (product.handles_health_data = true and product.deployment_model = 'self_hosted_by_customer')
+  reason: 'Round 3 OpenEMR test (CR-HEALTH-SELFHOSTED-001): self-hosted EHR software must still build automatic logoff, encryption, emergency access and audit review tools
+    for its covered-entity operators.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_encryption
+  path: applies_when
+  value: area_privacy_legal.laws_that_apply has 'hipaa' or (product.handles_health_data = true and product.deployment_model = 'self_hosted_by_customer')
+  reason: 'Round 3 OpenEMR test (CR-HEALTH-SELFHOSTED-001): self-hosted EHR software must still build automatic logoff, encryption, emergency access and audit review tools
+    for its covered-entity operators.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_emergency_access
+  path: applies_when
+  value: area_privacy_legal.laws_that_apply has 'hipaa' or (product.handles_health_data = true and product.deployment_model = 'self_hosted_by_customer')
+  reason: 'Round 3 OpenEMR test (CR-HEALTH-SELFHOSTED-001): self-hosted EHR software must still build automatic logoff, encryption, emergency access and audit review tools
+    for its covered-entity operators.'
+- op: set
+  target: slot
+  id: area_privacy_legal.hipaa_audit_review
+  path: applies_when
+  value: area_privacy_legal.laws_that_apply has 'hipaa' or (product.handles_health_data = true and product.deployment_model = 'self_hosted_by_customer')
+  reason: 'Round 3 OpenEMR test (CR-HEALTH-SELFHOSTED-001): self-hosted EHR software must still build automatic logoff, encryption, emergency access and audit review tools
+    for its covered-entity operators.'
+distinct_pairs:
+- - R3-A-042
+  - R3-A-043

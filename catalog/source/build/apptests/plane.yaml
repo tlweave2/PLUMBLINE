@@ -1,0 +1,236 @@
+# Plane app fit test (round 2, against catalog_version 11 after round 1). Part inventory used for items_mapped:
+#   roles (8): workspace owner/admin -> user_role tenant_owner/tenant_admin; workspace member -> tenant_member; workspace guest -> guest_collaborator;
+#     project admin/member/guest (per-project roles inside the workspace) -> user_role + data_entity.partitioned/partition_carrier (see vague misfit);
+#     instance admin ("god mode") -> platform_operator_admin; API token user / bot -> api_client / service_account; public board visitor -> anonymous_visitor
+#   features (30): sign up / magic code / password / Google-GitHub-GitLab OAuth; workspaces (teams_orgs); workspace + project invitations; work items (issues)
+#     with sub-issues; typed relations (blocked_by, relates_to, duplicate, start_before, finish_before); labels; states with fixed groups; estimates
+#     (points/categories/time); cycles (time-boxed); modules; saved views; pages (collaborative rich text, versions); intake/triage (accept, decline,
+#     snooze, mark duplicate; intake by email/forms); comments + reactions + mentions; subscriptions to work items; notifications inbox (snooze, archive);
+#     email notification batching; file attachments; drafts; archive + auto-archive/auto-close (archive_in/close_in months); trash/soft delete;
+#     publish project/views to the web (deploy board: public comments, reactions, votes, intake); analytics; CSV/XLSX/JSON export; importers (Jira,
+#     GitHub, Linear, Asana); API tokens with expiry; webhooks; GitHub two-way issue/comment sync; Slack project sync; stickies; favorites/recents;
+#     time tracking toggle; custom work item types + custom properties (paid); Plane AI
+#   screens (10): workspace home; project work items (list/board/spreadsheet/calendar/gantt layouts); work item detail/peek; cycles; modules; views;
+#     pages editor; intake queue; settings (workspace/project/profile); instance admin; public board (space app)
+#   data_entities (24): Workspace, WorkspaceMember, WorkspaceMemberInvite, Project, ProjectMember, ProjectMemberInvite, ProjectIdentifier, Issue,
+#     IssueSequence, IssueRelation, IssueAssignee, IssueLabel, IssueActivity, IssueComment, IssueSubscriber, IssueVersion/DescriptionVersion, State,
+#     Estimate/EstimatePoint, Cycle/CycleIssue, Module/ModuleIssue, IssueView, Page/PageVersion, Intake/IntakeIssue, DeployBoard, APIToken,
+#     APIActivityLog, Webhook/WebhookLog, Notification/EmailNotificationLog/UserNotificationPreference, FileAsset, Session/Device
+#   service components / jobs (8): Django API, Next.js web, space (public) app, admin app, live (Hocuspocus/Yjs collaboration server), Celery worker +
+#     beat, RabbitMQ/Redis, MinIO/S3; jobs: webhook delivery with backoff + auto-disable, email batching, auto-archive/close, exporter, importer
+#   integrations (6): SMTP, OAuth IdPs, S3/MinIO, GitHub App, Slack, OpenAI/LLM provider (instance-configured)
+app: Plane
+repo: https://github.com/makeplane/plane
+docs_urls:
+- https://docs.plane.so/
+- https://developers.plane.so/dev-tools/intro-webhooks
+- https://raw.githubusercontent.com/makeplane/plane/preview/apps/api/plane/db/models/__init__.py
+- https://raw.githubusercontent.com/makeplane/plane/preview/apps/api/plane/db/models/issue.py
+- https://raw.githubusercontent.com/makeplane/plane/preview/apps/api/plane/db/models/project.py
+- https://raw.githubusercontent.com/makeplane/plane/preview/apps/api/plane/db/models/webhook.py
+- https://raw.githubusercontent.com/makeplane/plane/preview/apps/live/package.json
+- https://github.com/makeplane/plane/security/advisories
+items_mapped: 86
+mapping_sample:
+- 'Workspace -> feature/teams_orgs: org_term=workspace, org_roles (admin/member/guest), feature.subdomain_rules (workspace slug, reserved slugs), user_role.last_holder_protection'
+- 'Project inside workspace -> data_entity.partitioned=true, partition_carrier (ProjectMember row), scoped_by link Issue->Project; XL R1-G6-123 every path filtered'
+- 'Work item -> data_entity(living): statuses/status_transitions (tenant-defined states mapped to groups), human_reference (PROJ-123), versioning=full_version_history, delete_mode=soft_delete_then_purge'
+- 'Sub-issues -> data_field parent (references_own_entity=true): tree_limits (R1-G2-005)'
+- 'IssueRelation blocked_by/relates_to/duplicate -> data_entity(association) + references; MISFIT no rule for self-relation graphs (inverse pairs, cycles)'
+- 'Cycle (sprint) -> data_entity(configuration) statuses upcoming/current/completed, action.concurrency=unique_constraint_or_exclusion (no overlapping dates), background_job for progress_snapshot'
+- 'Pages -> feature/user_generated_content + realtime_updates; service_component live (Hocuspocus), action.kind=websocket_channel, realtime_channel_authz, derived_from (description_html from Yjs binary); MISFIT concurrency_control has no CRDT value'
+- 'Intake -> data_entity statuses (pending/accepted/declined/snoozed/duplicate) + feature/inbound_email (intake by email) + public_share_links (public intake form)'
+- 'Publish project (deploy board) -> feature/public_share_links: anchor token, revocation, comments/reactions/votes toggles gated_by; screen.auth_requirement=public'
+- 'Webhooks -> feature/outbound_webhooks: event_type (workitem.created...), ssrf_controls (DNS-pinned), signature HMAC-SHA256, retry_policy (5 attempts then disable + email creator)'
+- 'API tokens -> feature/api_keys: data_field secret_token (secret_handling, secret_expiry=expired_at), user_role.credential_scopes, APIActivityLog -> action.audit_log=read_access'
+- 'Instance admin (god mode) -> feature/admin_console + config_setting nodes (SMTP, OAuth, AI keys, signup allowed) with security_impact, audited'
+- 'GitHub sync -> integration(account_scope=per_tenant_connected, direction=both) + background_job integration_sync; MISFIT no two-way sync rules slot'
+- 'Analytics -> feature/dashboard_analytics; MISFIT no metric-definition or viewer-scope slot for aggregates across partitions'
+- 'Self-hosted distribution -> area_distribution: generated_secrets (R1-G4-002), upgrade_contract, migration_on_upgrade, own_advisory_publication'
+misfits:
+- type: missing_kind
+  proposed_id: custom_fields
+  description: >-
+    Tenants define their own record schema at run time - custom work-item properties (text, number, select, multi-select, date, member,
+    relation, boolean) per work-item type, custom work-item types with their own property sets, tenant-defined states mapped to fixed groups,
+    custom relation types. A complete plan must say who may define fields, the allowed types and validation per type, limits per tenant/type,
+    what happens to stored values when a definition is renamed, retyped or deleted, whether values are filterable/sortable/groupable, shown in
+    exports, API responses and webhook payloads, and how filters on tenant-chosen keys are built without injection. No feature kind or slot holds
+    any of this; data_field assumes the builder knows every field at plan time, and action.filter_sort_fields is a ref_list of planned fields.
+    Same gap in Chatwoot (custom_attribute_definitions, SQL injection through custom-attribute filters) and Formbricks (ContactAttributeKey,
+    150 per directory).
+  evidence_url: https://docs.plane.so/core-concepts/issues/properties
+  suggested_source: ASVS 5.0 V1.2 (injection prevention for dynamic identifiers), V2.2 (input validation); practice
+- type: missing_rule
+  proposed_id: CR-DATA-SELFREL-001
+  description: >-
+    Plane stores typed links between work items in an association entity (IssueRelation) with inverse pairs (blocked_by/blocking) and
+    symmetric types (relates_to, duplicate), plus start_before/finish_before date dependencies. R1-G2-005 asks for cycle and depth limits only when
+    a data_field references its own entity; an association entity whose two references point at the same entity never triggers it. Needed when
+    an association entity has two references to the same entity - require: which relation types are symmetric or have an inverse and how both
+    directions are stored or derived, refusal of self-links and duplicate pairs, cycle prevention for ordering relations (blocks, finish_before),
+    whether links may cross partitions (projects) and how the viewer's access to the far end is checked, and what deleting either end does.
+  evidence_url: https://raw.githubusercontent.com/makeplane/plane/preview/apps/api/plane/db/models/issue.py
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: CR-TRACE-SECFIX-001
+  description: >-
+    Five of the twenty Plane advisories read were incomplete fixes of an earlier advisory (SSRF via link unfurl after CVE-2026-27706,
+    DNS rebinding after the webhook SSRF fix, guest file-asset read after CVE-2026-46558, attachment download after GHSA-qw87-v5w3-6vxx). milestone.change_type
+    has no security_fix value and CR-TRACE-023 only asks for a regression check on the changed behaviour. Needed - a milestone that fixes a security
+    weakness requires a variant sweep (every endpoint, job and client path that shares the pattern or the same record, listed in the milestone) and a
+    negative check per variant, not one test for the reported path.
+  evidence_url: https://github.com/makeplane/plane/security/advisories
+  suggested_source: CISA Secure by Design (eliminate vulnerability classes); practice
+- type: missing_slot
+  proposed_id: integration.two_way_sync_rules
+  description: >-
+    Plane syncs work items and comments both ways with GitHub (GithubIssueSync, GithubCommentSync) and Slack. For a record kept in two
+    systems a plan must state the field and identity mapping (which external user is which member), which side wins on conflicting edits, how the
+    app's own writes coming back as provider webhooks are recognised and not re-applied (echo suppression), how deletes and closes propagate, and
+    what happens to linked records when the link is removed. integration.direction=both and integration.reconciliation cover delivery, not record
+    ownership; calendar_sync is kind-specific.
+  evidence_url: https://raw.githubusercontent.com/makeplane/plane/preview/apps/api/plane/db/models/__init__.py
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.dashboard_metric_definitions
+  description: >-
+    dashboard_analytics still has no feature-level slots (round 0 Metabase test flagged it as vague; not fixed). Plane analytics and
+    cycle/module progress charts need each metric's definition (which records count, which state groups mean done, estimate points vs counts,
+    time zone and date bucket) and the viewer scope of aggregates - counts across projects must include only projects the viewer is a member of
+    (GHSA-wcc5-qgfr-8g9c leaked private project metadata through workspace-level cycle/module endpoints). Proposed - feature.dashboard_metric_definitions
+    and feature.dashboard_viewer_scope with a rule from dashboard_analytics.
+  evidence_url: https://github.com/makeplane/plane/security/advisories
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: user_role.tenant_scope
+  description: >-
+    Plane has two role layers - workspace role (admin/member/guest) and a separate project role inside each project, capped by the
+    workspace role, with workspace admins able to join any public project and guests limited per project (guest_view_all_features). user_role.tenant_scope
+    offers platform_wide/per_tenant/per_record_share only, and data_entity.partition_carrier (added round 1) asks what carries the partition but not
+    how a tenant role and a partition role combine (cap, implicit access, which one a check uses). Add per_partition to the enum and a slot
+    user_role.partition_role_combination.
+  evidence_url: https://raw.githubusercontent.com/makeplane/plane/preview/apps/api/plane/db/models/project.py
+  suggested_source: ASVS 5.0 V8.2 (authorization at function and data level); practice
+- type: vague_slot
+  proposed_id: action.filter_sort_fields
+  description: >-
+    GHSA-wwgj-929g-42cm was an ORM field-name injection through group_by parameters on public boards. action.filter_sort_fields (round 1)
+    covers filter and sort keys; group_by, sub_group_by, order_by-with-expressions and aggregate dimension parameters are not named, so a planner
+    may not list them. Widen the question to every caller-chosen field name (filter, sort, group, aggregate, display properties).
+  evidence_url: https://github.com/makeplane/plane/security/advisories
+  suggested_source: ASVS 5.0 V1.2.4
+- type: vague_slot
+  proposed_id: data_entity.concurrency_control
+  description: >-
+    Plane pages are edited by many people at once through Yjs CRDT documents on a Hocuspocus server; edits merge, nobody gets a conflict.
+    feature.concurrency_rule offers merge, but the entity-level enum (last_write_wins_accepted, optimistic_version_check, pessimistic_lock,
+    append_only_no_conflicts) has no crdt_merge value, so the page entity cannot be stated truthfully. Add crdt_merge with guidance (server holds
+    the authoritative state, derived HTML/text kept via derived_from, update-size and history-compaction limits).
+  evidence_url: https://raw.githubusercontent.com/makeplane/plane/preview/apps/live/package.json
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: data_entity.human_reference
+  description: >-
+    Plane exposes per-project keys (PROJ-123) allocated from IssueSequence; the project identifier is unique per workspace and can be
+    changed. human_reference asks only for a format; it does not ask the scope of the counter, how numbers are allocated under concurrency, whether
+    gaps or reuse are allowed, or what happens to old keys and links when the prefix changes. Also it applies only to kinds transaction/living.
+  evidence_url: https://raw.githubusercontent.com/makeplane/plane/preview/apps/api/plane/db/models/project.py
+  suggested_source: practice
+new_vs_round0:
+  round1_added_but_wrong:
+  - 'vague action.filter_sort_fields - round-1 slot (r1_g2) misses group_by/aggregate keys'
+  - 'vague user_role.tenant_scope / data_entity.partition_carrier - round-1 partition model has no partition-level roles or role combination'
+  - 'missing_rule CR-DATA-SELFREL-001 - round-1 R1-G2-005 tree_limits triggers only on a field referencing its own entity, not association graphs'
+  repeat_of_round0_not_fixed:
+  - 'missing_slot feature.dashboard_metric_definitions - Metabase round-0 vague dashboard_analytics still has no feature slots'
+  entirely_new:
+  - custom_fields
+  - CR-TRACE-SECFIX-001
+  - integration.two_way_sync_rules
+  - data_entity.concurrency_control (crdt_merge)
+  - data_entity.human_reference (scope/rename)
+bug_history:
+- id_or_title: GHSA-64p2-pmc9-4fc7 Broken object-level authorization exposes page versions across projects
+  url: https://github.com/makeplane/plane/security/advisories
+  summary: >-
+    Page version endpoints looked up versions by id without checking the page's project membership.
+  covered_by: [action.object_authz_rule, data_entity.partition_carrier, R1-G2-014, R1-G6-123, derived_from]
+  proposed: null
+- id_or_title: GHSA-wcc5-qgfr-8g9c Workspace cycle/module endpoints expose private project metadata to any workspace member
+  url: https://github.com/makeplane/plane/security/advisories
+  summary: >-
+    Workspace-level list endpoints aggregated cycles/modules from projects the caller was not a member of.
+  covered_by: [data_entity.partitioned, R1-G6-123, action.tenant_scoping]
+  proposed: >-
+    Partly. Aggregates and dashboards need feature.dashboard_viewer_scope so workspace-level rollups name the partition filter explicitly.
+- id_or_title: GHSA-w2vf-m9x9-mvmc Cross-project member roster IDOR
+  url: https://github.com/makeplane/plane/security/advisories
+  summary: >-
+    Project member list returned members of a project given by id regardless of the caller's membership.
+  covered_by: [action.object_authz_rule, check.security_scope (object_level_authz), CR-DATA-023]
+  proposed: null
+- id_or_title: GHSA-7mr3-6cgx-3j95 Cross-tenant IDOR allows estimate point deletion via unscoped primary key lookup
+  url: https://github.com/makeplane/plane/security/advisories
+  summary: >-
+    Delete looked up EstimatePoint by primary key only, not within workspace/project.
+  covered_by: [action.tenant_scoping, data_entity.tenant_isolation_mechanism, CR-DATA-022]
+  proposed: null
+- id_or_title: GHSA-hpgm-9r34-c4x5 Project guests can deactivate any member, including admins
+  url: https://github.com/makeplane/plane/security/advisories
+  summary: >-
+    Member deactivation endpoint missed the role check and the rank comparison.
+  covered_by: [user_role.removable, user_role.rank_order, allowed_for]
+  proposed: >-
+    Partly - user_role.rank_order applies only to privileged roles; the partition-role combination slot (vague misfit above) would make the project-vs-workspace role check explicit.
+- id_or_title: GHSA-hhj8-7hv6-m74r SSRF still reachable via work-item link unfurl (incomplete fix of CVE-2026-27706)
+  url: https://github.com/makeplane/plane/security/advisories
+  summary: >-
+    Link preview fetch kept a path to internal hosts after the first fix.
+  covered_by: [data_field.url_fetched_by_server, data_field.ssrf_controls, CR-DATA-047]
+  proposed: >-
+    CR-TRACE-SECFIX-001 variant sweep (incomplete-fix pattern).
+- id_or_title: GHSA-whh3-5g95-4qhc DNS rebinding bypass of CVE-2026-30242 SSRF fix in webhook delivery
+  url: https://github.com/makeplane/plane/security/advisories
+  summary: >-
+    Validation checked the resolved address, then the HTTP client resolved again.
+  covered_by: [data_field.ssrf_controls (default resolve-and-pin), CR-DATA-086]
+  proposed: null
+- id_or_title: GHSA-9fr2-pprw-pp9j Full-read SSRF in favicon fetching using redirection
+  url: https://github.com/makeplane/plane/security/advisories
+  summary: >-
+    Redirect targets were not re-validated.
+  covered_by: [data_field.ssrf_controls (every redirect hop)]
+  proposed: null
+- id_or_title: GHSA-cmwv-pjmw-8483 Hardcoded SECRET_KEY and LIVE_SERVER_SECRET_KEY shipped in community deployment manifests
+  url: https://github.com/makeplane/plane/security/advisories
+  summary: >-
+    All installs from the manifests shared signing secrets.
+  covered_by: [area_distribution.generated_secrets, R1-G4-002]
+  proposed: null
+- id_or_title: GHSA-g36h-p63v-g9c7 Invitation hijack in project join flow (missing authorization, email-only acceptance)
+  url: https://github.com/makeplane/plane/security/advisories
+  summary: >-
+    Anyone knowing the invite id and email could accept it into their own account.
+  covered_by: [feature.invite_accept_flow, feature.invite_expiry]
+  proposed: null
+- id_or_title: GHSA-wwgj-929g-42cm Unauthenticated ORM field-name injection via group-by parameters on public deploy boards
+  url: https://github.com/makeplane/plane/security/advisories
+  summary: >-
+    Caller-chosen group_by values reached ORM field lookups.
+  covered_by: [action.field_selection, area_security.weakness_checklist]
+  proposed: >-
+    Widen action.filter_sort_fields to group/aggregate keys (vague misfit).
+- id_or_title: GHSA-c68q-xcx9-rjp8 / GHSA-p57q-8hh8-7fc7 Cross-workspace asset duplication IDOR
+  url: https://github.com/makeplane/plane/security/advisories
+  summary: >-
+    Duplicate-asset endpoint copied an asset named by id from another workspace.
+  covered_by: [action.referenced_record_authz]
+  proposed: null
+verdict: >-
+  Plane fits the round-1 catalog well. Its many object-level and cross-tenant authorization advisories are now all covered by round-1
+  partition, referenced-record and resolve-and-pin SSRF slots, and the hard-coded secret advisory by area_distribution.generated_secrets. Gaps left
+  are structural rather than security - tenant-defined fields/types (custom_fields, also in the other two apps), relation graphs between records
+  of the same type, two-way sync with an external tracker, dashboard metric definitions (a round-0 repeat), a CRDT value for concurrent editing,
+  and partition-level roles that combine with tenant roles. 2 missing rules, 2 missing slots (1 repeat), 1 missing kind, 4 vague slots; 12 of 12
+  bug-history items covered at least in part, 3 only partly.

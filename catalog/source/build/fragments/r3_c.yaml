@@ -1,0 +1,404 @@
+# Round 3 reviser c: new slots, rules and sources for review round 3 part B fixes and partly-fixed round-2 items.
+author: 'r3_c (round 3 reviser c: fixes for round-3 review part B and partly-fixed round-2 items)'
+sources:
+- id: PIPEDA
+  name: Personal Information Protection and Electronic Documents Act (S.C. 2000, c. 5), Canada
+  publisher: Government of Canada (Justice Laws)
+  kind: law
+  url: https://laws-lois.justice.gc.ca/eng/acts/P-8.6/
+  retrieved: '2026-12-23'
+- id: LGPD
+  name: Lei Geral de Protecao de Dados Pessoais (Lei 13.709/2018), Brazil
+  publisher: Presidencia da Republica (Planalto)
+  kind: law
+  url: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
+  retrieved: '2026-12-23'
+- id: AU-PRIVACY-ACT
+  name: Privacy Act 1988 (Cth), Australia, incl. Schedule 1 Australian Privacy Principles and Part IIIC notifiable data breaches
+  publisher: Australian Government (Federal Register of Legislation)
+  kind: law
+  url: https://www.legislation.gov.au/C2004A03712/latest/text
+  retrieved: '2026-12-23'
+- id: DPDP-ACT
+  name: Digital Personal Data Protection Act 2023 (India), with the DPDP Rules 2025 (phased commencement)
+  publisher: Ministry of Electronics and Information Technology, Government of India
+  kind: law
+  url: https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf
+  retrieved: '2026-12-23'
+- id: CA-AB1043
+  name: California Digital Age Assurance Act (AB 1043, 2025), Civ. Code 1798.500 et seq., operative 1 Jan 2027
+  publisher: California Legislature
+  kind: law
+  url: https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=202520260AB1043
+  retrieved: '2026-12-23'
+- id: FTC-REVIEWS
+  name: FTC Trade Regulation Rule on the Use of Consumer Reviews and Testimonials (16 CFR Part 465)
+  publisher: US Federal Trade Commission (eCFR)
+  kind: regulation
+  url: https://www.ecfr.gov/current/title-16/chapter-I/subchapter-D/part-465
+  retrieved: '2026-12-23'
+- id: EU-UCPD
+  name: Unfair Commercial Practices Directive 2005/29/EC as amended by Directive (EU) 2019/2161 (Art. 7(6) and Annex I points 23b-23c on consumer reviews)
+  publisher: European Union (EUR-Lex)
+  kind: law
+  url: https://eur-lex.europa.eu/eli/dir/2005/29/2022-05-28/eng
+  retrieved: '2026-12-23'
+- id: EU-P2B
+  name: Regulation (EU) 2019/1150 on fairness and transparency for business users of online intermediation services (P2B Regulation)
+  publisher: European Union (EUR-Lex)
+  kind: regulation
+  url: https://eur-lex.europa.eu/eli/reg/2019/1150/oj/eng
+  retrieved: '2026-12-23'
+feature_kinds:
+- id: reviews_ratings
+  name: Reviews and ratings
+  description: Customers or users rate and review products, sellers, places or content, and other people read them. Added round 3 (round-2 finding 16).
+  basis: source
+  citations:
+  - source: FTC-REVIEWS
+    section: 16 CFR 465.2 fake or false consumer reviews
+  - source: EU-UCPD
+    section: Art. 7(6) information on how reviews are checked
+slots:
+- id: product.processes_personal_data
+  node_type: product
+  name: Vendor collects personal data
+  question: 'Will you (the people building and running it) collect or store any information about people: accounts, emails, form entries, analytics, IP addresses in server logs, telemetry?'
+  guidance: 'TRIGGER for privacy laws (GDPR, UK GDPR, CalOPPA, PIPEDA, LGPD, Australian Privacy Act, DPDP). Derived true when the plan has accounts, personal data fields, a form, analytics, tracking scripts,
+    health data, or a service you host (server and CDN logs hold IP addresses, which are personal data). Otherwise ask: an on-device tool with no telemetry, crash reports or licence accounts answers false;
+    anything that phones home answers true.'
+  value_type: bool
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: derive
+  derive_rules:
+  - value: true
+    when: product.has_accounts = true
+  - value: true
+    when: exists data_field.personal_data != 'none'
+  - value: true
+    when: exists data_entity.contains_personal_data = true
+  - value: true
+    when: exists feature.kind in ['sign_up', 'contact_form', 'newsletter', 'forms_surveys', 'waitlist', 'email_campaigns', 'sms_messaging', 'checkout_cart', 'payments_one_time', 'subscriptions', 'push_notifications',
+      'maps_location', 'in_app_feedback', 'help_support']
+  - value: true
+    when: area_analytics.tool != 'none'
+  - value: true
+    when: area_privacy_legal.third_party_tracking in ['analytics', 'ad_or_marketing_pixels', 'session_replay', 'embedded_media', 'chat_widget', 'social_plugins', 'ab_testing']
+  - value: true
+    when: product.sells_or_shares_personal_data = true or product.handles_health_data = true
+  - value: true
+    when: product.deployment_model in ['hosted_saas', 'hybrid', 'static_cdn', 'byoc_managed_in_customer_cloud']
+  derive_fallback: ask
+  check_hint: Re-derive from the plan; when false, the built app sends nothing about its users to any server the vendor controls (checked with a network capture).
+  basis: source
+  citations:
+  - source: GDPR
+    section: Art. 4(1) and Recital 30 (online identifiers such as IP addresses)
+  - source: CALOPPA
+    section: B&P 22577(a) personally identifiable information
+  review_group: privacy
+- id: product.us_privacy_thresholds
+  node_type: product
+  name: US privacy law size thresholds
+  question: 'Which of these apply to the company running it: yearly revenue over the CCPA figure (about USD 26.6 million in 2025), personal data of 100,000+ Californians a year, half or more of revenue
+    from selling or sharing personal data, or 100,000+ residents of another US state with a privacy law?'
+  guidance: TRIGGER for ccpa_cpra and us_state_privacy. Pick every one that applies, none_of_these, or unsure (treated as applying until checked). The CCPA revenue figure is adjusted every two years; state
+    laws differ (Texas and Nebraska cover any business that is not a small business). A checklist, not legal advice.
+  value_type: enum_list
+  enum_values:
+  - ca_revenue_over_threshold
+  - ca_100k_consumers
+  - ca_half_revenue_from_selling_or_sharing
+  - state_law_consumer_volume
+  - none_of_these
+  - unsure
+  applies_when: product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.processes_personal_data = true
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: Answer recorded with the figures used; ccpa_cpra / us_state_privacy in laws_that_apply match it.
+  basis: source
+  citations:
+  - source: CCPA
+    section: Civ. Code 1798.140(d)(1)(A)-(C) definition of business
+  - source: IAPP-STATES
+    section: overview (applicability thresholds by state)
+  review_group: privacy
+- id: area_privacy_legal.third_party_tracking
+  node_type: area_privacy_legal
+  name: Third-party scripts and SDKs that track
+  question: 'Which kinds of outside scripts or SDKs will run in the app or site: analytics, ad or marketing pixels, session replay, embedded videos or maps, chat widgets, social buttons, A/B testing, or
+    none?'
+  guidance: TRIGGER for cookie consent (ePrivacy Art. 5(3)) and the CCPA/state opt-out of sharing. List every kind present, or none. Ad and retargeting pixels count as sharing personal data for cross-context
+    advertising; session replay and embedded media set non-essential storage too. Self-hosted fonts and your own error tracking do not count.
+  value_type: enum_list
+  enum_values:
+  - none
+  - analytics
+  - ad_or_marketing_pixels
+  - session_replay
+  - embedded_media
+  - chat_widget
+  - social_plugins
+  - ab_testing
+  applies_when: product.platforms in ['web', 'ios', 'android', 'desktop', 'browser_extension', 'embedded_widget', 'tv', 'game_console']
+  not_needed_allowed: false
+  default_policy: ask
+  check_hint: A fresh visit with the network panel open shows third-party requests only of the listed kinds, and none of the consent-needing kinds before consent where consent is required.
+  basis: source
+  citations:
+  - source: EPRIVACY
+    section: Art. 5(3) (as amended by 2009/136/EC)
+  - source: CCPA
+    section: Civ. Code 1798.140(ah) definition of share
+  review_group: privacy
+- id: service_component.kind
+  node_type: service_component
+  name: Component kind
+  question: 'What kind of running part is this: web or API server, background worker, scheduler, realtime gateway, database, cache, search index, file store, message queue, AI model server, or proxy?'
+  guidance: Draft from service_component.purpose; the kind decides which health-check, scaling and backup questions matter (a database needs backups, a stateless web server needs horizontal scaling).
+  value_type: enum
+  enum_values:
+  - web_or_api_server
+  - background_worker
+  - scheduler
+  - realtime_gateway
+  - database
+  - cache
+  - search_index
+  - object_store
+  - message_queue
+  - ml_inference
+  - proxy_or_gateway
+  - other
+  applies_when: always
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Each deployed process or managed service maps to one component with this kind.
+  basis: practice
+  citations: []
+  review_group: server
+- id: feature.reviews_who_can_post
+  node_type: feature
+  name: Who can post a review
+  question: 'Who may post a review: only people who bought or used the thing, any signed-in user, invited customers, or anyone?'
+  guidance: Verified purchasers only is the safest default; if anyone can post, the page must not suggest reviews come from verified customers.
+  value_type: enum
+  enum_values:
+  - verified_purchasers_only
+  - signed_in_users
+  - invited_customers
+  - anyone
+  applies_when: feature.kind = 'reviews_ratings'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: verified_purchasers_only
+  check_hint: A test account with no order cannot post a review when the value is verified_purchasers_only.
+  basis: source
+  citations:
+  - source: EU-UCPD
+    section: Annex I point 23b
+  review_group: content
+- id: feature.reviews_verification_notice
+  node_type: feature
+  name: How reviews are checked, told to readers
+  question: Where do readers see whether and how you check that reviews come from real customers?
+  guidance: 'One short line near the reviews (and a link to details): who can review, how purchase is checked, and how reviews are ordered and moderated.'
+  value_type: text
+  applies_when: feature.kind = 'reviews_ratings' and product.regions_served in ['eu', 'uk', 'global']
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: The reviews section shows the notice and the link works.
+  basis: source
+  citations:
+  - source: EU-UCPD
+    section: Art. 7(6)
+  - source: EU-UCPD
+    section: Annex I point 23b
+  review_group: content
+- id: feature.reviews_no_suppression
+  node_type: feature
+  name: Negative reviews are not held back
+  question: Which reviews may you refuse or remove, and how do you make sure negative ones are not hidden just for being negative?
+  guidance: Publish every review that meets written content rules applied the same way to good and bad reviews (illegal, off-topic, spam, personal data); never hold back or bury low ratings.
+  value_type: text
+  applies_when: feature.kind = 'reviews_ratings'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: Reviews are published unless they break the published content rules, applied equally to positive and negative reviews; low ratings are never held back, reordered or hidden for being negative.
+  check_hint: A one-star review that meets the rules appears within the stated time and counts in the average.
+  basis: source
+  citations:
+  - source: FTC-REVIEWS
+    section: 16 CFR 465.7(b) review suppression
+  - source: EU-UCPD
+    section: Annex I point 23c
+  review_group: content
+- id: feature.reviews_incentives
+  node_type: feature
+  name: Rewards for reviews
+  question: Do you offer anything (discounts, points, free items) for writing a review, and if so is it offered whatever the rating and labelled on the review?
+  guidance: Never tie a reward to a positive or negative review; label incentivised reviews; staff, sellers and their family reviewing their own items must be labelled or blocked.
+  value_type: enum
+  enum_values:
+  - no_incentives
+  - incentive_not_tied_to_rating_and_labelled
+  applies_when: feature.kind = 'reviews_ratings'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: no_incentives
+  check_hint: No code path grants a reward based on the rating; incentivised reviews show a label.
+  basis: source
+  citations:
+  - source: FTC-REVIEWS
+    section: 16 CFR 465.4 buying positive or negative reviews
+  - source: FTC-REVIEWS
+    section: 16 CFR 465.5 insider reviews
+  review_group: content
+- id: feature.reviews_fake_controls
+  node_type: feature
+  name: Stopping fake reviews
+  question: How do you stop fake, duplicate or bot reviews, and how can readers report a suspicious one?
+  guidance: One review per verified purchase, rate limits, duplicate and bot detection, a report button on every review, and a takedown path that feeds content moderation.
+  value_type: text
+  applies_when: feature.kind = 'reviews_ratings'
+  not_needed_allowed: false
+  default_policy: default_accept
+  default_value: One review per verified purchase, rate limits per account and IP, duplicate-text detection, a report button on each review handled by moderation.
+  check_hint: A second review for the same purchase is refused; the report button creates a moderation item.
+  basis: source
+  citations:
+  - source: FTC-REVIEWS
+    section: 16 CFR 465.2 fake or false consumer reviews
+  - source: EU-UCPD
+    section: Annex I point 23c
+  review_group: content
+- id: feature.mkt_eu_compliance_by_design
+  node_type: feature
+  name: EU listing information from traders
+  question: Does the listing form let business sellers give the information EU law requires (who they are, product identity, safety and labelling details), and do you spot-check listings against official
+    unsafe-product databases?
+  guidance: Required listing fields for traders (name, address, product identifier, safety warnings, CE or other labels); block publishing until filled; periodic random checks against the EU Safety Gate.
+  value_type: text
+  applies_when: feature.kind = 'marketplace_payouts' and product.regions_served in ['eu', 'global']
+  not_needed_allowed: true
+  not_needed_allowed_when: not product.org_size in ['medium', 'large']
+  default_policy: draft
+  check_hint: A trader listing without the required fields cannot be published.
+  basis: source
+  citations:
+  - source: DSA
+    section: Art. 31(1)-(3) compliance by design
+  - source: DSA
+    section: Art. 29 exclusion of micro and small enterprises
+  review_group: commerce
+- id: feature.mkt_ranking_transparency
+  node_type: feature
+  name: How listings are ranked, told to sellers
+  question: What decides the order in which sellers' listings appear, and where do your seller terms explain it?
+  guidance: Name the main ranking factors (relevance, price, rating, paid placement) and their relative weight in plain words in the seller terms; say if payment can improve ranking.
+  value_type: text
+  applies_when: feature.kind = 'marketplace_payouts' and product.regions_served in ['eu', 'global']
+  not_needed_allowed: false
+  default_policy: draft
+  check_hint: Seller terms contain a ranking section that matches the implemented sort.
+  basis: source
+  citations:
+  - source: EU-P2B
+    section: Art. 5(1) and 5(3) ranking
+  - source: EU-P2B
+    section: Art. 3(1) terms and conditions
+  review_group: commerce
+companion_rules:
+- id: R3-C-001
+  name: Canada, Brazil, Australia and India need a breach notice plan
+  when:
+    node_type: product
+    condition: area_privacy_legal.laws_that_apply in ['pipeda', 'lgpd', 'au_privacy_act', 'dpdp'] and not product.deployment_model = 'self_hosted_by_customer'
+  requires:
+    slot: area_privacy_legal.breach_notification_plan
+  question: A serious data breach must be reported to the regulator (and usually the people affected) in Canada, Brazil, Australia and India. Who is told, by whom, and how fast?
+  severity: legal_conditional
+  basis: source
+  duty_holder: service_operator
+  build_owner: service_operator
+  citations:
+  - source: PIPEDA
+    section: s. 10.1(1)-(3)
+  - source: LGPD
+    section: Art. 48
+  - source: AU-PRIVACY-ACT
+    section: Part IIIC ss. 26WE, 26WK, 26WL
+  - source: DPDP-ACT
+    section: s. 8(6)
+- id: R3-C-002
+  name: Under-18 users in India need verifiable parental consent
+  when:
+    node_type: product
+    condition: area_privacy_legal.laws_that_apply has 'dpdp' and product.youngest_user_band in ['children_under_13', 'teens_13_15', 'teens_16_17']
+  requires:
+    node_type: feature
+    kind: parental_consent
+  question: 'India treats everyone under 18 as a child: their data needs a parent''s verifiable consent, and tracking, behavioural monitoring and targeted ads aimed at them are not allowed. How will parents
+    consent?'
+  severity: legal_conditional
+  basis: source
+  duty_holder: both
+  build_owner: software_publisher
+  citations:
+  - source: DPDP-ACT
+    section: s. 9(1)-(3) processing of personal data of children
+- id: R3-C-003
+  name: Users in other countries need a local privacy-law check
+  when:
+    node_type: product
+    condition: area_privacy_legal.laws_that_apply has 'other_country_privacy_review'
+  requires:
+    slot: area_privacy_legal.legal_review_status
+  question: Some of your users are in countries this checklist does not cover (for example China, Japan, South Korea, Switzerland). Who checks the local privacy law, and when?
+  severity: legal_conditional
+  basis: practice
+  duty_holder: service_operator
+  build_owner: service_operator
+  citations: []
+- id: R3-C-004
+  name: Reviews need moderation
+  when:
+    node_type: feature
+    kind: reviews_ratings
+  requires:
+    node_type: feature
+    kind: content_moderation
+  question: Reported and rule-breaking reviews need a moderation queue with written rules applied the same way to good and bad reviews. How will reviews be moderated?
+  severity: should
+  basis: source
+  citations:
+  - source: FTC-REVIEWS
+    section: 16 CFR 465.7(b)(1) neutral criteria for removal
+  - source: DSA
+    section: Art. 16 notice and action
+authoring_rules:
+- id: AR-R3C-01
+  rule: area_privacy_legal.laws_that_apply.derive_rules is one list with one owner per round. A reviser who adds a law value merges into the full list (keeping every other entry) instead of setting a partial
+    list; a privacy law (personal-data rights) also needs product.processes_personal_data = true and not legal_role_scope operators_operate_installs.
+  applies_to: area_privacy_legal.laws_that_apply
+  program_check: merge lint - a later set of derive_rules on this slot keeps every value of the earlier set.
+  basis: practice
+- id: AR-R3C-02
+  rule: duty_holder says who is liable (service_operator, software_publisher, both); build_owner says who has build or setup work for the item (software_publisher builds the capability, service_operator
+    runs a process or signs a document, both). For self-hosted products the engine may move service_operator-liability items into operator documentation, but it never skips an item whose build_owner is
+    software_publisher or both. Meta slots (laws_that_apply, legal_role_scope, derived facts) carry neither.
+  applies_to: slots and rules with duty_holder
+  program_check: merge lint - every item with duty_holder has build_owner; no meta slot has duty_holder.
+  basis: practice
+- id: AR-R3C-03
+  rule: inherits_from is a literal copy and is allowed only when the source has the same value_type and its enum values are a subset of the target's, and a singleton never inherits from a per-item slot.
+    Any other relation is written as derived_from (documentation only) plus, where it can be computed, derive_rules that map one value set to the other.
+  applies_to: slots with inherits_from or derived_from
+  program_check: merge lint - inherits_from type and enum compatibility.
+  basis: practice
+proposals:
+- what: Condition operator to read a node's own children or parent (e.g. `child data_field.personal_data != 'none'`), so data_entity.contains_personal_data and data_entity.special_category can be derived
+    from their own fields.
+  why: 'Round-3 review finding 6: these two derive slots gate 18 conditions and cannot be computed with plan-wide `exists`.'
+  citations: []

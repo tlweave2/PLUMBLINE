@@ -1,0 +1,953 @@
+[
+ {
+  "id": "feature.interop_standards",
+  "node_type": "feature",
+  "name": "Standards and versions",
+  "question": "Which exchange standards are supported, and which versions?",
+  "guidance": "Name versions (FHIR R4 with a US Core version, SMART version, C-CDA R2.1, HL7 v2.5.1).",
+  "value_type": "enum_list",
+  "enum_values": [
+   "fhir_r4_us_core",
+   "smart_app_launch",
+   "fhir_bulk_data",
+   "c_cda",
+   "hl7_v2",
+   "direct_messaging",
+   "ihe_profiles"
+  ],
+  "applies_when": "feature.kind = 'health_data_interop'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.ledger_account_deletion",
+  "node_type": "feature",
+  "name": "Deleting an account with entries",
+  "question": "What happens to entries when an account that has them is deleted?",
+  "guidance": "Cascading deletes silently change history; confirm the count or block.",
+  "value_type": "enum",
+  "enum_values": [
+   "block_while_entries_exist",
+   "cascade_delete_after_count_confirmation",
+   "move_entries_to_another_account"
+  ],
+  "applies_when": "feature.kind = 'double_entry_ledger'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.ledger_edit_policy",
+  "node_type": "feature",
+  "name": "Editing posted entries",
+  "question": "Can posted entries be edited or deleted in place, or only corrected by reversing entries?",
+  "guidance": "Edits in place need a full before/after audit trail.",
+  "value_type": "enum",
+  "enum_values": [
+   "edit_in_place_with_audit",
+   "reversing_entries_only",
+   "editable_until_period_closed"
+  ],
+  "applies_when": "feature.kind = 'double_entry_ledger'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.live_captions",
+  "node_type": "feature",
+  "name": "Live captions",
+  "question": "Are live streams captioned in real time, and how?",
+  "guidance": "WCAG AA requires captions for live audio in synchronised media.",
+  "value_type": "enum",
+  "enum_values": [
+   "none",
+   "broadcaster_supplied_cea608",
+   "automatic_speech_recognition",
+   "human_captioner"
+  ],
+  "applies_when": "feature.kind = 'live_streaming'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.lti_role",
+  "node_type": "feature",
+  "name": "Platform, tool or both",
+  "question": "Does the app launch other learning tools (platform), get launched by learning platforms (tool), or both?",
+  "guidance": "Both directions have separate keys, registrations and privacy settings.",
+  "value_type": "enum",
+  "enum_values": [
+   "platform",
+   "tool",
+   "both"
+  ],
+  "applies_when": "feature.kind = 'lti_interop'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.managed_consent_basis",
+  "node_type": "feature",
+  "name": "Consent basis",
+  "question": "On what basis are accounts created for children: the school acting for parents, parental consent collected, or adult staff only?",
+  "guidance": "Schools may consent for parents only for the school's own educational purpose. A checklist, not legal advice.",
+  "value_type": "enum",
+  "enum_values": [
+   "school_acting_for_parents",
+   "parental_consent_collected",
+   "adult_accounts_only"
+  ],
+  "applies_when": "feature.kind = 'managed_accounts_classroom'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.media_replace_file",
+  "node_type": "feature",
+  "name": "Replacing a published file",
+  "question": "Can the file of a published item be replaced, and how are caches, CDN copies and federated or mirrored copies updated?",
+  "guidance": "Answer Not needed if files cannot be replaced.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'media_processing'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.member_key_verification",
+  "node_type": "feature",
+  "name": "Checking a member's public key",
+  "question": "How does the admin know the public key belongs to the member and not to the server (fingerprint phrase compared, signed key directory, trust on first use, none)?",
+  "guidance": "Without a check, a malicious server can insert its own key.",
+  "value_type": "enum",
+  "enum_values": [
+   "fingerprint_phrase_compared",
+   "signed_key_directory",
+   "trust_on_first_use",
+   "none"
+  ],
+  "applies_when": "feature.kind = 'e2ee_group_sharing'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.minor_contact_safeguards",
+  "node_type": "feature",
+  "name": "Contact safeguards for minors",
+  "question": "Who may contact a minor directly, are private adult-to-minor conversations blocked or visible to staff, how does a minor report, and how long are messages kept for safeguarding review?",
+  "guidance": "Default to no unsolicited contact from adults or strangers, an easy report path, and a stated retention for review. Say who reviews reports.",
+  "value_type": "text",
+  "applies_when": "feature.kind in ['messaging_chat', 'comments', 'video_conferencing', 'live_streaming', 'social_graph_follow'] and product.min_user_age < 18",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.mkt_charge_type",
+  "node_type": "feature",
+  "name": "Marketplace funds flow",
+  "question": "When a buyer pays, does the money go straight to the seller's account, to the platform first and then on to one seller, or to the platform first and later split among sellers?",
+  "guidance": "direct_charges = seller is the business on the receipt, refunds and disputes hit the seller balance; destination_charges = platform charges then transfers to one seller, platform balance takes refunds and disputes; separate_charges_and_transfers = platform charges and transfers later, possibly to several sellers (one cart, many sellers). Pick the provider pattern; each changes who is liable (Stripe Connect charge types).",
+  "value_type": "enum",
+  "enum_values": [
+   "direct_charges",
+   "destination_charges",
+   "separate_charges_and_transfers",
+   "other_provider_pattern"
+  ],
+  "applies_when": "feature.kind = 'marketplace_payouts'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.mkt_payout_schedule",
+  "node_type": "feature",
+  "name": "Payout schedule",
+  "question": "How often are sellers paid, how many days are funds held first, and is there a minimum payout?",
+  "guidance": "State interval (daily, weekly, monthly or manual), the holding delay (e.g. until delivery or a dispute window) and any minimum balance; a long hold or manual payouts mean the platform holds seller money, so check money-transmission rules with an adviser. Not legal advice.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'marketplace_payouts'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.mkt_platform_fee",
+  "node_type": "feature",
+  "name": "Platform fee",
+  "question": "What fee does the platform keep from each sale, and where is it shown to sellers before they list?",
+  "guidance": "Percent and/or fixed amount, who pays provider fees, and the page where sellers see it; fee changes need advance notice in the seller terms.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'marketplace_payouts'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.moderation_mode",
+  "node_type": "feature",
+  "name": "When content is checked",
+  "question": "Is content checked before it appears (pre-moderation), after it appears, or only when someone reports it?",
+  "guidance": "A real trade-off: pre-moderation is safest but slow and costly; reactive is cheap but harmful content is visible until reported. Common answer: reactive plus pre-moderation for new accounts and flagged words.",
+  "value_type": "enum",
+  "enum_values": [
+   "pre_moderation_all",
+   "pre_moderation_new_accounts",
+   "post_moderation_sampled",
+   "reactive_reports_only",
+   "automated_filter_plus_reports"
+  ],
+  "applies_when": "feature.kind = 'content_moderation'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.multiplayer_anti_cheat",
+  "node_type": "feature",
+  "name": "Anti-cheat",
+  "question": "How is cheating detected and handled (server checks, anomaly detection, client anti-tamper, reports), and what are the penalties?",
+  "guidance": "One-line summary of detection layers and penalties. When results feed ratings, boards or tournaments, add a feature of kind fair_play_enforcement, which holds signals, decision authority, sanctions, repair for other players, evidence retention and disclosure. Client anti-tamper must be disclosed in privacy notices if it scans the device.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'multiplayer_session'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.multiplayer_authority",
+  "node_type": "feature",
+  "name": "Who holds the true game state",
+  "question": "Is the game state authoritative on a server, a host player, or shared peer-to-peer?",
+  "guidance": "Server authority is the main defence against cheating; peer-to-peer exposes IP addresses.",
+  "value_type": "enum",
+  "enum_values": [
+   "dedicated_authoritative_server",
+   "host_player_authoritative",
+   "peer_to_peer_lockstep",
+   "relay_with_client_authority"
+  ],
+  "applies_when": "feature.kind = 'multiplayer_session'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.multiplayer_chat",
+  "node_type": "feature",
+  "name": "Player chat",
+  "question": "Can players chat (text or voice) with strangers, and what controls exist (off by default for children, filters, mute, block, report)?",
+  "guidance": "Chat with strangers brings content moderation, reporting and child-safety duties.",
+  "value_type": "enum",
+  "enum_values": [
+   "none",
+   "preset_phrases_only",
+   "text_friends_only",
+   "text_all",
+   "text_and_voice_all"
+  ],
+  "applies_when": "feature.kind = 'multiplayer_session'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.multiplayer_turn_structure",
+  "node_type": "feature",
+  "name": "Turn structure",
+  "question": "Is play continuous real-time, turn-based with clocks, correspondence (days per move), or untimed turns?",
+  "guidance": "Turn-based games need clock rules instead of tick rate and latency compensation.",
+  "value_type": "enum",
+  "enum_values": [
+   "real_time_continuous",
+   "turn_based_clocked",
+   "turn_based_correspondence",
+   "turn_based_untimed"
+  ],
+  "applies_when": "feature.kind = 'multiplayer_session'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.oauth_providers",
+  "node_type": "feature",
+  "name": "Sign-in providers",
+  "question": "Which outside accounts can people sign in with?",
+  "guidance": "List providers; each is an integration with its own app registration.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "google",
+   "apple",
+   "microsoft",
+   "github",
+   "facebook",
+   "linkedin",
+   "x",
+   "discord",
+   "gitlab",
+   "other_oidc"
+  ],
+  "applies_when": "feature.kind = 'sign_in_oauth'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.observer_link_method",
+  "node_type": "feature",
+  "name": "How observers are linked",
+  "question": "How is a parent, guardian or mentor linked to a learner (staff assign, invite code from the school, roster sync, the learner invites them)?",
+  "guidance": "List every method; each needs a way for staff to remove the link.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "staff_assigned",
+   "school_invite_code",
+   "roster_sync",
+   "learner_invites"
+  ],
+  "applies_when": "feature.kind = 'guardian_observer_access'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.observer_verification",
+  "node_type": "feature",
+  "name": "Checking the adult's authority",
+  "question": "How is an adult's authority over the learner checked before the link becomes active?",
+  "guidance": "Name who confirms (school staff, roster data) and what is done when it cannot be confirmed.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'guardian_observer_access'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.observer_visible_data",
+  "node_type": "feature",
+  "name": "What observers see",
+  "question": "Which of the learner's data can an observer see (grades, submissions, attendance, calendar, messages, progress, teacher comments)?",
+  "guidance": "Every reader of these records must apply the observer scope and respect hidden or unreleased grades.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "grades",
+   "submissions",
+   "attendance",
+   "calendar",
+   "messages",
+   "progress",
+   "teacher_comments"
+  ],
+  "applies_when": "feature.kind = 'guardian_observer_access'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.offboarding_key_rotation",
+  "node_type": "feature",
+  "name": "Rotating the key when someone leaves",
+  "question": "When a member leaves or is revoked, is the group key rotated and data re-encrypted, or is the risk accepted?",
+  "guidance": "A removed member keeps the old key and anything synced; say what that means.",
+  "value_type": "enum",
+  "enum_values": [
+   "rotate_and_reencrypt",
+   "not_rotated_risk_accepted"
+  ],
+  "applies_when": "feature.kind = 'e2ee_group_sharing'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.offline_sync_device_scope",
+  "node_type": "feature",
+  "name": "How much data each device holds",
+  "question": "Which subset of those records does one device keep (for example only my assigned jobs for the next 7 days), and is there a size cap?",
+  "guidance": "State the filter per entity (assignment, region, date window), the expected and maximum local size, and what is evicted first when the cap is hit. Records the user may not read on the server must never be synced.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'offline_sync'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.offline_sync_max_offline_period",
+  "node_type": "feature",
+  "name": "Longest time offline",
+  "question": "How long may a device work offline before it must reconnect?",
+  "guidance": "Give a duration; after it the app may lock editing until it syncs. It must be compatible with the session rules (feature.offline_sync_offline_auth).",
+  "value_type": "duration",
+  "applies_when": "feature.kind = 'offline_sync'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.offline_sync_offline_auth",
+  "node_type": "feature",
+  "name": "Signing in and sessions while offline",
+  "question": "How does a person stay signed in during long offline work, and what is checked again when the device reconnects?",
+  "guidance": "Normal idle/absolute session timeouts (30 min / 24 h) contradict multi-day offline work. State local unlock (PIN or biometric) for the offline window, a refresh-token lifetime at least as long as feature.offline_sync_max_offline_period, and re-check of account status and permissions on reconnect before uploads are applied.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'offline_sync'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.orders_patient_release",
+  "node_type": "feature",
+  "name": "Release to the patient",
+  "question": "When do results reach the patient portal?",
+  "guidance": "Delays need a recognised exception under information-blocking rules.",
+  "value_type": "enum",
+  "enum_values": [
+   "immediate",
+   "after_clinician_review_with_max_delay",
+   "clinician_release_only"
+  ],
+  "applies_when": "feature.kind = 'orders_and_results'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.orders_transmission",
+  "node_type": "feature",
+  "name": "Order and result transport",
+  "question": "How are orders sent and results received?",
+  "guidance": "Name message types and transport.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "hl7_v2_orm_oru",
+   "fhir_servicerequest",
+   "sftp_file_drop",
+   "mllp",
+   "printed_requisition"
+  ],
+  "applies_when": "feature.kind = 'orders_and_results'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.originality_ai_detection",
+  "node_type": "feature",
+  "name": "AI-writing detection",
+  "question": "Are AI-writing scores used - not at all, shown only as an indicator, or used in decisions?",
+  "guidance": "AI-writing detectors have high error rates; if scores are used in decisions this is an AI system that evaluates learning outcomes.",
+  "value_type": "enum",
+  "enum_values": [
+   "not_used",
+   "indicator_only",
+   "used_in_decisions"
+  ],
+  "applies_when": "feature.kind = 'originality_checking'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.originality_repository",
+  "node_type": "feature",
+  "name": "Copies kept by the vendor",
+  "question": "Does the checking service keep a copy of submissions for future matching, can a course opt out, and can a learner's copy be deleted?",
+  "guidance": "State the vendor setting used and how a deletion request reaches the vendor.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'originality_checking'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.package_external_lrs",
+  "node_type": "feature",
+  "name": "Outside learning record store",
+  "question": "Are learning records (xAPI statements) sent to an outside learning record store, and with which learner identifier?",
+  "guidance": "Prefer a pseudonymous account identifier over email. Answer Not needed if records stay in the app.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'learning_content_packages'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.package_standards",
+  "node_type": "feature",
+  "name": "Package formats accepted",
+  "question": "Which packaged content formats can be uploaded (SCORM 1.2, SCORM 2004, H5P, IMS content package, Common Cartridge, xAPI, cmi5)?",
+  "guidance": "Each format runs code or writes tracking data in its own way; list only what you will support and test.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "scorm_1_2",
+   "scorm_2004",
+   "h5p",
+   "ims_content_package",
+   "ims_common_cartridge",
+   "xapi",
+   "cmi5"
+  ],
+  "applies_when": "feature.kind = 'learning_content_packages'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.parental_consent_method",
+  "node_type": "feature",
+  "name": "Parental consent method",
+  "question": "How does a parent give verifiable consent before a child's data is collected?",
+  "guidance": "Name an FTC-recognised method; separate consent for disclosure to third parties.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'parental_consent'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.peer_review_setup",
+  "node_type": "feature",
+  "name": "Peer review",
+  "question": "If learners review each other's work, how are reviewers allocated, is either side anonymous, and how are abusive reviews hidden and reported?",
+  "guidance": "Cover allocation (manual, random, number per submission, self-review), anonymity both ways, phases and how reviewer quality affects grades. Answer Not needed if there is no peer review.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'coursework_submission_marking'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.pipeline_destination_writes",
+  "node_type": "feature",
+  "name": "Writes into SaaS destinations",
+  "question": "For pipelines that write into operational tools (CRM, marketing, support), how are rows matched to existing records, what stops a sync that would delete or overwrite many records, and where do rejected rows go?",
+  "guidance": "Name the match key, a threshold that halts a mass change, a dry-run option, and where rejected rows are surfaced. Say whether writes trigger the tool's own emails or workflows. Answer Not needed if no destination is a SaaS tool.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'tenant_data_pipelines'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.pipeline_sync_modes",
+  "node_type": "feature",
+  "name": "Sync modes offered",
+  "question": "Which sync modes can users pick per stream (full refresh overwrite or append, incremental append, incremental with dedupe, change data capture)?",
+  "guidance": "Each mode needs its own rerun and duplicate behaviour; list only modes you test.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "full_refresh_overwrite",
+   "full_refresh_append",
+   "incremental_append",
+   "incremental_dedupe",
+   "cdc"
+  ],
+  "applies_when": "feature.kind = 'tenant_data_pipelines'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.practice_difficulty_model",
+  "node_type": "feature",
+  "name": "Difficulty model",
+  "question": "How are item difficulty and learner level modelled?",
+  "guidance": "Rated items and learners (Glicko or Elo) adapt automatically; spaced repetition schedules reviews.",
+  "value_type": "enum",
+  "enum_values": [
+   "fixed_levels",
+   "rated_items_and_learners",
+   "mastery_model",
+   "spaced_repetition",
+   "none"
+  ],
+  "applies_when": "feature.kind = 'adaptive_practice'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.presence_household_visibility",
+  "node_type": "feature",
+  "name": "Who sees location",
+  "question": "Who in the household or organisation can see each person's location?",
+  "guidance": "Default to the person themself; sharing is a choice.",
+  "value_type": "enum",
+  "enum_values": [
+   "only_self",
+   "admins",
+   "all_members",
+   "per_person_choice"
+  ],
+  "applies_when": "feature.kind = 'presence_geofencing'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.presence_sources",
+  "node_type": "feature",
+  "name": "Location sources",
+  "question": "Which signals decide where a person is?",
+  "guidance": "Each source has its own accuracy and permission.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "gps",
+   "wifi_network",
+   "bluetooth_beacon",
+   "router_presence",
+   "manual"
+  ],
+  "applies_when": "feature.kind = 'presence_geofencing'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.radio_protocols",
+  "node_type": "feature",
+  "name": "Radio protocols",
+  "question": "Which radio protocols does the product run?",
+  "guidance": "Each has its own inclusion and key rules.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "zigbee",
+   "z_wave",
+   "thread",
+   "matter",
+   "bluetooth_le",
+   "other"
+  ],
+  "applies_when": "feature.kind = 'local_radio_networks'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.random_items_regions",
+  "node_type": "feature",
+  "name": "Countries where paid random items are restricted",
+  "question": "In which countries are paid random items turned off or changed because local regulators treat them as gambling (for example Belgium)?",
+  "guidance": "Keep a server-side country list and a feature switch; legal review decides the list.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'paid_random_items'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.rating_algorithm",
+  "node_type": "feature",
+  "name": "Rating algorithm",
+  "question": "Which rating system computes skill (Elo, Glicko-2, TrueSkill, OpenSkill or your own)?",
+  "guidance": "Name the system and its key parameters (K-factor, starting deviation, volatility). Changing it later rewrites every player's number, so pick once.",
+  "value_type": "enum",
+  "enum_values": [
+   "elo",
+   "glicko2",
+   "trueskill",
+   "openskill",
+   "custom"
+  ],
+  "applies_when": "feature.kind = 'skill_rating'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.rating_outage_policy",
+  "node_type": "feature",
+  "name": "Ratings after an outage",
+  "question": "If a server fault or restart cuts games short, what happens to the players' ratings?",
+  "guidance": "State whether such games are aborted with no rating change, and whether points lost in an outage are restored. Players notice lost points.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'skill_rating'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.reconcile_difference",
+  "node_type": "feature",
+  "name": "Difference handling",
+  "question": "If records and the statement still differ, is an adjustment entry posted (to which account), or can the reconciliation not finish?",
+  "guidance": "Adjustments must be visible and audited.",
+  "value_type": "enum",
+  "enum_values": [
+   "post_adjustment_entry",
+   "refuse_until_zero"
+  ],
+  "applies_when": "feature.kind = 'account_reconciliation'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.recurrence_catch_up",
+  "node_type": "feature",
+  "name": "Catch-up after downtime",
+  "question": "If the server was down or the job missed runs, are missed occurrences all created, only the latest, or none?",
+  "guidance": "Money records usually need all of them, once each.",
+  "value_type": "enum",
+  "enum_values": [
+   "create_all_missed",
+   "create_latest_only",
+   "skip_missed"
+  ],
+  "applies_when": "feature.kind = 'recurring_records'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.recurrence_non_business_day",
+  "node_type": "feature",
+  "name": "Weekends and holidays",
+  "question": "If an occurrence falls on a weekend or holiday, is it created anyway, skipped, or moved?",
+  "guidance": "Banks move standing orders; say which calendar decides holidays.",
+  "value_type": "enum",
+  "enum_values": [
+   "create_anyway",
+   "skip",
+   "move_to_previous_business_day",
+   "move_to_next_business_day"
+  ],
+  "applies_when": "feature.kind = 'recurring_records'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.refund_entitlement_effect",
+  "node_type": "feature",
+  "name": "What a refund takes back",
+  "question": "After a refund, what happens to the access, credits or goods that were bought?",
+  "guidance": "State per product: access ends at once, at period end, or is kept; consumed credits; returned goods.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'refunds'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.release_conditions",
+  "node_type": "feature",
+  "name": "Conditions that release content",
+  "question": "Which conditions can hold content back until met (date, grade range, completion of another item, group membership, profile field)?",
+  "guidance": "Say whether conditions combine with AND/OR sets.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "date",
+   "grade_range",
+   "completion_of_other_item",
+   "group_membership",
+   "profile_field"
+  ],
+  "applies_when": "feature.kind = 'completion_conditional_release'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.remote_methods",
+  "node_type": "feature",
+  "name": "Remote access methods",
+  "question": "Which ways of reaching the install from outside are supported?",
+  "guidance": "Each method changes how the client address and local-only rules are judged.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "vendor_cloud_relay",
+   "port_forwarding",
+   "vpn_or_overlay",
+   "user_reverse_proxy"
+  ],
+  "applies_when": "feature.kind = 'remote_access_relay'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.remote_relay_encryption",
+  "node_type": "feature",
+  "name": "Relay encryption",
+  "question": "Is traffic encrypted end to end to the install, or does the relay see it in clear?",
+  "guidance": "End-to-end TLS keeps the relay operator out of the data.",
+  "value_type": "enum",
+  "enum_values": [
+   "end_to_end_tls_to_install",
+   "tls_terminated_at_relay"
+  ],
+  "applies_when": "feature.kind = 'remote_access_relay' and feature.remote_methods has 'vendor_cloud_relay'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.returns_exchanges_return_shipping_payer",
+  "node_type": "feature",
+  "name": "Return shipping cost",
+  "question": "Who pays to send items back?",
+  "guidance": "Money decision; EU rules let the trader charge the consumer the direct cost of return only if the consumer was told before the order.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'returns_exchanges'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.returns_exchanges_window",
+  "node_type": "feature",
+  "name": "Return window",
+  "question": "How long after delivery can a customer start a return?",
+  "guidance": "A business decision; for EU consumers it cannot be shorter than the 14-day withdrawal period that starts on receipt of the goods.",
+  "value_type": "duration",
+  "applies_when": "feature.kind = 'returns_exchanges'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.role_override_model",
+  "node_type": "feature",
+  "name": "Permission override rules",
+  "question": "When a lower level changes a permission for a role, which wins - the most specific setting, any deny, or an absolute prohibit?",
+  "guidance": "Pick one model and keep it everywhere: most specific wins; any deny wins; or allow/prevent/prohibit where prohibit at any level cannot be undone below.",
+  "value_type": "enum",
+  "enum_values": [
+   "most_specific_wins",
+   "any_deny_wins",
+   "allow_prevent_prohibit",
+   "no_overrides"
+  ],
+  "applies_when": "feature.kind = 'scoped_role_assignment'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.signup_methods",
+  "node_type": "feature",
+  "name": "Sign-up methods",
+  "question": "How can people create an account (email + password, email link, Google/Apple/GitHub, passkey, enterprise SSO, invite only)?",
+  "guidance": "List; each must have a matching sign-in feature.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "email_password",
+   "email_magic_link",
+   "oauth_google",
+   "oauth_apple",
+   "oauth_microsoft",
+   "oauth_github",
+   "passkey",
+   "enterprise_sso",
+   "invite_only"
+  ],
+  "applies_when": "feature.kind = 'sign_up'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.sla_targets",
+  "node_type": "feature",
+  "name": "Time targets",
+  "question": "Which time targets apply, per priority or customer tier?",
+  "guidance": "For example first response 1 h, next response 4 h, resolution 24 h for high priority.",
+  "value_type": "json",
+  "applies_when": "feature.kind = 'service_level_policies'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.sso_protocols",
+  "node_type": "feature",
+  "name": "Enterprise SSO protocols",
+  "question": "Which enterprise single sign-on standards must be supported: SAML 2.0 or OpenID Connect (OIDC), and SCIM (automatic user provisioning from the company directory)?",
+  "guidance": "List protocols; per-tenant IdP config; SSO-enforced tenants disable password sign-in. LDAP/Active Directory is its own kind (sign_in_ldap); a header set by an auth proxy is sign_in_trusted_header.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "saml2",
+   "oidc",
+   "scim_provisioning",
+   "jit_provisioning",
+   "enforce_sso_per_tenant"
+  ],
+  "applies_when": "feature.kind = 'sign_in_enterprise_sso'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.targeted_tracking_consent",
+  "node_type": "feature",
+  "name": "Consent to track the host app's visitors",
+  "question": "Does the SDK store identifiers or read device data in the visitor's browser, and how does the host app get consent where needed?",
+  "guidance": "Under ePrivacy Art. 5(3) non-essential storage needs consent; provide a consent hook and a no-storage mode.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'targeted_in_app_messages'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.targeted_triggers",
+  "node_type": "feature",
+  "name": "What makes a message appear",
+  "question": "Which triggers can show a message?",
+  "guidance": "Pick the trigger types; custom events come from the host app's code.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "page_view",
+   "url_match",
+   "click",
+   "exit_intent",
+   "scroll_depth",
+   "time_on_page",
+   "custom_event",
+   "app_launch"
+  ],
+  "applies_when": "feature.kind = 'targeted_in_app_messages'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.tenant_policy_authenticity",
+  "node_type": "feature",
+  "name": "Policies the client can trust",
+  "question": "For end-to-end encrypted apps, how does the client know a policy (for example auto-enrol in account recovery) really comes from the tenant admin and not from the server?",
+  "guidance": "Answer Not needed if data is not end-to-end encrypted.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'tenant_security_policies'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.tournament_creators",
+  "node_type": "feature",
+  "name": "Who creates tournaments",
+  "question": "Who may create tournaments?",
+  "guidance": "User-created events need per-user limits and moderation.",
+  "value_type": "enum",
+  "enum_values": [
+   "operator_only",
+   "verified_users",
+   "any_user_with_limits"
+  ],
+  "applies_when": "feature.kind = 'tournaments'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.tournament_formats",
+  "node_type": "feature",
+  "name": "Tournament formats",
+  "question": "Which formats are offered?",
+  "guidance": "Each format has its own pairing and tie-break rules.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "arena",
+   "swiss",
+   "round_robin",
+   "knockout",
+   "ladder",
+   "team_battle",
+   "simultaneous_exhibition",
+   "season_leaderboard"
+  ],
+  "applies_when": "feature.kind = 'tournaments'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.tournament_prize_rules",
+  "node_type": "feature",
+  "name": "Prize-competition rules",
+  "question": "For prize events: is the outcome decided by skill, is there an entry fee, which regions may enter, and where are the official rules published?",
+  "guidance": "Paid entry plus chance can make an event gambling; state skill basis, fees, excluded regions and the rules page. A checklist, not legal advice.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'tournaments' and feature.tournament_prizes = 'cash_or_valuable_prizes'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.tournament_prizes",
+  "node_type": "feature",
+  "name": "Prizes",
+  "question": "Are there prizes, and are they cash or valuable?",
+  "guidance": "Cash or valuable prizes bring prize-competition rules.",
+  "value_type": "enum",
+  "enum_values": [
+   "none",
+   "non_cash_recognition",
+   "cash_or_valuable_prizes"
+  ],
+  "applies_when": "feature.kind = 'tournaments'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.trusted_network_ranges",
+  "node_type": "feature",
+  "name": "Trusted ranges",
+  "question": "Which address ranges are trusted for sign-in without a password?",
+  "guidance": "Private ranges only; never a range that includes a proxy or relay.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'sign_in_trusted_network'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.usage_credits_allotment",
+  "node_type": "feature",
+  "name": "Allotment and top-ups",
+  "question": "How do people get credits: monthly allotment per plan, purchased packs, or both?",
+  "guidance": "A pricing decision: allotment per plan and pack sizes with prices.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'usage_credits'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.usage_credits_cost_table",
+  "node_type": "feature",
+  "name": "Credit cost per action",
+  "question": "How many credits does each costly action use?",
+  "guidance": "A price fact the user sets, e.g. 1 credit per SMS, 29 credits per voice minute.",
+  "value_type": "json",
+  "applies_when": "feature.kind = 'usage_credits'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.verified_evidence",
+  "node_type": "feature",
+  "name": "Evidence required",
+  "question": "What evidence must a user submit?",
+  "guidance": "Collect the least evidence that proves the claim; ID images are high-risk data.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "document_image",
+   "selfie_match",
+   "official_registry_lookup",
+   "email_at_domain",
+   "third_party_vendor",
+   "video_call"
+  ],
+  "applies_when": "feature.kind = 'verified_status_badges'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.video_recording_consent",
+  "node_type": "feature",
+  "name": "Recording and transcription notice",
+  "question": "If meetings can be recorded or transcribed, how is every participant told, and must they agree before it starts?",
+  "guidance": "Visible and audible notice to all participants when recording or transcription starts, and whether consent is required (some places require all parties to consent). Records your decision; not legal advice. Not needed if nothing is recorded or transcribed.",
+  "value_type": "text",
+  "applies_when": "feature.kind = 'video_conferencing'",
+  "default_policy": "ask"
+ },
+ {
+  "id": "feature.worker_operator_trust",
+  "node_type": "feature",
+  "name": "Who runs the workers",
+  "question": "Are workers run only by you, by the customer in their own cloud, or by third parties, and what agreement covers data they handle?",
+  "guidance": "Third-party workers receive media or records, including private ones.",
+  "value_type": "enum_list",
+  "enum_values": [
+   "vendor_operated",
+   "customer_operated",
+   "third_party_operated"
+  ],
+  "applies_when": "feature.kind = 'remote_workers'",
+  "default_policy": "ask"
+ }
+]

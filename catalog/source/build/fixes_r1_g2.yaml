@@ -1,0 +1,1391 @@
+round: r1
+fixes:
+- op: set
+  target: slot
+  id: data_entity.purpose
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.purpose
+  path: guidance
+  value: Draft one sentence from the feature that introduces the record and the screens that show it.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.kind
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.kind
+  path: guidance
+  value: 'Draft from the purpose: people/organisations = living, money/booking events = transaction, settings/price lists = configuration, logs/history = chronicle,
+    fixed lists = reference_lookup, link tables (membership, tag on item) = association.'
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.ownership_model
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.ownership_model
+  path: guidance
+  value: Draft from product.tenancy_model and who creates the record; flag for the user only when two readings of the idea give different owners.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.tenant_isolation_mechanism
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.tenant_isolation_mechanism
+  path: guidance
+  value: 'Draft from data_entity.tenant_scope and the stack: one shared query scope or row-level security policy applied by the data layer, never per-query hand filters;
+    name the test that proves it.'
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.human_reference
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.human_reference
+  path: guidance
+  value: 'Draft only for records people quote on the phone or in email (orders, invoices, tickets): short prefixed number, not the database id; otherwise not needed.'
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.create_roles
+  path: default_policy
+  value: derive
+  reason: 'ROUND1 (b): duplicates a link type; computed from the links so slot and graph cannot disagree.'
+- op: set
+  target: slot
+  id: data_entity.create_roles
+  path: guidance
+  value: Derived from allowed_for links of actions that write this entity with operation create (and jobs that create it on a role's behalf).
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.read_rule
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.read_rule
+  path: guidance
+  value: Draft per role from ownership_model, product.user_content_visibility and the screens that show the record; the user reviews the role x record table in bulk.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.update_rule
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.update_rule
+  path: guidance
+  value: Draft per role from ownership_model and the actions that update the record; default owner and tenant admins only.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.delete_rule
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.delete_rule
+  path: guidance
+  value: Draft per role from ownership_model and delete_mode; default owner and tenant admins only, never other members.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.statuses
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.statuses
+  path: guidance
+  value: Draft from the feature's acceptance criteria; if the record has independent status axes (order, payment, fulfilment) list each axis with its states and which
+    combinations are illegal; 'no status' when none.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.status_transitions
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.status_transitions
+  path: guidance
+  value: Draft a from -> to table per status axis naming the action or job that makes each change and its side effects.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.data_subjects
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.data_subjects
+  path: guidance
+  value: Draft from the fields' personal_data classes and who the record describes (users, their customers, people they mention).
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.processing_purposes
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.processing_purposes
+  path: guidance
+  value: Draft from the features that read the record; service_provision for core use, enforce_security for logs, marketing only if a marketing feature reads it.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.lawful_basis
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.lawful_basis
+  path: guidance
+  value: Draft from processing_purposes (service_provision -> contract, enforce_security -> legitimate_interests, marketing -> consent, tax records -> legal_obligation);
+    the real decision is asked once in area_privacy_legal.legitimate_interests_assessment.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.retention_period
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.retention_period
+  path: guidance
+  value: Draft from area_privacy_legal.retention_default unless a law or contract sets a period for this kind of record (tax, health, payment records), which the
+    draft names.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.user_correctable
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.user_correctable
+  path: guidance
+  value: 'Draft: name the settings or edit screen where the person sees and corrects it, or the support path for fields they cannot edit.'
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.immutability
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.immutability
+  path: guidance
+  value: 'Draft: read-only after the status that has legal or money effect (paid, issued, sent); corrections by a reversing or credit record, never an edit.'
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.effective_dating
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.effective_dating
+  path: guidance
+  value: 'Draft: changes apply from now and earlier records keep the values they used (copied or versioned); a future effective date only if the idea needs it.'
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.archive_policy
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.archive_policy
+  path: guidance
+  value: 'Draft from expected volume: not needed below about a million rows; otherwise move rows older than the query window to cold storage that export and erasure
+    still reach.'
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.merge_duplicates
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.merge_duplicates
+  path: guidance
+  value: 'Draft: which unique field prevents duplicates (email, external id) and, if duplicates can still occur, the merge action and who may run it.'
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.uniqueness
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.uniqueness
+  path: guidance
+  value: Draft from the fields people look records up by and the tenant scope (unique per tenant, not globally, when tenant-scoped).
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.integrity_rules
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.integrity_rules
+  path: guidance
+  value: Draft cross-field rules from the acceptance criteria (end after start, totals add up); a self-reference must state no cycles and a depth cap (see data_field.tree_limits).
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.expected_volume_launch
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.expected_volume_launch
+  path: guidance
+  value: Draft from area_performance.peak_concurrent_users and how many records each user creates in a month.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.expected_volume_12mo
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.expected_volume_12mo
+  path: guidance
+  value: Draft from area_performance.data_volume_12mo and the launch estimate.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.query_patterns
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.query_patterns
+  path: guidance
+  value: Draft from list and search actions that read the record and the screens' filters; each pattern names the fields an index must cover.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_entity.realtime_publish
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_entity.realtime_publish
+  path: guidance
+  value: Draft from product.realtime and which screens show the record to more than one person at once; name the event_type that carries the change.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.name
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_field.name
+  path: guidance
+  value: Draft in the stack's naming convention (snake_case or camelCase) from the label.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.description
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_field.description
+  path: guidance
+  value: Draft one sentence of meaning and unit from the feature's acceptance criteria.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.type
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_field.type
+  path: guidance
+  value: Draft from the description; prefer specific types (money, email, datetime) over string.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.required
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_field.required
+  path: guidance
+  value: Draft from the create form and acceptance criteria; required only when every record has it from creation.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.format_rule
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_field.format_rule
+  path: guidance
+  value: Draft a validation pattern or rule from the type and examples; tenant-supplied script or tracking ids use a strict allowlist pattern.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.max_length
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_field.max_length
+  path: guidance
+  value: 'Draft from the type: names 100, titles 200, short text 1000, long text 50000, email 254, URL 2048.'
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.number_range
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_field.number_range
+  path: guidance
+  value: Draft the smallest and largest sensible values from the unit (quantity >= 0, percent 0-100).
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.decimal_precision
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_field.decimal_precision
+  path: guidance
+  value: Draft from the unit (2 places for currency-like, 6 for coordinates); money uses data_field.money_storage instead.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.unit
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_field.unit
+  path: guidance
+  value: Draft from the description; store one canonical unit and convert for display.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.allowed_values
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_field.allowed_values
+  path: guidance
+  value: Draft the value list from the acceptance criteria, with the default and whether new values may be added later.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.array_max_items
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_field.array_max_items
+  path: guidance
+  value: Draft a cap from how the list is shown and edited (tags 20, attachments 10); never unbounded.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.max_size_bytes
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_field.max_size_bytes
+  path: guidance
+  value: Draft a byte cap (e.g. 64 KB for JSON settings, 1 MB for long text) so one record cannot exhaust storage or rendering.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.json_schema
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_field.json_schema
+  path: guidance
+  value: Draft a JSON Schema from what the field holds; additionalProperties false unless the field holds tenant-defined answers.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.personal_data
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_field.personal_data
+  path: guidance
+  value: Draft the class from the field's meaning; for JSON holding answers to fields that tenants define later, classify as the broadest likely personal class (not
+    'none') so export and erasure include it (Cal.com test).
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.masking
+  path: default_policy
+  value: default_accept
+  reason: 'ROUND1 (a): ~90% of apps take the same safe answer; pre-filled standard value confirmed in bulk instead of a free-text question.'
+- op: set
+  target: slot
+  id: data_field.masking
+  path: default_value
+  value: show the last 4 characters only; full value never returned after creation
+  reason: Pre-filled value for default_accept.
+- op: set
+  target: slot
+  id: data_field.masking
+  path: guidance
+  value: Show only what identifies the value (last 4 characters); the full value is never returned again after creation.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.calculation
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_field.calculation
+  path: guidance
+  value: Draft the formula from the acceptance criteria and say when it is recomputed (on read, on write of its inputs, by a job).
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.date_range
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_field.date_range
+  path: guidance
+  value: Draft from meaning (birth dates in the past, bookings within the booking window); reject impossible dates server-side.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.ssrf_controls
+  path: default_policy
+  value: default_accept
+  reason: 'ROUND1 (a): ~90% of apps take the same safe answer; pre-filled standard value confirmed in bulk instead of a free-text question.'
+- op: set
+  target: slot
+  id: data_field.ssrf_controls
+  path: default_value
+  value: http/https only; resolve the host and connect to the pinned IP; block private, loopback, link-local, 0.0.0.0, cloud metadata, IPv4-mapped and NAT64/6to4
+    IPv6, and UNC/file paths; no redirects, or re-check every hop; 10 s timeout and size cap
+  reason: Pre-filled value for default_accept.
+- op: set
+  target: slot
+  id: data_field.ssrf_controls
+  path: guidance
+  value: Validate the resolved socket address, not the parsed host string, on every redirect hop; block IPv6 transition forms (::ffff:, 64:ff9b::, 2002::) and decimal/octal
+    IPv4 too (Ghost, Svix, Metabase tests).
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.rich_text_sanitizer
+  path: default_policy
+  value: default_accept
+  reason: 'ROUND1 (a): ~90% of apps take the same safe answer; pre-filled standard value confirmed in bulk instead of a free-text question.'
+- op: set
+  target: slot
+  id: data_field.rich_text_sanitizer
+  path: default_value
+  value: 'allowlist HTML sanitizer applied server-side on render (or on save and render); no raw HTML; javascript:, data: and vbscript: links removed; links get rel=noopener
+    nofollow ugc'
+  reason: Pre-filled value for default_accept.
+- op: set
+  target: slot
+  id: data_field.rich_text_sanitizer
+  path: guidance
+  value: Use a maintained allowlist sanitizer; never a hand-written regex filter; sanitize what is stored from imports and fetched metadata too.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.secret_handling
+  path: default_policy
+  value: default_accept
+  reason: 'ROUND1 (a): ~90% of apps take the same safe answer; pre-filled standard value confirmed in bulk instead of a free-text question.'
+- op: set
+  target: slot
+  id: data_field.secret_handling
+  path: default_value
+  value: generated server-side from a CSPRNG with >= 128 bits; shown once at creation; stored as a hash (or encrypted when the app must present it to another service);
+    a non-secret prefix kept for lookup and display
+  reason: Pre-filled value for default_accept.
+- op: set
+  target: slot
+  id: data_field.secret_handling
+  path: guidance
+  value: Hash secrets the app only verifies; encrypt (with a key in the secrets manager) secrets the app must send to others; publishable keys (data_field.secret_exposure_class)
+    are stored plainly but scoped (data_field.publishable_key_scope).
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.file_allowed_types
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_field.file_allowed_types
+  path: guidance
+  value: Draft an allowlist of extensions and MIME types from what the feature needs; SVG, HTML and executables only when the feature truly needs them.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.file_max_size
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_field.file_max_size
+  path: guidance
+  value: Draft a cap from the file kind (avatars 5 MB, documents 25 MB, video per plan).
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.embedding_model
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: data_field.embedding_model
+  path: guidance
+  value: 'Draft from ai_feature choices: model id, dimension and the exact text template embedded; a model change needs a reindex job.'
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.name
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: action.name
+  path: guidance
+  value: Draft verb_noun from the operation and entity (create_project, list_tasks).
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.summary
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: action.summary
+  path: guidance
+  value: Draft one developer-facing sentence from the operation, entity and feature.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.operation
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: action.operation
+  path: guidance
+  value: Draft from what the screen or job does with the entity.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.http_method
+  path: default_policy
+  value: derive
+  reason: 'ROUND1 (b): duplicates a link type; computed from the links so slot and graph cannot disagree.'
+- op: set
+  target: slot
+  id: action.http_method
+  path: guidance
+  value: 'Derived from action.operation: read_one/list/search/download/export -> GET, create/upload/import/command -> POST, update -> PATCH (PUT for full replace),
+    delete -> DELETE.'
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.path
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: action.path
+  path: guidance
+  value: Draft a resource path from the entity and operation (/projects/{id}/tasks); ids in the path, filters in the query.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.cli_command
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: action.cli_command
+  path: guidance
+  value: Draft `<tool> <noun> <verb> [flags]` following the CLI's existing command tree.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.public_reason
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: action.public_reason
+  path: guidance
+  value: Draft the reason (landing page data, sign-up, webhook receipt); if an operator setting can make the product login-only, name that config_setting (gated_by/configured_by).
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.permission
+  path: default_policy
+  value: derive
+  reason: 'ROUND1 (b): duplicates a link type; computed from the links so slot and graph cannot disagree.'
+- op: set
+  target: slot
+  id: action.permission
+  path: guidance
+  value: Derived from allowed_for links plus the entity's create/update/delete rule for this operation.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.target_scope
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: action.target_scope
+  path: guidance
+  value: 'Draft from the path and operation: ids in the path -> single_record_by_id; /me -> caller_own.'
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.object_authz_rule
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: action.object_authz_rule
+  path: guidance
+  value: 'Draft from the entity''s read/update/delete rule: load the record inside the caller''s tenant/partition scope and check the rule before acting; same 404
+    for missing and forbidden.'
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.input_schema
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: action.input_schema
+  path: guidance
+  value: Draft the request schema from writable_fields and filters; reject unknown fields.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.writable_fields
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: action.writable_fields
+  path: guidance
+  value: Draft the allowlist from the form or API purpose; never ids, owner, tenant, partition, role, status or price fields unless this action exists to set them.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.output_schema
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: action.output_schema
+  path: guidance
+  value: Draft from the screen's needs; list the same fields as returns links; omit fields the caller's role may not read.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.failure_cases
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: action.failure_cases
+  path: guidance
+  value: Draft each failure (validation, not found/forbidden, conflict, limit, provider down) with status and user-facing message.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.business_limits
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: action.business_limits
+  path: guidance
+  value: Draft per-user and global caps from the feature and area_billing plans (plan-tier limits come from the pricing decision, not a new question).
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.filtering
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: action.filtering
+  path: guidance
+  value: Draft the filter list from the screen; only fields the caller may read are filterable (a filter on a hidden field is a yes/no oracle); see action.filter_sort_fields.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.export_format
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: action.export_format
+  path: guidance
+  value: Draft format (CSV/JSON/ZIP) and delivery (direct download under N rows, otherwise a background job and an expiring link to the requester).
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.import_rules
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: action.import_rules
+  path: guidance
+  value: Draft max rows/size, per-row validation through the same rules as the create action, dry-run preview, and partial-failure report.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.webhook_event_types
+  path: default_policy
+  value: derive
+  reason: 'ROUND1 (b): duplicates a link type; computed from the links so slot and graph cannot disagree.'
+- op: set
+  target: slot
+  id: action.webhook_event_types
+  path: guidance
+  value: Derived from subscribes_to links from this inbound webhook action to event_type nodes.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.graphql_limits
+  path: default_policy
+  value: default_accept
+  reason: 'ROUND1 (a): ~90% of apps take the same safe answer; pre-filled standard value confirmed in bulk instead of a free-text question.'
+- op: set
+  target: slot
+  id: action.graphql_limits
+  path: default_value
+  value: max depth 10; query cost limit per request and per minute; persisted queries for public clients; introspection off in production; batching capped
+  reason: Pre-filled value for default_accept.
+- op: set
+  target: slot
+  id: action.graphql_limits
+  path: guidance
+  value: Depth, amount and cost limits enforced server-side before execution.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.realtime_auth
+  path: default_policy
+  value: default_accept
+  reason: 'ROUND1 (a): ~90% of apps take the same safe answer; pre-filled standard value confirmed in bulk instead of a free-text question.'
+- op: set
+  target: slot
+  id: action.realtime_auth
+  path: default_value
+  value: authenticated at connect with the same session or a short-lived token minted from it (not a query-string long-lived token); Origin checked against an allowlist;
+    TLS only
+  reason: Pre-filled value for default_accept.
+- op: set
+  target: slot
+  id: action.realtime_auth
+  path: guidance
+  value: Same identity as the HTTP session; Origin allowlist on WebSocket upgrade; long-poll requests carry the session like any API call.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.realtime_channel_authz
+  path: default_policy
+  value: draft
+  reason: 'ROUND1 (a): not a genuine user decision; the planner drafts it from the idea and existing plan and the user reviews data/API design in bulk (rebuild test:
+    a to-do plan asked every data and action slot as a question).'
+- op: set
+  target: slot
+  id: action.realtime_channel_authz
+  path: guidance
+  value: 'Draft from the read rule of the entities each channel carries: check on subscribe and again on every event delivered (see event_type.audience_rule).'
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: action.cli_dangerous
+  path: default_policy
+  value: default_accept
+  reason: 'ROUND1 (a): ~90% of apps take the same safe answer; pre-filled standard value confirmed in bulk instead of a free-text question.'
+- op: set
+  target: slot
+  id: action.cli_dangerous
+  path: default_value
+  value: bulk or destructive commands ask for confirmation in a TTY; in scripts they require an explicit --yes (or --force) flag; --dry-run shows what would change
+  reason: Pre-filled value for default_accept.
+- op: set
+  target: slot
+  id: action.cli_dangerous
+  path: guidance
+  value: Interactive confirmation that names the target; non-interactive use needs an explicit flag; never default to destructive.
+  reason: Guidance rewritten for the new policy (what the AI drafts or derives from).
+- op: set
+  target: slot
+  id: data_field.shown_on_screens
+  path: guidance
+  value: Derived from shows links (screen -> this field).
+  reason: 'ROUND1 (b): duplicates a link type; computed from the links so slot and graph cannot disagree.'
+- op: set
+  target: slot
+  id: data_field.written_by_actions
+  path: guidance
+  value: Derived from writes links (action/background_job/ai_feature -> this field or its entity with the field in writable_fields).
+  reason: 'ROUND1 (b): duplicates a link type; computed from the links so slot and graph cannot disagree.'
+- op: set
+  target: slot
+  id: data_field.references
+  path: guidance
+  value: Derived from references links.
+  reason: 'ROUND1 (b): duplicates a link type; computed from the links so slot and graph cannot disagree.'
+- op: set
+  target: slot
+  id: data_field.write_roles
+  path: guidance
+  value: Derived from allowed_for links of actions that write this field (writes link, or the field listed in writable_fields).
+  reason: 'ROUND1 (b): duplicates a link type; computed from the links so slot and graph cannot disagree.'
+- op: set
+  target: slot
+  id: data_field.shared_with_integrations
+  path: default_policy
+  value: derive
+  reason: 'ROUND1 (b): duplicates a link type; computed from the links so slot and graph cannot disagree.'
+- op: set
+  target: slot
+  id: data_field.shared_with_integrations
+  path: guidance
+  value: Derived from uses links of actions, jobs, notifications and AI features that read this field.
+  reason: 'ROUND1 (b): duplicates a link type; computed from the links so slot and graph cannot disagree.'
+- op: set
+  target: slot
+  id: action.allowed_roles
+  path: guidance
+  value: Derived from allowed_for links.
+  reason: 'ROUND1 (b): duplicates a link type; computed from the links so slot and graph cannot disagree.'
+- op: set
+  target: slot
+  id: data_entity.owner
+  path: guidance
+  value: Derived from owned_by links.
+  reason: 'ROUND1 (b): duplicates a link type; computed from the links so slot and graph cannot disagree.'
+- op: set
+  target: slot
+  id: action.side_effects
+  path: guidance
+  value: Derived from sends, triggers, emits and uses links of this action.
+  reason: 'ROUND1 (b): duplicates a link type; computed from the links so slot and graph cannot disagree.'
+- op: set
+  target: slot
+  id: action.webhook_provider
+  path: guidance
+  value: Derived from uses links (this inbound webhook action -> integration).
+  reason: 'ROUND1 (b): duplicates a link type; computed from the links so slot and graph cannot disagree.'
+- op: set
+  target: rule
+  id: CR-DATA-001
+  path: when.condition
+  value: data_entity.contains_personal_data = true and not (data_entity.storage_location = 'client_device_only')
+  reason: 'ROUND1 rule bug: personal-data rules fired for records kept only on the user''s device (on_device_only apps, gh-cli/Immich client caches), where the operator
+    holds nothing to export, erase or back up. Condition now requires server-side storage (data_entity.storage_location); crosslink R1-G2-XL-011 checks a device-only
+    entity really is never read server-side.'
+- op: set
+  target: rule
+  id: CR-DATA-002
+  path: when.condition
+  value: data_entity.contains_personal_data = true and not (data_entity.storage_location = 'client_device_only')
+  reason: 'ROUND1 rule bug: personal-data rules fired for records kept only on the user''s device (on_device_only apps, gh-cli/Immich client caches), where the operator
+    holds nothing to export, erase or back up. Condition now requires server-side storage (data_entity.storage_location); crosslink R1-G2-XL-011 checks a device-only
+    entity really is never read server-side.'
+- op: set
+  target: rule
+  id: CR-DATA-003
+  path: when.condition
+  value: data_entity.contains_personal_data = true and not (data_entity.storage_location = 'client_device_only')
+  reason: 'ROUND1 rule bug: personal-data rules fired for records kept only on the user''s device (on_device_only apps, gh-cli/Immich client caches), where the operator
+    holds nothing to export, erase or back up. Condition now requires server-side storage (data_entity.storage_location); crosslink R1-G2-XL-011 checks a device-only
+    entity really is never read server-side.'
+- op: set
+  target: rule
+  id: CR-DATA-005
+  path: when.condition
+  value: data_entity.contains_personal_data = true and not (data_entity.storage_location = 'client_device_only')
+  reason: 'ROUND1 rule bug: personal-data rules fired for records kept only on the user''s device (on_device_only apps, gh-cli/Immich client caches), where the operator
+    holds nothing to export, erase or back up. Condition now requires server-side storage (data_entity.storage_location); crosslink R1-G2-XL-011 checks a device-only
+    entity really is never read server-side.'
+- op: set
+  target: rule
+  id: CR-DATA-006
+  path: when.condition
+  value: data_entity.contains_personal_data = true and not (data_entity.storage_location = 'client_device_only')
+  reason: 'ROUND1 rule bug: personal-data rules fired for records kept only on the user''s device (on_device_only apps, gh-cli/Immich client caches), where the operator
+    holds nothing to export, erase or back up. Condition now requires server-side storage (data_entity.storage_location); crosslink R1-G2-XL-011 checks a device-only
+    entity really is never read server-side.'
+- op: set
+  target: rule
+  id: CR-DATA-007
+  path: when.condition
+  value: data_entity.contains_personal_data = true and not (data_entity.storage_location = 'client_device_only')
+  reason: 'ROUND1 rule bug: personal-data rules fired for records kept only on the user''s device (on_device_only apps, gh-cli/Immich client caches), where the operator
+    holds nothing to export, erase or back up. Condition now requires server-side storage (data_entity.storage_location); crosslink R1-G2-XL-011 checks a device-only
+    entity really is never read server-side.'
+- op: set
+  target: rule
+  id: CR-DATA-011
+  path: when.condition
+  value: data_entity.contains_personal_data = true and not (data_entity.storage_location = 'client_device_only')
+  reason: 'ROUND1 rule bug: personal-data rules fired for records kept only on the user''s device (on_device_only apps, gh-cli/Immich client caches), where the operator
+    holds nothing to export, erase or back up. Condition now requires server-side storage (data_entity.storage_location); crosslink R1-G2-XL-011 checks a device-only
+    entity really is never read server-side.'
+- op: set
+  target: rule
+  id: CR-DATA-012
+  path: when.condition
+  value: data_entity.contains_personal_data = true and not (data_entity.storage_location = 'client_device_only')
+  reason: 'ROUND1 rule bug: personal-data rules fired for records kept only on the user''s device (on_device_only apps, gh-cli/Immich client caches), where the operator
+    holds nothing to export, erase or back up. Condition now requires server-side storage (data_entity.storage_location); crosslink R1-G2-XL-011 checks a device-only
+    entity really is never read server-side.'
+- op: set
+  target: slot
+  id: data_entity.included_in_user_export
+  path: applies_when
+  value: (data_entity.contains_personal_data = true) and not (data_entity.storage_location = 'client_device_only')
+  reason: 'ROUND1 rule bug (same as CR-DATA-001): operator-side privacy slots do not apply to records stored only on the user''s device.'
+- op: set
+  target: slot
+  id: data_entity.erasure_on_account_deletion
+  path: applies_when
+  value: (data_entity.contains_personal_data = true) and not (data_entity.storage_location = 'client_device_only')
+  reason: 'ROUND1 rule bug (same as CR-DATA-001): operator-side privacy slots do not apply to records stored only on the user''s device.'
+- op: set
+  target: slot
+  id: data_entity.backup_expiry
+  path: applies_when
+  value: (data_entity.contains_personal_data = true) and not (data_entity.storage_location = 'client_device_only')
+  reason: 'ROUND1 rule bug (same as CR-DATA-001): operator-side privacy slots do not apply to records stored only on the user''s device.'
+- op: set
+  target: slot
+  id: data_entity.restriction_support
+  path: applies_when
+  value: (data_entity.contains_personal_data = true) and not (data_entity.storage_location = 'client_device_only')
+  reason: 'ROUND1 rule bug (same as CR-DATA-001): operator-side privacy slots do not apply to records stored only on the user''s device.'
+- op: set
+  target: slot
+  id: data_entity.lawful_basis
+  path: applies_when
+  value: (data_entity.contains_personal_data = true) and not (data_entity.storage_location = 'client_device_only')
+  reason: 'ROUND1 rule bug (same as CR-DATA-001): operator-side privacy slots do not apply to records stored only on the user''s device.'
+- op: set
+  target: slot
+  id: data_entity.data_subjects
+  path: applies_when
+  value: (data_entity.contains_personal_data = true) and not (data_entity.storage_location = 'client_device_only')
+  reason: 'ROUND1 rule bug (same as CR-DATA-001): operator-side privacy slots do not apply to records stored only on the user''s device.'
+- op: set
+  target: slot
+  id: data_entity.processing_purposes
+  path: applies_when
+  value: (data_entity.contains_personal_data = true) and not (data_entity.storage_location = 'client_device_only')
+  reason: 'ROUND1 rule bug (same as CR-DATA-001): operator-side privacy slots do not apply to records stored only on the user''s device.'
+- op: set
+  target: slot
+  id: data_entity.contains_personal_data
+  path: guidance
+  value: Derived from the fields' personal-data classes; true also when a JSON field holds answers to questions tenants define later (cannot be classified at plan
+    time). True switches on retention, export, erasure and lawful-basis slots for server-stored records.
+  reason: 'Cal.com test: tenant-defined booking answers were unclassifiable; default them to personal data (GDPR Art. 25 by default).'
+- op: set
+  target: slot
+  id: action.concurrency
+  path: applies_when
+  value: action.operation = 'create' or action.operation = 'update' or action.operation = 'delete' or action.operation = 'command' or action.operation = 'import'
+  reason: 'ROUND1 rule bug (Cal.com test): CR-DATA-034 requires action.concurrency for booking/inventory, but the slot skipped create, where double-booking happens.'
+- op: set
+  target: slot
+  id: action.concurrency
+  path: enum_values
+  value:
+  - not_applicable
+  - etag_if_match_412
+  - version_field_409
+  - row_lock_or_atomic_update
+  - unique_constraint_or_exclusion
+  - timed_hold_then_confirm
+  reason: 'Cal.com test: creates of limited slots are protected by a unique/exclusion constraint on (resource, slot) or a timed hold (SelectedSlots releaseAt), which
+    the enum could not express.'
+- op: set
+  target: slot
+  id: action.concurrency
+  path: guidance
+  value: 'Derived: not_applicable for creates that consume no limited resource; updates send the version/ETag they read (stale -> 412/409); creates or commands that
+    take a limited slot or unit use a unique/exclusion constraint on (resource, time slot), an atomic conditional update, or a timed hold released by a job; writers
+    of a data_field with limited_counter = true use the counter''s rule.'
+  reason: Guidance rewritten for create and the new enum values.
+- op: set
+  target: rule
+  id: CR-DATA-034
+  path: question
+  value: Two people may grab the last item or slot at once. How does the action that creates the booking or reservation (and every action that changes it) prevent
+    double-booking - a unique constraint on the slot, an atomic stock decrement, or a timed hold?
+  reason: Question now names the create action, which action.concurrency now covers.
+- op: set
+  target: rule
+  id: CR-DATA-078
+  path: name
+  value: API keys need a key entity (secret keys hashed, publishable keys scoped)
+  reason: 'Medusa test: publishable keys are public by design (embedded in storefront code, shown in admin); requiring them hashed is wrong.'
+- op: set
+  target: rule
+  id: CR-DATA-078
+  path: question
+  value: 'Which record stores API keys (owner, scopes, created, last used, expiry, revoked)? Secret keys: hashed secret plus a visible prefix/last 4. Publishable
+    keys (data_field.secret_exposure_class = publishable_client_embeddable): stored plainly, readable by admins, bound to partitions and limited by data_field.publishable_key_scope.'
+  reason: 'Medusa test: split by key type instead of hashing every key.'
+- op: set
+  target: rule
+  id: CR-DATA-049
+  path: when.condition
+  value: data_field.type = 'secret_token' and not (data_field.secret_exposure_class = 'publishable_client_embeddable')
+  reason: 'Medusa test: publishable keys must stay readable; hashed-or-encrypted storage applies to real secrets only (publishable keys get R1-G2-003).'
+- op: set
+  target: slot
+  id: data_field.image_processing
+  path: question
+  value: 'What happens to uploaded images: is the stored copy changed, and which derivative sizes are made?'
+  reason: 'Immich test: the question mixed originals and derivatives.'
+- op: set
+  target: slot
+  id: data_field.image_processing
+  path: default_value
+  value: pixel cap 8000x8000 checked before decoding; derivatives (thumbnails 256 and 1024 px, previews) re-encoded with EXIF/GPS stripped; the stored copy is re-encoded
+    and stripped too unless data_field.original_preservation = keep_original_bytes
+  reason: 'Immich test: ''re-encode, strip metadata'' as the default destroys user data in backup/archive apps; originals now follow data_field.original_preservation.'
+- op: set
+  target: slot
+  id: data_field.image_processing
+  path: guidance
+  value: Derivatives are always re-encoded and stripped; the original is kept byte for byte only when data_field.original_preservation = keep_original_bytes (backup,
+    archive, evidence), otherwise the stored copy is re-encoded and stripped too; pixel-flood cap before decoding; decoding runs per data_field.file_parser_isolation.
+  reason: Guidance rewritten to separate originals from derivatives.
+- op: set
+  target: slot
+  id: action.kind
+  path: enum_values
+  value:
+  - http_endpoint
+  - server_action
+  - graphql_operation
+  - rpc
+  - cli_command
+  - inbound_webhook
+  - websocket_channel
+  - sse_stream
+  - long_poll
+  reason: 'Zulip test: /api/v1/events is HTTP long-polling with server-side queues; http_endpoint silently dropped realtime auth/authz/limits/resume, websocket_channel
+    was false.'
+- op: set
+  target: slot
+  id: action.kind
+  path: guidance
+  value: HTTP endpoint (REST/JSON), framework server action called from a page, GraphQL operation, RPC, CLI command, inbound webhook from a third party, WebSocket
+    channel, server-sent event stream, or long-poll event queue (request held open until events arrive).
+  reason: Guidance lists long_poll.
+- op: set
+  target: slot
+  id: action.realtime_auth
+  path: applies_when
+  value: (action.kind = 'websocket_channel' or action.kind = 'sse_stream' or action.kind = 'long_poll')
+  reason: 'ROUND1 rule bug (Zulip test): realtime slots fired only for WebSocket/SSE; long-poll queues need the same auth, per-channel authz, limits and resume.'
+- op: set
+  target: slot
+  id: action.realtime_channel_authz
+  path: applies_when
+  value: (action.kind = 'websocket_channel' or action.kind = 'sse_stream' or action.kind = 'long_poll')
+  reason: 'ROUND1 rule bug (Zulip test): realtime slots fired only for WebSocket/SSE; long-poll queues need the same auth, per-channel authz, limits and resume.'
+- op: set
+  target: slot
+  id: action.realtime_limits
+  path: applies_when
+  value: (action.kind = 'websocket_channel' or action.kind = 'sse_stream' or action.kind = 'long_poll')
+  reason: 'ROUND1 rule bug (Zulip test): realtime slots fired only for WebSocket/SSE; long-poll queues need the same auth, per-channel authz, limits and resume.'
+- op: set
+  target: slot
+  id: action.realtime_resume
+  path: applies_when
+  value: (action.kind = 'websocket_channel' or action.kind = 'sse_stream' or action.kind = 'long_poll')
+  reason: 'ROUND1 rule bug (Zulip test): realtime slots fired only for WebSocket/SSE; long-poll queues need the same auth, per-channel authz, limits and resume.'
+- op: set
+  target: slot
+  id: action.caching_headers
+  path: applies_when
+  value: (action.kind = 'http_endpoint' or action.kind = 'server_action' or action.kind = 'long_poll')
+  reason: Long-poll responses are HTTP responses and need no-store like other authenticated responses.
+- op: set
+  target: slot
+  id: action.realtime_resume
+  path: guidance
+  value: Client sends the last event id or sequence number it processed (Last-Event-ID for SSE, last_event_id for long-poll queues); server replays from a bounded
+    buffer or tells the client to resync; queues expire after inactivity.
+  reason: Covers long-poll queue resume (Zulip last_event_id).
+- op: set
+  target: rule
+  id: CR-DATA-092
+  path: when
+  value:
+    node_type: feature
+    condition: feature.kind = 'realtime_updates' or feature.kind = 'messaging_chat'
+  reason: 'Zulip test: chat plans never got asked how live connections are authenticated because the rule fired only from realtime_updates (CR-FK-CHAT-001 input);
+    the action-side slots now also cover long_poll.'
+- op: set
+  target: rule
+  id: CR-DATA-093
+  path: when
+  value:
+    node_type: feature
+    condition: feature.kind = 'realtime_updates' or feature.kind = 'messaging_chat'
+  reason: 'Zulip test: chat plans never got asked how live connections are authenticated because the rule fired only from realtime_updates (CR-FK-CHAT-001 input);
+    the action-side slots now also cover long_poll.'
+- op: set
+  target: rule
+  id: CR-DATA-032
+  path: when
+  value:
+    node_type: action
+    condition: not (action.execution_side = 'client_local')
+  reason: 'gh-cli test: CLI commands run on the user''s device and call someone else''s API; a server rate limit does not apply and the plan answered ''not needed''
+    dozens of times. action.execution_side is derived from runs_on.'
+- op: set
+  target: slot
+  id: action.rate_limit
+  path: applies_when
+  value: not (action.execution_side = 'client_local')
+  reason: 'gh-cli test: server rate limits do not apply to commands that run on the user''s device.'
+- op: set
+  target: slot
+  id: action.object_authz_rule
+  path: applies_when
+  value: (action.target_scope = 'single_record_by_id' or action.target_scope = 'collection') and not (action.execution_side = 'client_local')
+  reason: 'gh-cli test: object authorization is enforced by the server the command calls (planned as that server action), not by the device-local command.'
+- op: set
+  target: slot
+  id: action.transaction_boundary
+  path: guidance
+  value: 'Name the writes in one database transaction; jobs, emails and webhooks are queued only after commit (outbox). When a flow also calls external providers
+    (payment, shipping, inventory reservation) a transaction cannot cover it: each step that can fail part-way gets a compensating step (compensates link) that undoes
+    it.'
+  reason: 'Medusa test: multi-step checkout across providers needs compensation, not only a DB transaction (R1-G6-118 checks the compensates links).'
+- op: set
+  target: slot
+  id: data_entity.ownership_model
+  path: enum_values
+  value:
+  - user_owned
+  - tenant_owned
+  - system_owned
+  - shared_between_users
+  - public_reference
+  - possession_token
+  reason: 'Medusa test: guest carts/orders are owned by whoever holds an unguessable id until attached to a customer; none of the values fit. possession_token triggers
+    R1-G2-012.'
+- op: set
+  target: slot
+  id: data_field.archive_handling
+  path: guidance
+  value: Max uncompressed size and file count checked before extracting; entry names never used as paths (absolute, .., drive letters and symlink entries refused;
+    each target resolved and checked inside the extraction root); check each inner file's type. Same rules for archives the server generates (entry names from user
+    data sanitized).
+  reason: Immich (GHSA-wwfq, zip entry names in generated archives) and gh-cli (CVE-2024-54132) tests; ASVS V5.2.3, V5.2.5, V5.3.3.
+- op: set
+  target: slot
+  id: data_field.file_naming
+  path: guidance
+  value: Random server-generated keys; the user's file name is kept only as sanitized metadata, never used as a path. If a storage template uses user or file-metadata
+    values (album name, EXIF camera model, upload date), sanitize every path segment and check the resolved path stays under the storage root.
+  reason: 'Immich test (GHSA-wwfq-95jq-3m3c): metadata-derived storage templates allowed path traversal; ASVS V5.3.2.'
+- op: set
+  target: slot
+  id: data_field.filterable
+  path: guidance
+  value: Default true only for fields every reader of the record may read; false for fields with output_exposure never_returned, masked, owner_only or admins_only
+    unless the filter runs only for those readers - a filter on a hidden field answers yes/no questions about it.
+  reason: 'Ghost test: Content API filters on password hashes (CVE-2023-31133, CVE-2026-53949).'
+- op: set
+  target: slot
+  id: data_field.sortable
+  path: guidance
+  value: Default true only for fields every reader may read; never for hashes, secrets or fields the caller cannot read - sorting by a hidden field reveals its order.
+  reason: 'Ghost test: Admin API sort on password hash (CVE-2026-105652).'
+- op: set
+  target: slot
+  id: action.sorting
+  path: guidance
+  value: Derived from action.filter_sort_fields and the entity's default sort; always add a unique tiebreaker; only fields every allowed role may read.
+  reason: 'Ghost test: sort on hidden fields is an ordering oracle.'
+- op: set
+  target: slot
+  id: data_entity.caching
+  path: guidance
+  value: Default no server cache for confidential or restricted data; public reference data may be cached with a TTL and invalidated on change. Any cache of permission-dependent
+    results states its key in data_entity.cache_key_scope; views that differ by viewer (blocks, partitions, row rules) are never cdn_public_cache.
+  reason: Mastodon (cached collections ignored blocks), Metabase (CVE-2025-27141) and Open WebUI (CVE-2026-59213) tests.

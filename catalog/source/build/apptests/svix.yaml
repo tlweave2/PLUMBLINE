@@ -1,0 +1,343 @@
+app: Svix (webhooks sending platform; open-source server svix-webhooks + hosted Svix Cloud)
+repo: https://github.com/svix/svix-webhooks
+docs_urls:
+  - https://docs.svix.com/llms.txt
+  - https://docs.svix.com/retries
+  - https://docs.svix.com/idempotency
+  - https://docs.svix.com/throttling
+  - https://docs.svix.com/app-portal
+  - https://docs.svix.com/receiving/verifying-payloads/how-manual
+  - https://api.svix.com/docs   # API reference (OpenAPI); tags listed in llms.txt
+  - https://github.com/svix/svix-webhooks/blob/main/server/svix-server/config.default.toml
+  - https://github.com/svix/svix-webhooks/tree/main/server/svix-server/src/v1/endpoints
+  - https://github.com/svix/svix-webhooks/tree/main/server/svix-server/src/db/models
+  - https://github.com/svix/svix-webhooks/blob/main/server/svix-server/src/core/security.rs
+  - https://github.com/svix/svix-webhooks/blob/main/server/svix-server/src/core/webhook_http_client.rs
+  - https://github.com/svix/svix-webhooks/blob/main/ChangeLog.md
+  - https://github.com/svix/svix-webhooks/blob/main/SECURITY.md
+method: >
+  Shallow clone of svix/svix-webhooks (main, Dec 2026) read locally (route list grepped from
+  src/v1/endpoints, models, migrations, default config, security.rs); docs.svix.com read via WebFetch
+  (curl to that host was blocked). Advisories via advisories.gitlab.com, gcve.eu and Svix's own blog.
+  Note: many routes in the OSS server (streams, connectors, ingest, environments) are Cloud features that
+  the OSS server stubs; they are still part of the public API surface mapped here.
+
+items_mapped: 74
+items:
+  # roles
+  - "Svix customer developer (sends webhooks via API with an org token) -> user_role kind=api_client: credential_type=api_key, credential_scopes"
+  - "Customer's dashboard admin (Svix Cloud dashboard user) -> user_role kind=tenant_admin"
+  - "End consumer of the customer (configures endpoints in the embedded App Portal, no Svix account) -> user_role kind=guest_collaborator (closest); MISFIT nested tenancy"
+  - "App-scoped token holder (portal session, ViewBase read-only capability) -> user_role kind=api_client: credential_scopes; MISFIT embeddable_portal"
+  - "Self-hosting operator (runs svix-server, holds jwt_secret/main_secret, uses CLI jwt generate) -> user_role kind=platform_operator_admin"
+  - "Management token (10 min JWT for environment management) -> user_role kind=service_account"
+  # entities (from models/migrations)
+  - "Organization / environment -> data_entity kind=living, ownership_model=tenant_owned: tenant_scope=row_scoped_tenant_id"
+  - "Application (one per customer-of-customer; uid = caller-supplied external id, metadata, rate_limit) -> data_entity kind=living owner=organization: uniqueness, owned_by link; MISFIT data_entity.external_id"
+  - "Endpoint (url, description, event_types_ids filter, channels, version, rate_limit, disabled, first_failure_at, uid, headers, signing key, old_keys) -> data_entity kind=configuration: statuses, status_transitions"
+  - "Endpoint signing secret (whsec_ / ed25519, encrypted with main_secret, old keys kept 24 h on rotate) -> data_field type=secret_token: secret_handling, secret_expiry, encryption=field_encrypted"
+  - "Endpoint custom headers (sensitive headers hidden) -> data_field type=json: output_exposure=masked, loggable"
+  - "EventType (name, description, schemas, feature_flag, deprecated, deleted) -> data_entity kind=reference_lookup AND node event_type: MISFIT event_type has no slots"
+  - "Message (event_type, uid, channels, payload in messagecontent, expiration) -> data_entity kind=transaction: retention_period, retention_trigger=from_creation, immutability, append_only"
+  - "MessageContent (payload stored separately, nulled after expiry; expunge) -> data_entity: destruction_method, storage_location"
+  - "MessageDestination (per-endpoint delivery state, next_attempt) -> data_entity kind=association: statuses, status_transitions"
+  - "MessageAttempt (url, status, response_status_code, response body, response_duration_ms, trigger_type scheduled|manual, attempt_number) -> data_entity kind=chronicle: retention_period, archive_policy, append_only"
+  - "Application/Endpoint metadata (free-form key/value) -> data_field type=json: json_schema, max_size_bytes"
+  - "Background task (async jobs launched via API: replays, expunge, recovery) -> data_entity kind=transaction + background_job: user_visible_status"
+  - "Integration keys (per-app keys for third-party integrations, rotate) -> data_entity + feature/api_keys"
+  - "Ingest source / ingest endpoint (inbound webhooks from Stripe, GitHub etc., token rotate) -> data_entity + feature/inbound_webhooks"
+  - "Stream / sink / poller consumer offsets (pull-based consumption, commit, seek) -> data_entity; MISFIT missing_kind event_stream_consumption"
+  # feature-level
+  - "Send message POST /app/{app_id}/msg (fan-out to all matching endpoints) -> feature/outbound_webhooks + action http_endpoint operation=create: idempotency=idempotency_key_optional, idempotency_window=12h, max_payload, rate_limit, execution_mode=background"
+  - "Batch create messages /msg/batch -> feature/bulk_actions + action: transaction_boundary, max_payload"
+  - "Message precheck /msg/precheck/active (is anyone listening?) -> action operation=read"
+  - "Event-type filters and channels on endpoints -> data_field type=array; feature/outbound_webhooks"
+  - "Retry schedule (immediately, 5s, 5m, 30m, 2h, 5h, 10h, 10h; configurable retry_schedule in OSS) -> background_job job_kind=notification_send: retry_policy, permanent_errors, timeout=30s (CR-DATA-087)"
+  - "Success = 2xx only; 3xx counts as failure; redirects not followed -> background_job.permanent_errors; data_field.ssrf_controls ('don't follow redirects')"
+  - "Receiver abort header 'webhook-delivery: abort-message' and Retry-After honoured (cap 7 days) -> background_job.retry_policy; MISFIT feature.webhook_receiver_controls"
+  - "Endpoint auto-disable after 5 days of consistent failure (needs >=12 h spread within 24 h to start); environment setting to turn off -> notification + background_job: CR-DATA-088; VAGUE (no slot for disable threshold)"
+  - "Per-endpoint / per-app throttle (messages per second) -> background_job.downstream_rate; data_field rate_limit"
+  - "Manual resend one message, Recover Failed since date, Replay Missing, bulk replay -> action http_endpoint operation=command: execution_mode=background; background_job.redrive (operator only) VAGUE for customer-facing replay"
+  - "Send example event to endpoint -> action operation=command"
+  - "Endpoint signing secret rotate (old valid 24 h, grace configurable) -> action: data_field.secret_expiry (rotation with overlap) covered"
+  - "Signature scheme: svix-id/svix-timestamp/svix-signature headers, HMAC-SHA256 over id.timestamp.body, v1 (and v1a Ed25519) prefixes, multiple space-separated signatures, whitelabel webhook-* headers -> MISFIT feature.outbound_webhook_signing (action.webhook_signature is receiver side)"
+  - "Asymmetric ed25519 endpoint keys (default_signature_type) -> MISFIT feature.outbound_webhook_signing"
+  - "Additional endpoint auth: custom headers, mTLS client cert, OAuth to the receiver -> MISFIT feature.outbound_webhook_signing (outbound auth options)"
+  - "Static source IP addresses for receivers to allowlist -> MISFIT area_hosting.published_egress_ips"
+  - "SSRF filtering: block private/loopback IPs, DNS resolver that rejects private answers, whitelist_subnets / whitelist_names, endpoint_https_only, proxy_addr disables filtering -> data_field.ssrf_controls, integration.ssrf_protection, CR-DATA-086"
+  - "dangerous_disable_tls_verification flag -> integration.tls (as config) ; area_security.debug_off analogue VAGUE"
+  - "Transformations (customer-written JS run on payload/URL before delivery, on endpoints, destinations, sinks) -> MISFIT missing_kind user_scripts (sandboxed tenant code)"
+  - "Consumer App Portal: single-use login URL from /auth/app-portal-access, embeds in iframe, capabilities (ViewBase), branding, lang param, expire-all sessions -> MISFIT missing_kind embeddable_portal; area_security.framing_policy"
+  - "Event catalog page for consumers (event types + schemas + examples, feature-flag filtered) -> MISFIT event_type slots"
+  - "Event type import from OpenAPI (/event-type/import/openapi) -> feature/import_csv-like (no import_openapi) VAGUE; action.import_rules"
+  - "Event type feature flags (hide beta event types per app token) -> feature/feature_flags: MISFIT event_type slots"
+  - "Event type deprecation flag -> action.deprecation_policy is per-action; MISFIT event_type.deprecation_policy"
+  - "Operational webhooks (Svix -> customer: message.attempt.exhausted, endpoint.disabled, endpoint.created...) -> feature/outbound_webhooks + event_type + notification channel? VAGUE (notification.channel has no 'webhook')"
+  - "Statistics: attempt stats per endpoint, usage stats per app/event type -> feature/dashboard_analytics; action operation=read"
+  - "Message expunge (delete payload of one message), bulk-expunge, expunge-all-contents -> feature/privacy_requests-adjacent; action: erases link"
+  - "Expired message cleaner (nulls payloads past expiration; prune command keeps rows) -> background_job job_kind=retention_delete: retention_rule, hard_or_soft_delete, retention_scope"
+  - "Background migrations (in-process data migrations on upgrade) -> background_job job_kind=other; area_hosting.migrations_strategy"
+  - "Admin redrive DLQ /admin/redrive-dlq -> background_job.redrive, dead_letter, dlq_alert"
+  - "Environment export/import (config copy between environments) -> feature/data_migration / export_reports VAGUE"
+  - "Test vs production environments for customers (separate keys per environment in Cloud) -> MISFIT missing_kind sandbox_environments"
+  - "Polling endpoints for receivers that can't accept HTTP (consumer cursor, commit, seek) -> MISFIT event_stream_consumption"
+  - "Advanced destinations / connectors (SQS, Kafka, Pub/Sub, Redis, S3...) -> integration per destination: auth_method, secret_storage, retry_policy"
+  - "App Portal MCP / mcp-events subscribe (expose Svix to AI agents) -> feature/ai_agent_tools? VAGUE (no model is called; ai_feature node does not fit an MCP server)"
+  # API platform
+  - "REST API v1 with bearer tokens -> feature/public_api: action.api_version, action.authentication=bearer_token, error_format"
+  - "OSS org tokens: JWT signed with jwt_secret, 10-year expiry, generated by server CLI; no per-token revoke (rotate jwt_secret) -> feature/api_keys: CR-DATA-078/079 would flag missing revoke; data_field.secret_expiry"
+  - "Cloud API tokens with expire endpoint (/management/authentication/{env}/api-token/{key}/expire) -> feature/api_keys: CR-DATA-079"
+  - "Idempotency-Key header on POST, results kept 12 h, SDKs auto-generate UUIDv4 -> action.idempotency, action.idempotency_window; MISFIT feature.client_sdks"
+  - "List endpoints: cursor pagination (iterator/prev_iterator, limit), filters (event_types, channel, status, before/after) -> action.pagination, filtering, sorting, total_count"
+  - "OpenAPI spec (openapi.json, regen_openapi.py), codegen for SDKs -> action.openapi; area_support.developer_docs; area_quality.api_schema_check"
+  - "Official SDKs: JS, Python, Go, Java, Kotlin, Ruby, C#, PHP, Rust (+ webhook verify helpers) -> MISFIT missing_kind client_sdks"
+  - "svix-cli (API from terminal, listen mode tunnels to localhost via Svix Play) -> feature/cli_tool: cli_auth_method, area_hosting.cli_distribution"
+  - "Svix Bridge (self-hosted agent: receives/forwards webhooks, queues, JS transforms) -> integration/background_job VAGUE (separately deployed component of the product)"
+  - "Rate limits on API calls (429) -> action.rate_limit; area_security.rate_limiting"
+  # ops / self-hosting
+  - "Self-host: Docker image, config.toml + SVIX_* env vars, Postgres only, Redis or memory queue/cache, api/worker split flags -> product.deployment_model=self_hosted_by_customer; MISFIT area_hosting self-host slots"
+  - "main_secret encrypts sensitive data; 'once set, it can't be changed' -> area_security.key_management (rotation answer: none)"
+  - "jwt_algorithm HS256..EdDSA for API tokens -> area_security.key_management"
+  - "cache_type memory breaks idempotency with >1 API instance; Redis queue needs persistence -> area_hosting.backing_services; area_reliability.failure_mode_analysis"
+  - "OpenTelemetry traces/metrics/logs, Sentry, log_format json -> area_observability: otel_service_name, error_tracking"
+  - "Health endpoints /health, /health/ping -> area_hosting.health_endpoint"
+  - "SECURITY.md (security@svix.com, merch not bounty), SVIXSEC advisories on blog -> area_security.vuln_disclosure_policy, security_contact"
+  - "Status page and SOC2/HIPAA/GDPR (Cloud) -> area_support.status_page; product.standards_compliance"
+
+mapping_sample:
+  - "POST /app/{app_id}/msg -> action http_endpoint operation=create: idempotency, idempotency_window, max_payload, rate_limit, side_effects"
+  - "Message -> data_entity kind=transaction: retention_period, immutability, append_only"
+  - "MessageAttempt -> data_entity kind=chronicle: retention_period, archive_policy"
+  - "Endpoint -> data_entity kind=configuration: statuses (enabled/disabled), status_transitions (auto-disable)"
+  - "Endpoint signing secret -> data_field type=secret_token: secret_handling, secret_expiry, encryption"
+  - "Endpoint URL -> data_field type=url: url_fetched_by_server=true, ssrf_controls"
+  - "Delivery worker -> background_job job_kind=notification_send: retry_policy, permanent_errors, timeout, downstream_rate, dead_letter"
+  - "Expired message cleaner -> background_job job_kind=retention_delete: retention_rule, retention_scope, hard_or_soft_delete"
+  - "DLQ redrive -> background_job.redrive, dlq_alert"
+  - "Endpoint disabled -> notification (operational webhook) via CR-DATA-088"
+  - "Org API token -> feature/api_keys: CR-DATA-078, CR-DATA-079"
+  - "OpenAPI spec -> action.openapi, area_support.developer_docs, area_quality.api_schema_check"
+  - "Advanced destination (SQS/Kafka) -> integration: auth_method, retry_policy, idempotency_keys"
+  - "OpenTelemetry -> area_observability.otel_service_name"
+  - "Self-hosted Postgres + Redis -> area_hosting.database_hosting, queue_service"
+
+misfits:
+  - type: missing_slot
+    proposed_id: event_type.* (name, schema, example_payload, version, deprecation_policy, visibility_flag, delivery_guarantee)
+    description: >
+      Node type event_type exists but has ZERO slots and no companion or crosslink rules (grep '^SL event_type'
+      returns nothing). For an event/webhook product the event catalog is the core contract: name convention
+      (dot.separated), JSON Schema of the payload, example, version and how breaking changes ship, deprecation
+      notice, feature-flag visibility, which roles may subscribe, ordering and at-least-once semantics, and the
+      stable id consumers dedupe on. Svix stores schemas, feature_flag and deprecated per event type and
+      publishes a consumer-facing Event Catalog.
+    evidence_url: https://github.com/svix/svix-webhooks/blob/main/server/svix-server/src/db/models/eventtype.rs
+    suggested_source: "Standard Webhooks spec (standardwebhooks.com); CloudEvents 1.0 (CNCF); AsyncAPI 3.0"
+  - type: missing_slot
+    proposed_id: feature.outbound_webhook_signing
+    description: >
+      The producer side has no slot for the signing contract it hands consumers: header names, signed content
+      (id.timestamp.body), algorithm(s) (HMAC-SHA256, Ed25519), version prefixes, multiple signatures during
+      key rotation, secret format, recommended timestamp tolerance, and optional extra outbound auth (custom
+      headers, mTLS, OAuth). action.webhook_signature only covers verifying incoming webhooks; CR-DATA-087 only
+      mentions 'signed headers' inside a question.
+    evidence_url: https://docs.svix.com/receiving/verifying-payloads/how-manual
+    suggested_source: "Standard Webhooks specification (signature section)"
+  - type: missing_slot
+    proposed_id: feature.webhook_delivery_semantics
+    description: >
+      State delivery guarantees to consumers: at-least-once, no ordering guarantee, message id stable across
+      retries (for dedupe), what counts as success (2xx only, 3xx = failure), receiver controls (Retry-After
+      honoured up to a cap, abort-message header, 410 Gone), auto-disable threshold and whether tenants can turn
+      it off. Today these facts would be scattered in background_job.retry_policy/permanent_errors with no
+      consumer-facing slot, and the disable threshold has no home at all.
+    evidence_url: https://docs.svix.com/retries
+    suggested_source: "Standard Webhooks spec; practice"
+  - type: missing_kind
+    proposed_id: client_sdks
+    description: >
+      The product ships client libraries in many languages (9 for Svix), generated from OpenAPI. Companions a
+      plan needs: language list and support policy, how versions track the API, retries/backoff and automatic
+      Idempotency-Key in the SDK, timeouts, webhook verification helpers with cross-language test vectors,
+      rejecting empty/malformed secrets, release signing per package registry. Several real Svix bugs were SDK
+      bugs (Rust verify length compare, JS default idempotency key, JS unicode signing, Kotlin/PHP empty
+      secrets, Python httpx client leak).
+    evidence_url: https://github.com/svix/svix-webhooks/blob/main/ChangeLog.md
+    suggested_source: practice
+  - type: missing_kind
+    proposed_id: embeddable_portal
+    description: >
+      A white-label UI the customer embeds in their own product for their end users: backend mints a
+      single-use login URL/token per sub-tenant, iframe embedding with framing allowlist, capability scoping
+      (read-only), branding and language by query parameter, session expiry and expire-all. Not admin_console
+      (operator), not dashboard_analytics. Same shape: Stripe Connect embedded components, Plaid Link,
+      Merge Link.
+    evidence_url: https://docs.svix.com/app-portal
+    suggested_source: practice
+  - type: missing_kind
+    proposed_id: user_scripts
+    description: >
+      Tenants upload code the platform executes on their data (Svix Transformations: JavaScript that rewrites
+      payload/URL/method before delivery; also in Bridge). Needs sandbox, CPU/memory/time limits, network
+      access rules, secret access, versioning, test-run UI, failure behaviour. ai_feature.code_sandbox exists
+      only for AI-generated code.
+    evidence_url: https://docs.svix.com/transformations
+    suggested_source: "OWASP ASVS 5 (sandboxing of untrusted code); practice"
+  - type: missing_kind
+    proposed_id: sandbox_environments
+    description: >
+      An API product gives each customer separate test and live environments with separate keys and data
+      (Svix environments, environment export/import). area_billing.keys_test_live and
+      integration.environments_keys cover the app's own keys, not a test mode offered to customers.
+    evidence_url: https://api.svix.com/docs#tag/Environment
+    suggested_source: practice
+  - type: missing_kind
+    proposed_id: event_stream_consumption
+    description: >
+      Pull-based consumption: consumers read events from a stream with a cursor, commit offsets, and seek
+      (Svix polling endpoints / streams & sinks). realtime_updates is push to UIs; outbound_webhooks is push.
+    evidence_url: https://docs.svix.com/receiving/using-app-portal/polling-endpoints
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: area_hosting.self_host_distribution (+ self_host_upgrade_policy, self_host_config_reference)
+    description: >
+      product.deployment_model has 'self_hosted_by_customer' but no slot fires for it. A self-hostable product
+      must state: how it's shipped (Docker image, binaries), required backing services and versions (Postgres
+      only, Redis optional), config reference (file + env vars), which settings are irreversible (main_secret
+      'can't be changed'), upgrade/migration path between versions incl. background migrations, supported
+      versions, and which features are Cloud-only. area_hosting slots all describe the vendor's own hosting.
+    evidence_url: https://github.com/svix/svix-webhooks/blob/main/server/svix-server/config.default.toml
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: area_hosting.published_egress_ips
+    description: Products that call customer servers must say whether outbound traffic comes from fixed, published source IPs per region and how changes are announced (Svix 'Static Source IP Addresses').
+    evidence_url: https://docs.svix.com/receiving/source-ips
+    suggested_source: practice
+  - type: missing_slot
+    proposed_id: data_entity.external_id
+    description: >
+      Caller-supplied unique ids (Svix uid on application, endpoint and message) let API clients map their
+      own records and make creates idempotent across retries. data_entity.id_scheme and uniqueness don't ask
+      whether clients can set their own id, its uniqueness scope, and whether lookups accept it.
+    evidence_url: https://github.com/svix/svix-webhooks/blob/main/server/svix-server/src/db/models/application.rs
+    suggested_source: practice
+  - type: missing_rule
+    proposed_id: CR-WH-OUT-SIGNTEST-001
+    description: >
+      feature/outbound_webhooks -> a check with published signing test vectors (fixed secret, id, timestamp,
+      body incl. non-ASCII, expected signature) run against every verify helper/SDK; plus rule that verify
+      helpers reject empty/short signatures and empty secrets. Would have caught CVE-2024-21491 and the JS
+      unicode and empty-secret bugs.
+    evidence_url: https://advisories.gitlab.com/pkg/cargo/svix/CVE-2024-21491/
+    suggested_source: "Standard Webhooks spec test vectors; CWE-1023"
+  - type: missing_rule
+    proposed_id: CR-SSRF-PARSE-001
+    description: >
+      data_field.url_fetched_by_server = true -> the SSRF filter is tested against IPv6 literals in brackets,
+      IPv4-mapped IPv6, decimal/octal IPv4, DNS rebinding and redirects; and the filter works on the resolved
+      socket address, not the parsed host string. ssrf_controls guidance exists, but no rule asks for a
+      bypass test list, and Svix shipped exactly that bypass.
+    evidence_url: https://www.svix.com/blog/svixsec-2026-001/
+    suggested_source: "OWASP SSRF Prevention Cheat Sheet"
+  - type: missing_rule
+    proposed_id: CR-WH-OUT-EXHAUSTED-001
+    description: >
+      feature/outbound_webhooks -> a notification or event to the sending tenant when a message exhausts all
+      retries for an endpoint (not only when the endpoint is disabled). Svix sends message.attempt.exhausted; CR-DATA-088
+      covers only disablement.
+    evidence_url: https://docs.svix.com/retries
+    suggested_source: practice
+  - type: missing_link
+    proposed_id: delivers_to (background_job|action -> data_entity endpoint) / subscribes_to for tenant endpoints
+    description: >
+      subscribes_to is integration|background_job|action -> event_type. Customer endpoints are data records
+      (not integrations), so the checker can't express 'endpoint E receives event types T via channel C', or
+      that a sub-tenant's endpoints only receive its own application's messages.
+    evidence_url: https://github.com/svix/svix-webhooks/blob/main/server/svix-server/src/db/models/endpoint.rs
+    suggested_source: practice
+  - type: vague_slot
+    proposed_id: notification.channel
+    description: Operational webhooks are notifications to the customer delivered as webhooks; enum has no 'webhook' value.
+    evidence_url: https://docs.svix.com/incoming-webhooks
+    suggested_source: null
+  - type: vague_slot
+    proposed_id: product.tenancy_model
+    description: "Svix is nested: org (your customer) -> application (their customer) -> endpoint (their customer's URL). Enum has single_user / shared_teams_or_orgs / separate deployment; no 'nested tenants managed via API on behalf of the customer's customers'."
+    evidence_url: https://docs.svix.com/overview
+    suggested_source: null
+  - type: vague_slot
+    proposed_id: background_job.redrive
+    description: "Asks how operators replay dead-lettered items; Svix exposes replay to customers and end users (resend, recover since date, replay missing). Unclear whether to answer here or as actions."
+    evidence_url: https://docs.svix.com/retries
+    suggested_source: null
+  - type: vague_slot
+    proposed_id: feature.kind=ai_agent_tools / ai_feature
+    description: "Svix ships an App Portal MCP server so external agents can call its API; no model is called, so ai_feature ('calls an AI model') doesn't fit and ai_agent_tools has no description."
+    evidence_url: https://docs.svix.com/ai/app-portal-mcp
+    suggested_source: null
+  - type: vague_slot
+    proposed_id: action.rate_limit
+    description: "Svix has two different limits: callers' API rate and per-endpoint outbound throttle set by tenants. action.rate_limit only covers the first; background_job.downstream_rate treats the second as a provider's limit, not a tenant setting."
+    evidence_url: https://docs.svix.com/throttling
+    suggested_source: null
+
+bug_history:
+  - id_or_title: "CVE-2024-21491 / GHSA-747x-5m58-mq97: Rust SDK Webhook::verify accepts truncated signatures"
+    url: https://advisories.gitlab.com/pkg/cargo/svix/CVE-2024-21491/
+    summary: Signatures of different lengths compared only up to the shorter one, so a bare 'v1,' could pass. Fixed in svix crate 1.17.0.
+    covered_by: [action.webhook_signature]
+    proposed: "action.webhook_signature (constant-time compare) covers the app's own receiver, not a verify helper shipped to customers; add client_sdks kind and CR-WH-OUT-SIGNTEST-001 (test vectors incl. truncated/empty signatures)."
+  - id_or_title: "SVIXSEC-2026-0001: SSRF bypass via bracketed IPv6 literals in endpoint URLs (fixed v1.98.0)"
+    url: https://www.svix.com/blog/svixsec-2026-001/
+    summary: The IP filter didn't recognise [IPv6] hosts (Rust url crate keeps brackets), so endpoints could target internal IPs incl. IPv4-mapped IPv6.
+    covered_by: [data_field.ssrf_controls, integration.ssrf_protection, CR-DATA-086]
+    proposed: "Protection is stated, but nothing requires bypass tests; add CR-SSRF-PARSE-001 (filter on resolved socket address; test IPv6 literal, IPv4-mapped, rebinding, redirects)."
+  - id_or_title: "JS SDK: API calls reused a default idempotency key when none was set (ChangeLog 'fix for API calls using a default idempotency key')"
+    url: https://github.com/svix/svix-webhooks/blob/main/ChangeLog.md
+    summary: Unrelated POSTs could share one key and be deduplicated into the first call's result.
+    covered_by: null
+    proposed: "client_sdks kind slot: SDK generates a fresh random key per logical request and reuses it only on that request's retries."
+  - id_or_title: "JS SDK: signing/verifying failed for payloads with high Unicode code points"
+    url: https://github.com/svix/svix-webhooks/blob/main/ChangeLog.md
+    summary: Signature computed over a different byte encoding than sent, so valid webhooks failed verification.
+    covered_by: [action.webhook_signature]
+    proposed: "webhook_signature guidance says 'raw, unparsed body'; add cross-SDK test vectors with non-ASCII bodies (CR-WH-OUT-SIGNTEST-001)."
+  - id_or_title: "Kotlin/PHP SDKs accepted empty or non-base64 webhook secrets (now throw)"
+    url: https://github.com/svix/svix-webhooks/blob/main/ChangeLog.md
+    summary: A misconfigured empty secret produced a verifier keyed with an empty HMAC key instead of failing fast.
+    covered_by: null
+    proposed: "Rule under client_sdks / feature.outbound_webhook_signing: verify helpers refuse empty, short or malformed secrets at construction."
+  - id_or_title: "svix-cli listen mode followed redirects returned by the local service"
+    url: https://github.com/svix/svix-webhooks/blob/main/ChangeLog.md
+    summary: The relay followed 3xx from the local target, letting a redirect send relayed webhook data elsewhere.
+    covered_by: [data_field.ssrf_controls]
+    proposed: "ssrf_controls says 'don't follow redirects' but only fires for server-fetched URL fields; extend to any component that forwards requests (CLI relays, Bridge)."
+  - id_or_title: "Python SDK: memory and file-descriptor leak from constructing httpx clients per call"
+    url: https://github.com/svix/svix-webhooks/blob/main/ChangeLog.md
+    summary: High-volume senders leaked sockets/FDs until the process failed.
+    covered_by: null
+    proposed: "client_sdks slot: connection reuse and resource limits under sustained load, with a soak test."
+  - id_or_title: "Design finding (source): OSS org API tokens are 10-year JWTs with no per-token revocation"
+    url: https://github.com/svix/svix-webhooks/blob/main/server/svix-server/src/core/security.rs
+    summary: generate_org_token signs a JWT valid 10 years; the only revocation is rotating jwt_secret, which invalidates every token. (Not an advisory; a documented OSS limitation.)
+    covered_by: [CR-DATA-079, data_field.secret_expiry]
+    proposed: null
+  - id_or_title: "Config warning: in-memory cache with more than one API instance silently breaks idempotency"
+    url: https://github.com/svix/svix-webhooks/blob/main/server/svix-server/config.default.toml
+    summary: Idempotency results live in the cache; with cache_type=memory and several API servers, retries hitting another instance create duplicate messages.
+    covered_by: [area_reliability.idempotency, area_hosting.backing_services]
+    proposed: "Add a crosslink: action.idempotency = idempotency_key_* and area_hosting.min_instances > 1 -> idempotency store must be shared (not process memory)."
+
+verdict: >
+  Svix's server internals map cleanly: entities from the migrations (application, endpoint, eventtype,
+  message, messagecontent, messagedestination, messageattempt) fit data_entity kinds with retention,
+  immutability and status slots; the worker, cleaner, migrations and DLQ redrive fit background_job; SSRF,
+  idempotency (key + window), retries, auto-disable notification, API keys and OpenAPI are all prompted by
+  existing slots and CR-DATA-078..089, which is why both real advisories had at least a stated protection.
+  What doesn't fit is the part that makes Svix a product: the event catalog (event_type has no slots at
+  all), the producer-side signing and delivery-semantics contract, client SDKs, the embeddable white-label
+  portal, tenant-written transformation code, customer test/live environments, pull-based streams, and
+  self-hosting as a distribution model. Those land in custom kinds or nowhere, and most of Svix's real bug
+  history is in SDKs, which the catalog does not model. Priority fixes: give event_type a slot set, add a
+  client_sdks kind with signing test vectors, add outbound signing/delivery-semantics slots to
+  outbound_webhooks, and fire self-host slots when deployment_model = self_hosted_by_customer.

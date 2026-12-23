@@ -17,6 +17,8 @@ Variable names use the `ONPLAN_` prefix. The old `PLUMBLINE_` names are still re
 | --- | --- | --- |
 | `DATABASE_URL` | required | The Postgres resource's internal database URL in Coolify |
 | `ONPLAN_DATA_DIR` | optional | Leave unset in production; local PGlite folder when `DATABASE_URL` is unset |
+| `ONPLAN_CATALOG` | optional | Leave unset; the requirements catalog loads into Postgres on start. `off` skips it |
+| `ONPLAN_CATALOG_DIR` | optional | Leave unset; folder of the catalog SQL files when not `catalog/db` |
 | `NODE_ENV` | optional | `production`; Coolify usually sets it |
 | `PORT` | optional | `3000`; Coolify sets it for the app |
 | `HOSTNAME` | optional | Leave unset unless the host needs a bind address |

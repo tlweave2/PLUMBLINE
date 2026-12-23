@@ -1,0 +1,37 @@
+round: r3
+group: b
+fixes:
+- op: set
+  target: slot
+  id: area_privacy_legal.laws_that_apply
+  path: enum_values
+  value: [ferpa, ppra, us_student_privacy, uk_childrens_code, eu_avmsd_vsp]
+  reason: 'Round 3 Moodle and PeerTube tests: education privacy laws (FERPA 34 CFR 99, PPRA 20 USC 1232h, state student-privacy laws modelled on CA SOPIPA, UK Children''s Code) and the EU AVMSD video-sharing platform regime had no value, so school-facing and video plans derived none of their duties. Enum lists are unioned across fix files.'
+- op: set
+  target: slot
+  id: area_privacy_legal.laws_that_apply
+  path: derive_rules_append.b
+  value:
+  - value: ferpa
+    when: "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.serves_schools in ['k12', 'higher_education', 'k12_and_higher_education']"
+  - value: ppra
+    when: "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.serves_schools in ['k12', 'k12_and_higher_education']"
+  - value: us_student_privacy
+    when: "product.regions_served in ['us_ca', 'us_tx', 'us_ut', 'us_la', 'us_other', 'global'] and product.serves_schools in ['k12', 'k12_and_higher_education']"
+  - value: uk_childrens_code
+    when: "product.regions_served in ['uk', 'global'] and (product.min_user_age < 18 or product.child_directed in ['mixed_audience', 'primarily_children']) and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'"
+  - value: eu_avmsd_vsp
+    when: "product.regions_served in ['eu', 'global'] and exists feature.kind in ['live_streaming', 'adaptive_streaming_delivery', 'creator_channels'] and product.hosts_user_content = true and not area_privacy_legal.legal_role_scope = 'operators_operate_installs'"
+  reason: 'Round 3 (reviser b): derive rules for the five new law values, written as a separate path because reviser a also appends finance/health laws; the engine owner merges derive_rules_append.* into derive_rules (enum_list union). Conditions use only existing slots plus the new product.serves_schools (ask, no default). FERPA covers higher education too; PPRA and SOPIPA-style laws are K-12. Children''s Code applies to services likely to be accessed by UK under-18s (ICO-AADC); AVMSD Art. 28b to video-sharing platforms established in the EU.'
+- op: set
+  target: slot
+  id: data_field.encryption
+  path: enum_values
+  value: [client_side_e2ee]
+  reason: 'Round 3 Vaultwarden test: no value said "encrypted on the device with a key the server never sees; the server stores opaque ciphertext". Needed by end_to_end_encryption (R3-B-062). Server-side search, sort, validation and normalisation cannot apply to such fields.'
+- op: set
+  target: rule
+  id: CR-G1-AUTH-001
+  path: when.condition
+  value: "not exists feature.kind = 'end_to_end_encryption'"
+  reason: 'Round 3 Vaultwarden test (CR-AUTH-reset-exception-e2ee): for zero-knowledge apps a server-side password reset either destroys the encrypted data or shows the server could decrypt it. Those plans get R3-B-060 instead, which requires an account-recovery decision (feature.e2ee_forgotten_secret_outcome: data lost, recovery key, admin escrow, trusted contact, device backup).'

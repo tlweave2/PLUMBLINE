@@ -1,0 +1,427 @@
+app: Lichess
+repo: https://github.com/lichess-org/lila
+docs_urls:
+- https://raw.githubusercontent.com/lichess-org/lila/master/README.md
+- https://raw.githubusercontent.com/lichess-org/lila/master/build.sbt
+- https://raw.githubusercontent.com/lichess-org/api/master/doc/specs/lichess-api.yaml
+- https://lichess.org/faq
+- https://lichess.org/privacy
+- https://lichess.org/page/class
+- https://docs.rs/fishnet/
+- https://lichess.org/@/Lichess/blog/post-mortem-of-our-longest-downtime/XAgG7jbd
+- https://lichess.org/@/Lichess/blog/-/FdKHVehW
+- https://releasealert.dev/github/lichess-org/lila/cves
+status: complete
+notes: >-
+  The GitHub security-advisory list page for lila could not be read (fetch service rate limit, two tries);
+  advisories came from OSV, CIRCL/GCVE and releasealert.dev instead. Module list from build.sbt (85 sbt modules).
+  Round 3 focus: new feature kinds for an online competitive game and training platform.
+items_mapped: 89
+items:
+  roles:
+  - 'anonymous visitor (casual games, TV, puzzles without account) -> user_role kind=anonymous_visitor'
+  - 'registered player -> user_role kind=end_user'
+  - 'bot account (engine play allowed, challenge games only, irreversible upgrade) -> user_role kind=api_client (poor fit); MISFIT user_operated_bot'
+  - 'board-API client (physical board or third-party app playing as the human) -> user_role kind=api_client credential_type=oauth_authorization_code_on_behalf_of_user'
+  - 'moderator (fair play, chat, comms, appeals, permission tiers) -> user_role kind=moderator'
+  - 'team leader -> user_role kind=tenant_admin (teams_orgs)'
+  - 'teacher (Lichess Class, 2FA mandatory) -> user_role kind=tenant_admin (poor fit); MISFIT managed_accounts_classroom'
+  - 'student account created by teacher (no email, generated password, kid mode) -> user_role kind=placeholder_unclaimed (poor fit); MISFIT managed_accounts_classroom'
+  - 'streamer (moderator-approved, linked Twitch/YouTube) -> user_role kind=end_user + connected_accounts'
+  - 'coach (listed in coach directory) -> user_role kind=end_user + profile'
+  - 'titled player (FIDE title verified by ID + selfie) -> user_role kind=end_user; MISFIT verified_status_badges'
+  - 'patron (donor, wings badge) -> user_role kind=end_user + subscriptions'
+  - 'tournament / broadcast organiser -> user_role kind=end_user with tournament:write, study:write scopes'
+  - 'fishnet volunteer (runs analysis worker with personal key) -> no role fits; MISFIT volunteer_worker'
+  features:
+  - 'realtime game play (server clock, premove, takeback, draw offer, resign, abort) -> feature/multiplayer_session: multiplayer_authority=dedicated_authoritative_server, multiplayer_reconnect; multiplayer_netcode vague'
+  - 'lobby seeks and quick pairing pools -> feature/matchmaking: matchmaking_criteria, matchmaking_wait_fallback'
+  - 'challenges to a named player, open challenges -> feature/custom (nearest matchmaking, invitations)'
+  - 'bulk pairings for organisers -> feature/bulk_actions + matchmaking (partial)'
+  - 'Glicko-2 ratings per time control and variant -> no kind; MISFIT skill_rating'
+  - 'leaderboards -> feature/leaderboards: leaderboard_score_trust, leaderboard_display_privacy, leaderboard_resets_moderation; MISFIT eligibility'
+  - 'arena tournaments (berserk, streaks, team battles) -> no kind; MISFIT tournaments'
+  - 'swiss tournaments (FIDE pairing, tie-breaks) -> MISFIT tournaments'
+  - 'simuls (one host vs many) -> MISFIT tournaments'
+  - 'fair play: engine detection, Irwin / Kaladin ML, mod review, marks, rating refunds -> multiplayer_anti_cheat (one text slot); MISFIT fair_play_enforcement'
+  - 'playbans for aborting or leaving -> MISFIT feature.multiplayer_leaver_penalty'
+  - 'puzzles (rated trainer, themes, dashboard, history) -> no kind; MISFIT adaptive_practice'
+  - 'Puzzle Storm and Puzzle Racer -> adaptive_practice + multiplayer_session'
+  - 'learn, practice, coordinate trainer -> adaptive_practice'
+  - 'studies (shared analysis boards, chapters, live sync, member roles) -> feature/resource_sharing_acl + realtime_updates: data_entity.concurrency_control, live_merge_rules'
+  - 'broadcasts / relay (official and user-made, poll PGN from source URLs) -> no kind; MISFIT live_event_broadcast'
+  - 'Lichess TV and spectating -> feature/realtime_updates'
+  - 'computer analysis via fishnet -> background_job job_kind=other + client_app; MISFIT volunteer_worker'
+  - 'local in-browser engine (Stockfish WASM) -> feature/custom, action.execution_side=client_local'
+  - 'cloud eval cache -> data_entity storage_location=document_db, derived_from analyses'
+  - 'external engine API (alpha) -> feature/public_api, scopes engine:read/write'
+  - 'opening explorer (separate service) -> feature/search + service_component'
+  - 'tablebase lookups -> service_component + public_api'
+  - 'game search (Elasticsearch) -> feature/search: search_matching'
+  - 'insights and tutor (personal analytics) -> feature/dashboard_analytics: dashboard_viewer_scope'
+  - 'yearly recap -> feature/dashboard_analytics + notification'
+  - 'forums -> feature/user_generated_content + comments + content_moderation'
+  - 'user blogs (ublog) -> feature/content_publishing + user_generated_content'
+  - 'teams (join requests, leaders, team PMs) -> feature/teams_orgs + invitations'
+  - 'follow / block -> feature/social_graph_follow + blocking_users'
+  - 'private messages -> feature/messaging_chat'
+  - 'game and tournament chat with toxicity filter (shutup module) -> messaging_chat + content_moderation.moderation_word_filters'
+  - 'kid mode -> MISFIT feature.restricted_mode'
+  - 'reports and moderator queues -> feature/reporting_abuse: report_categories, report_misuse_handling'
+  - 'appeals -> feature/appeals: appeals_window, appeals_reviewer'
+  - 'notifications centre -> feature/notifications_center'
+  - 'mobile push -> feature/push_notifications'
+  - 'timeline / activity -> feature/activity_feed'
+  - 'bookmarks -> feature/reactions'
+  - 'TOTP two-factor -> feature/mfa + mfa_recovery'
+  - 'password sign-in, reset, email change, email verification -> sign_in_password, password_reset, email_change, email_verification'
+  - 'OAuth authorization server (24 scopes incl. web:mod, board:play, bot:play) -> feature/oauth_authorization_server: oauth_as_grant_types, user_role.credential_scopes'
+  - 'personal API tokens -> feature/api_keys'
+  - 'account closure (keeps games, username reserved) and GDPR erasure by email -> account_deletion + privacy_requests'
+  - 'personal data page -> feature/data_export'
+  - 'preferences (themes, zen mode, auto-claim threefold) -> feature/account_settings'
+  - 'title verification (ID + selfie) -> no kind; MISFIT verified_status_badges'
+  - 'Lichess Master honorary title, trophies -> feature/badges_achievements'
+  - 'streamer pages and live-streams widget -> feature/connected_accounts + integration category=video_media'
+  - 'coach directory -> feature/profile + search'
+  - 'video library -> feature/content_publishing'
+  - 'donations / patron (one-time, monthly, public donor list on consent) -> subscriptions + payments_one_time; area_billing.pricing_model=donations'
+  - 'Lichess Class -> no kind; MISFIT managed_accounts_classroom'
+  - 'open database: monthly CC0 dumps of rated games, puzzles, evals -> no kind; MISFIT public_data_dumps'
+  - 'public HTTP API with streaming NDJSON endpoints -> feature/public_api; area_support.developer_docs'
+  - 'FIDE player directory import -> background_job job_kind=integration_sync'
+  - 'UI in 140+ languages via Crowdin -> area_i18n + feature/language_switcher + integration category=translation'
+  - 'blind mode for playing -> area_accessibility; MISFIT game_nonvisual_mode'
+  entities:
+  - 'User, Perf (rating per category), Game, Tournament, Swiss, Simul, Study/Chapter, Puzzle, PuzzleRound, Team, Msg thread, Report, Appeal, Playban, Mark, Note (mod notes), Relay round, Streamer, Coach, Patron, Clas/Student, OAuth token, Fishnet client, EvalCache -> data_entity each; Mark and Note need moderator-only visibility (MISFIT)'
+  components:
+  - 'lila main server (Scala 3) -> service_component'
+  - 'lila-ws WebSocket server -> service_component; action.kind=websocket_channel: realtime_auth, realtime_limits'
+  - 'Redis pub/sub between lila and lila-ws -> service_component network_exposure=private_network'
+  - 'MongoDB, Elasticsearch -> service_component'
+  - 'nginx + Cloudflare -> area_security.waf_ddos, area_hosting'
+  - 'fishnet worker binary run by volunteers -> client_app kind=server_package (poor fit); MISFIT volunteer_worker'
+  - 'Lichess mobile app (iOS + Android) -> client_app kind=ios_app / android_app'
+  integrations:
+  - 'Stockfish / Fairy-Stockfish -> integration category=other (bundled)'
+  - 'IP2Proxy database -> integration category=captcha_bot_protection (poor fit); MISFIT anonymizing_network_policy'
+  - 'Twitch, YouTube -> integration category=video_media'
+  - 'Stripe / PayPal donations -> integration category=payments'
+  - 'Crowdin, Browserstack, Depot -> integrations (translation, quality, CI)'
+  - 'Zulip notifications for moderators (irc module) -> integration category=chat_app'
+  ops:
+  - 'public monthly costs page -> area_web_presence.public_pages (custom)'
+  - 'mod tools with permission tiers -> area_admin + admin_console + audit_log'
+  - 'one-hour delayed replica of main DB -> area_reliability.backup_method (no enum value)'
+mapping_sample:
+- 'realtime game (server clock, premoves, takebacks, abort window) -> feature/multiplayer_session: multiplayer_authority=dedicated_authoritative_server, multiplayer_reconnect, multiplayer_netcode (vague for turn-based)'
+- 'lobby / pools quick pairing -> feature/matchmaking: matchmaking_criteria (rating range, time control), matchmaking_wait_fallback; MISFIT side balance'
+- 'Glicko-2 ratings, provisional above RD 110 -> feature/custom; MISFIT skill_rating'
+- 'leaderboards -> feature/leaderboards: leaderboard_score_trust, leaderboard_display_privacy, leaderboard_resets_moderation; MISFIT eligibility'
+- 'arena / swiss / simul tournaments -> feature/custom; MISFIT tournaments'
+- 'engine detection, marks, rating refunds -> multiplayer_anti_cheat + content_moderation.moderation_action_ladder + appeals; MISFIT fair_play_enforcement'
+- 'puzzle trainer with puzzle rating -> feature/custom; MISFIT adaptive_practice'
+- 'studies -> feature/resource_sharing_acl + realtime_updates: data_entity.concurrency_control, live_merge_rules, action.realtime_channel_authz'
+- 'broadcasts polling external PGN URLs -> feature/custom + integration.user_supplied_urls=true, integration.ssrf_protection; MISFIT live_event_broadcast'
+- 'OAuth app scopes incl. web:mod -> feature/oauth_authorization_server: oauth_as_grant_types=[authorization_code_pkce], user_role.credential_scopes'
+- 'Lichess Class -> feature/teams_orgs (wrong shape); MISFIT managed_accounts_classroom'
+- 'title verification -> feature/custom; MISFIT verified_status_badges'
+- 'fishnet workers -> client_app kind=server_package: update_mechanism, signing; MISFIT worker result verification'
+- 'chat filter + kid mode -> content_moderation.moderation_word_filters, multiplayer_chat; MISFIT restricted_mode'
+- 'monthly open data dumps (CC0) -> feature/export_reports (wrong shape); MISFIT public_data_dumps'
+misfit_counts:
+  missing_node_type: 0
+  missing_kind: 9
+  missing_slot: 12
+  missing_rule: 6
+  missing_link: 1
+  vague_slot: 3
+misfits:
+- type: missing_kind
+  proposed_id: skill_rating
+  description: >-
+    Competitive skill ratings (Elo, Glicko-2, TrueSkill) kept per player per category. leaderboards and matchmaking
+    consume a rating, but nothing states how it is computed or protected. Slots: rating_algorithm (elo, glicko2,
+    trueskill, custom) and parameters; rating_initial_value (Lichess: 1500, RD 1000); rating_categories (per time
+    control, variant, puzzle); rating_provisional_rule (RD above 110 shows '?'); rating_inactivity_decay;
+    rated_game_eligibility (rated vs casual, aborted games never count); rating_outage_policy (games lost to a
+    restart are aborted; whether ratings lost in an outage are restored); rating_manipulation_controls
+    (sandbagging, boosting, farming new accounts); rating_refund_policy (after a cheater is marked: last 40 games in
+    5 days, cap 150, capped by peak); rating_visibility (zen mode, public rating history). Companions:
+    skill_rating -> fair_play_enforcement (must); skill_rating -> rating_outage_policy (should); leaderboards using
+    a rating -> feature.leaderboard_eligibility (should).
+  evidence_url: https://lichess.org/faq
+  suggested_source: Glickman, Glicko-2 system description (glicko.net); FIDE Handbook rating regulations
+- type: missing_kind
+  proposed_id: tournaments
+  description: >-
+    Organised competitions with schedule, entry conditions, pairing and standings (arena, swiss, round robin,
+    knockout, simul, team battle, ladder). Slots: tournament_formats; pairing_algorithm and side balance;
+    tie_break_rules; entry_conditions (rating range, min rated games, account age, team, verified title,
+    password); who_may_create (official vs user-made, per-user limits); join_withdraw_rules (late join, pause,
+    withdraw, modifiers like berserk); standings_recalculation (results and prizes recomputed when a cheater is
+    removed); scale_limits (max players, events per second per tournament, behaviour when the event queue backs up);
+    cancellation_resume_policy; start_reminders; prizes_and_legal. Companions: tournaments -> scale_limits plus a
+    load-test check of one large event (should); tournaments with prizes -> prize-competition law slot
+    (legal_conditional); rated or prized tournaments -> fair_play_enforcement (must).
+  evidence_url: https://lichess.org/@/Lichess/blog/-/FdKHVehW
+  suggested_source: FIDE Handbook C.04 (Swiss pairing rules); practice
+- type: missing_kind
+  proposed_id: fair_play_enforcement
+  description: >-
+    Competitive integrity: detecting assistance or manipulation, deciding, sanctioning, and repairing harm to other
+    players. Today one text slot (multiplayer_anti_cheat) plus content_moderation, which is about content, not
+    outcomes. Also fits leaderboards, coding contests, quiz apps. Slots: fp_detection_signals (move analysis,
+    timing, ML models, reports); fp_decision_authority (automatic vs human review, thresholds); fp_sanctions (game
+    ban, rated-play ban, public mark, closure); fp_victim_remediation (rating refunds, standings and leaderboard
+    recomputation); fp_evidence_retention; fp_false_positive_review; fp_secrecy (which detection details are never
+    disclosed); fp_alt_account_linking; fp_appeal_path. Companions: automated sanctions ->
+    area_privacy_legal.automated_decisions (legal_conditional, GDPR Art 22) and -> feature/appeals (must);
+    -> data_entity retention for evidence (should).
+  evidence_url: https://lichess.org/faq
+  suggested_source: GDPR Art. 22; FIDE Online Chess Regulations (fair play); practice
+- type: missing_kind
+  proposed_id: adaptive_practice
+  description: >-
+    A bank of training items where items have a difficulty and learners a level, and the app picks the next item
+    (Lichess puzzles, Storm, Racer, coordinate trainer; flashcards, language drills, quiz apps). Slots:
+    item_source_and_licence (generated from games, curated, CC0); item_difficulty_model; learner_level_model
+    (rating, mastery, spaced repetition); item_selection_rule; attempt_history (what is kept, retry rules);
+    skills_taxonomy (themes); timed_modes; practice_cheating_controls (engine-assisted solving, undo abuse);
+    progress_visibility (private, public, teacher view); item_error_reporting. Companions: public levels ->
+    fair_play_enforcement (should); used by children -> parental_consent (legal_conditional).
+  evidence_url: https://raw.githubusercontent.com/lichess-org/api/master/doc/specs/lichess-api.yaml
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: live_event_broadcast
+  description: >-
+    Relaying a live real-world event (chess round, sports scores, conference) to many viewers from data pulled from
+    or pushed by an outside source. Slots: broadcast_source_types (push API, polled URL, manual); source_url_policy
+    (allowed hosts, SSRF); poll_interval_and_backoff; transmission_delay (anti-cheat delay before moves are shown);
+    who_may_create (official vs user broadcasts, review); source_failure_behaviour; viewer_scale_target;
+    republication_rights; round_schedule_and_reminders. Companions: polled source URLs -> integration.ssrf_protection
+    (must); broadcasts of competitions in progress -> transmission_delay (should).
+  evidence_url: https://raw.githubusercontent.com/lichess-org/api/master/doc/specs/lichess-api.yaml
+  suggested_source: practice
+- type: missing_kind
+  proposed_id: managed_accounts_classroom
+  description: >-
+    A teacher or organisation admin creates and runs accounts for other people (students, minors, staff without
+    email): generated usernames and passwords, default restrictions (kid mode), manager password resets, progress
+    view, class bulletin and homework, release of a student to a self-managed account. Not teams_orgs (members sign
+    up themselves) and not parental_consent. Slots: managed_account_creation (credential delivery);
+    managing_admin_mfa (Lichess requires teacher 2FA); managed_default_restrictions; managed_password_reset;
+    manager_visibility (games, puzzles, messages?); release_or_transfer; manager_departure; consent_basis (school vs
+    parent). Companions: managed accounts for children -> parental_consent or school consent (legal_conditional);
+    manager role -> user_role.mfa_required=required (must); managed accounts -> restricted messaging defaults (should).
+  evidence_url: https://lichess.org/page/class
+  suggested_source: FTC COPPA FAQ section N (schools); UK ICO Age Appropriate Design Code std 7
+- type: missing_kind
+  proposed_id: verified_status_badges
+  description: >-
+    Users submit evidence to earn a verified attribute shown publicly (FIDE title, professional licence, notable
+    person, verified business). Not badges_achievements (rule-granted) and not payment KYC. Slots: verifiable_claims;
+    evidence_required (ID image + selfie on Lichess); verification_reviewer; evidence_retention_and_deletion;
+    badge_display; privileges_granted (Titled Arena entry); badge_revocation; impersonation_handling. Companions:
+    collecting ID images -> government-id handling with short retention (must); vendor used -> integration
+    category=identity_verification_kyc (should).
+  evidence_url: https://lichess.org/faq
+  suggested_source: GDPR Art. 5(1)(c),(e)
+- type: missing_kind
+  proposed_id: public_data_dumps
+  description: >-
+    The operator publishes bulk downloads of platform data for anyone (Lichess monthly PGN dumps of all rated games,
+    puzzles and evaluations, CC0). export_reports and data_export are per-user. Slots: dump_contents; dump_licence;
+    dump_schedule; personal_data_in_dump and its lawful basis; dump_erasure_effect (closed or erased accounts removed
+    from past dumps or only future ones); dump_integrity (checksums); dump_hosting_bandwidth. Companions: dumps with
+    personal data -> area_privacy_legal.legitimate_interests_assessment (should) and dump_erasure_effect (must).
+  evidence_url: https://raw.githubusercontent.com/lichess-org/lila/master/README.md
+  suggested_source: GDPR Art. 17(2)
+- type: missing_kind
+  proposed_id: competitive_game_clock
+  description: >-
+    Turn-based games with per-player clocks (chess, go, shogi, word games, correspondence). multiplayer_session slots
+    assume tick-based action games. Slots: time_control_categories (Lichess: base + 40 x increment; correspondence
+    days per move); clock_authority; lag_compensation (per-move quota); premoves_conditional_moves; abort_window;
+    timeout_adjudication (insufficient-material draw); claim_rules (threefold, fifty-move, opponent-left claim);
+    correspondence_reminders. Companions: clock games -> rating_outage_policy (should); correspondence -> reminder
+    notification (should).
+  evidence_url: https://lichess.org/faq
+  suggested_source: FIDE Laws of Chess (Handbook E.01) arts 6, 9
+- type: missing_slot
+  proposed_id: feature.multiplayer_leaver_penalty
+  description: 'Escalating penalties for aborting, stalling or leaving games (Lichess playban: temporary, not public, longer on repeat, may lead to closure). multiplayer_reconnect covers the slot hold, not the penalty.'
+  evidence_url: https://lichess.org/faq
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.matchmaking_side_balance
+  description: How sides or colours are balanced across a player's games; the 2024 post-mortem notes players getting 20+ games in one colour and a change to make rebalancing gradual.
+  evidence_url: https://lichess.org/@/Lichess/blog/post-mortem-of-our-longest-downtime/XAgG7jbd
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.leaderboard_eligibility
+  description: Minimum activity and confidence to appear on a board (30 rated games, one in the last week, RD below 75). leaderboard_score_trust is about authenticity, not eligibility.
+  evidence_url: https://lichess.org/faq
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: user_role.kind += user_operated_bot (with user_role.bot_account_rules)
+  description: >-
+    Accounts a person operates as a program (Lichess BOT accounts, chat-platform bots): labelled, may use engines,
+    barred from rated pools and tournaments, upgrade irreversible, only from accounts with no games. user_role.kind
+    has system_bot (operator-run) and api_client; neither carries these rules.
+  evidence_url: https://raw.githubusercontent.com/lichess-org/api/master/doc/specs/lichess-api.yaml
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: feature.restricted_mode
+  description: A user- or manager-set mode that removes communication and outside links (Lichess kid mode; forced on for teacher-made students). No slot states what it disables or who may switch it off.
+  evidence_url: https://lichess.org/page/class
+  suggested_source: UK ICO Age Appropriate Design Code std 7 and 11
+- type: missing_slot
+  proposed_id: client_app.kind += volunteer_worker (with client_app.worker_result_verification, client_app.worker_key_issuance)
+  description: >-
+    Volunteers run a worker that takes jobs from the server and returns results (fishnet). A plan must state how
+    keys are issued and revoked, how returned results are validated (spot checks, duplicate work, plausibility),
+    how stalled jobs are reassigned, and the auto-update trust chain. client_app has signing and update slots but
+    nothing on trusting results from machines you do not control.
+  evidence_url: https://docs.rs/fishnet/
+  suggested_source: practice
+- type: missing_slot
+  proposed_id: area_security.anonymizing_network_policy
+  description: What the app does with traffic from proxies, VPNs, hosting ranges and Tor (Lichess uses IP2Proxy to restrict sign-up and rated play). bot_protection and signup_ban_evasion do not ask for a proxy policy.
+  evidence_url: https://raw.githubusercontent.com/lichess-org/lila/master/README.md
+  suggested_source: OWASP Automated Threats Handbook OAT-019
+- type: missing_slot
+  proposed_id: area_reliability.backup_method enum += delayed_replica
+  description: Lichess recovered from an admin deleting the main database by promoting a replica kept one hour behind (38 minutes lost). The enum has no delayed replica, the usual defence against operator error on self-run databases.
+  evidence_url: https://lichess.org/forum/lichess-feedback/a-database-disaster?page=3
+  suggested_source: MongoDB manual 'Delayed Replica Set Members'
+- type: missing_slot
+  proposed_id: integration.inbound_data_rendering
+  description: Text pulled from a third party about a user (stream title, profile name) and shown on your pages is untrusted input. output_encoding speaks of user values; no integration slot asks which returned fields are shown and how they are escaped (CVE-2026-35208).
+  evidence_url: https://osv.dev/vulnerability/CVE-2026-35208
+  suggested_source: OWASP ASVS 5.0 V1.2
+- type: missing_slot
+  proposed_id: action.internal_call_param_encoding
+  description: When request values go into URLs, paths or queries of calls to internal services, how are they validated and encoded (CVE-2025-52186). data_field.ssrf_controls only fires for stored URL fields.
+  evidence_url: https://cve.circl.lu/vuln/ghsa-85hq-hqhm-3jf2
+  suggested_source: OWASP ASVS 5.0 V1.3.6; OWASP SSRF Prevention Cheat Sheet
+- type: missing_slot
+  proposed_id: data_entity.hidden_from_subject
+  description: Records about a user that the user must not see (mod notes, engine-mark evidence, linked-account analysis) and how they are handled in that user's own data export. Read roles exist, but nothing asks about the subject-access treatment.
+  evidence_url: https://raw.githubusercontent.com/lichess-org/api/master/doc/specs/lichess-api.yaml
+  suggested_source: GDPR Art. 15(4) and Recital 63
+- type: missing_slot
+  proposed_id: area_accessibility.game_nonvisual_mode
+  description: 'How the core game is played without sight (Lichess blind mode: announced moves, typed input). game_difficulty_assists covers difficulty, not non-visual play.'
+  evidence_url: https://lichess.org/faq
+  suggested_source: Game Accessibility Guidelines 'Blindness' items; WCAG 2.2 1.1.1
+- type: missing_rule
+  proposed_id: R3-GAME-001
+  description: feature/leaderboards or feature/matchmaking that use a skill value -> feature/skill_rating (must). Today a plan can have ranked boards and skill matching with no rating model.
+  evidence_url: https://lichess.org/faq
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: R3-GAME-002
+  description: feature/multiplayer_session with ranked outcomes -> fair_play_enforcement.fp_victim_remediation (should). multiplayer_anti_cheat asks only about penalties for the cheater.
+  evidence_url: https://lichess.org/faq
+  suggested_source: practice
+- type: missing_rule
+  proposed_id: R3-GAME-003
+  description: feature/oauth_authorization_server offering staff-power scopes (Lichess web:mod) -> user_role.mfa_required=required for those roles and step_up_reauth before granting such a scope (should).
+  evidence_url: https://raw.githubusercontent.com/lichess-org/api/master/doc/specs/lichess-api.yaml
+  suggested_source: OWASP ASVS 5.0 V10 and V6.3
+- type: missing_rule
+  proposed_id: R3-GAME-004
+  description: feature/connected_accounts that show third-party profile data publicly -> integration.inbound_data_rendering (must).
+  evidence_url: https://osv.dev/vulnerability/CVE-2026-35208
+  suggested_source: OWASP ASVS 5.0 V1.2
+- type: missing_rule
+  proposed_id: R3-GAME-005
+  description: user_generated_content accepting structured interchange formats (PGN headers, SVG, ICS, vCard, front-matter) -> escaping or sanitising of every field the format carries (must). The study PGN Annotator injection (CVE-2026-103974) came through a format field, not a text box.
+  evidence_url: https://releasealert.dev/github/lichess-org/lila/cves
+  suggested_source: OWASP ASVS 5.0 V1.2, V5
+- type: missing_rule
+  proposed_id: R3-GAME-006
+  description: hosted_saas with area_reliability.redundancy_level=single_instance -> a stated answer on what users lose in an outage (ratings, clocks, scheduled events) (should). The 2024 10.5 h outage cost players rating points that were not refunded.
+  evidence_url: https://lichess.org/@/Lichess/blog/post-mortem-of-our-longest-downtime/XAgG7jbd
+  suggested_source: practice
+- type: missing_link
+  proposed_id: recomputes (action|background_job -> data_entity)
+  description: >-
+    Fair-play decisions retroactively change derived records (other players' ratings, tournament standings,
+    leaderboards). A 'recomputes' link from the sanction action to each derived entity lets the checker confirm that
+    every ranking derived from a voided result is recomputed. derived_from has no 'on void' meaning.
+  evidence_url: https://lichess.org/faq
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: feature.multiplayer_netcode
+  description: '''Tick rate, latency compensation and maximum latency'' cannot be answered for a turn-based game with a server clock; the real facts are clock authority and per-move lag compensation (see competitive_game_clock).'
+  evidence_url: https://lichess.org/faq
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: feature.multiplayer_anti_cheat
+  description: One text slot covers detection, decision, penalties, appeals and victim repair; on Lichess that is two modules (irwin, mod), an ML service, refunds and appeals. The answer becomes a paragraph no check can verify; split into fair_play_enforcement slots.
+  evidence_url: https://lichess.org/faq
+  suggested_source: practice
+- type: vague_slot
+  proposed_id: area_accessibility.game_difficulty_assists
+  description: '''Do assists block achievements'' does not fit competitive play, where assistance is cheating; the slot should separate single-player assists from competitive modes.'
+  evidence_url: https://lichess.org/faq
+  suggested_source: practice
+bug_history:
+- id_or_title: CVE-2025-48051 / GHSA-chv9-fg26-xg8h (XSS via innerHTML in powertip.ts)
+  url: https://db.gcve.eu/vuln/ghsa-chv9-fg26-xg8h
+  summary: Text read from a DOM node was re-inserted as HTML in the hover-card code, allowing script injection.
+  covered_by: [area_security.output_encoding, area_security.csp]
+  proposed: null
+- id_or_title: CVE-2025-52186 / GHSA-85hq-hqhm-3jf2 (SSRF in game export API)
+  url: https://cve.circl.lu/vuln/ghsa-85hq-hqhm-3jf2
+  summary: The 'players' parameter of game export went unvalidated to an internal HTTP client, letting unauthenticated callers make the server request arbitrary URLs.
+  covered_by: [service_component.input_validation]
+  proposed: 'action.internal_call_param_encoding (values put into internal-service URLs are validated and encoded); SSRF slots today fire only for stored URL fields or integrations with user-supplied URLs.'
+- id_or_title: CVE-2026-35208 / GHSA-v7gh-939r-pfjq (HTML injection via streamer stream titles)
+  url: https://osv.dev/vulnerability/CVE-2026-35208
+  summary: Stream titles fetched from approved streamers' Twitch/YouTube accounts were rendered unescaped on /streamer and the homepage; CSP limited impact.
+  covered_by: [area_security.output_encoding]
+  proposed: 'integration.inbound_data_rendering and rule R3-GAME-004.'
+- id_or_title: CVE-2026-103974 (stored HTML/CSS injection via PGN Annotator tag in study chapters)
+  url: https://releasealert.dev/github/lichess-org/lila/cves
+  summary: A PGN header imported into a study chapter was rendered as markup.
+  covered_by: [area_security.output_encoding]
+  proposed: 'rule R3-GAME-005 (structured interchange formats need per-field escaping).'
+- id_or_title: Longest downtime post-mortem (12-13 Sep 2024, 10.5 h)
+  url: https://lichess.org/@/Lichess/blog/post-mortem-of-our-longest-downtime/XAgG7jbd
+  summary: Two network faults on the single main server at OVH needed hands-on repair; players lost rating in games cut off and were not refunded.
+  covered_by: [area_reliability.redundancy_level, area_reliability.dr_strategy, area_reliability.rto]
+  proposed: 'skill_rating.rating_outage_policy and rule R3-GAME-006.'
+- id_or_title: Agadmator CakeDeFi tournament cancelled (21 Dec 2021)
+  url: https://lichess.org/@/Lichess/blog/-/FdKHVehW
+  summary: One tournament's serial event queue (pairings, results, standings, joins) fell behind player activity; pairings lagged and the event was cancelled while the rest of the site stayed fast.
+  covered_by: null
+  proposed: 'tournaments.scale_limits (events per second per tournament, behaviour when the queue backs up) and a load-test check of one large event.'
+- id_or_title: OVH Strasbourg data-centre fire (March 2021)
+  url: https://lichess.org/forum/lichess-feedback/fire-in-a-lichess-datacenter
+  summary: Puzzles, Storm, GIF export and push went down; about 24 h of puzzle history was lost (restored from another DC); the multi-terabyte opening explorer took days to restore.
+  covered_by: [area_reliability.backup_offsite, area_reliability.rpo, area_reliability.rto, service_component.failure_impact]
+  proposed: null
+- id_or_title: Main database accidentally deleted during maintenance (forum post quoting thibault)
+  url: https://lichess.org/forum/lichess-feedback/a-database-disaster?page=3
+  summary: An admin deleted the main database during routine maintenance; a replica kept one hour behind was promoted, losing 38 minutes of games and sign-ups.
+  covered_by: [area_security.prod_db_access, area_reliability.rpo]
+  proposed: 'area_reliability.backup_method enum value delayed_replica.'
+- id_or_title: Puzzle ratings removed for suspected puzzle cheating (forum reports)
+  url: https://lichess.org/forum/lichess-feedback/chess-puzzle-rating-reset-error?page=4
+  summary: Users found puzzle ratings disabled after detection of engine or undo abuse; some claimed false positives and saw no notice or appeal path.
+  covered_by: null
+  proposed: 'adaptive_practice.practice_cheating_controls and fair_play_enforcement.fp_appeal_path / fp_false_positive_review.'
+verdict: >-
+  Lichess maps well on the platform side: accounts, OAuth server with scopes, API tokens, the realtime WebSocket
+  service, social features, forums, blogs, teams, messaging, moderation, reports, appeals, notifications, mobile
+  client, separate service components and reliability slots all have homes, and 7 of 9 bug-history items are at
+  least partly covered (mostly by output_encoding and the reliability slots). The domain core does not fit: the
+  round-2 game kinds (matchmaking, leaderboards, multiplayer_session) were written for action games and miss the
+  four things a competitive game server spends most of its code on - the rating model, tournaments, fair-play
+  enforcement with victim repair, and adaptive practice content - plus turn-based clock rules. Two generic kinds
+  surfaced that other domains will need too: teacher-managed accounts (edtech, clubs, care settings) and verified
+  status badges. Highest-value additions: skill_rating, tournaments, fair_play_enforcement, adaptive_practice,
+  managed_accounts_classroom.
