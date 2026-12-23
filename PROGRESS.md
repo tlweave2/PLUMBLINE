@@ -13,6 +13,7 @@ Merge in this order. Each branch is stacked on the one before.
 | 3 | `overnight/flow-1-skeleton` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/flow-1-skeleton?expand=1) | docs/pull-requests/3-flow-1-skeleton.md | One path: idea box, New project, one plan page with steps, help |
 | 4 | `overnight/flow-2-plan-page` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/flow-2-plan-page?expand=1) | docs/pull-requests/4-flow-2-plan-page.md | One screen per planner step, every answer pre-picked, live waiting page |
 | 5 | `overnight/flow-3-catalog` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/flow-3-catalog?expand=1) | docs/pull-requests/5-flow-3-catalog.md | Planner asks the requirements catalog's questions with recommended answers |
+| 6 | `overnight/flow-4-repo` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/flow-4-repo?expand=1) | docs/pull-requests/6-flow-4-repo.md | Repo step: makes a private repo or uses yours, saves the plan in it, stores the agent token |
 
 ### Tests run
 
@@ -23,6 +24,7 @@ Merge in this order. Each branch is stacked on the one before.
 | `overnight/flow-1-skeleton` | 69c98fc | core 158, mcp 35, server 149, planner 51 pass; 1 skipped; 0 fail | pass | 120 checks pass | 25 of 25 pass |
 | `overnight/flow-2-plan-page` | bbbc6a8 | core 158, mcp 35, server 155, planner 51 pass; 1 skipped; 0 fail | pass | 123 checks pass | 25 of 25 pass |
 | `overnight/flow-3-catalog` | cd5f1fc | core 158, mcp 35, server 156, planner 55 pass; 1 skipped; 0 fail | pass | 124 checks pass, on PGlite and Postgres | 25 of 25 pass |
+| `overnight/flow-4-repo` | 84b47d4 | core 158, mcp 35, server 164, planner 55 pass; 1 skipped; 0 fail | pass | 131 checks pass, on PGlite and Postgres | 25 of 25 pass |
 
 ### Needs Tim
 
