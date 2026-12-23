@@ -1,4 +1,4 @@
-import { activeRunView, budgetUsd, getRunFile, isOldWorkflowSession, isOwner, jobLabel, jobMessage, latestJob, listRunPaths, loadLockedDecisions, loadPlanSession, parseDecisions, planModelInfo, spentThisMonth, type User } from "@onplan/server";
+import { budgetUsd, getRunFile, isOldWorkflowSession, isOwner, jobLabel, jobMessage, listRunPaths, loadLockedDecisions, loadPlanSession, parseDecisions, planModelInfo, type planNow, spentThisMonth, type User } from "@onplan/server";
 import { exampleIds } from "@onplan/planner";
 import { getHub } from "../../../lib/hub";
 import { githubFor } from "../../../lib/services";
@@ -25,10 +25,10 @@ function NewChoices({ items }: { items: any[] }) {
 }
 
 /** The step a project's plan is on. The page has already checked that the user is a member. */
-export async function Plan({ id, user, q }: { id: string; user: User; q: { msg?: string; err?: string } }) {
+export async function Plan({ id, user, now: { job, view }, q }: { id: string; now: Awaited<ReturnType<typeof planNow>>; user: User; q: { msg?: string; err?: string } }) {
   const hub = await getHub();
   const team = (await hub.teamById(id))!;
-  const [view, session, job] = [await activeRunView(hub, id), await loadPlanSession(hub, id), await latestJob(hub, id)];
+  const session = await loadPlanSession(hub, id);
   const action = `/api/projects/${id}/plan-step`;
   const ai = !!process.env.ANTHROPIC_API_KEY;
   const info = planModelInfo();

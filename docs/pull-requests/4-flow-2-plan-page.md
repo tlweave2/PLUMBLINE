@@ -20,17 +20,14 @@ Stacked on `overnight/flow-1-skeleton`. Merge the earlier ones first. Prompt 2 o
 - `packages/server/src/planform.ts` turns each form into answers. What you write always wins over the picked answer.
 - New route `GET /api/projects/[id]/status` (members only), in docs/API.md.
 - DEC-94: the planner's rule that sensitive choices are never silently accepted still holds. The server refuses the form without the Confirm tick.
+- The page reads the job before the plan (`planNow`). Reading them the other way made a finished plan show "This plan stopped partway" about once in 20 runs, and stay there. A test forces that timing.
 - Project names made from an idea no longer end in a loose word ("Tool that counts words in a").
-
-## Changes to know about
-
-- **One unexplained test failure.** The full walk failed once with a blank page and then passed in 9 repeat runs. PROGRESS.md says what later repeats found.
 
 ## Checks
 
 | Command | Result |
 |---|---|
-| `npm test` | core 158, mcp 35, server 154, planner 51 pass, 1 skipped; 0 fail |
+| `npm test` | core 158, mcp 35, server 155, planner 51 pass, 1 skipped; 0 fail |
 | `npm run build:web` | passes |
 | `npm run e2e` | 123 checks pass |
 | `npm run e2e:browser` | 25 of 25 pass on the last run |

@@ -20,7 +20,7 @@ Merge in this order. Each branch is stacked on the one before.
 | `overnight/fix-live-bugs` | 21d4c2a | core 155, mcp 35, server 144, planner 51 pass; 1 skipped (needs a real key); 0 fail | pass | 105 checks pass | 25 of 25 pass |
 | `overnight/flow-0b-errors` | a51075a | core 158, mcp 35, server 148, planner 51 pass; 1 skipped; 0 fail | pass | 106 checks pass, on PGlite and Postgres | 25 of 25 pass |
 | `overnight/flow-1-skeleton` | 69c98fc | core 158, mcp 35, server 149, planner 51 pass; 1 skipped; 0 fail | pass | 120 checks pass | 25 of 25 pass |
-| `overnight/flow-2-plan-page` | bbbc6a8 | core 158, mcp 35, server 154, planner 51 pass; 1 skipped; 0 fail | pass | 123 checks pass | 25 of 25 pass |
+| `overnight/flow-2-plan-page` | bbbc6a8 | core 158, mcp 35, server 155, planner 51 pass; 1 skipped; 0 fail | pass | 123 checks pass | 25 of 25 pass |
 
 ### Needs Tim
 

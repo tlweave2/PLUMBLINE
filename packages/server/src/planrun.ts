@@ -1,3 +1,4 @@
+import { latestJob } from "./jobs.js";
 import { readEnv, buildMdFromPlanFiles, TEMPLATES } from "@onplan/core";
 import {
   PlanRun,
@@ -509,4 +510,14 @@ export async function listCatalogAdditions(hub: Hub): Promise<CatalogAdditionRow
 /** True when a project has an old plan_sessions row but no planner run yet. */
 export function isOldWorkflowSession(hasRun: boolean, session: { state?: string; docs?: Record<string, string> } | undefined): boolean {
   return !hasRun && !!session;
+}
+
+/**
+ * A project's newest job and its plan run, read so they agree: the job first. A job saves the run before it ends, so an
+ * ended job always comes with the run it left. Read the other way round, a job that ends in between makes a finished
+ * plan look like one that stopped partway.
+ */
+export async function planNow(hub: Hub, teamId: string) {
+  const job = await latestJob(hub, teamId);
+  return { job, view: await activeRunView(hub, teamId) };
 }

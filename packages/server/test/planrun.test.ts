@@ -18,6 +18,8 @@ import {
   isOldWorkflowSession,
   listCatalogAdditions,
   saveRunMeta,
+  planNow,
+  enqueueJob,
   type GithubApi,
 } from "../src/index.js";
 import { fakeClient, loadPrompt, loadCatalog, loadTemplateFile, type CallRequest, type ModelClient, type PlanConfig } from "@onplan/planner";
@@ -251,4 +253,22 @@ test("the built packages load the planner prompts, templates and catalog from di
   assert.match(loadPrompt("intent").text, /\[onplan:intent\]/);
   assert.ok(loadCatalog().catalog.common.length > 0);
   assert.ok(loadTemplateFile("SPEC.md.tmpl").includes("## Purpose"));
+});
+
+test("a job that ends while the page loads never makes a finished plan look stopped partway", async () => {
+  const h = await hub();
+  const { team } = await h.createTeam("Race", "acme/race");
+  const store = await createDbStore(h.db, team.id);
+  const save = async (phase: string) => { store.write("state.json", JSON.stringify({ phase, round: 1, usage: {} })); await store.flush(); await saveRunMeta(h.db, team.id, store.runId, { phase, round: 1, spentUsd: 0 }); };
+  await save("finalize");
+  const job = await enqueueJob(h, team.id, "plan-apply", {});
+  await h.db.query(`update jobs set status = 'running' where id = $1`, [job.id]);
+  let reads = 0;
+  const query: typeof h.db.query = async (sql, params) => {
+    const rows = await h.db.query(sql, params);
+    if (++reads === 1) { await save("done"); await h.db.query(`update jobs set status = 'done' where id = $1`, [job.id]); } // the job ends after the page's first read
+    return rows as any;
+  };
+  const now = await planNow(new Hub({ query, close: async () => {} }), team.id);
+  assert.ok(now.job?.status === "running" || now.view?.state.phase === "done", `job ${now.job?.status}, plan at ${now.view?.state.phase}`);
 });

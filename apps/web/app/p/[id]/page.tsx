@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { activeJob, activeRunView, isMember, loadPlanSession } from "@onplan/server";
+import { isMember, loadPlanSession, planNow } from "@onplan/server";
 import { getHub } from "../../../lib/hub";
 import { currentUser } from "../../../lib/auth";
 import { StepBar, stepFor } from "../../../components/stepbar";
@@ -14,13 +14,14 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   if (!user) redirect(`/login?next=/p/${id}`);
   const hub = await getHub();
   if (!(await isMember(hub, user.id, id))) notFound();
-  const phase = (await activeRunView(hub, id))?.state.phase;
-  const starting = phase === undefined && !!(await activeJob(hub, id));
+  const now = await planNow(hub, id);
+  const phase = now.view?.state.phase;
+  const starting = phase === undefined && ["queued", "running"].includes(now.job?.status ?? "");
   const locked = (await loadPlanSession(hub, id))?.state === "locked";
   return (
     <>
       <StepBar current={stepFor(starting ? "intent" : phase, locked && (phase === undefined || phase === "done" || phase === "stopped"))} />
-      <Plan id={id} user={user} q={await searchParams} />
+      <Plan id={id} user={user} now={now} q={await searchParams} />
     </>
   );
 }
