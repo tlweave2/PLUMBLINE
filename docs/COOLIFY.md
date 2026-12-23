@@ -8,7 +8,7 @@ Variable names use the `ONPLAN_` prefix. The old `PLUMBLINE_` names are still re
 
 - Coolify on Tim's Contabo VPS, one Coolify project holding the Next.js app and a Postgres 18 resource.
 - Domains: https://onplan.dev and https://www.onplan.dev.
-- Railpack build with `npm ci`, `npm run build:web` and `npm run start -w apps/web`, port 3000, branch `claude/lucid-mayer-p3san4`.
+- Railpack build with `npm ci`, `npm run build:web` and `npm run start -w apps/web`, port 3000, branch `main`.
 - `DATABASE_URL` set to the Postgres resource's internal URL, `ONPLAN_PUBLIC_URL=https://onplan.dev`, and `ONPLAN_MODEL` are already set.
 
 ## Fill in the empty variables
@@ -91,7 +91,7 @@ curl -X POST -H "Authorization: Bearer $ONPLAN_ADMIN_TOKEN" https://onplan.dev/a
 
 ## Coolify API token and notifications
 
-For mission control (DEC-42 and DEC-43), create a Coolify API token with read access to applications and deployments. On the project page, save the Coolify URL, token and application UUID; the token is stored sealed with the session secret. Copy the notification URL shown there into the Coolify application's webhook/notification settings. The URL token authenticates the notification; the body is never trusted for data.
+For mission control (DEC-42 and DEC-43), create a Coolify API token with read access to applications and deployments. In the project's Settings, save the Coolify URL, token and application UUID; the token is stored sealed with the session secret. Copy the notification URL shown there into the Coolify application's webhook/notification settings. The URL token authenticates the notification; the body is never trusted for data.
 
 ## Backups
 
