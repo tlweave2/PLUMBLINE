@@ -1,4 +1,3 @@
-import { cookies } from "next/headers";
 import { githubLogin, githubToken, planLockState, projectsFor, repoNameFrom, userRepos, type Team, type User } from "@onplan/server";
 import { getHub } from "../../../lib/hub";
 import { sessionSecret } from "../../../lib/auth";
@@ -23,17 +22,6 @@ export async function RepoStep({ action, team: given, user, run, refusedName }: 
   const token = login ? await githubToken(hub, user.id, sessionSecret()) : undefined;
   const signIn = cfg ? `/api/auth/github?next=/p/${team.id}` : undefined;
 
-  if (lock.state === "locked") {
-    const flash = (await cookies()).get("plm_flash")?.value;
-    return (
-      <div className="card">
-        <p className="done">The plan is saved in {team.repo} and locked.</p>
-        {flash && <><p><b>Agent token</b> (shown once, any earlier one no longer works):</p><pre>{decodeURIComponent(flash)}</pre></>}
-        {!team.secretSetAt && <p>One step by hand: add the agent token to the repo as an Actions secret named <code>ONPLAN_TOKEN</code>, so its checks report here. <a href={`${WEB()}/${team.repo}/settings/secrets/actions/new`} target="_blank" rel="noreferrer">Add the secret on GitHub</a></p>}
-        <p><a href={`/dashboard/${team.id}`}>Get the command for your agent</a></p>
-      </div>
-    );
-  }
   if (lock.state === "pr")
     return (
       <>

@@ -5,7 +5,7 @@ import { parsePlan, setMilestoneCheck, SKELETON, type Llm } from "@onplan/core";
 import {
   openPglite, migrate, Hub, signUp, logIn, makeSession, readSession, createProject, projectsFor, isMember, rotateToken,
   registerClient, checkAuthorize, approve, tokenEndpoint, signConsent, readConsent, handleMcp, authServerMetadata, resourceMetadata,
-  generateProjectPlan, writebackPlan, handleMerged, validateAdvice, handleGithubWebhook, type GithubApi,
+  writebackPlan, handleMerged, validateAdvice, handleGithubWebhook, type GithubApi,
 } from "../src/index.js";
 
 const dbs: { close(): Promise<void> }[] = [];
@@ -233,23 +233,6 @@ test("racing claims: exactly one winner", async () => {
 });
 
 /* ------------------------- AI plan, health, merges ------------------------- */
-
-test("generate a plan from a description and from a repo; refuses to overwrite", async () => {
-  const h = await hub();
-  const { team } = await h.createTeam("G", "acme/todo");
-  let prompt = "";
-  const llm: Llm = async (_s, u) => ((prompt = u), PLAN);
-  const gh = { getRepoSnapshot: async () => ({ tree: ["package.json", "src/a.ts"], files: { "package.json": '{"name":"todo"}' }, commits: ["init todo app"] }) } as unknown as GithubApi;
-  const r = await generateProjectPlan(h, team, llm, { description: "a todo app", fromRepo: true, github: gh });
-  assert.equal(r.attempts, 1);
-  assert.match(prompt, /package\.json/);
-  assert.match(prompt, /init todo app/);
-  assert.equal(parsePlan((await h.teamById(team.id))!.planMd).milestones.length, 2);
-  await assert.rejects(() => generateProjectPlan(h, team, llm, { description: "again" }), /already has a plan/);
-  assert.ok(await generateProjectPlan(h, team, llm, { description: "again", overwrite: true }));
-  const none = (await h.createTeam("NoRepo")).team;
-  await assert.rejects(() => generateProjectPlan(h, none, llm, { fromRepo: true, github: gh }), /Link a GitHub repo/);
-});
 
 test("a repo can be linked to only one project", async () => {
   const h = await hub();

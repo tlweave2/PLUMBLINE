@@ -426,14 +426,21 @@ function ensureTrailingNewline(s: string) {
 }
 
 /** The work order block get_plan starts with: the next milestone, what it delivers, its check, cited decisions, out of scope and rules. */
-export function workOrder(plan: Plan): string {
+/** The next open milestone with its check, the Design items it delivers and the decisions it names. */
+export function nextWork(plan: Plan) {
   const m = plan.milestones.find((x) => !x.done);
-  if (!m) return "";
+  if (!m) return undefined;
   const items = plan.design.filter((d) => (m.designItems ?? []).includes(d.id));
   const text = [m.title, m.doneWhen ?? "", m.check ?? "", ...items.map((d) => d.text)].join(" ");
   const cited = [...new Set([...text.matchAll(/\b(?:DEC-|D)(\d+)\b/g)].map((x) => `D${x[1]}`))];
-  const decisions = plan.decisions.filter((d) => cited.includes(d.id));
-  const check = isRunnableCheck(m.check) ? checkCommand(m.check) : "none";
+  return { milestone: m, items, decisions: plan.decisions.filter((d) => cited.includes(d.id)), check: isRunnableCheck(m.check) ? checkCommand(m.check) : undefined };
+}
+
+export function workOrder(plan: Plan): string {
+  const work = nextWork(plan);
+  if (!work) return "";
+  const { milestone: m, items, decisions } = work;
+  const check = work.check ?? "none";
   const lines = [
     "## Work order",
     `Milestone: ${m.id} ${m.title}`,

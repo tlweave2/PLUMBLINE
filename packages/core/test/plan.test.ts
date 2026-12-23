@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parsePlan, appendLog, addQuestion, addDecision, setMilestoneDone, answerQuestion, progress, SKELETON, formatLogEntry, parseLogLine, addDesignItem, addMilestone, setMilestoneCheck, designProgress, nextTask, milestoneMissing } from "../src/index.js";
+import { parsePlan, appendLog, addQuestion, addDecision, setMilestoneDone, answerQuestion, progress, SKELETON, formatLogEntry, parseLogLine, addDesignItem, addMilestone, setMilestoneCheck, designProgress, nextTask, nextWork, milestoneMissing } from "../src/index.js";
 
 const sample = `# Demo
 
@@ -134,4 +134,11 @@ test("nextTask returns the next unbuilt design item when checks pass, and old pl
   const legacy = parsePlan("# Old\n\n## Milestones\n\n- [ ] **M1** Old — owner: x — done when: y\n");
   assert.equal(legacy.design.length, 0);
   assert.match(nextTask(legacy), /M1 Old/);
+});
+
+test("nextWork gives the open milestone, its check, its Design items and only the decisions it names", () => {
+  const md = "# P\n\n## Goal\n\nX.\n\n## Design\n\n- **S1** Stores items as D2 says.\n- **S2** Other.\n\n## Milestones\n\n- [x] **M1** Done — done when: x\n- [ ] **M2** Store — delivers: S1 — check: `npm test` — done when: items stay\n\n## Decisions\n\n- **D1** (2026-12-01) Plain CSS.\n- **D2** (2026-12-01) Use SQLite.\n";
+  const w = nextWork(parsePlan(md))!;
+  assert.deepEqual([w.milestone.id, w.check, w.items.map((i) => i.id), w.decisions.map((d) => d.id)], ["M2", "npm test", ["S1"], ["D2"]]);
+  assert.equal(nextWork(parsePlan(md.replace("[ ]", "[x]"))), undefined);
 });

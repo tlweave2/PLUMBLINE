@@ -47,7 +47,7 @@ check(r.status === 303 && cookie.includes("plm_session"), "sign up creates a ses
 // 3. create project
 r = await req("/api/projects", form({ name: projectName }));
 const manage = r.headers.get("location") ?? "";
-const teamId = manage.match(/dashboard\/(t_[^?]+)/)?.[1];
+const teamId = manage.match(/\/(t_[^?]+)/)?.[1];
 check(!!teamId, "create a project", `create project failed: ${manage}`);
 
 // 4. agent token from the one-time cookie
@@ -79,7 +79,7 @@ try {
 
 // 6. public team page
 if (teamId) {
-  const dash = await (await req(`/dashboard/${teamId}`)).text();
+  const dash = await (await req(`/p/${teamId}/settings`)).text();
   const slug = dash.match(/\/t\/([\w-]+)/)?.[1];
   if (slug) {
     const page = await fetch(`${base}/t/${slug}`);

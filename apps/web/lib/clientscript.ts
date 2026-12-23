@@ -2,6 +2,7 @@
  * The site's only browser script. Forms work without it. It:
  * - shows "Working…" on a pressed button and ignores a second press,
  * - puts typed text back when a form is refused, a data-keep button was pressed or the session ended (kept in this tab only, never passwords or files),
+ * - copies the text a data-copy button points at,
  * - reloads a page while a job runs, unless something has been typed on it.
  */
 export const clientScript = `(function(){
@@ -29,6 +30,10 @@ setTimeout(function(){if(b){b.setAttribute("data-label",b.textContent);b.textCon
 setTimeout(function(){idle(f)},9e4)});
 window.addEventListener("pageshow",function(e){if(e.persisted)each(document.querySelectorAll("form[data-busy]"),idle)});
 document.addEventListener("input",function(){dirty=true});
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-copy]");if(!b)return;var t=document.getElementById(b.getAttribute("data-copy")),l=b.textContent;
+function said(m){b.textContent=m;setTimeout(function(){b.textContent=l},2000)}
+function pick(){var r=document.createRange();r.selectNodeContents(t);var s=getSelection();s.removeAllRanges();s.addRange(r);said("Selected. Press Ctrl+C or Cmd+C")}
+if(navigator.clipboard)navigator.clipboard.writeText(t.textContent).then(function(){said("Copied")},pick);else pick()});
 var ID="job-"+"running";
 function poll(){if(!document.getElementById(ID))return;
 fetch(location.pathname,{headers:{accept:"text/html"}}).then(function(r){return r.ok?r.text():""}).then(function(t){

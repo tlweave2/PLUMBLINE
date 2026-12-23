@@ -4,7 +4,7 @@ import { parsePlan } from "@onplan/core";
 import {
   openPglite, migrate, Hub, signUp, logIn, createProject, projectsFor,
   authorizeUrl, exchangeCode, fetchProfile, signInWithGithub, githubToken, sealToken, openToken, userRepos,
-  firstReport, ensureDemo, DEMO_SLUG, buildDigest, sendDigest, sendAllDigests, validWebhook, type GithubApi,
+  ensureDemo, DEMO_SLUG, buildDigest, sendDigest, sendAllDigests, validWebhook, type GithubApi,
 } from "../src/index.js";
 
 const dbs: { close(): Promise<void> }[] = [];
@@ -108,35 +108,6 @@ test("token sealing round-trips and rejects tampering; repo picker lists only Ap
   });
   assert.deepEqual(await userRepos(c, "t"), ["acme/a", "acme/b"]);
   assert.deepEqual(await userRepos(cfg({}), "t"), []);
-});
-
-/* ------------------------------ first report ------------------------------ */
-
-test("first drift report checks recent PRs against the new plan, stores results, comments nowhere", async () => {
-  const h = await hub();
-  const { team } = await h.createTeam("T", "acme/todo");
-  await h.pushPlan(team, PLAN);
-  let commented = 0;
-  const gh = {
-    listRecentPulls: async () => [{ number: 3, title: "M1: Add login", merged: true }, { number: 2, title: "M1: Persist items", merged: true }, { number: 1, title: "init", merged: true }],
-    getPull: async (_r: string, n: number) => ({ title: n === 3 ? "M1: Add login" : "M1: Persist items", body: "", files: [{ filename: "src/a.ts", status: "modified", additions: 40, deletions: 2, patch: "+code" }] }),
-    upsertComment: async () => { commented++; return "1"; },
-  } as unknown as GithubApi;
-  const llm = async (_s: string, user: string) => user.includes("Add login")
-    ? JSON.stringify({ verdict: "out_of_scope", decision: null, confidence: "high", reason: "Logins are out of scope." })
-    : JSON.stringify({ verdict: "ok", decision: null, confidence: "high", reason: "Matches M2." });
-  const r = await firstReport(h, team, llm, gh, 2);
-  assert.deepEqual({ checked: r.checked, flagged: r.flagged }, { checked: 2, flagged: 1 });
-  assert.equal(commented, 0);
-  const view = await h.teamView((await h.teamById(team.id))!.slug);
-  assert.equal(view!.driftFlags.length, 1);
-  assert.equal(view!.checked, 2);
-  assert.equal((await firstReport(h, team, llm, gh, 2)).checked, 1); // already-checked PRs are not repeated; PR #1 is next
-  assert.equal((await firstReport(h, (await h.createTeam("Bare"))!.team, llm, gh)).note, "No repo linked");
-  const none = { listRecentPulls: async () => [] } as unknown as GithubApi;
-  assert.match((await firstReport(h, team, llm, none)).note!, /No pull requests/);
-  const broken = { listRecentPulls: async () => { throw new Error("GitHub pulls 404"); } } as unknown as GithubApi;
-  assert.match((await firstReport(h, team, llm, broken)).note!, /404/);
 });
 
 /* --------------------------------- demo --------------------------------- */

@@ -1,7 +1,6 @@
-import { budgetUsd, getRunFile, isOldWorkflowSession, isOwner, jobLabel, jobMessage, listRunPaths, loadLockedDecisions, loadPlanSession, parseDecisions, planModelInfo, type planNow, spentThisMonth, type User } from "@onplan/server";
+import { budgetUsd, getRunFile, isOldWorkflowSession, jobLabel, jobMessage, listRunPaths, loadPlanSession, planModelInfo, type planNow, spentThisMonth, type User } from "@onplan/server";
 import { exampleIds } from "@onplan/planner";
 import { getHub } from "../../../lib/hub";
-import { githubFor } from "../../../lib/services";
 import { Notice } from "../../../components/notice";
 import { Assumed } from "../../../components/assumed";
 import { Hint } from "../../../components/hint";
@@ -27,7 +26,7 @@ function NewChoices({ items }: { items: any[] }) {
 }
 
 /** The step a project's plan is on. The page has already checked that the user is a member. */
-export async function Plan({ id, user, now: { job, view }, q }: { id: string; now: Awaited<ReturnType<typeof planNow>>; user: User; q: { msg?: string; err?: string; name?: string } }) {
+export async function Plan({ id, user, now: { job, view }, q, replan }: { id: string; replan?: boolean; now: Awaited<ReturnType<typeof planNow>>; user: User; q: { msg?: string; err?: string; name?: string } }) {
   const hub = await getHub();
   const team = (await hub.teamById(id))!;
   const session = await loadPlanSession(hub, id);
@@ -43,7 +42,7 @@ export async function Plan({ id, user, now: { job, view }, q }: { id: string; no
   let step: React.ReactNode;
   if (job && (job.status === "queued" || job.status === "running")) {
     step = <Waiting id={id} phase={phase ?? null} job={job.id} label={jobLabel(job)}><Hint step="waiting" next={`onplan is ${jobLabel(job)}.`} /></Waiting>;
-  } else if (!view) {
+  } else if (!view || replan) {
     const old = isOldWorkflowSession(false, session ?? undefined) && session ? Object.entries(session.docs ?? {}) : undefined;
     step = (
       <>
@@ -63,21 +62,11 @@ export async function Plan({ id, user, now: { job, view }, q }: { id: string; no
   } else if (phase === "done" || phase === "stopped") {
     const files: Record<string, string> = {};
     for (const p of await listRunPaths(hub, id, "final/")) if (p !== "final/LEFTOVERS.md") files[p.replace(/^final\//, "")] = (await file(p)) ?? "";
-    let decisions: ReturnType<typeof parseDecisions> = [];
-    let decisionsError = "";
-    try {
-      const md = await loadLockedDecisions(hub, team, githubFor(team));
-      if (md) decisions = parseDecisions(md);
-    } catch (e) {
-      decisionsError = e instanceof Error ? e.message : String(e);
-      console.error(`[plan] decisions for ${id}: ${decisionsError}`);
-    }
     step = (
       <>
-        <Done action={action} stopped={phase === "stopped"} reason={state.exit?.reason} leftovers={await file("final/LEFTOVERS.md")} files={files} decisions={decisions} owner={await isOwner(hub, user.id, id)}>
+        <Done stopped={phase === "stopped"} reason={state.exit?.reason} leftovers={await file("final/LEFTOVERS.md")} files={files}>
           <RepoStep action={action} team={team} user={user} run={view.row} refusedName={q.name} />
         </Done>
-        {decisionsError && <p className="card flag">Couldn't read the decisions: {decisionsError}. Reload the page to try again.</p>}
       </>
     );
   } else {
@@ -101,7 +90,7 @@ export async function Plan({ id, user, now: { job, view }, q }: { id: string; no
       {step}
       <Assumed items={assumed ?? []} />
       <p className="mute small">
-        {`AI spend: ${view ? `$${view.row.spentUsd.toFixed(2)} of $${info.budgetUsd.toFixed(2)} on this plan, ` : ""}${month}. Models: drafter ${info.planModel}, outliner ${info.outlineModel}${info.secondModel ? `, second ${info.secondModel}` : ""}.${view && info.note ? ` ${info.note}` : ""} `}<a href={`/dashboard/${id}`}>Project settings</a>
+        {`AI spend: ${view ? `$${view.row.spentUsd.toFixed(2)} of $${info.budgetUsd.toFixed(2)} on this plan, ` : ""}${month}. Models: drafter ${info.planModel}, outliner ${info.outlineModel}${info.secondModel ? `, second ${info.secondModel}` : ""}.${view && info.note ? ` ${info.note}` : ""} `}<a href={`/p/${id}/settings`}>Project settings</a>
       </p>
     </>
   );

@@ -169,6 +169,14 @@ export async function latestAgentReports(hub: Hub, teamId: string): Promise<Reco
   return out;
 }
 
+/** What onplan has seen an agent do on a project so far. */
+export async function buildStarted(hub: Hub, teamId: string): Promise<{ connected: boolean; claimed: boolean; reported: boolean }> {
+  const rows = await hub.db.query(`select distinct type from events where team_id = $1 and type in ('get_plan','log_change','claim','milestone_check')`, [teamId]);
+  const seen = new Set(rows.map((r: any) => r.type));
+  const reported = seen.has("milestone_check") || (await hub.db.query(`select 1 from milestone_reports where team_id = $1 limit 1`, [teamId])).length > 0;
+  return { connected: seen.size > 0 || reported, claimed: seen.has("claim"), reported };
+}
+
 /** POST /api/check-report: the stop hook reports a check result exactly like report_check (never ticks). */
 export async function handleCheckReport(hub: Hub, req: Request): Promise<Response> {
   const token = agentToken(req);

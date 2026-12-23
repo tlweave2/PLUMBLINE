@@ -135,7 +135,7 @@ test("bug 11: text typed while a job runs is not wiped by the page refresh", asy
   await signUp(page);
   await startProject(page, "SLOWAI typing while it works");
   await page.waitForURL("**/p/t_**");
-  await page.goto(page.url().replace("/p/", "/dashboard/"));
+  await page.goto(page.url().replace(/(\/p\/t_[\w-]+).*/, "$1/settings"));
   const slack = page.locator("[name=slack]");
   await slack.fill("https://hooks.slack.com/services/typed");
   await expect(page.getByText("This step finished")).toBeVisible({ timeout: 25_000 });
@@ -177,7 +177,7 @@ test("bug 13: a slow button says Working and can't be pressed twice", async ({ p
 
 test("bug 14: unknown pages and projects explain themselves and link home", async ({ page }) => {
   await signUp(page);
-  for (const path of ["/nope", "/dashboard/t_nope", "/t/nope"]) {
+  for (const path of ["/nope", "/p/t_nope", "/t/nope"]) {
     const r = await page.goto(BASE + path);
     expect(r.status()).toBe(404);
     await expect(page.getByText("isn't here")).toBeVisible();
@@ -210,7 +210,7 @@ test("bug 16: every form post is logged without secrets", async ({ page }) => {
   await signUp(page);
   await createProject(page);
   await expectLogged("route=/api/auth/signup", "-> 303 /dashboard");
-  await expectLogged("route=/api/projects", "session=yes", "same_origin=yes", "-> 303 /dashboard/t_");
+  await expectLogged("route=/api/projects", "session=yes", "same_origin=yes", "-> 303 /p/t_");
   await page.getByRole("button", { name: "Invite a teammate" }).click();
   const link = await page.locator("pre", { hasText: "/invite/" }).innerText();
   await page.goto(link);
@@ -248,11 +248,11 @@ test("bug 19: a job cut off by a restart is picked up again instead of locking e
   const db = new pg.Client({ connectionString: process.env.E2E_DATABASE });
   await db.connect();
   const ago = new Date(Date.now() - 110_000).toISOString().replace(/\.\d+Z$/, "Z"); // a redeploy less than two minutes ago
-  await db.query(`insert into jobs (team_id, kind, payload, status, created_at, started_at, heartbeat_at) values ($1,'generate-plan','{"description":"A todo app"}','running',$2,$2,$2)`, [id, ago]);
+  await db.query(`insert into jobs (team_id, kind, payload, status, created_at, started_at, heartbeat_at) values ($1,'plan-run','{"start":true,"idea":"A todo app"}','running',$2,$2,$2)`, [id, ago]);
   await db.end();
-  await page.goto(`${BASE}/dashboard/${id}`);
-  await expect(page.getByText("Working: writing the plan")).toBeVisible();
-  await expect(page.getByText("Plan written by AI")).toBeVisible({ timeout: 38_000 });
+  await page.goto(`${BASE}/p/${id}/settings`);
+  await expect(page.getByText("Working: starting the plan run")).toBeVisible();
+  await expect(page.getByText("Check that this is what you're building")).toBeVisible({ timeout: 38_000 });
   await expect(page.getByRole("button", { name: "Invite a teammate" })).toBeEnabled();
 });
 
