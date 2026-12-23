@@ -2,6 +2,10 @@
 
 The contract for every HTTP route in `apps/web/app`. Update this file in the same commit as any route change. Errors are JSON `{ "error": "message" }` with a 4xx or 5xx status unless noted. Browser routes use the signed session cookie and check the request's Origin (CSRF). Agent routes use `Authorization: Bearer` with the project's agent token or an OAuth access token.
 
+Form posts from a browser (Accept includes `text/html`, no bearer token) never end on a bare status page. They answer 303 back to the page the form is on with `?msg=` or `?err=`; a missing session answers 303 to `/login?next=...&err=...`. Every other client gets the plain status codes. Each form post writes one log line, `[form] route=... session=yes|no same_origin=yes|no origin=... host=... forwarded_host=... -> 303 /path err="..."`, without cookies, tokens or form contents.
+
+GET and HEAD requests on any host other than the one in `ONPLAN_PUBLIC_URL` answer 308 to the same path there. Not redirected: other methods, requests with an `Authorization` header, `/api/health`, `/health`, `/mcp`, `/.well-known/*`, `/oauth/*`, or anything when `ONPLAN_PUBLIC_URL` is unset.
+
 ## Health and admin
 | Method | Path | Auth | What it does |
 |---|---|---|---|
@@ -20,11 +24,11 @@ The contract for every HTTP route in `apps/web/app`. Update this file in the sam
 ## Projects
 | Method | Path | Auth | What it does |
 |---|---|---|---|
-| POST | `/api/projects` | session | Creates a project. |
+| POST | `/api/projects` | session | Creates a project from any of a name, a description and a repo (a GitHub link or `owner/name`). With no name, one is made from the repo or the description. A repo already linked to one of your projects redirects to that project. |
 | POST | `/api/projects/[id]/[action]` | session, member | `plan` save, `generate` AI plan, `rotate` agent token, `repo` link, `apply` or `dismiss` a proposal, `review` AI plan review, `invite`, `remove-member`, `delete`, `digest-setting`, `digest-test`, `writeback-setting`, `writeback`, `propose-fix`, `source-setting`, `deploy-setting`, `url-checks`. |
-| POST | `/api/projects/[id]/plan-step` | session, member | Planner engine actions: `start` (idea, optional intake fields and image files), `intent-answer`, `answer`, `preview-answer`, `change-decision` (owner), `lock`. Form posts become the shared answers.md text and parser errors show on the page. |
+| POST | `/api/projects/[id]/plan-step` | session, member | Planner engine actions: `start` (idea, optional intake fields and image files), `intent-answer`, `answer`, `preview-answer`, `change-decision` (owner), `lock`, `resume` (run the failed step again), `start-over` (drop an unfinished run). Form posts become the shared answers.md text and parser errors show on the page. |
 | GET | `/api/projects/[id]/uploads/[sha]` | session, member | Serves a project's uploaded look image with the sniffed type, `X-Content-Type-Options: nosniff` and `Content-Disposition: inline`. Never public. |
-| POST | `/api/quickstart` | session | Creates a project from a repo, writes the plan with AI, checks recent PRs. |
+| POST | `/api/quickstart` | session | Creates a project from a repo, writes the plan with AI, checks recent PRs. Refuses a repo it can't read, without creating anything; a repo you already use redirects to its project. |
 | POST | `/api/teams` | open only when `ONPLAN_OPEN_TEAMS=1` | Anonymous team creation for scripts and local tests. |
 | GET, PUT | `/api/plan` | agent token | Read or replace the hosted BUILD.md (CLI `push` and `pull`). |
 | POST | `/api/races` | agent token | Upload race results `{ results: RaceResult[] }` for the project's Scoreboard. |
@@ -40,7 +44,7 @@ The contract for every HTTP route in `apps/web/app`. Update this file in the sam
 | POST | `/api/github` | `x-hub-signature-256` with `GITHUB_WEBHOOK_SECRET` | GitHub App webhook: installations, pull requests (drift check), merges (auto-log and proposals). |
 
 | POST | `/api/coolify/[token]` | per-project URL token | Coolify deploy notification: marks repo state stale and refreshes from Coolify's API. Wrong token returns 404. |
-| POST | `/api/mission/refresh` | session | Forces a fresh read of every project's repo state and deployments for the signed-in user, then redirects to `/mission`. |
+| POST | `/api/mission/refresh` | session, same origin | Forces a fresh read of every project's repo state and deployments for the signed-in user, then redirects to `/mission`. |
 
 ## MCP and OAuth (Claude custom connector)
 | Method | Path | Auth | What it does |

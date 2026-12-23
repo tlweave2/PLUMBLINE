@@ -1,9 +1,10 @@
 import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { isMember, isOwner, listMembers, loadDesignDraft, latestJob, jobLabel, spentThisMonth, budgetUsd, loadPlanSession, latestAgentReports } from "@onplan/server";
+import { isMember, isOwner, listMembers, loadDesignDraft, latestJob, spentThisMonth, budgetUsd, loadPlanSession, latestAgentReports } from "@onplan/server";
 import { codexToml, designProgress, isFixable, mcpConfigs, progress } from "@onplan/core";
 import { getHub, baseUrl } from "../../../lib/hub";
 import { currentUser } from "../../../lib/auth";
+import { JobStatus, Notice } from "../../../components/notice";
 import { appConfigured, getLlm } from "../../../lib/services";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +33,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
   const ai = !!getLlm();
   const warns = view.health.filter((f) => f.level === "warn");
   const agent = await hub.agentFilesSummary(team.id);
+  const agentChecked = !!(await hub.latestAgentCheck(team.id));
   const planCheck = await hub.latestPlanCheck(team.id);
   const planSession = await loadPlanSession(hub, team.id);
   const agentReports = await latestAgentReports(hub, team.id);
@@ -54,11 +56,8 @@ export default async function Manage({ params, searchParams }: { params: Promise
     <>
       <p className="mute"><a href="/dashboard">← Projects</a></p>
       <h1>{team.name}</h1>
-      {active && <meta httpEquiv="refresh" content="5" />}
-      {q.msg && <p className="done">{q.msg}</p>}
-      {q.err && <p style={{ color: "var(--warn)" }}>{q.err}</p>}
-      {active && <p className="card"><b>Working: {jobLabel(active)}. This page refreshes by itself.</b></p>}
-      {job && !active && job.message && <p className={job.status === "failed" ? "card flag" : "done"}>{job.status === "failed" ? `Error: ${job.message}` : job.message}</p>}
+      <Notice msg={q.msg} err={q.err} />
+      <JobStatus job={job} active={active} quiet={!!q.err || (!!q.msg && !q.msg.startsWith("Working:"))} />
       <p className="mute">AI spend this month: {"$" + spent.toFixed(2)} of {"$" + budget.toFixed(2)}</p>
       {p && <p className="mute">{p.done} of {p.total} milestones done · <a href={`/t/${team.slug}`}>public read-only page</a></p>}
       <p><a href={`/dashboard/${id}/plan`}><b>Plan with onplan</b></a> <span className="mute">— intake, AI draft, open choices, check and lock</span></p>
@@ -98,7 +97,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
       {plan && warns.length === 0 && <p className="done">Plan health: no gaps found.</p>}
       <div className="card">
         <h3>Agent files</h3>
-        {blockFindings.length ? <p><b>Not ready: {blockFindings.length} blocking problem{blockFindings.length === 1 ? "" : "s"}</b></p> : <p className="done">Ready for agents</p>}
+        {!agentChecked ? <p className="mute">Not checked yet. The check runs when the onplan GitHub App sees a push to the linked repo.</p> : blockFindings.length ? <p><b>Not ready: {blockFindings.length} blocking problem{blockFindings.length === 1 ? "" : "s"}</b></p> : <p className="done">Ready for agents</p>}
         {blockFindings.slice(0, 10).map((f, i) => <div key={`b${i}`}>- <code>{f.code}</code> {f.message}</div>)}
         {warnFindings.slice(0, 10).map((f, i) => <div key={`w${i}`} className="mute">- <code>{f.code}</code> {f.message}</div>)}
         {moreFindings > 0 && <p className="mute">and {moreFindings} more</p>}

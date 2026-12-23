@@ -4,15 +4,24 @@
   "version": "0.1.0",
   "description": "A shared build plan (BUILD.md) that small teams and their coding agents both follow.",
   "license": "MIT",
-  "workspaces": ["packages/*", "apps/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "build": "npm run build -w packages/core && npm run build -w packages/planner && npm run build -w packages/mcp && npm run build -w packages/server",
     "build:web": "npm run build && npm run build -w apps/web",
     "dev": "npm run build && npm run dev -w apps/web",
     "e2e": "node scripts/e2e/run.mjs",
+    "e2e:browser": "node scripts/e2e/browser.mjs",
     "start-check": "node scripts/start-check.mjs",
     "plan": "npm run build -w packages/core --silent && npm run build -w packages/planner --silent && node packages/planner/dist/src/cli.js",
     "test": "npm run build && npm test --workspaces --if-present"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
 }

@@ -2,10 +2,11 @@ import { logIn, signUp } from "@onplan/server";
 import { getHub } from "../../../../lib/hub";
 import { dropSession, redirect, safeNext, sameOrigin, setSession } from "../../../../lib/auth";
 import { rateLimit } from "../../../../lib/ratelimit";
+import { formRoute, userMessage } from "../../../../lib/form";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: Request, { params }: { params: Promise<{ action: string }> }) {
+export const POST = formRoute(async (req: Request, { params }: { params: Promise<{ action: string }> }) => {
   const { action } = await params;
   if (!sameOrigin(req)) return new Response("Cross-site request refused", { status: 403 });
   if (action === "logout") return redirect("/", req, { "set-cookie": dropSession(req) });
@@ -26,7 +27,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
       return u ? redirect(next, req, { "set-cookie": setSession(u.id, req) }) : back("Wrong email or password", "login");
     }
   } catch (e: any) {
-    return back(e.message, action);
+    return back(userMessage(e), action);
   }
   return new Response("Not found", { status: 404 });
-}
+}, "/login");

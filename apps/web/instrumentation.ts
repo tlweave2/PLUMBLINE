@@ -4,10 +4,17 @@ export async function register() {
   const { getHub } = await import("./lib/hub");
   const { startJobWorker } = await import("@onplan/server");
   const { registerDefaultJobHandlers } = await import("./lib/jobs");
-  const hub = await getHub();
   const g = globalThis as unknown as { __onplanWorker?: boolean };
   if (g.__onplanWorker) return;
   g.__onplanWorker = true;
-  registerDefaultJobHandlers(hub);
-  startJobWorker(hub);
+  const begin = async (): Promise<void> => {
+    try {
+      const hub = await getHub();
+      registerDefaultJobHandlers(hub);
+      startJobWorker(hub);
+    } catch {
+      setTimeout(() => void begin(), 5000).unref?.(); // getHub logged why; the site can start before Postgres does
+    }
+  };
+  await begin();
 }

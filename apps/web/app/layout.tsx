@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { clientScript } from "../lib/clientscript";
 
 export const metadata = { title: "onplan", description: "A shared build plan for small teams and their coding agents." };
 
@@ -19,7 +20,7 @@ export default function Root({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head><style dangerouslySetInnerHTML={{ __html: css }} /></head>
-      <body><main>{children}</main></body>
+      <body><main>{children}</main><script dangerouslySetInnerHTML={{ __html: clientScript }} /></body>
     </html>
   );
 }

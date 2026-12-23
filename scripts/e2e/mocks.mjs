@@ -28,7 +28,7 @@ A tiny todo app students can host for free, with persistence.
 
 ## Agent log
 `;
-const comments = []; const seen = []; const slack = []; const writes = [];
+const failedOnce = new Set(); const comments = []; const seen = []; const slack = []; const writes = [];
 const DRAFT_ANSWER = "{\"spec_md\": \"# Demo spec\\n\\nLast reviewed: 2026-12-21\\n\\n## Purpose\\n\\nThis product helps a small team keep one shared build plan that every coding agent follows reliably and checks against.\\n\\n## Requirements\\n\\n- **R1** The app runs and logs work \\u2014 check: `test/a.test.ts`.\\n\\n## Out of scope\\n\\n- Billing\\n\\n## Decisions\\n\\n- **D1** (2026-12-21) Use plain Node and plain CSS \\u2014 because it is simple.\\n\\n## Tech stack\\n\\n- Node 22 and TypeScript. Hosting and deploy target: Coolify.\\n\", \"build_steps_md\": \"# Build steps\\n\\n## Step 1: Build the app\\n- **Goal:** a working app with tests.\\n- **Covers:** R1\\n- **Decisions:** none\\n- **Files:** `src/a.ts`, `test/a.test.ts`\\n- **Interfaces:** `run(): string`\\n- **Do:** write the app and its test.\\n- **Check:** `npm test`\\n- **Tests:** `test/a.test.ts`\\n- **Safe to repeat:** yes.\\n- **Needs a person:** none.\\n\", \"agents_md\": \"# Demo\\n\\nRead SPEC.md, BUILD_STEPS.md and PROGRESS.md.\\n\\n## Commands\\n- Test: `npm test`\\n- One test: `node --test test/a.test.ts`\\n- Build: `npm run build`\\n- Lint: `npm run lint`\\n\\n## Done means\\n- `npm test` passes.\\n\\n## Never\\n- Never commit secrets.\\n\"}";
 const IMPORT_ANSWER = "{\"spec_md\": \"# Demo spec\\n\\nLast reviewed: 2026-12-21\\n\\n## Purpose\\n\\nThis product helps a small team keep one shared build plan that every coding agent follows reliably and checks against.\\n\\n## Requirements\\n\\n- **R1** The app runs and logs work \\u2014 check: `test/a.test.ts`.\\n\\n## Out of scope\\n\\n- Billing\\n\\n## Decisions\\n\\n- **D1** (2026-12-21) Use plain Node and plain CSS \\u2014 because it is simple.\\n\\n## Tech stack\\n\\n- Node 22 and TypeScript. Hosting and deploy target: Coolify.\\n\", \"build_steps_md\": \"# Build steps\\n\\n## Step 1: Build the app\\n- **Goal:** a working app with tests.\\n- **Covers:** R1\\n- **Decisions:** none\\n- **Files:** `src/a.ts`, `test/a.test.ts`\\n- **Interfaces:** `run(): string`\\n- **Do:** write the app and its test.\\n- **Check:** `npm test`\\n- **Tests:** `test/a.test.ts`\\n- **Safe to repeat:** yes.\\n- **Needs a person:** none.\\n\", \"agents_md\": \"# Demo\\n\\nRead SPEC.md, BUILD_STEPS.md and PROGRESS.md.\\n\\n## Commands\\n- Test: `npm test`\\n- One test: `node --test test/a.test.ts`\\n- Build: `npm run build`\\n- Lint: `npm run lint`\\n\\n## Done means\\n- `npm test` passes.\\n\\n## Never\\n- Never commit secrets.\\n\", \"interpretations\": []}";
 const CHOICES_ANSWER = "{\"choices\": [{\"id\": \"C1\", \"question\": \"Which layout should the app use?\", \"steps\": [1], \"group\": \"ui\", \"kind\": \"person\", \"options\": [{\"label\": \"Simple\", \"decision\": \"Use the simple layout.\", \"changes\": \"look\"}, {\"label\": \"Fancy\", \"decision\": \"Use the fancy layout.\", \"changes\": \"look\"}], \"recommended\": 0, \"reason\": \"simple and quick\"}]}";
@@ -108,6 +108,7 @@ function sse(text, model) {
 http.createServer(async (req, res) => {
   let body = ""; for await (const c of req) body += c;
   const send = (code, obj, raw) => { res.writeHead(code, { "content-type": raw ? "text/plain" : "application/json" }); res.end(raw ?? JSON.stringify(obj)); };
+  if (body.includes("SLOWAI")) await new Promise((r) => setTimeout(r, 6000));
   let u = req.url.replace("/repos/acme/app2", "/repos/acme/app");
   if (req.method !== "GET" && u !== "/__seen" && u !== "/__slack") writes.push({ method: req.method, url: req.url, body });
   if (u === "/__seen") return send(200, seen);
@@ -151,6 +152,8 @@ http.createServer(async (req, res) => {
   if (/\/pulls\/6$/.test(u)) return send(200, { title: "Render the todo list", body: "", user: { login: "ana" }, merged: true });
   if (/\/pulls\/6\/files/.test(u)) return send(200, [{ filename: "src/List.tsx", status: "added", additions: 70, deletions: 0, patch: "+export const List = () => null" }]);
   if (u === "/v1/messages") {
+    const once = /FAILONCE-\w+/.exec(body)?.[0];
+    if (once && !failedOnce.has(once)) { failedOnce.add(once); return send(400, { type: "error", error: { type: "invalid_request_error", message: "The mock refused this once" } }); }
     const j = JSON.parse(body);
     const userText = typeof j.messages?.[0]?.content === "string" ? j.messages[0].content : (j.messages?.[0]?.content ?? []).filter((b) => b.type === "text").map((b) => b.text).join("\n");
     seen.push({ system: String(j.system ?? "").slice(0, 40), user: userText.slice(0, 2000), model: j.model });
@@ -201,4 +204,4 @@ http.createServer(async (req, res) => {
     return reply('{"verdict":"ok","confidence":"high","reason":"fine"}');
   }
   send(404, { error: u });
-}).listen(3222, () => console.log("mocks up"));
+}).listen(Number(process.env.MOCK_PORT ?? 3222), () => console.log("mocks up"));

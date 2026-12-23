@@ -55,17 +55,18 @@ export class Hub {
 
   /* ------------------------------ teams ------------------------------ */
 
-  async createTeam(name: string, repo?: string, opts: { slug?: string } = {}): Promise<{ team: Team; token: string }> {
+  async createTeam(name: string, repo?: string, opts: { slug?: string; ownerId?: string } = {}): Promise<{ team: Team; token: string }> {
     const clean = name.trim().slice(0, 80);
-    if (!clean) throw new Error("Team name is required");
+    if (!clean) throw new Error("Give the project a name");
     if (repo?.trim() && (await this.teamByRepo(repo.trim()))) throw new Error(`${repo.trim()} is already linked to another project`);
     const token = `plm_${rand(24)}`;
     const id = `t_${rand(9)}`;
     const slug = opts.slug ?? rand(12);
-    await this.db.query(
-      `insert into teams (id, name, slug, token_hash, repo, created_at, source_of_truth) values ($1,$2,$3,$4,$5,$6,$7)`,
-      [id, clean, slug, sha(token), repo?.trim() || null, iso(this.now()), "repo"],
-    );
+    const values = [id, clean, slug, sha(token), repo?.trim() || null, iso(this.now()), "repo"];
+    const insert = `insert into teams (id, name, slug, token_hash, repo, created_at, source_of_truth) values ($1,$2,$3,$4,$5,$6,$7)`;
+    // One statement, so a failure never leaves a project without an owner.
+    if (opts.ownerId) await this.db.query(`with t as (${insert} returning id) insert into memberships (user_id, team_id, role) select $8, id, 'owner' from t`, [...values, opts.ownerId]);
+    else await this.db.query(insert, values);
     await this.event(id, "team_created");
     return { team: (await this.teamBySlug(slug))!, token };
   }

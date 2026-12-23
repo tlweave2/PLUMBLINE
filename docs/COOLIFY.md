@@ -59,6 +59,15 @@ Variable names use the `ONPLAN_` prefix. The old `PLUMBLINE_` names are still re
 
 Generate random values with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` once for each secret.
 
+## Reading the log
+Every failed action writes a line. Search the app's log in Coolify for:
+
+- `[form]`: one line per form post, with the route, whether a session was found, whether the same-origin check passed, and what the person was told. `session=no` right after a login points at a cookie or address problem; `same_origin=no` shows the Origin and Host that didn't match.
+- `[error]`: an unexpected crash inside a form, with its stack.
+- `[job]`: an AI job that failed. `[mission]`: GitHub or Coolify could not be read. `[db]`: the database could not be opened.
+
+A variable left blank in Coolify counts as unset and uses its default.
+
 ## GitHub App
 
 - **Webhook URL:** `https://onplan.dev/api/github`

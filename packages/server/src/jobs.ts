@@ -103,6 +103,18 @@ export function jobLabel(job: Pick<Job, "kind" | "payload">): string {
   return labels[job.kind] ?? "working";
 }
 
+/** The planner engine writes its messages for the command line; say the same thing for the website. */
+export function jobMessage(job: Pick<Job, "message">): string {
+  const m = job.message ?? "";
+  if (/^Before any planning:/.test(m)) return "Check that this is what you're building, then send your answers below.";
+  if (/^The outlines agree\. Last look/.test(m)) return "The outlines agree. Take a last look below before the plan is done.";
+  const round = /^Round (\d+): (\d+) choices/.exec(m);
+  if (round) return `Round ${round[1]}: ${round[2]} choice${round[2] === "1" ? " is" : "s are"} ready for you below.`;
+  if (/Raise budgetUsd in config\.json/.test(m)) return m.replace(/, which reaches budgetUsd.*$/s, ", which is this server's limit for one plan run. Raise ONPLAN_PLAN_RUN_BUDGET_USD on the server, then press Try again.");
+  if (!m.includes("npm run plan")) return m;
+  return m.split(/(?<=\.)\s+/).filter((s) => !s.includes("npm run plan")).join(" ");
+}
+
 /** Jobs whose heartbeat is older than two minutes go back to queued so a restart resumes them. */
 export async function recoverStaleJobs(hub: Hub, now: Date = hub.now()): Promise<number> {
   const cutoff = iso(new Date(now.getTime() - 2 * 60_000));
@@ -114,13 +126,15 @@ export async function recoverStaleJobs(hub: Hub, now: Date = hub.now()): Promise
 }
 
 /** Run the oldest queued job to completion. Returns the finished job, or undefined when none is queued. */
-export async function runJobOnce(hub: Hub, opts: { heartbeatMs?: number } = {}): Promise<Job | undefined> {
-  const row = (await hub.db.query(`select * from jobs where status = 'queued' order by id limit 1`))[0];
+export async function runJobOnce(hub: Hub, opts: { heartbeatMs?: number; onStart?: () => void } = {}): Promise<Job | undefined> {
+  // One job at a time per project; other projects don't wait behind it.
+  const row = (await hub.db.query(`select * from jobs q where q.status = 'queued' and not exists (select 1 from jobs r where r.team_id = q.team_id and r.status = 'running') order by q.id limit 1`))[0];
   if (!row) return undefined;
   const job = rowToJob(row);
   const startedAt = iso(hub.now());
   const claimed = await hub.db.query(`update jobs set status = 'running', started_at = $2, heartbeat_at = $2 where id = $1 and status = 'queued' returning id`, [job.id, startedAt]);
   if (!claimed.length) return undefined;
+  opts.onStart?.();
   const heartbeatMs = opts.heartbeatMs ?? 15_000;
   const timer = setInterval(() => {
     void hub.db.query(`update jobs set heartbeat_at = $2 where id = $1 and status = 'running'`, [job.id, iso(hub.now())]).catch(() => {});
@@ -134,6 +148,7 @@ export async function runJobOnce(hub: Hub, opts: { heartbeatMs?: number } = {}):
     const rows = await hub.db.query(`update jobs set status = 'done', message = $2, finished_at = $3, heartbeat_at = $3 where id = $1 returning *`, [job.id, message ?? "Done.", finishedAt]);
     return rowToJob(rows[0]);
   } catch (e: any) {
+    console.error(`[job] ${job.kind} ${job.id} for ${job.teamId} failed: ${String(e?.message ?? e).slice(0, 500)}`);
     const finishedAt = iso(hub.now());
     const rows = await hub.db.query(`update jobs set status = 'failed', message = $2, finished_at = $3, heartbeat_at = $3 where id = $1 returning *`, [job.id, String(e?.message ?? e).slice(0, 1000), finishedAt]);
     return rowToJob(rows[0]);
@@ -142,26 +157,48 @@ export async function runJobOnce(hub: Hub, opts: { heartbeatMs?: number } = {}):
   }
 }
 
-/** Start the in-process worker. It runs one job at a time and resumes stale jobs on start. */
-export function startJobWorker(hub: Hub, opts: { intervalMs?: number; heartbeatMs?: number } = {}): () => void {
+const MAX_PARALLEL = 4;
+const RECOVER_EVERY_MS = 15_000;
+
+/**
+ * Start the in-process worker. Each project's jobs run one at a time, up to four projects at once.
+ * Jobs a restart left behind are picked up again as soon as their heartbeat is stale, not only at start.
+ */
+export function startJobWorker(hub: Hub, opts: { intervalMs?: number; heartbeatMs?: number; recoverMs?: number } = {}): () => void {
   let stopped = false;
-  let busy = false;
+  let picking = false;
+  let active = 0;
+  let lastError = "";
+  const problem = (what: string, e: unknown) => {
+    const text = `[job] ${what}: ${e instanceof Error ? e.message : String(e)}`;
+    if (text !== lastError) console.error(text);
+    lastError = text;
+  };
+  const recover = () => recoverStaleJobs(hub).then((n) => { if (n) console.log(`[job] resumed ${n} interrupted job${n === 1 ? "" : "s"}`); }).catch((e) => problem("could not look for interrupted jobs", e));
   const tick = async () => {
-    if (stopped || busy) return;
-    busy = true;
+    if (stopped || picking || active >= MAX_PARALLEL) return;
+    picking = true;
+    active++;
+    let started = false;
+    const release = () => { if (!started) { started = true; picking = false; } };
     try {
-      await runJobOnce(hub, { heartbeatMs: opts.heartbeatMs });
-    } catch {
-      /* a failed job is recorded in the jobs table; keep the worker alive */
+      await runJobOnce(hub, { heartbeatMs: opts.heartbeatMs, onStart: release });
+      lastError = "";
+    } catch (e) {
+      problem("the worker could not run a job", e);
     } finally {
-      busy = false;
+      active--;
+      release();
     }
   };
-  void recoverStaleJobs(hub).catch(() => {}).then(() => tick());
+  void recover().then(() => tick());
   const timer = setInterval(() => { void tick(); }, opts.intervalMs ?? 1000);
+  const recoverTimer = setInterval(() => { if (!stopped) void recover(); }, opts.recoverMs ?? RECOVER_EVERY_MS);
   timer.unref?.();
+  recoverTimer.unref?.();
   return () => {
     stopped = true;
     clearInterval(timer);
+    clearInterval(recoverTimer);
   };
 }

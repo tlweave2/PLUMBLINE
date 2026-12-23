@@ -96,6 +96,8 @@ It never blocks a merge. It comments only when it is confident and can cite a nu
 ```bash
 npm test            # core, mcp and server tests (no network or database needed)
 npm run dev         # web app on :3000
+npm run build:web && npm run e2e          # whole flow against mock GitHub and Anthropic
+npm run build:web && npm run e2e:browser  # Playwright on real Postgres, set up like production (needs Docker, or E2E_DATABASE_URL)
 ```
 
 MIT licensed. Name and domain are still being settled (`onplan` is taken on npm), so nothing is published to a registry yet.

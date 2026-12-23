@@ -33,7 +33,7 @@ function combineCi(runs: { status: string; conclusion: string | null }[]): "fail
 export async function getRepoState(
   teamId: string,
   repo: RepoRef,
-  deps: { hub: Hub; github: GithubApi; now?: Date; force?: boolean },
+  deps: { hub: Hub; github: GithubApi; now?: Date; force?: boolean; onError?: (message: string) => void },
 ): Promise<RepoState> {
   const now = deps.now ?? deps.hub.now();
   const cachedRow = (await deps.hub.db.query(`select data, fetched_at from repo_state where team_id = $1`, [teamId]))[0];
@@ -71,6 +71,7 @@ export async function getRepoState(
     );
     return state;
   } catch (e) {
+    deps.onError?.(e instanceof Error ? e.message : String(e));
     if (cached) return cached;
     throw e;
   }
@@ -83,7 +84,16 @@ export async function readCachedRepoState(hub: Hub, teamId: string): Promise<Rep
 }
 
 export interface MissionRow {
+  id: string;
   project: string;
+  repo: string | null;
+  /** Repo state was read, now or earlier. */
+  read: boolean;
+  /** Why GitHub could not be read this time. */
+  error?: string;
+  installed: boolean;
+  /** The hosted agent-file check has run at least once. */
+  agentFilesChecked: boolean;
   defaultBranch: string;
   openPrs: number;
   live: DeploymentInfo[];
@@ -115,27 +125,35 @@ export async function buildMissionRows(
   for (const t of teams) {
     const team = (await deps.hub.teamById(t.id))!;
     let state: RepoState | undefined;
+    let error: string | undefined;
     if (team.repo) {
       const [owner, repo] = team.repo.split("/");
       try {
-        state = await getRepoState(team.id, { owner, repo, installationId: team.installationId ?? undefined }, { hub: deps.hub, github: deps.githubFor(team), now, force: deps.force });
+        state = await getRepoState(team.id, { owner, repo, installationId: team.installationId ?? undefined }, { hub: deps.hub, github: deps.githubFor(team), now, force: deps.force, onError: (m) => { error = m; } });
       } catch {
         state = await readCachedRepoState(deps.hub, team.id);
       }
+      if (error) console.error(`[mission] ${team.repo}: ${error}`);
     }
     let live: DeploymentInfo[] = [];
     if (team.repo && team.deployKind === "coolify" && deps.secret) {
       const cfg = teamCoolifyConfig(team, deps.secret);
       if (cfg) {
-        try { live = [await readCoolifyDeployment(cfg, { fetchImpl: deps.fetchImpl })]; } catch {}
+        try { live = [await readCoolifyDeployment(cfg, { fetchImpl: deps.fetchImpl })]; } catch (e) { console.error(`[mission] Coolify for ${team.id}: ${e instanceof Error ? e.message : String(e)}`); }
       }
     } else if (team.repo && team.deployKind === "github") {
       const [owner, repo] = team.repo.split("/");
-      try { live = await readGithubDeployments({ owner, repo, installationId: team.installationId ?? undefined }, { github: deps.githubFor(team) }); } catch {}
+      try { live = await readGithubDeployments({ owner, repo, installationId: team.installationId ?? undefined }, { github: deps.githubFor(team) }); } catch (e) { console.error(`[mission] deployments for ${team.repo}: ${e instanceof Error ? e.message : String(e)}`); }
     }
     const agent = await deps.hub.agentFilesSummary(team.id);
     rows.push({
+      id: team.id,
       project: team.name,
+      repo: team.repo,
+      read: !!state,
+      error,
+      installed: !!team.installationId,
+      agentFilesChecked: !!(await deps.hub.latestAgentCheck(team.id)),
       defaultBranch: state ? `${state.defaultBranch} ${state.headSha.slice(0, 7)}` : "—",
       openPrs: state?.openPrs ?? 0,
       stale: state?.stale ?? 0,

@@ -59,9 +59,10 @@ export function planModelInfo(env: Record<string, string | undefined> = process.
   const secondBaseUrl = readEnv("SECOND_BASE_URL", env);
   const secondApiKey = readEnv("SECOND_API_KEY", env);
   const hasSecond = !!(secondModel && secondBaseUrl && secondApiKey);
-  const rounds = Number(readEnv("PLAN_MAX_ROUNDS", env) ?? 4);
+  // An empty value (a name pasted from .env.example and left blank) means the default, not zero.
+  const rounds = Number(readEnv("PLAN_MAX_ROUNDS", env) || 4);
   const maxRounds = Number.isFinite(rounds) && rounds >= 1 ? Math.floor(rounds) : 4;
-  const budget = Number(readEnv("PLAN_RUN_BUDGET_USD", env) ?? 20);
+  const budget = Number(readEnv("PLAN_RUN_BUDGET_USD", env) || 20);
   const budgetUsd = Number.isFinite(budget) && budget >= 0 ? budget : 20;
   return {
     planModel,

@@ -1,6 +1,6 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { openPglite, migrate, Hub, enqueueJob, runJobOnce, recoverStaleJobs, startJobWorker, registerJobHandler, clearJobHandlers, latestJob, jobLabel } from "../src/index.js";
+import { openPglite, migrate, Hub, enqueueJob, runJobOnce, recoverStaleJobs, startJobWorker, registerJobHandler, clearJobHandlers, latestJob, jobLabel, jobMessage } from "../src/index.js";
 
 const dbs: { close(): Promise<void> }[] = [];
 after(async () => { for (const d of dbs) await d.close(); clearJobHandlers(); });
@@ -98,4 +98,45 @@ test("a stale running job goes back to queued and resumes after a simulated rest
   assert.equal(job?.status, "done");
   assert.equal(job?.message, "resumed and done");
   assert.equal(runs, 1);
+});
+
+test("a job another process left running is resumed while the worker runs, not only at start", async () => {
+  const h = await hub();
+  const { team } = await h.createTeam("Redeploy", "acme/redeploy");
+  registerJobHandler("redeploy-kind", async () => "resumed after redeploy");
+  const stop = startJobWorker(h, { intervalMs: 10, heartbeatMs: 50, recoverMs: 30 });
+  await wait(60);
+  const old = new Date(h.now().getTime() - 3 * 60_000).toISOString().replace(/\.\d+Z$/, "Z");
+  await h.db.query(`insert into jobs (team_id, kind, payload, status, created_at, started_at, heartbeat_at) values ($1,'redeploy-kind','{}','running',$2,$2,$2)`, [team.id, old]);
+  for (let i = 0; i < 100 && (await latestJob(h, team.id))?.status !== "done"; i++) await wait(20);
+  stop();
+  assert.equal((await latestJob(h, team.id))?.message, "resumed after redeploy");
+});
+
+test("one project's long job doesn't hold up another project's", async () => {
+  const h = await hub();
+  const { team: a } = await h.createTeam("Long", "acme/long");
+  const { team: b } = await h.createTeam("Short", "acme/short");
+  let finish = () => {};
+  registerJobHandler("long-kind", () => new Promise<string>((r) => { finish = () => r("long done"); }));
+  registerJobHandler("short-kind", async () => "short done");
+  await enqueueJob(h, a.id, "long-kind", {});
+  await enqueueJob(h, b.id, "short-kind", {});
+  const stop = startJobWorker(h, { intervalMs: 10 });
+  for (let i = 0; i < 100 && (await latestJob(h, b.id))?.status !== "done"; i++) await wait(20);
+  assert.equal((await latestJob(h, b.id))?.message, "short done");
+  assert.equal((await latestJob(h, a.id))?.status, "running");
+  finish();
+  for (let i = 0; i < 100 && (await latestJob(h, a.id))?.status !== "done"; i++) await wait(20);
+  stop();
+  assert.equal((await latestJob(h, a.id))?.message, "long done");
+});
+
+test("jobMessage says the planner's command-line messages in website words", () => {
+  const web = (message: string) => jobMessage({ message });
+  assert.match(web("Before any planning: confirm what you're building. intent/answers.md has 3 examples; then run: npm run plan -- --apply --dir run_x"), /Check that this is what you're building/);
+  assert.equal(web("Round 2: 1 choices (1 need your decision; the rest are filled in). Fill in rounds/02/answers.md, then run: npm run plan -- --apply --dir run_x"), "Round 2: 1 choice is ready for you below.");
+  assert.equal(web("The outlines agree: no guesses. The plan is in final. To check it again, run: npm run plan -- --dir run_x"), "The outlines agree: no guesses. The plan is in final.");
+  assert.match(web("This run has spent about $20.01, which reaches budgetUsd ($20). Raise budgetUsd in config.json and run the same command again to go on."), /spent about \$20\.01.*ONPLAN_PLAN_RUN_BUDGET_USD.*Try again/);
+  assert.equal(web("Plan written by AI."), "Plan written by AI.");
 });
