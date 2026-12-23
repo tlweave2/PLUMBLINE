@@ -11,6 +11,7 @@ import { Check } from "./check";
 import { Choices } from "./choices";
 import { Look } from "./look";
 import { Done } from "./done";
+import { RepoStep } from "./repo";
 
 /** Why finished plans are open again: a pull request brought up a new choice, or the person changed a decision. */
 function NewChoices({ items }: { items: any[] }) {
@@ -26,7 +27,7 @@ function NewChoices({ items }: { items: any[] }) {
 }
 
 /** The step a project's plan is on. The page has already checked that the user is a member. */
-export async function Plan({ id, user, now: { job, view }, q }: { id: string; now: Awaited<ReturnType<typeof planNow>>; user: User; q: { msg?: string; err?: string } }) {
+export async function Plan({ id, user, now: { job, view }, q }: { id: string; now: Awaited<ReturnType<typeof planNow>>; user: User; q: { msg?: string; err?: string; name?: string } }) {
   const hub = await getHub();
   const team = (await hub.teamById(id))!;
   const session = await loadPlanSession(hub, id);
@@ -73,7 +74,9 @@ export async function Plan({ id, user, now: { job, view }, q }: { id: string; no
     }
     step = (
       <>
-        <Done action={action} id={id} repo={team.repo} stopped={phase === "stopped"} reason={state.exit?.reason} leftovers={await file("final/LEFTOVERS.md")} files={files} decisions={decisions} owner={await isOwner(hub, user.id, id)} locked={session?.state === "locked"} />
+        <Done action={action} stopped={phase === "stopped"} reason={state.exit?.reason} leftovers={await file("final/LEFTOVERS.md")} files={files} decisions={decisions} owner={await isOwner(hub, user.id, id)}>
+          <RepoStep action={action} team={team} user={user} runCreatedAt={view.row.createdAt} refusedName={q.name} />
+        </Done>
         {decisionsError && <p className="card flag">Couldn't read the decisions: {decisionsError}. Reload the page to try again.</p>}
       </>
     );

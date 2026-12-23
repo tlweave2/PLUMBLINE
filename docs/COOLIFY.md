@@ -72,7 +72,8 @@ A variable left blank in Coolify counts as unset and uses its default.
 
 - **Webhook URL:** `https://onplan.dev/api/github`
 - **Callback URL:** `https://onplan.dev/api/auth/github/callback`
-- **Repository permissions:** Contents read and write, Pull requests read and write, Checks read, Metadata read.
+- **Repository permissions:** Contents read and write, Pull requests read and write, Workflows read and write, Secrets read and write, Checks read, Metadata read.
+- **For the Repo step:** Repository creation read and write, GitHub App installation repository access read and write. Tick these by hand; the owner then accepts them on the installation (docs/DEPLOY.md, section 6).
 - **Events:** Pull request, Push, Installation.
 - Install the App on `tlweave2/PLUMBLINE` and any repo you want onplan to read.
 

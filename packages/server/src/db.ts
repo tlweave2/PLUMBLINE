@@ -114,6 +114,7 @@ const SCHEMA = [
   `alter table teams add column if not exists coolify_token_enc text`,
   `alter table teams add column if not exists coolify_app_uuid text`,
   `alter table teams add column if not exists coolify_hook_hash text`,
+  `alter table teams add column if not exists secret_set_at text`,
   `create table if not exists users (
      id text primary key,
      email text unique not null,

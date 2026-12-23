@@ -1,4 +1,4 @@
-import { sendDigest, validWebhook, createInvite, deleteProject, removeMember, reviewProject, rotateToken, parseRepoInput, writebackPlan, readAgentInput, proposeAgentFix, savePlan, saveDeploySetting, repoDefaultBranch, enqueueJob, jobLabel, runUrlChecks } from "@onplan/server";
+import { sendDigest, validWebhook, createInvite, deleteProject, removeMember, reviewProject, rotateToken, shareAgentToken, parseRepoInput, writebackPlan, readAgentInput, proposeAgentFix, savePlan, saveDeploySetting, repoDefaultBranch, enqueueJob, jobLabel, runUrlChecks } from "@onplan/server";
 import { baseUrl, getHub } from "../../../../../lib/hub";
 import { rateLimit } from "../../../../../lib/ratelimit";
 import { memberOf, redirect, sessionSecret } from "../../../../../lib/auth";
@@ -50,8 +50,10 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
         return back(`Working: ${jobLabel(job)}. This page refreshes by itself.`);
       }
       case "rotate": {
-        const token = await rotateToken(hub, id);
-        return back("New agent token created. The old one no longer works.", false, { "set-cookie": `plm_flash=${encodeURIComponent(token)}; Path=/dashboard; HttpOnly; SameSite=Lax; Max-Age=120` });
+        const shared = team.secretSetAt ? await shareAgentToken(hub, id, githubFor(team)) : undefined;
+        const token = shared?.token ?? (await rotateToken(hub, id));
+        if (team.secretSetAt && !shared?.stored) await hub.setSecretSet(id, false);
+        return back(`New agent token created. The old one no longer works.${team.secretSetAt ? (shared?.stored ? ` The ONPLAN_TOKEN secret in ${team.repo} is updated too.` : ` Update the ONPLAN_TOKEN secret in ${team.repo} by hand: GitHub refused the change.`) : ""}`, false, { "set-cookie": `plm_flash=${encodeURIComponent(token)}; Path=/dashboard; HttpOnly; SameSite=Lax; Max-Age=120` });
       }
       case "repo": {
         const repo = parseRepoInput(f.get("repo"));

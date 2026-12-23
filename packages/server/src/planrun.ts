@@ -353,8 +353,8 @@ export async function listRunPaths(hub: Hub, teamId: string, prefix: string): Pr
   return rows.map((r: any) => r.path);
 }
 
-/** Lock the finished run: send final/ files as one PR, keeping the plan-check workflow file lockPlan adds. */
-export async function lockPlanRun(hub: Hub, teamId: string, github?: GithubApi, opts: { stopHook?: boolean } = {}): Promise<{ prUrl: string; message: string; files: Record<string, string> }> {
+/** The finished run's files, as they go into the repo. Throws when the plan isn't ready to lock. */
+export async function finalPlanFiles(hub: Hub, teamId: string): Promise<Record<string, string>> {
   const row = await activeRun(hub.db, teamId);
   if (!row) throw new Error("Start a plan run first.");
   const store = await DbStore.open(hub.db, teamId, row.id);
@@ -367,6 +367,12 @@ export async function lockPlanRun(hub: Hub, teamId: string, github?: GithubApi, 
   const built = buildMdFromPlanFiles({ specMd: files["SPEC.md"] ?? "", buildStepsMd: files["BUILD_STEPS.md"] ?? "", decisionsMd: files["DECISIONS.md"] ?? "", today: hub.today() });
   if (built.gaps.length) throw new Error(`Blocking gaps:\n${built.gaps.map((g) => `- ${g}`).join("\n")}`);
   files["BUILD.md"] = built.md;
+  return files;
+}
+
+/** Lock the finished run: one pull request with the plan files, or the first commit when the repo is empty. lockPlan adds the plan-check workflow. */
+export async function lockPlanRun(hub: Hub, teamId: string, github?: GithubApi, opts: { stopHook?: boolean } = {}): Promise<{ prUrl: string; message: string; files: Record<string, string>; committed: boolean; version: number }> {
+  const files = await finalPlanFiles(hub, teamId);
   if (opts.stopHook !== false) {
     files[".claude/hooks/onplan-stop.mjs"] = TEMPLATES["onplan-stop.mjs"];
     files[".claude/settings.json"] = TEMPLATES["claude-settings.json.tmpl"];
@@ -382,12 +388,16 @@ export async function lockPlanRun(hub: Hub, teamId: string, github?: GithubApi, 
     if (!/^\.onplan\/?\s*$/m.test(gi)) gi = `${gi.trimEnd()}${gi.trim() ? "\n" : ""}.onplan/\n`;
     files[".gitignore"] = gi;
   }
-  const { prUrl } = await lockPlan(teamId, files, { hub, github });
+  const { prUrl, committed, version } = await lockPlan(teamId, files, { hub, github });
   const team = await hub.teamById(teamId);
-  if (team) await hub.pushPlan(team, built.md);
-  await savePlanSession(hub, teamId, { state: "checked", docs: files });
+  if (team) await hub.pushPlan(team, files["BUILD.md"]);
+  await savePlanSession(hub, teamId, { state: committed ? "locked" : "checked", docs: files });
   await hub.event(teamId, "plan_lock", { prUrl });
-  return { prUrl, files, message: `Opened a pull request: ${prUrl}. The plan stays unlocked until the pull request is merged.` };
+  if (committed) {
+    await hub.event(teamId, "plan_locked", { prUrl });
+    return { prUrl, files, committed, version, message: `The plan is saved in ${team?.repo} and locked.` };
+  }
+  return { prUrl, files, committed, version, message: `Opened a pull request: ${prUrl}. The plan stays unlocked until the pull request is merged.` };
 }
 
 /** Start a replan run from the locked plan (drift-raised choices, later decision changes). */

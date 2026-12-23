@@ -28,7 +28,7 @@ A tiny todo app students can host for free, with persistence.
 
 ## Agent log
 `;
-const failedOnce = new Set(); const comments = []; const seen = []; const slack = []; const writes = [];
+const failedOnce = new Set(); const made = {}; const comments = []; const seen = []; const slack = []; const writes = [];
 const DRAFT_ANSWER = "{\"spec_md\": \"# Demo spec\\n\\nLast reviewed: 2026-12-21\\n\\n## Purpose\\n\\nThis product helps a small team keep one shared build plan that every coding agent follows reliably and checks against.\\n\\n## Requirements\\n\\n- **R1** The app runs and logs work \\u2014 check: `test/a.test.ts`.\\n\\n## Out of scope\\n\\n- Billing\\n\\n## Decisions\\n\\n- **D1** (2026-12-21) Use plain Node and plain CSS \\u2014 because it is simple.\\n\\n## Tech stack\\n\\n- Node 22 and TypeScript. Hosting and deploy target: Coolify.\\n\", \"build_steps_md\": \"# Build steps\\n\\n## Step 1: Build the app\\n- **Goal:** a working app with tests.\\n- **Covers:** R1\\n- **Decisions:** none\\n- **Files:** `src/a.ts`, `test/a.test.ts`\\n- **Interfaces:** `run(): string`\\n- **Do:** write the app and its test.\\n- **Check:** `npm test`\\n- **Tests:** `test/a.test.ts`\\n- **Safe to repeat:** yes.\\n- **Needs a person:** none.\\n\", \"agents_md\": \"# Demo\\n\\nRead SPEC.md, BUILD_STEPS.md and PROGRESS.md.\\n\\n## Commands\\n- Test: `npm test`\\n- One test: `node --test test/a.test.ts`\\n- Build: `npm run build`\\n- Lint: `npm run lint`\\n\\n## Done means\\n- `npm test` passes.\\n\\n## Never\\n- Never commit secrets.\\n\"}";
 const IMPORT_ANSWER = "{\"spec_md\": \"# Demo spec\\n\\nLast reviewed: 2026-12-21\\n\\n## Purpose\\n\\nThis product helps a small team keep one shared build plan that every coding agent follows reliably and checks against.\\n\\n## Requirements\\n\\n- **R1** The app runs and logs work \\u2014 check: `test/a.test.ts`.\\n\\n## Out of scope\\n\\n- Billing\\n\\n## Decisions\\n\\n- **D1** (2026-12-21) Use plain Node and plain CSS \\u2014 because it is simple.\\n\\n## Tech stack\\n\\n- Node 22 and TypeScript. Hosting and deploy target: Coolify.\\n\", \"build_steps_md\": \"# Build steps\\n\\n## Step 1: Build the app\\n- **Goal:** a working app with tests.\\n- **Covers:** R1\\n- **Decisions:** none\\n- **Files:** `src/a.ts`, `test/a.test.ts`\\n- **Interfaces:** `run(): string`\\n- **Do:** write the app and its test.\\n- **Check:** `npm test`\\n- **Tests:** `test/a.test.ts`\\n- **Safe to repeat:** yes.\\n- **Needs a person:** none.\\n\", \"agents_md\": \"# Demo\\n\\nRead SPEC.md, BUILD_STEPS.md and PROGRESS.md.\\n\\n## Commands\\n- Test: `npm test`\\n- One test: `node --test test/a.test.ts`\\n- Build: `npm run build`\\n- Lint: `npm run lint`\\n\\n## Done means\\n- `npm test` passes.\\n\\n## Never\\n- Never commit secrets.\\n\", \"interpretations\": []}";
 const CHOICES_ANSWER = "{\"choices\": [{\"id\": \"C1\", \"question\": \"Which layout should the app use?\", \"steps\": [1], \"group\": \"ui\", \"kind\": \"person\", \"options\": [{\"label\": \"Simple\", \"decision\": \"Use the simple layout.\", \"changes\": \"look\"}, {\"label\": \"Fancy\", \"decision\": \"Use the fancy layout.\", \"changes\": \"look\"}], \"recommended\": 0, \"reason\": \"simple and quick\"}]}";
@@ -124,6 +124,28 @@ http.createServer(async (req, res) => {
   if (u === "/user") return send(200, { id: 4242, login: "octo-e2e" });
   if (u.startsWith("/repos/acme/app/pulls?")) return send(200, [{ number: 6, title: "Render the todo list", merged_at: "2026-12-01T00:00:00Z" }]);
   if (u.startsWith("/app/installations/")) return send(201, { token: "ghs_x", expires_at: new Date(Date.now() + 3600e3).toISOString() });
+  // octo-e2e's own repos: made through the API, empty until the first commit. "taken" is refused.
+  if (u === "/user/repos" && req.method === "POST") {
+    const { name } = JSON.parse(body);
+    if (name === "taken") return send(422, { message: "Repository creation failed.", errors: [{ message: "name already exists on this account" }] });
+    made[name] = { branches: [] };
+    return send(201, { id: 700, full_name: `octo-e2e/${name}` });
+  }
+  if (u === "/users/octo-e2e/installation") return send(200, { id: 9 });
+  if (u === "/user/installations/9/repositories/700" && req.method === "PUT") return send(204, null, "");
+  const own = /^\/repos\/octo-e2e\/([\w.-]+)(\/.*)?$/.exec(u);
+  if (own && made[own[1]]) {
+    const [repo, rest] = [made[own[1]], own[2] ?? ""];
+    if (rest === "") return send(200, { default_branch: "main", permissions: { push: true } });
+    if (rest.startsWith("/branches")) return send(200, repo.branches);
+    if (rest.startsWith("/contents/") && req.method === "PUT") { repo.branches = [{ name: "main" }]; return send(201, { commit: { sha: "first1", tree: { sha: "t1" } } }); }
+    if (rest.startsWith("/git/") && !repo.branches.length) return send(409, { message: "Git Repository is empty." });
+    if (rest === "/git/trees" || rest === "/git/commits") return send(201, { sha: "first2" });
+    if (rest === "/git/refs/heads/main") return send(200, {});
+    if (rest === "/actions/secrets/public-key") return send(200, { key: "2Sg8iYjAxxmI2LvUXpJjkYrMxURPc8r+dB7TJyvvcCU=", key_id: "k1" });
+    if (rest === "/actions/secrets/ONPLAN_TOKEN") return send(201, {});
+    return send(404, { message: "Not Found" });
+  }
   if (u === "/repos/acme/app") return send(200, { default_branch: "main", permissions: { push: true } });
   if (u === "/repos/acme/app/installation") return send(200, { id: 9 });
   if (u === "/repos/acme/agents") return send(200, { default_branch: "main" });

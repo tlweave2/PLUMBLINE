@@ -16,6 +16,12 @@ export interface GithubApi {
   proposePlanPr(repo: string, baseBranch: string, md: string, title: string, body: string): Promise<string>;
   /** One branch + one commit for many files (null deletes), opened as a PR (DEC-35). */
   proposeFilesPr?(repo: string, base: string, files: Record<string, string | null>, title: string, body: string): Promise<string>;
+  /** Commit files to a repo that has no branches yet. Refuses any other repo: those get a pull request. */
+  firstCommit?(repo: string, files: Record<string, string>, message: string): Promise<{ sha: string; branch: string }>;
+  /** The key for the repo's Actions secrets, or undefined when the App may not write them. */
+  secretKey?(repo: string): Promise<{ key: string; keyId: string } | undefined>;
+  /** Store an Actions secret, sealed with the key from secretKey. */
+  putSecret?(repo: string, name: string, value: string, key: { key: string; keyId: string }): Promise<void>;
   /** File paths in the tree at a commit or branch. */
   getTree?(repo: string, ref: string): Promise<string[]>;
   /** Commit id, date and first line of the message. */
@@ -238,6 +244,32 @@ function makeClient(o: ClientOpts): GithubApi {
       await need(await gh(`/repos/${repo}/git/refs`, { method: "POST", body: JSON.stringify({ ref, sha: commit.sha }) }), "create branch");
       const pr: any = await (await need(await gh(`/repos/${repo}/pulls`, { method: "POST", body: JSON.stringify({ title, head: branch, base, body }) }), "open pr")).json();
       return pr.html_url as string;
+    },
+    async firstCommit(repo, files, message) {
+      const branches: any[] = await (await need(await gh(`/repos/${repo}/branches?per_page=1`), "branches")).json();
+      if (branches.length) throw new Error(`Refusing to commit straight to ${repo}: it already has commits`);
+      const branch = String(((await (await need(await gh(`/repos/${repo}`), "repo")).json()) as any).default_branch || "main");
+      // GitHub's Git data API answers 409 for an empty repo. The contents API makes the first commit, then one commit adds the rest.
+      const [[first, text], ...rest] = Object.entries(files);
+      const start: any = await (await need(await gh(`/repos/${repo}/contents/${encodeURI(first)}`, { method: "PUT", body: JSON.stringify({ message, content: Buffer.from(text, "utf8").toString("base64") }) }), "first file")).json();
+      if (!rest.length) return { sha: start.commit.sha, branch };
+      const tree = rest.map(([path, content]) => ({ path, mode: "100644", type: "blob", content }));
+      const newTree: any = await (await need(await gh(`/repos/${repo}/git/trees`, { method: "POST", body: JSON.stringify({ base_tree: start.commit.tree.sha, tree }) }), "tree write")).json();
+      const commit: any = await (await need(await gh(`/repos/${repo}/git/commits`, { method: "POST", body: JSON.stringify({ message, tree: newTree.sha, parents: [start.commit.sha] }) }), "commit write")).json();
+      await need(await gh(`/repos/${repo}/git/refs/heads/${encodeURIComponent(branch)}`, { method: "PATCH", body: JSON.stringify({ sha: commit.sha, force: false }) }), "branch update");
+      return { sha: commit.sha, branch };
+    },
+    async secretKey(repo) {
+      const res = await gh(`/repos/${repo}/actions/secrets/public-key`);
+      if (res.status === 403 || res.status === 404) return undefined;
+      const k: any = await (await need(res, "secrets key")).json();
+      return { key: String(k.key), keyId: String(k.key_id) };
+    },
+    async putSecret(repo, name, value, k) {
+      const { default: sodium } = await import("libsodium-wrappers");
+      await sodium.ready;
+      const sealed = sodium.crypto_box_seal(sodium.from_string(value), sodium.from_base64(k.key, sodium.base64_variants.ORIGINAL));
+      await need(await gh(`/repos/${repo}/actions/secrets/${name}`, { method: "PUT", body: JSON.stringify({ encrypted_value: sodium.to_base64(sealed, sodium.base64_variants.ORIGINAL), key_id: k.keyId }) }), "secret write");
     },
     async proposePlanPr(repo, base, md, title, body) {
       return (await this.proposeFilesPr!(repo, base, { "BUILD.md": md }, title, body)) as string;

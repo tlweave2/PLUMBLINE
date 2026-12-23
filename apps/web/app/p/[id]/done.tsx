@@ -1,8 +1,8 @@
 import type { parseDecisions } from "@onplan/server";
 
-export function Done({ action, id, repo, stopped, reason, leftovers, files, decisions, owner, locked }: {
-  action: string; id: string; repo: string | null; stopped: boolean; reason?: string; leftovers?: string; files: Record<string, string>;
-  decisions: ReturnType<typeof parseDecisions>; owner: boolean; locked: boolean;
+export function Done({ action, stopped, reason, leftovers, files, decisions, owner, children }: {
+  action: string; stopped: boolean; reason?: string; leftovers?: string; files: Record<string, string>;
+  decisions: ReturnType<typeof parseDecisions>; owner: boolean; children: React.ReactNode;
 }) {
   return (
     <>
@@ -13,17 +13,7 @@ export function Done({ action, id, repo, stopped, reason, leftovers, files, deci
         <summary>The plan files ({Object.keys(files).length})</summary>
         {Object.entries(files).map(([name, text]) => <details key={name}><summary>{name}</summary><pre>{text}</pre></details>)}
       </details>
-      <h2>Lock the plan</h2>
-      <div className="card">
-        <p>onplan sends the plan to {repo ?? "your repo"} as one pull request. The plan is locked when you merge it.</p>
-        <form method="post" action={action}>
-          <input type="hidden" name="step" value="lock" />
-          <p><label><input type="checkbox" name="stop_hook" value="1" defaultChecked /> Block the agent from finishing while the check fails</label></p>
-          <button disabled={!repo}>Lock the plan</button>
-          {!repo && <span className="mute"> Link a GitHub repo first, under GitHub in <a href={`/dashboard/${id}`}>Project settings</a>.</span>}
-        </form>
-        {locked && <p className="done">The plan is locked.</p>}
-      </div>
+      {children}
       {decisions.length > 0 && (
         <>
           <h2>Decisions</h2>

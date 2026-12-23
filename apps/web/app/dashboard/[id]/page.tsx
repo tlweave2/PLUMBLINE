@@ -101,7 +101,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
         {blockFindings.slice(0, 10).map((f, i) => <div key={`b${i}`}>- <code>{f.code}</code> {f.message}</div>)}
         {warnFindings.slice(0, 10).map((f, i) => <div key={`w${i}`} className="mute">- <code>{f.code}</code> {f.message}</div>)}
         {moreFindings > 0 && <p className="mute">and {moreFindings} more</p>}
-        {!planCheck && team.repo && (
+        {!planCheck && team.repo && !team.secretSetAt && (
           <div style={{ marginTop: 10 }}>
             <b>Add the ONPLAN_TOKEN secret to the repo</b>
             <p className="mute">In <a href={`${process.env.GITHUB_WEB_URL ?? "https://github.com"}/${team.repo}/settings/secrets/actions`} target="_blank" rel="noreferrer">{team.repo} → Settings → Secrets and variables → Actions</a>, add a repository secret named <code>ONPLAN_TOKEN</code> with this project's agent token. This step disappears once the first plan-check report arrives.</p>

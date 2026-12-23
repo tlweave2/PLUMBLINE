@@ -36,6 +36,6 @@ export const POST = formRoute(async (req: Request) => {
   const { team, token } = created;
   if (repo) await connectApp(hub, user.id, team.id, repo);
   return redirect(`/dashboard/${team.id}?msg=${encodeURIComponent("Project created.")}`, req, {
-    "set-cookie": `plm_flash=${encodeURIComponent(token)}; Path=/dashboard; HttpOnly; SameSite=Lax; Max-Age=120`,
+    "set-cookie": `plm_flash=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=120`,
   });
 });
