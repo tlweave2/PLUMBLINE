@@ -1,5 +1,33 @@
 # Progress
 
+## Overnight, 2026-12-23: live bugs and the front end rewrite
+
+**No pull request is open yet.** `gh pr create` was refused in the session that did this work (its GitHub access has no GraphQL, and `gh api` is on this repo's deny list). Each branch is pushed. Open the link, paste the text file, create.
+
+Merge in this order. Each branch is stacked on the one before.
+
+| # | Branch | Open the PR | PR text | What it does |
+|---|---|---|---|---|
+| 1 | `overnight/fix-live-bugs` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/fix-live-bugs?expand=1) | docs/pull-requests/1-fix-live-bugs.md | Fixes 21 bugs found on the live site (docs/LIVE-BUGS.md) |
+
+### Tests run
+
+| Branch | Commit | `npm test` | `npm run build:web` | `npm run e2e` | `npm run e2e:browser` |
+|---|---|---|---|---|---|
+| `overnight/fix-live-bugs` | 21d4c2a | core 155, mcp 35, server 144, planner 51 pass; 1 skipped (needs a real key); 0 fail | pass | 105 checks pass | 25 of 25 pass |
+
+### Needs Tim
+
+1. Open the pull requests from the table. CI runs only once they are open, so the new `browser` CI job has not run yet.
+2. Merge, then redeploy the onplan app in Coolify. No agent did either.
+3. Coolify, onplan app, Environment Variables: set `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` and `GITHUB_APP_SLUG` (docs/COOLIFY.md). Without them GitHub sign-in, private repos, Lock and PR checks stay off.
+4. After the deploy, log in once on https://onplan.dev if you normally use www.
+5. GitHub, repo Settings, General, Default branch: change `claude/lucid-mayer-p3san4` to `main`.
+6. AGENTS.md still names `claude/lucid-mayer-p3san4` as the deploy and default branch; agents may not edit it.
+7. The live walk left test accounts named `test+<number>@example.com` in the production database. Their projects are deleted.
+
+## Earlier
+
 Last updated: 2026-12-21 by Claude (finishing onplan on `claude/overnight-build`, PR #3)
 
 This file records the 2026-12-21 work: what is done, what failed, and what is left. Steps and their checks are in BUILD_STEPS.md; what onplan is and why is in SPEC.md and docs/ONPLAN.md.
