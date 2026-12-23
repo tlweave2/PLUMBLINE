@@ -1,3 +1,4 @@
+import { latestJob } from "./jobs.js";
 import { readEnv, buildMdFromPlanFiles, TEMPLATES } from "@onplan/core";
 import {
   PlanRun,
@@ -229,13 +230,13 @@ function fillAnswerLines(rendered: string, ids: string[], values: Record<string,
   for (const part of parts.slice(1)) {
     const id = /^([A-Za-z0-9]+)\b/.exec(part)?.[1];
     if (id && wanted.has(id) && values[id] !== undefined) {
-      out.push(part.replace(/^Answer:[ \t]*.*$/m, `Answer: ${values[id].replace(/\r?\n/g, " ").trim()}`));
+      out.push(part.replace(/^Answer:[ \t]*.*$/m, () => `Answer: ${values[id].replace(/\r?\n/g, " ").trim()}`));
     } else out.push(part);
   }
   return out.join("## ");
 }
 
-async function answerTextFor(store: DbStore, phase: string, values: Record<string, string>, stateRound: number, opts: { acceptAllOther?: boolean } = {}): Promise<{ file: string; text: string; errors: string[] }> {
+async function answerTextFor(store: DbStore, phase: string, values: Record<string, string>, stateRound: number, opts: { acceptAllOther?: boolean; confirmSensitive?: boolean } = {}): Promise<{ file: string; text: string; errors: string[] }> {
   if (phase === "intent_answer") {
     const draft = JSON.parse(store.read("intent/intent-draft.json")) as IntentDraft;
     const rendered = renderIntentAnswers(draft, ".");
@@ -246,13 +247,9 @@ async function answerTextFor(store: DbStore, phase: string, values: Record<strin
     const dir = `rounds/${String(stateRound).padStart(2, "0")}`;
     const choices = JSON.parse(store.read(`${dir}/choices.json`)) as Choice[];
     const items = JSON.parse(store.read(`${dir}/items.json`)) as Item[];
-    if (opts.acceptAllOther) {
-      for (const c of choices) {
-        if (values[c.id] !== undefined) continue;
-        if (c.kind === "person" || c.kind === "not_a_choice") continue;
-        if (SENSITIVE_TOPICS.includes(c.topic ?? "other")) continue;
-        values[c.id] = "accept";
-      }
+    for (const c of choices) {
+      if (values[c.id] !== undefined || c.kind === "person" || c.kind === "not_a_choice") continue;
+      if (SENSITIVE_TOPICS.includes(c.topic ?? "other") ? opts.confirmSensitive : opts.acceptAllOther) values[c.id] = "accept";
     }
     const rendered = renderAnswers(stateRound, ".", choices, items);
     const text = fillAnswerLines(rendered, choices.map((c) => c.id), values);
@@ -270,7 +267,7 @@ async function answerTextFor(store: DbStore, phase: string, values: Record<strin
 }
 
 /** Build the same answers.md text the CLI uses from the website's form values, and report parser errors. */
-export async function buildPlanAnswers(hub: Hub, teamId: string, phase: string, values: Record<string, string>, opts: { acceptAllOther?: boolean } = {}): Promise<{ file: string; text: string; errors: string[] }> {
+export async function buildPlanAnswers(hub: Hub, teamId: string, phase: string, values: Record<string, string>, opts: { acceptAllOther?: boolean; confirmSensitive?: boolean } = {}): Promise<{ file: string; text: string; errors: string[] }> {
   const row = await activeRun(hub.db, teamId);
   if (!row) throw new Error("Start a plan run first.");
   const store = await DbStore.open(hub.db, teamId, row.id);
@@ -513,4 +510,14 @@ export async function listCatalogAdditions(hub: Hub): Promise<CatalogAdditionRow
 /** True when a project has an old plan_sessions row but no planner run yet. */
 export function isOldWorkflowSession(hasRun: boolean, session: { state?: string; docs?: Record<string, string> } | undefined): boolean {
   return !hasRun && !!session;
+}
+
+/**
+ * A project's newest job and its plan run, read so they agree: the job first. A job saves the run before it ends, so an
+ * ended job always comes with the run it left. Read the other way round, a job that ends in between makes a finished
+ * plan look like one that stopped partway.
+ */
+export async function planNow(hub: Hub, teamId: string) {
+  const job = await latestJob(hub, teamId);
+  return { job, view: await activeRunView(hub, teamId) };
 }

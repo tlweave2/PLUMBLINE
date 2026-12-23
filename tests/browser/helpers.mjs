@@ -51,6 +51,21 @@ export async function createProject(page, name = uniq("Project"), repo) {
   return id;
 }
 
+/** Take every answer onplan picked, step by step, until the page shows one of these headings. */
+export async function planUntil(page, heading) {
+  const any = page.getByRole("heading", { name: /^(Is this what you're building\?|Your choices|Round \d+: .*|A first look|The plan is ready)$/ });
+  for (let step = 0; step < 9; step++) {
+    await expect(any).toBeVisible({ timeout: 30_000 });
+    if (heading.test((await any.textContent()) ?? "")) return;
+    const confirm = page.getByLabel("Confirm these");
+    if (await confirm.count()) await confirm.check();
+    await page.getByRole("button", { name: /^(Looks right|Accept and continue|Continue)$/ }).click();
+    await expect(page.getByText("This can take a few minutes.")).toBeVisible();
+    await expect(page.getByText("This can take a few minutes.")).toHaveCount(0, { timeout: 30_000 });
+  }
+  throw new Error(`never reached ${heading}`);
+}
+
 export const serverLog = () => readFileSync(process.env.E2E_APP_LOG, "utf8");
 /** The one line logged for a form post that matches every given piece of text. */
 export async function expectLogged(...parts) {

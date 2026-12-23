@@ -1,6 +1,6 @@
 // The whole path a new person takes, on a production-like server with no GitHub App.
 import { test, expect } from "@playwright/test";
-import { BASE, PASSWORD, newVisitor, uniq } from "./helpers.mjs";
+import { BASE, PASSWORD, newVisitor, planUntil, uniq } from "./helpers.mjs";
 
 test("full walk: sign up, create a project, plan it to the end, and load every page", async ({ page }) => {
   test.setTimeout(120_000);
@@ -27,23 +27,13 @@ test("full walk: sign up, create a project, plan it to the end, and load every p
   await page.getByRole("button", { name: "Start" }).click();
   await page.waitForURL("**/p/t_**");
   const id = /t_[\w-]+/.exec(page.url())[0];
-  await expect(page.getByRole("heading", { name: "Is this what you're building?" })).toBeVisible({ timeout: 20_000 });
-  for (const c of await page.locator("input[name^=intent_][name$=_ok]").all()) await c.check();
-  await page.getByRole("button", { name: "Send answers" }).click();
-  // The number of rounds depends on what the outliners still guess about.
-  for (let round = 0; round < 6; round++) {
-    await expect(page.getByRole("heading", { name: /your choices|Last look before/ })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText("Working:")).toHaveCount(0);
-    if (await page.getByRole("heading", { name: /Last look before/ }).isVisible()) break;
-    const groups = new Set(await page.locator("input[type=radio][name^=answer_]").evaluateAll((all) => all.map((x) => x.name)));
-    for (const g of groups) await page.locator(`input[name="${g}"]`).first().check();
-    for (const c of await page.locator("input[name^=accept_C]").all()) await c.check();
-    await page.getByRole("button", { name: "Send answers" }).click();
-    await expect(page.getByText("Working:")).toHaveCount(0, { timeout: 30_000 });
-  }
-  for (const c of await page.locator("input[name^=preview_]").all()) await c.fill("ok");
-  await page.getByRole("button", { name: "Send answers" }).click();
-  await expect(page.getByRole("heading", { name: "The outlines agree" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".steps [aria-current=step]")).toHaveText("Check");
+  await planUntil(page, /^Your choices$/);
+  await expect(page.locator(".steps [aria-current=step]")).toContainText("Choices");
+  await planUntil(page, /^A first look$/);
+  await expect(page.locator(".steps [aria-current=step]")).toContainText("Look");
+  await planUntil(page, /^The plan is ready$/);
+  await expect(page.locator(".steps [aria-current=step]")).toContainText("Repo");
   await expect(page.getByRole("button", { name: "Lock the plan" })).toBeDisabled();
   await expect(page.getByText("Link a GitHub repo first")).toBeVisible();
 
