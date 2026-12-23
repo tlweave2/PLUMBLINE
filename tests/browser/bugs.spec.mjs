@@ -1,7 +1,7 @@
 // One test per bug in docs/LIVE-BUGS.md. Each one failed before its fix.
 import { test, expect } from "@playwright/test";
 import pg from "pg";
-import { BASE, WWW, PASSWORD, uniq, newVisitor, signUp, alertBox, newProject, startProject, createProject, expectLogged, serverLog } from "./helpers.mjs";
+import { BASE, WWW, PASSWORD, uniq, newVisitor, signUp, alertBox, newProject, startProject, createProject, planUntil, expectLogged, serverLog } from "./helpers.mjs";
 
 test("bug 1: signing up from the www address ends signed in, on the main address", async ({ page }) => {
   await signUp(page, WWW);
@@ -194,11 +194,16 @@ test("bug 15: messages in the planner are written for the website, not the comma
   await expect(page.getByRole("heading", { name: "Is this what you're building?" })).toBeVisible({ timeout: 20_000 });
   await expect(page.locator("body")).not.toContainText("npm run plan");
   await expect(page.locator("body")).not.toContainText("answers.md");
-  await page.locator("[name=intent_E1_text]").fill("My long correction");
-  await page.getByRole("button", { name: "Send answers" }).click();
-  await expect(alertBox(page)).toContainText("Still to answer");
+  await planUntil(page, /^Your choices$/);
+  await expect(page.locator("body")).not.toContainText("npm run plan");
+  await page.getByText("Something else").click();
+  await page.locator("[name=answer_C2_text]").fill("My long answer");
+  await page.locator('form:has([name=answer_C2_text])').evaluate((f) => { f.noValidate = true; });
+  await page.getByRole("button", { name: "Accept and continue" }).click();
+  await expect(alertBox(page)).toContainText("Tick Confirm these");
   await expect(alertBox(page)).not.toContainText("answers file");
-  await expect(page.locator("[name=intent_E1_text]")).toHaveValue("My long correction");
+  await expect(page.locator("[name=answer_C2_text]")).toHaveValue("My long answer");
+  await expect(page.locator("[name=answer_C2_text]")).toBeVisible();
 });
 
 test("bug 16: every form post is logged without secrets", async ({ page }) => {
@@ -233,7 +238,7 @@ test("bug 18: settings left blank, as in .env.example, use their defaults", asyn
   await page.goto(`${BASE}/p/${id}`);
   await page.fill("[name=idea]", "A tool that counts words in a file.");
   await page.getByRole("button", { name: "Start the plan" }).click();
-  await expect(page.getByText(/Spend on this run: \$0\.\d\d of \$20\.00/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/\$0\.\d\d of \$20\.00 on this plan/)).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("heading", { name: "Is this what you're building?" })).toBeVisible({ timeout: 20_000 });
 });
 
@@ -271,16 +276,14 @@ test("bug 20: a plan that fails partway can be tried again or started over", asy
   }
 });
 
-test("bug 21: a choice the plan already answered can be kept, and the way to do it is visible", async ({ page }) => {
+test("bug 21: a choice the plan already answered needs nothing from the person", async ({ page }) => {
   await signUp(page);
   const id = await createProject(page, "Already answered");
   await page.goto(`${BASE}/p/${id}`);
   await page.fill("[name=idea]", "A tool that counts words in a file.");
   await page.getByRole("button", { name: "Start the plan" }).click();
   await expect(page.getByRole("heading", { name: "Is this what you're building?" })).toBeVisible({ timeout: 20_000 });
-  for (const c of await page.locator("input[name^=intent_][name$=_ok]").all()) await c.check();
-  await page.getByRole("button", { name: "Send answers" }).click();
-  await expect(page.getByRole("heading", { name: "Round 0: your choices" })).toBeVisible({ timeout: 20_000 });
+  await planUntil(page, /^Your choices$/);
   // Seen on the live site: the sorter marks a stack question as already answered by the plan.
   const db = new pg.Client({ connectionString: process.env.E2E_DATABASE });
   await db.connect();
@@ -289,11 +292,8 @@ test("bug 21: a choice the plan already answered can be kept, and the way to do 
   await db.query(`update plan_run_files set body = $2 where team_id = $1 and path = 'rounds/00/choices.json'`, [id, JSON.stringify(choices)]);
   await db.end();
   await page.reload();
-  await page.locator("[name=accept_C1]").check();
-  await page.locator("[name=answer_C2]").first().check();
-  await page.getByLabel("Keep the plan's answer").check();
-  await page.getByRole("button", { name: "Send answers" }).click();
-  await expect(page.getByRole("heading", { name: /Round 1: your choices|Last look before/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Already settled (1)")).toBeVisible();
+  await planUntil(page, /^(Round 1: .*|A first look)$/);
 });
 
 test("API clients still get plain status codes, and health works on any host", async ({ request }) => {

@@ -105,7 +105,7 @@ export function parseRepoInput(input: string | null | undefined): string | undef
 
 /** A project name from the first words of the idea. */
 export function nameFromIdea(idea: string): string {
-  const words = idea.trim().split(/[\n.!?]/)[0].replace(/^(an?|the)\s+/i, "").split(/\s+/).filter(Boolean).slice(0, 6).join(" ").slice(0, 60);
+  const words = idea.trim().split(/[\n.!?]/)[0].replace(/^(an?|the)\s+/i, "").split(/\s+/).filter(Boolean).slice(0, 6).join(" ").slice(0, 60).replace(/(\s+(a|an|the|in|of|for|and|or|to|with|that|which|who|on|by|from|at|so|my|our|their))+$/i, "");
   return words ? words[0].toUpperCase() + words.slice(1) : "";
 }
 

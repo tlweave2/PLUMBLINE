@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { activeRunView, isMember, loadPlanSession } from "@onplan/server";
+import { activeJob, activeRunView, isMember, loadPlanSession } from "@onplan/server";
 import { getHub } from "../../../lib/hub";
 import { currentUser } from "../../../lib/auth";
 import { StepBar, stepFor } from "../../../components/stepbar";
@@ -15,10 +15,11 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const hub = await getHub();
   if (!(await isMember(hub, user.id, id))) notFound();
   const phase = (await activeRunView(hub, id))?.state.phase;
+  const starting = phase === undefined && !!(await activeJob(hub, id));
   const locked = (await loadPlanSession(hub, id))?.state === "locked";
   return (
     <>
-      <StepBar current={stepFor(phase, locked && (phase === undefined || phase === "done" || phase === "stopped"))} />
+      <StepBar current={stepFor(starting ? "intent" : phase, locked && (phase === undefined || phase === "done" || phase === "stopped"))} />
       <Plan id={id} user={user} q={await searchParams} />
     </>
   );

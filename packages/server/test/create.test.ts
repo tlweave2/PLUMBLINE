@@ -26,6 +26,7 @@ test("parseRepoInput takes the ways people write a repo", () => {
 
 test("nameFromIdea makes a short name", () => {
   assert.equal(nameFromIdea("A todo app for students who forget homework. It syncs."), "Todo app for students who forget");
+  assert.equal(nameFromIdea("A tool that counts words in a text file"), "Tool that counts words");
   assert.equal(nameFromIdea("  \n "), "");
 });
 
