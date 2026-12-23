@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tlweave2/PLUMBLINE
-          ref: ${{ vars.ONPLAN_TOOL_REF || 'main' }}
+          ref: ${{ vars.ONPLAN_TOOL_REF || 'v0.1.0' }}
           path: .onplan-tool
       - uses: actions/setup-node@v4
         with:
