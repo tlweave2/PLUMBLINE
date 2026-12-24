@@ -4,6 +4,7 @@ import { redirect, sameOrigin, userFromRequest } from "../../../lib/auth";
 import { connectApp } from "../../../lib/services";
 import { repoTaken } from "../../../lib/repos";
 import { rateLimit } from "../../../lib/ratelimit";
+import { showOnce } from "../../../lib/flash";
 import { toNew } from "../../../lib/idea";
 import { formRoute, userMessage, withError, SIGNED_OUT } from "../../../lib/form";
 
@@ -35,7 +36,5 @@ export const POST = formRoute(async (req: Request) => {
   }
   const { team, token } = created;
   if (repo) await connectApp(hub, user.id, team.id, repo);
-  return redirect(`/p/${team.id}?msg=${encodeURIComponent("Project created.")}`, req, {
-    "set-cookie": `plm_flash=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=120`,
-  });
+  return redirect(`/p/${team.id}?msg=${encodeURIComponent("Project created.")}`, req, showOnce("token", team.id, token));
 });

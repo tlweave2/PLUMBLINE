@@ -1,4 +1,4 @@
-import { budgetUsd, getRunFile, isOldWorkflowSession, jobLabel, jobMessage, listRunPaths, loadPlanSession, planModelInfo, type planNow, spentThisMonth, type User } from "@onplan/server";
+import { budgetUsd, getRunFile, isOldWorkflowSession, jobLabel, jobMessage, listRunPaths, loadPlanSession, olderPlanMerged, planModelInfo, type planNow, spentThisMonth, type User } from "@onplan/server";
 import { exampleIds } from "@onplan/planner";
 import { getHub } from "../../../lib/hub";
 import { Notice } from "../../../components/notice";
@@ -38,6 +38,8 @@ export async function Plan({ id, user, now: { job, view }, q, replan }: { id: st
   const phase: string | undefined = state?.phase;
   const file = (path: string) => getRunFile(hub, id, path);
   const json = async (path: string) => { const t = await file(path); return t ? JSON.parse(t) : undefined; };
+
+  const older = await olderPlanMerged(hub, id);
 
   let step: React.ReactNode;
   if (job && (job.status === "queued" || job.status === "running")) {
@@ -86,6 +88,7 @@ export async function Plan({ id, user, now: { job, view }, q, replan }: { id: st
       <h1>{team.name}</h1>
       <Notice msg={q.msg} err={q.err} />
       {!q.err && job?.status === "failed" && job.message && <p role="alert" data-notice="job" className="card flag">Error: {jobMessage(job)}</p>}
+      {older && <p role="status" className="card flag">An older plan pull request was merged; the current plan still waits for its own. <a href={older} target="_blank" rel="noreferrer">See the older one</a></p>}
       <NewChoices items={(view && (await json("rounds/00/items.json"))) || []} />
       {step}
       <Assumed items={assumed ?? []} />

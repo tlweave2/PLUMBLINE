@@ -1,5 +1,6 @@
 import { intakeQuestions, TEMPLATES, type IntakeQuestion, type Llm } from "@onplan/core";
 import type { Hub, Team } from "./hub.js";
+import { activeRun } from "./runstore.js";
 import { repoDefaultBranch, type GithubApi } from "./github.js";
 
 export type PlanState = "intake" | "drafted" | "deciding" | "checked" | "locked";
@@ -172,14 +173,23 @@ export async function planLockState(hub: Hub, teamId: string, run?: { id: string
   return lock && session?.state === "checked" ? { state: "pr", url: lock.pr_url } : { state: "none" };
 }
 
-/** A plan PR was merged: lock the session only now that the plan is in git (DEC-66). */
+/** The older plan PR that was merged since the plan was last locked, if any. */
+export async function olderPlanMerged(hub: Hub, teamId: string): Promise<string | undefined> {
+  const last = (await hub.db.query(`select type, meta from events where team_id = $1 and type in ('plan_lock_outdated', 'plan_locked') order by id desc limit 1`, [teamId]))[0];
+  return last?.type === "plan_lock_outdated" ? String(JSON.parse(last.meta).prUrl) : undefined;
+}
+
+/** A plan PR was merged: lock the session only now that the plan is in git (DEC-66), and only for the plan the project is on now (DEC-98). */
 export async function markPlanLockMerged(hub: Hub, teamId: string, prUrl: string): Promise<boolean> {
   if (!prUrl) return false;
-  const lock = (await hub.db.query(
-    `select l.id from plan_locks l join plan_sessions s on s.team_id = l.team_id where l.team_id = $1 and l.pr_url = $2 and s.state = 'checked' order by l.id desc limit 1`,
-    [teamId, prUrl],
-  ))[0];
-  if (!lock) return false;
+  const locks = await hub.db.query(`select pr_url, run_id from plan_locks where team_id = $1 order by id desc`, [teamId]);
+  if (!locks.some((l) => l.pr_url === prUrl)) return false;
+  const latest = locks[0];
+  if (latest.pr_url !== prUrl || (latest.run_id && latest.run_id !== (await activeRun(hub.db, teamId))?.id)) {
+    await hub.event(teamId, "plan_lock_outdated", { prUrl });
+    return false;
+  }
+  if ((await loadPlanSession(hub, teamId))?.state !== "checked") return false;
   await hub.db.query(`update plan_sessions set state = 'locked', updated_at = $2 where team_id = $1`, [teamId, iso(hub.now())]);
   await hub.event(teamId, "plan_locked", { prUrl });
   return true;

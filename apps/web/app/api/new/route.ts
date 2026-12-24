@@ -5,6 +5,7 @@ import { appConfigured, connectApp, githubFor } from "../../../lib/services";
 import { repoTaken } from "../../../lib/repos";
 import { rateLimit } from "../../../lib/ratelimit";
 import { formRoute, userMessage, withError, SIGNED_OUT } from "../../../lib/form";
+import { showOnce } from "../../../lib/flash";
 import { readPlanForm, startPlan } from "../../../lib/startplan";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +36,7 @@ export const POST = formRoute(async (req: Request) => {
     if (problem && / 404$/.test(problem)) return fail(`Couldn't find ${repo} on GitHub. Check the spelling. If it's private, ${appConfigured() ? "install the GitHub App on it first." : "this server can't read it, because the GitHub App is not set up here yet."}`);
   }
   const created = await createProject(hub, user.id, nameFromIdea(idea) || repo?.split("/")[1] || "New project", repo);
-  const flash = { "set-cookie": `plm_flash=${encodeURIComponent(created.token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=120` };
+  const flash = showOnce("token", created.team.id, created.token);
   if (repo) await connectApp(hub, user.id, created.team.id, repo);
   if (!process.env.ANTHROPIC_API_KEY) return redirect(`/p/${created.team.id}/settings?msg=${encodeURIComponent("Project created. AI is not set up on this server, so write the plan yourself below.")}`, req, flash);
   try {

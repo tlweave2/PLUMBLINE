@@ -52,7 +52,7 @@ The app and the database share the Coolify project network, so the app connects 
 
 1. In the same Coolify project, click **+ New Resource** → **Application**.
 2. Choose **Public Repository** (or **Private Repository** with your GitHub App) and enter `https://github.com/tlweave2/PLUMBLINE` (repo `tlweave2/PLUMBLINE`).
-3. Branch: `claude/overnight-build` for now; switch to `main` after PR #3 is merged.
+3. Branch: `main`.
 4. Build Pack: **Railpack** (the plan's choice, D-O4). If your Coolify version shows only **Nixpacks**, that works too: use the same three commands below and leave the Dockerfile field empty.
 5. **Base Directory**: `/` (the repo root; the app is in the `apps/web` workspace).
 6. Under **Build** set:

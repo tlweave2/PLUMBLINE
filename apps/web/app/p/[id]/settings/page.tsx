@@ -4,6 +4,7 @@ import { budgetUsd, isMember, isOwner, latestJob, listMembers, loadLockedDecisio
 import { codexToml, mcpConfigs } from "@onplan/core";
 import { baseUrl, getHub } from "../../../../lib/hub";
 import { currentUser } from "../../../../lib/auth";
+import { readOnce, shownUrl } from "../../../../lib/flash";
 import { appConfigured, getLlm, githubFor } from "../../../../lib/services";
 import { JobStatus, Notice } from "../../../../components/notice";
 
@@ -27,8 +28,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
   const view = (await hub.teamView(team.slug))!;
   const base = baseUrl();
   const jar = await cookies();
-  const once = (name: string) => { const v = jar.get(name)?.value; return v ? decodeURIComponent(v) : undefined; };
-  const [token, invite, coolifyHook] = [once("plm_flash"), once("plm_invite"), once("plm_coolify_hook")];
+  const [token, invite, coolifyHook] = [readOnce("token", id, jar), readOnce("invite", id, jar), readOnce("hook", id, jar)];
   const owner = await isOwner(hub, user.id, id);
   const members = await listMembers(hub, id);
   const job = await latestJob(hub, id);
@@ -60,7 +60,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
       <div className="card">
         {token ? (
           <>
-            <p className="done">Copy this now; it is shown once.</p>
+            <p className="done" data-shown={shownUrl("token", id)}>Copy this now; it is shown once.</p>
             <pre>{`claude mcp add --transport http onplan ${base}/mcp --header "Authorization: Bearer ${token}"`}</pre>
             <pre>{`ONPLAN_URL=${base} ONPLAN_TOKEN=${token} onplan-mcp push`}</pre>
           </>
@@ -85,7 +85,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
           <li key={m.userId}>{m.email} <span className="tag">{m.role}</span>{owner && m.role !== "owner" && <form method="post" action={act("remove-member")} style={{ display: "inline" }}><input type="hidden" name="user" value={m.userId} /> <button className="ghost" disabled={busy}>Remove</button></form>}</li>
         ))}</ul>
         {!owner ? <p className="mute">Only the owner can invite people.</p>
-          : invite ? <><p className="done">Send this link to your teammate (works once, expires in 7 days):</p><pre>{`${base}/invite/${invite}`}</pre></>
+          : invite ? <><p className="done" data-shown={shownUrl("invite", id)}>Send this link to your teammate (works once, expires in 7 days):</p><pre>{`${base}/invite/${invite}`}</pre></>
           : <form method="post" action={act("invite")}><button className="ghost" disabled={busy}>Invite a teammate</button></form>}
         <p className="mute">Anyone with the link can read the <a href={`/t/${team.slug}`}>public read-only page</a> and the <a href={`/t/${team.slug}/feed.xml`}>activity feed</a> (Atom).</p>
       </div>
@@ -128,7 +128,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
         <p><label>Coolify API token<br /><input name="coolify_token" type="password" placeholder={team.coolifyTokenEnc ? "token set (leave empty to keep)" : "read token"} /></label></p>
         <p><label>Coolify application UUID<br /><input name="coolify_app_uuid" defaultValue={team.coolifyAppUuid ?? ""} /></label></p>
         <p><button className="ghost" disabled={busy}>Save deploy settings</button></p>
-        {coolifyHook && <p className="done">Coolify notification URL (shown once): <code>{`${base}/api/coolify/${coolifyHook}`}</code></p>}
+        {coolifyHook && <p className="done" data-shown={shownUrl("hook", id)}>Coolify notification URL (shown once): <code>{`${base}/api/coolify/${coolifyHook}`}</code></p>}
       </form>
 
       <Head id="plan" about="The plan as text. Edit it for small fixes; to change a decision, use the next section so the steps are checked again." />

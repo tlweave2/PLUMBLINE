@@ -2,6 +2,7 @@
  * The site's only browser script. Forms work without it. It:
  * - shows "Working…" on a pressed button and ignores a second press,
  * - puts typed text back when a form is refused, a data-keep button was pressed or the session ended (kept in this tab only, never passwords or files),
+ * - tells the server a one-time secret (agent token, invite link) has been shown, so it is not shown again,
  * - copies the text a data-copy button points at,
  * - reloads a page while a job runs, unless something has been typed on it.
  */
@@ -40,6 +41,7 @@ fetch(location.pathname,{headers:{accept:"text/html"}}).then(function(r){return 
 if(t&&t.indexOf('id="'+ID+'"')<0){if(!dirty&&!document.querySelector("form[data-busy]"))return location.replace(location.pathname);
 document.getElementById(ID).hidden=true;document.getElementById("job-finished").hidden=false;return}
 setTimeout(poll,3000)}).catch(function(){setTimeout(poll,5000)})}
-function start(){restore();setTimeout(poll,3000)}
+function shown(){each(document.querySelectorAll("[data-shown]"),function(el){fetch(el.getAttribute("data-shown"),{method:"POST",keepalive:true}).catch(function(){})})}
+function start(){restore();shown();setTimeout(poll,3000)}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();`;

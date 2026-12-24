@@ -2,9 +2,9 @@
 
 ## Overnight, 2026-12-23: live bugs and the front end rewrite
 
-**No pull request is open yet.** `gh pr create` was refused in the session that did this work (its GitHub access has no GraphQL, and `gh api` is on this repo's deny list). Each branch is pushed. Open the link, paste the text file, create.
+Rows 1 to 8 are merged (PRs 18 to 25), CI passed on each, and onplan.dev runs them. Row 9 is new and not merged.
 
-Merge in this order. Each branch is stacked on the one before.
+Rows 1 to 8 were stacked and merged in this order. Row 9 starts from `main`.
 
 | # | Branch | Open the PR | PR text | What it does |
 |---|---|---|---|---|
@@ -16,6 +16,7 @@ Merge in this order. Each branch is stacked on the one before.
 | 6 | `overnight/flow-4-repo` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/flow-4-repo?expand=1) | docs/pull-requests/6-flow-4-repo.md | Repo step: makes a private repo or uses yours, saves the plan in it, stores the agent token. Also fixes finished plans stuck on "stopped partway" |
 | 7 | `overnight/flow-5-build` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/flow-5-build?expand=1) | docs/pull-requests/7-flow-5-build.md | Build view with one command to copy, a Settings page, old project page removed |
 | 8 | `overnight/flow-6-docs` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/flow-6-docs?expand=1) | docs/pull-requests/8-flow-6-docs.md | Docs say main, describe the new flow, and add docs/USING.md |
+| 9 | `overnight/fix-review-findings` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/fix-review-findings?expand=1) | docs/pull-requests/9-fix-review-findings.md | Fixes six review findings from PRs 23 and 25 |
 
 ### Tests run
 
@@ -29,10 +30,11 @@ Merge in this order. Each branch is stacked on the one before.
 | `overnight/flow-4-repo` | 21ff46a | core 158, mcp 35, server 166, planner 55 pass; 1 skipped; 0 fail | pass | 131 checks pass, on PGlite and Postgres | 25 of 25 pass |
 | `overnight/flow-5-build` | 5454426 | core 156, mcp 35, server 163, planner 55 pass; 1 skipped; 0 fail (6 tests of removed code gone, 1 new) | pass | 134 checks pass, on PGlite and Postgres | 26 of 26 pass |
 | `overnight/flow-6-docs` | ab22aa0 | core 156, mcp 35, server 163, planner 55 pass; 1 skipped; 0 fail | pass | 134 checks pass | 26 of 26 pass |
+| `overnight/fix-review-findings` | 582b31d | core 156, mcp 35, server 168, planner 55 pass; 1 skipped; 0 fail | pass | 134 checks pass, on PGlite and Postgres | 31 of 31 pass |
 
 ### Needs Tim
 
-1. Open the pull requests from the table and merge them in order. CI runs only once they are open, so it has not run on any of this.
+1. Review and merge row 9.
 2. Coolify, onplan app, Configuration, General: check that the branch is `main`, then redeploy. The docs now say `main`; no agent could see what Coolify is set to.
 3. Coolify, onplan app, Environment Variables: set `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` and `GITHUB_APP_SLUG` (docs/COOLIFY.md). Without them GitHub sign-in, private repos, the Repo step and PR checks stay off.
 4. GitHub, Settings, Developer settings, GitHub Apps, onplan, Permissions & events: add **Secrets**, **Repository creation** and **GitHub App installation repository access**, each read and write. Then accept them under Settings, Applications, Installed GitHub Apps, onplan, and sign in to onplan with GitHub again (docs/DEPLOY.md, section 6). Without them the Repo step asks people to do those parts by hand.

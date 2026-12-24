@@ -12,7 +12,7 @@ after(async () => { for (const d of dbs) await d.close(); });
 const privateKey = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ type: "pkcs8", format: "pem" }).toString();
 
 /** A GitHub that remembers: one user (ana), the App on her account for selected repos, and what is in the repo. */
-async function github(o: { installed?: boolean; secrets?: boolean; create?: { status: number; body: unknown }; branches?: string[]; add?: number } = {}) {
+async function github(o: { installed?: boolean; secrets?: boolean; create?: { status: number; body: unknown }; branches?: string[]; add?: number; emptyIs409?: boolean } = {}) {
   await sodium.ready;
   const keys = sodium.crypto_box_keypair();
   const calls: { call: string; as: string; body: any }[] = [];
@@ -34,7 +34,7 @@ async function github(o: { installed?: boolean; secrets?: boolean; create?: { st
     if (call === "POST /app/installations/9/access_tokens") return json({ token: "ghs_app", expires_at: new Date(Date.now() + 3600e3).toISOString() }, 201);
     if (as !== "installation") return json({ message: "Not Found" }, 404);
     if (call === "GET /repos/ana/todo") return json({ default_branch: "main" });
-    if (call === "GET /repos/ana/todo/branches") return json(branches.map((name) => ({ name })));
+    if (call === "GET /repos/ana/todo/branches") return o.emptyIs409 && !branches.length ? json({ message: "Git Repository is empty." }, 409) : json(branches.map((name) => ({ name })));
     if (call.startsWith("PUT /repos/ana/todo/contents/")) { files[decodeURIComponent(u.pathname.split("/contents/")[1])] = Buffer.from(body.content, "base64").toString(); branches = ["main"]; return json({ commit: { sha: "c1", tree: { sha: "t1" } } }, 201); }
     if (/^POST .*\/git\//.test(call) && !branches.length) return json({ message: "Git Repository is empty." }, 409);
     if (call === "GET /repos/ana/todo/git/ref/heads/main") return json({ object: { sha: "c1" } });
@@ -156,4 +156,39 @@ test("GitHub is added to the account that is signed in, and never moves another 
   assert.equal(await githubToken(hub, u.id, "secret"), "ghu_ana");
   const bob = await signUp(hub, "bob@example.com", "a long password");
   await assert.rejects(signInWithGithub(hub, { id: "7", login: "ana-gh" }, "t", 3600, "secret", bob.id), /already has its own onplan account/);
+});
+
+test("a GitHub that answers 409 for an empty repo's branches still gets the plan as its first commits", async () => {
+  const { hub, team } = await project();
+  await hub.setRepo(team.id, "ana/todo");
+  const gh = await github({ emptyIs409: true });
+  assert.deepEqual(await gh.client.listBranches!("ana/todo"), []);
+  const r = await lockPlan(team.id, PLAN, { hub, github: gh.client });
+  assert.equal(r.committed, true);
+  assert.ok(gh.files["BUILD.md"]);
+});
+
+test("a GitHub sign-in never replaces a different GitHub account that is already linked", async () => {
+  const { hub, u } = await project();
+  const row = async () => (await hub.db.query(`select github_id, github_login from users where id = $1`, [u.id]))[0];
+  const users = async () => Number((await hub.db.query(`select count(*)::int n from users`))[0].n);
+  // Not linked yet: a signed-in person links, and a matching verified email links.
+  assert.equal((await signInWithGithub(hub, { id: "7", login: "ana-gh" }, "one", 3600, "secret", u.id)).id, u.id);
+  const eve = await signUp(hub, "eve@example.com", "a long password");
+  assert.equal((await signInWithGithub(hub, { id: "20", login: "eve-gh", email: "eve@example.com" }, "e", 3600, "secret")).id, eve.id);
+  const count = await users();
+
+  // Signed in, but with another GitHub account: one nobody uses yet, and one that belongs to eve.
+  for (const p of [{ id: "8", login: "ana-work" }, { id: "20", login: "eve-gh" }])
+    await assert.rejects(signInWithGithub(hub, p, "two", 3600, "secret", u.id), /This onplan account is already linked to another GitHub account/);
+  // Signed out, with another GitHub account that has the same verified email.
+  await assert.rejects(signInWithGithub(hub, { id: "8", login: "ana-work", email: "ana@example.com" }, "two", 3600, "secret"), /already linked to another GitHub account/);
+  assert.deepEqual(await row(), { github_id: "7", github_login: "ana-gh" });
+  assert.equal(await githubToken(hub, u.id, "secret"), "one");
+  assert.equal(await users(), count, "no second account was made");
+
+  // The same GitHub account still signs in, signed in or not, and its token is refreshed.
+  assert.equal((await signInWithGithub(hub, { id: "7", login: "ana-gh" }, "three", 3600, "secret", u.id)).id, u.id);
+  assert.equal((await signInWithGithub(hub, { id: "7", login: "ana-gh", email: "ana@example.com" }, "four", 3600, "secret")).id, u.id);
+  assert.equal(await githubToken(hub, u.id, "secret"), "four");
 });
