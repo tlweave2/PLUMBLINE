@@ -30,7 +30,7 @@ Rows 1 to 8 were stacked and merged in this order. Row 9 starts from `main`.
 | `overnight/flow-4-repo` | 21ff46a | core 158, mcp 35, server 166, planner 55 pass; 1 skipped; 0 fail | pass | 131 checks pass, on PGlite and Postgres | 25 of 25 pass |
 | `overnight/flow-5-build` | 5454426 | core 156, mcp 35, server 163, planner 55 pass; 1 skipped; 0 fail (6 tests of removed code gone, 1 new) | pass | 134 checks pass, on PGlite and Postgres | 26 of 26 pass |
 | `overnight/flow-6-docs` | ab22aa0 | core 156, mcp 35, server 163, planner 55 pass; 1 skipped; 0 fail | pass | 134 checks pass | 26 of 26 pass |
-| `overnight/fix-review-findings` | ad3c822 | core 156, mcp 35, server 168, planner 55 pass; 1 skipped; 0 fail | pass | 134 checks pass, on PGlite and Postgres | 31 of 31 pass |
+| `overnight/fix-review-findings` | 582b31d | core 156, mcp 35, server 168, planner 55 pass; 1 skipped; 0 fail | pass | 134 checks pass, on PGlite and Postgres | 31 of 31 pass |
 
 ### Needs Tim
 
