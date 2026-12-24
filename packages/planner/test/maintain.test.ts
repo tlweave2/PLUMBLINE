@@ -108,3 +108,42 @@ test("the plan-check workflow template has the trigger, Node 22, fetch-depth 0, 
   assert.doesNotMatch(wf, /ref: main/);
   assert.doesNotMatch(wf, /claude\/overnight-build/);
 });
+
+const commonJs: Record<string, string> = {
+  "an inline module.exports object": "module.exports = { countWords };\nfunction countWords(t) { return 0; }\n",
+  "an object assigned by name, as a classic script does": [
+    "(function () {",
+    "  function countWords(t) { return 0; }",
+    "  // the public surface",
+    "  const Words = {",
+    "    countWords,",
+    "  };",
+    "  if (typeof module !== 'undefined') module.exports = Words;",
+    "  else globalThis.Words = Words;",
+    "})();",
+  ].join("\n"),
+  "a property on module.exports": "module.exports.countWords = (t) => 0;\n",
+  "a property on exports": "exports.countWords = function (t) { return 0; };\n",
+  "a method in the exported object": "module.exports = { other: { a: '}', b: 1 }, countWords(t) { return 0; } };\n",
+};
+
+for (const [name, source] of Object.entries(commonJs)) {
+  test(`CommonJS: ${name} counts as an export`, () => {
+    const dir = repo();
+    fs.writeFileSync(path.join(dir, "src/count.ts"), source);
+    const r = checkRepo(dir);
+    assert.deepEqual(r.findings, [], JSON.stringify(r.findings, null, 2));
+  });
+}
+
+test("CommonJS: a name that is only nested, commented out or private is still caught", () => {
+  for (const source of [
+    "module.exports = { other: { countWords: 1 } };\n",
+    "// module.exports = { countWords };\n",
+    "const Words = { countWords: 1 };\nmodule.exports = { wordCount };\n",
+  ]) {
+    const dir = repo();
+    fs.writeFileSync(path.join(dir, "src/count.ts"), source);
+    assert.deepEqual(checkRepo(dir).findings.map((f) => f.check), ["export"], source);
+  }
+});

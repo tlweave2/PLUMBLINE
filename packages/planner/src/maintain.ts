@@ -64,6 +64,45 @@ export function parseProgress(md: string): { rows: ProgressRow[]; blocked: strin
 
 const isDone = (s: string) => /\b(done|complete|completed|passed)\b/.test(s);
 
+/** Comments dropped and string contents emptied, so braces and names inside them don't count. */
+function bareCode(text: string): string {
+  return text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`/g, (m) => (m.startsWith("/") ? " " : '""'));
+}
+
+/** The top-level keys of the object literal whose "{" is at `open`. */
+function objectKeys(code: string, open: number): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let part = "";
+  for (const ch of code.slice(open)) {
+    if ("{([".includes(ch)) depth++;
+    else if ("})]".includes(ch)) depth--;
+    if (depth === 0) break;
+    if (ch === "," && depth === 1) {
+      parts.push(part);
+      part = "";
+    } else part += ch;
+  }
+  parts.push(part);
+  parts[0] = parts[0].slice(1);
+  return parts.flatMap((p) => /^\s*(?:(?:async|get|set)\s+)?\*?\s*([A-Za-z_$][\w$]*)\s*(?=[:(]|$)/.exec(p)?.[1] ?? []);
+}
+
+/** CommonJS: `exports.name =`, `module.exports = { ... }`, or `module.exports = Name` where Name is an object literal. */
+function commonJsNames(text: string): string[] {
+  const code = bareCode(text);
+  const out = [...code.matchAll(/(?<![\w$.])(?:module\.)?exports\.([A-Za-z_$][\w$]*)\s*=(?!=)/g)].map((m) => m[1]);
+  for (const m of code.matchAll(/(?<![\w$.])module\.exports\s*=\s*(\{|([A-Za-z_$][\w$]*))/g)) {
+    if (!m[2]) {
+      out.push(...objectKeys(code, m.index + m[0].length - 1));
+      continue;
+    }
+    const decl = new RegExp(`(?:const|let|var)\\s+${m[2].replace(/\$/g, "\\$&")}\\s*=\\s*\\{`).exec(code);
+    if (decl) out.push(...objectKeys(code, decl.index + decl[0].length - 1));
+  }
+  return out;
+}
+
 function exportedNames(text: string): Set<string> {
   const out = new Set<string>();
   const res = [
@@ -80,6 +119,7 @@ function exportedNames(text: string): Set<string> {
       else out.add(m[1] ?? m[2]);
     }
   }
+  for (const n of commonJsNames(text)) out.add(n);
   return out;
 }
 
