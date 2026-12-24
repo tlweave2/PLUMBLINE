@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { githubLogin, githubToken, introSeen, projectsFor, userRepos } from "@onplan/server";
 import { getHub } from "../../lib/hub";
 import { currentUser, sessionSecret } from "../../lib/auth";
-import { ghAuth } from "../../lib/services";
+import { getLlm, ghAuth } from "../../lib/services";
 import { IDEA_COOKIE, decodeIdea } from "../../lib/idea";
 import { Notice } from "../../components/notice";
 import { StepBar } from "../../components/stepbar";
@@ -26,7 +26,7 @@ export default async function NewProject({ searchParams }: { searchParams: Promi
   const taken = new Set((await projectsFor(hub, user.id)).map((p) => p.repo));
   const pick = mine.filter((r) => !taken.has(r));
   const app = process.env.GITHUB_APP_SLUG;
-  const ai = !!process.env.ANTHROPIC_API_KEY;
+  const serverAi = !!getLlm();
   return (
     <>
       <StepBar current="Idea" />
@@ -36,8 +36,8 @@ export default async function NewProject({ searchParams }: { searchParams: Promi
         <section aria-label="How this goes">
           <div className="cards">
             <div className="card"><b>1. Describe it</b><p>Say what you're building in a sentence or two.</p></div>
-            <div className="card"><b>2. Confirm the picks</b><p>onplan answers the open questions. Change what you disagree with.</p></div>
-            <div className="card"><b>3. Hand it to your agent</b><p>Copy one command. Your agent builds from the plan.</p></div>
+            <div className="card"><b>2. Plan it with your AI</b><p>{serverAi ? "onplan answers the open questions. Change what you disagree with." : "Use the AI you already have. onplan checks its work and brings you the questions that are yours."}</p></div>
+            <div className="card"><b>3. Hand it to your agent</b><p>Open the repo in any agent and tell it to build the next milestone.</p></div>
           </div>
           <p><button form="new-project" formAction="/api/intro" formNoValidate className="ghost" data-keep="1">Got it</button></p>
         </section>
@@ -60,7 +60,7 @@ export default async function NewProject({ searchParams }: { searchParams: Promi
           <summary>More options</summary>
           <IntakeFields />
         </details>
-        <p><button>Start</button> <span className="mute">{ai ? "Takes about a minute." : "AI is not set up on this server, so you'll write the plan yourself."}</span></p>
+        <p><button>Start</button> <span className="mute">{serverAi ? "Takes about a minute." : "Next you plan it with your own AI. No key needed."}</span></p>
       </form>
     </>
   );

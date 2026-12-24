@@ -10,6 +10,8 @@ export interface PlanConfig {
   reviser: string;
   /** Turns leftover guesses into general catalog questions. */
   generalizer: string;
+  /** False skips that step: it only feeds onplan's own catalog, so the person's AI isn't asked to do it. */
+  generalize?: boolean;
   /** Each outlines the build separately; two or more, from different companies, is the point. */
   outliners: string[];
   models: ModelSpec[];

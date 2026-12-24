@@ -1,4 +1,4 @@
-import { latestJob } from "./jobs.js";
+import { activeJob, latestJob } from "./jobs.js";
 import { readRequirements } from "./catalog.js";
 import { nameFromIdea } from "./accounts.js";
 import { readEnv, buildMdFromPlanFiles, TEMPLATES } from "@onplan/core";
@@ -41,6 +41,7 @@ import { DbStore, createDbStore, activeRun, latestRun, saveRunMeta, type PlanRun
 import { assertBudget, recordUsage, priceFor } from "./usage.js";
 import { lockPlan, loadPlanSession, savePlanSession } from "./plansession.js";
 import { getUpload, uploadSha } from "./uploads.js";
+import { OWN_MODEL, isOwnConfig, openTask, ownAiClient, ownAiConfig, saveTask, serverAiOn, submitAnswer, type PlanTask, type Submitted } from "./ownai.js";
 
 const iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
 
@@ -137,12 +138,23 @@ export interface PlanRunJobDeps {
   loadImage?: (path: string) => import("@onplan/planner").CallImage | undefined | Promise<import("@onplan/planner").CallImage | undefined>;
   today?: () => string;
   requirements?: typeof readRequirements;
+  /** Start the plan with the person's own AI even when the server has one. */
+  own?: boolean;
+  relay?: ReturnType<typeof ownAiClient>;
 }
 
-async function baseDeps(hub: Hub, team: Team, opts: PlanRunJobDeps) {
+/** Who does the thinking in a run: the person's own AI, unless the server's is on and the run was started with it. */
+async function runConfig(hub: Hub, teamId: string, runId: string | undefined, env: Record<string, string | undefined>): Promise<PlanConfig> {
+  if (!serverAiOn(env)) return ownAiConfig(env);
+  const saved = runId ? (await hub.db.query(`select body from plan_run_files where team_id = $1 and run_id = $2 and path = 'config.json'`, [teamId, runId]))[0] : undefined;
+  return saved && isOwnConfig(JSON.parse(saved.body)) ? ownAiConfig(env) : buildPlanConfig(env);
+}
+
+async function baseDeps(hub: Hub, team: Team, opts: PlanRunJobDeps, runId?: string) {
   const env = opts.env ?? process.env;
-  const config = opts.config ?? buildPlanConfig(env);
-  const clients = opts.clients ?? buildPlanClients(hub, team.id, config, env);
+  const config = opts.config ?? (opts.own ? ownAiConfig(env) : await runConfig(hub, team.id, runId, env));
+  const relay = !opts.clients && isOwnConfig(config) ? (opts.relay ?? ownAiClient()) : undefined;
+  const clients = opts.clients ?? (relay ? { [OWN_MODEL]: relay } : buildPlanClients(hub, team.id, config, env));
   let readRepoFile = opts.readRepoFile;
   if (!readRepoFile && opts.github && team.repo) {
     const base = await repoDefaultBranch(opts.github, team.repo);
@@ -154,7 +166,7 @@ async function baseDeps(hub: Hub, team: Team, opts: PlanRunJobDeps) {
       }
     };
   }
-  return { env, config, clients, readRepoFile };
+  return { env, config, clients, relay, readRepoFile };
 }
 
 function withStore(hub: Hub, team: Team, base: Awaited<ReturnType<typeof baseDeps>>, store: DbStore, opts: PlanRunJobDeps): Deps {
@@ -182,8 +194,9 @@ async function nameFromDraft(hub: Hub, teamId: string, store: DbStore): Promise<
   await hub.rename(teamId, name);
 }
 
-async function finishRun(hub: Hub, teamId: string, run: PlanRun, store: DbStore, config: PlanConfig, result: RunResult): Promise<RunResult> {
+async function finishRun(hub: Hub, teamId: string, run: PlanRun, store: DbStore, { config, relay }: Awaited<ReturnType<typeof baseDeps>>, result: RunResult): Promise<RunResult> {
   await run.flush();
+  if (relay) await saveTask(hub, teamId, store.runId, relay.waiting);
   await nameFromDraft(hub, teamId, store);
   await saveRunMeta(hub.db, teamId, store.runId, { phase: run.state.phase, round: run.state.round, spentUsd: costOf(run.state, config) });
   return result;
@@ -202,8 +215,8 @@ async function safeRun(fn: () => Promise<RunResult>, run: PlanRun): Promise<RunR
 export async function runPlanStartJob(hub: Hub, teamId: string, payload: Record<string, unknown> = {}, opts: PlanRunJobDeps = {}): Promise<RunResult> {
   const team = await hub.teamById(teamId);
   if (!team) throw new Error("Project not found");
-  const base = await baseDeps(hub, team, opts);
   if (payload.start) {
+    const base = await baseDeps(hub, team, opts);
     let source: Source;
     if (payload.useRepo) {
       if (!team.repo) throw new Error("Link a GitHub repo first.");
@@ -233,14 +246,15 @@ export async function runPlanStartJob(hub: Hub, teamId: string, payload: Record<
     const run = PlanRun.start(store.runId, source, withStore(hub, team, base, store, opts));
     await store.flush();
     const result = await safeRun(() => run.run(), run);
-    return finishRun(hub, teamId, run, store, base.config, result);
+    return finishRun(hub, teamId, run, store, base, result);
   }
   const row = await activeRun(hub.db, teamId);
   if (!row) throw new Error("Start a plan run first.");
+  const base = await baseDeps(hub, team, opts, row.id);
   const store = await DbStore.open(hub.db, teamId, row.id);
   const run = PlanRun.open(row.id, { ...withStore(hub, team, base, store, opts), config: base.config });
   const result = await safeRun(() => run.run(), run);
-  return finishRun(hub, teamId, run, store, base.config, result);
+  return finishRun(hub, teamId, run, store, base, result);
 }
 
 function fillAnswerLines(rendered: string, ids: string[], values: Record<string, string>): string {
@@ -302,7 +316,7 @@ export async function runPlanApplyJob(hub: Hub, teamId: string, payload: Record<
   const row = await activeRun(hub.db, teamId);
   if (!row) throw new Error("Start a plan run first.");
   const store = await DbStore.open(hub.db, teamId, row.id);
-  const base = await baseDeps(hub, team, opts);
+  const base = await baseDeps(hub, team, opts, row.id);
   const run = PlanRun.open(row.id, { ...withStore(hub, team, base, store, opts), config: base.config });
   const phase = typeof payload.phase === "string" && payload.phase ? payload.phase : run.state.phase;
   let file: string;
@@ -322,7 +336,49 @@ export async function runPlanApplyJob(hub: Hub, teamId: string, payload: Record<
     await run.apply();
     return run.run();
   }, run);
-  return finishRun(hub, teamId, run, store, base.config, result);
+  return finishRun(hub, teamId, run, store, base, result);
+}
+
+export interface PlanStep {
+  /** task: the AI's turn. person: the person answers on the page. working: onplan is busy. ready: the plan is finished. stopped: the server's AI stopped partway. */
+  state: "none" | "task" | "person" | "working" | "ready" | "stopped";
+  task?: PlanTask;
+  phase?: string;
+}
+
+/** Whose turn it is on a project's plan. */
+export async function planStep(hub: Hub, teamId: string, opts: PlanRunJobDeps = {}): Promise<PlanStep> {
+  if (await activeJob(hub, teamId)) return { state: "working" };
+  const view = await activeRunView(hub, teamId);
+  if (!view) return { state: "none" };
+  const phase = view.state.phase as string;
+  if (phase === "done" || phase === "stopped") return { state: "ready", phase };
+  let task = await openTask(hub, teamId);
+  if (task) return { state: "task", task, phase };
+  if (phase === "intent_answer" || phase === "preview_answer") return { state: "person", phase };
+  const round = `rounds/${String(view.state.round).padStart(2, "0")}`;
+  if (phase === "answer" && !(await getRunFile(hub, teamId, `${round}/resolution.json`)) && JSON.parse((await getRunFile(hub, teamId, `${round}/choices.json`)) ?? "[]").length) return { state: "person", phase };
+  // A model step with no task yet: a replan, or a run the server's AI began before it was turned off. Going on makes the task.
+  if (!isOwnConfig(await runConfig(hub, teamId, view.row.id, opts.env ?? process.env))) return { state: "stopped", phase };
+  await runPlanStartJob(hub, teamId, {}, opts);
+  task = await openTask(hub, teamId);
+  return task ? { state: "task", task, phase } : planStep(hub, teamId, opts);
+}
+
+/** Check an answer from the person's own AI and, when it passes, take the plan to its next stop. */
+export async function submitTask(hub: Hub, teamId: string, taskId: string, answer: string, opts: PlanRunJobDeps = {}): Promise<Submitted> {
+  const team = await hub.teamById(teamId);
+  if (!team) throw new Error("Project not found");
+  if (await activeJob(hub, teamId)) return { accepted: false, errors: ["onplan is still working on the last step. Wait a few seconds and send this again."] };
+  const sent = await submitAnswer(hub, teamId, taskId, answer, async (store, relay) => {
+    const base = await baseDeps(hub, team, { ...opts, own: true, relay }, store.runId);
+    const run = PlanRun.open(store.runId, { ...withStore(hub, team, base, store, opts), config: base.config });
+    const result = await run.run();
+    await finishRun(hub, teamId, run, store, base, result);
+    return !!relay.used;
+  });
+  await hub.event(teamId, "plan_answer", { task: taskId, accepted: sent.accepted, problems: sent.errors.length });
+  return sent;
 }
 
 /** What a plan has cost so far, up to its last model call; the run's own row is only written when a job ends. */
@@ -381,9 +437,27 @@ export async function finalPlanFiles(hub: Hub, teamId: string): Promise<Record<s
   return files;
 }
 
+export const NEXT_MILESTONE = "Read AGENTS.md and build the next milestone.";
+
+/** AGENTS.md always says how to build the next milestone, so any agent can, with nothing but the repo. */
+export function withNextMilestone(agentsMd: string): string {
+  if (/^## Build the next milestone/m.test(agentsMd)) return agentsMd;
+  return `${agentsMd.trimEnd()}
+
+## Build the next milestone
+When someone asks you to build the next milestone:
+1. Take the first milestone in BUILD.md whose step PROGRESS.md doesn't show as done. M1 is Step 1, M2 is Step 2. Write its id to \`.onplan/current-milestone\`.
+2. Read that step in BUILD_STEPS.md, and the decisions and SPEC.md parts it names. Build only that step.
+3. Run the milestone's check until it passes. Never skip or weaken a test to get there.
+4. Update the step's row in PROGRESS.md and open one pull request whose title starts with the milestone id, for example \`M1: short title\`.
+5. If the plan doesn't answer something, stop and ask instead of guessing.
+`;
+}
+
 /** Lock the finished run: one pull request with the plan files, or the first commit when the repo is empty. lockPlan adds the plan-check workflow. */
 export async function lockPlanRun(hub: Hub, teamId: string, github?: GithubApi, opts: { stopHook?: boolean } = {}): Promise<{ prUrl: string; message: string; files: Record<string, string>; committed: boolean; version: number }> {
   const files = await finalPlanFiles(hub, teamId);
+  files["AGENTS.md"] = withNextMilestone(files["AGENTS.md"] ?? "# Instructions for agents\n");
   if (opts.stopHook !== false) {
     files[".claude/hooks/onplan-stop.mjs"] = TEMPLATES["onplan-stop.mjs"];
     files[".claude/settings.json"] = TEMPLATES["claude-settings.json.tmpl"];
@@ -447,7 +521,7 @@ export async function adoptReplanRun(hub: Hub, team: Team, items: Omit<Item, "id
     if (got["SPEC.md"] && got["BUILD_STEPS.md"]) files = { "SPEC.md": got["SPEC.md"], "BUILD_STEPS.md": got["BUILD_STEPS.md"], "AGENTS.md": got["AGENTS.md"] ?? "", "DECISIONS.md": got["DECISIONS.md"] ?? "" };
   }
   if (!files) throw new Error("No locked plan files found to replan from.");
-  const config = buildPlanConfig(env);
+  const config = serverAiOn(env) ? buildPlanConfig(env) : ownAiConfig(env);
   const store = await createDbStore(hub.db, team.id);
   const run = PlanRun.adopt(store.runId, "repo", files, tree, items, { config, clients: {}, store, today: opts.today, env, ...(opts.change ? { change: opts.change } : {}) });
   await store.flush();

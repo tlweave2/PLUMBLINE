@@ -1,10 +1,9 @@
-import { createPrivateRepo, finalPlanFiles, giveAppAccess, githubLogin, githubToken, parseRepoInput, RepoRefused, shareAgentToken, enqueueJob, jobLabel, buildPlanAnswers, lockPlanRun, activeJob, activeRun, saveRunMeta, startDecisionChange, ANSWER_PHASE, isAnswerStep, readAnswerForm } from "@onplan/server";
+import { createPrivateRepo, finalPlanFiles, giveAppAccess, githubLogin, githubToken, parseRepoInput, RepoRefused, submitTask, enqueueJob, jobLabel, buildPlanAnswers, lockPlanRun, activeJob, activeRun, saveRunMeta, startDecisionChange, ANSWER_PHASE, isAnswerStep, readAnswerForm } from "@onplan/server";
 import { getHub } from "../../../../../lib/hub";
 import { memberOf, redirect, sessionSecret } from "../../../../../lib/auth";
 import { appDeps, connectApp, githubFor } from "../../../../../lib/services";
 import { readPlanForm, startPlan } from "../../../../../lib/startplan";
 import { rateLimit } from "../../../../../lib/ratelimit";
-import { showOnce } from "../../../../../lib/flash";
 import { formRoute, userMessage } from "../../../../../lib/form";
 
 export const dynamic = "force-dynamic";
@@ -19,16 +18,16 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
   const back = (msg: string, err = false) => redirect(`/p/${id}?${err ? "err" : "msg"}=${encodeURIComponent(msg)}`, req);
   const { f, files } = await readPlanForm(req);
   const step = f.get("step") ?? "";
-  /** Save the plan in the repo. The first time, the repo also gets its agent token. */
+  /** Save the plan in the repo. */
   const lock = async (before = "") => {
     const github = githubFor(await hub.teamById(id));
     const r = await lockPlanRun(hub, id, github, { stopHook: f.get("stop_hook") === "1" });
-    const shared = r.version === 1 ? await shareAgentToken(hub, id, github) : undefined;
-    return redirect(`/p/${id}?msg=${encodeURIComponent(before + r.message)}`, req, shared?.token ? showOnce("token", id, shared.token) : {});
+    return redirect(`/p/${id}?msg=${encodeURIComponent(before + r.message)}`, req);
   };
   try {
     if (step === "start") {
       const job = await startPlan(hub, team, { idea: (f.get("idea") ?? "").trim(), useRepo: f.get("use_repo") === "1", f, files });
+      if (!job) return back("Your plan is started. Give the first step to your AI.");
       return back(`Working: ${jobLabel(job)}. This page refreshes by itself.`);
     }
     if (isAnswerStep(step)) {
@@ -39,6 +38,12 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
       if (built.errors.length) return back(`Not sent yet. Still to answer: ${built.errors.map((e) => e.replace(/\.$/, "")).join("; ")}.`, true);
       const job = await enqueueJob(hub, id, "plan-apply", { phase, text: built.text });
       return back(`Working: ${jobLabel(job)}. This page refreshes by itself.`);
+    }
+    if (step === "paste") {
+      const answer = (f.get("result") ?? "").trim();
+      if (!answer) return back("Not sent yet. Paste your AI's whole answer first.", true);
+      const r = await submitTask(hub, id, f.get("task_id") ?? "", answer, { github: githubFor(team) });
+      return r.accepted ? back("Accepted. The plan moved on.") : back(`That answer wasn't accepted: ${r.errors[0].slice(0, 300)}${r.errors.length > 1 ? ` And ${r.errors.length - 1} more, listed below.` : ""}`, true);
     }
     if (step === "resume") {
       if (await activeJob(hub, id)) return back("A plan step is already running for this project.", true);

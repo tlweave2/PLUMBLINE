@@ -120,7 +120,7 @@ export class Hub {
 
   /** The team's BUILD.md with the shared agent log and questions merged in. */
   async merged(team: Team): Promise<{ md: string; plan: Plan }> {
-    if (!team.planMd.trim()) throw new Error("No BUILD.md has been pushed for this team yet. Run `onplan-mcp push` from your repo.");
+    if (!team.planMd.trim()) throw new Error("No BUILD.md yet: this project has no finished plan. Make one on its onplan page, or with start_plan and next_task when the onplan connector offers them. To push one from a repo: onplan-mcp push.");
     const [log, qs] = await Promise.all([this.logs(team.id), this.questions(team.id)]);
     const md = withQuestions(withLog(team.planMd, log), qs);
     return { md, plan: parsePlan(md) };

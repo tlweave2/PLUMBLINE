@@ -1,15 +1,16 @@
-import { anthropicLlm, githubApp, githubPublic, githubToken, linkInstallation, type GithubApi, type Hub, type InstallationDeps, type Llm, type Team } from "@onplan/server";
+import { serverAiOn, anthropicLlm, githubApp, githubPublic, githubToken, linkInstallation, type GithubApi, type Hub, type InstallationDeps, type Llm, type Team } from "@onplan/server";
 import { readEnv } from "@onplan/core";
 import { sessionSecret } from "./auth";
 
+/** onplan's own AI: undefined unless the operator turned it on (PLAN_WITH_SERVER_AI) and gave it a key. */
 export function getLlm(): Llm | undefined {
   const key = process.env.ANTHROPIC_API_KEY;
-  return key ? anthropicLlm({ apiKey: key, model: readEnv("MODEL") ?? readEnv("DRIFT_MODEL"), baseUrl: process.env.ANTHROPIC_BASE_URL }) : undefined;
+  return key && serverAiOn() ? anthropicLlm({ apiKey: key, model: readEnv("MODEL") ?? readEnv("DRIFT_MODEL"), baseUrl: process.env.ANTHROPIC_BASE_URL }) : undefined;
 }
 
 export function getPlanLlm(): Llm | undefined {
   const key = process.env.ANTHROPIC_API_KEY;
-  return key ? anthropicLlm({ apiKey: key, model: readEnv("PLAN_MODEL") || "claude-sonnet-5-6", baseUrl: process.env.ANTHROPIC_BASE_URL }) : undefined;
+  return key && serverAiOn() ? anthropicLlm({ apiKey: key, model: readEnv("PLAN_MODEL") || "claude-sonnet-5-6", baseUrl: process.env.ANTHROPIC_BASE_URL }) : undefined;
 }
 
 export function getSecondLlm(): Llm | undefined {

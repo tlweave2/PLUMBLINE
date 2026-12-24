@@ -6,7 +6,7 @@ const preinstalled = "/opt/pw-browsers/chromium";
 export default defineConfig({
   testDir: ".",
   projects: [
-    { name: "site", testMatch: ["bugs.spec.mjs", "walk.spec.mjs", "review.spec.mjs"] },
+    { name: "site", testMatch: ["bugs.spec.mjs", "walk.spec.mjs", "review.spec.mjs", "ownai.spec.mjs"] },
     { name: "database", testMatch: "database.spec.mjs", dependencies: ["site"] },
   ],
   fullyParallel: true,

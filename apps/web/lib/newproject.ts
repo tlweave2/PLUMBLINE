@@ -5,7 +5,6 @@ import { appConfigured, connectApp, githubFor } from "./services";
 import { repoTaken } from "./repos";
 import { rateLimit } from "./ratelimit";
 import { userMessage, withError } from "./form";
-import { showOnce } from "./flash";
 import { dropIdea, ideaCookie, ideaFits } from "./idea";
 import { startPlan } from "./startplan";
 
@@ -31,9 +30,7 @@ export async function newProject(req: Request, user: User, f: URLSearchParams, f
     if (problem && / 404$/.test(problem)) return fail(`Couldn't find ${repo} on GitHub. Check the spelling. If it's private, ${appConfigured() ? "install the GitHub App on it first." : "this server can't read it, because the GitHub App is not set up here yet."}`);
   }
   const created = await createProject(hub, user.id, nameFromIdea(idea) || repo?.split("/")[1] || "New project", repo);
-  const flash = { "set-cookie": [showOnce("token", created.team.id, created.token)["set-cookie"], dropIdea(req)] };
   if (repo) await connectApp(hub, user.id, created.team.id, repo);
-  if (!process.env.ANTHROPIC_API_KEY) return redirect(`/p/${created.team.id}/settings?msg=${encodeURIComponent("Project created. AI is not set up on this server, so write the plan yourself below.")}`, req, flash);
   try {
     await startPlan(hub, (await hub.teamById(created.team.id))!, { idea, useRepo: !!repo, f, files });
   } catch (e) {
@@ -41,5 +38,5 @@ export async function newProject(req: Request, user: User, f: URLSearchParams, f
     await deleteProject(hub, user.id, created.team.id);
     return fail(`Project not created: ${userMessage(e)}`);
   }
-  return redirect(`/p/${created.team.id}`, req, flash);
+  return redirect(`/p/${created.team.id}`, req, { "set-cookie": dropIdea(req) });
 }

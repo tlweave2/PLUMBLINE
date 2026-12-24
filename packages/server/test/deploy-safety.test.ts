@@ -13,8 +13,8 @@ after(async () => { for (const d of dbs) await d.close(); });
 test("the GitHub App manifest asks for the write permissions and events plans need", () => {
   const m = JSON.parse(fs.readFileSync(path.join(root, "github-app-manifest.json"), "utf8"));
   assert.equal(m.public, true);
-  assert.deepEqual(m.default_permissions, { contents: "write", pull_requests: "write", workflows: "write", secrets: "write", metadata: "read" });
-  for (const e of ["pull_request", "push", "installation_repositories"]) assert.ok(m.default_events.includes(e), e);
+  assert.deepEqual(m.default_permissions, { contents: "write", pull_requests: "write", workflows: "write", secrets: "write", checks: "read", metadata: "read" });
+  for (const e of ["pull_request", "push", "check_run", "installation_repositories"]) assert.ok(m.default_events.includes(e), e);
 });
 
 test("production refuses to start on local PGlite unless ONPLAN_DATA_DIR is set on purpose", async () => {

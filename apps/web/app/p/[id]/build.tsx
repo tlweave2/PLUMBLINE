@@ -1,9 +1,7 @@
 import { ItemId, Text } from "../../../components/text";
-import { cookies } from "next/headers";
-import { buildStarted, latestAgentReports, latestJob, type Team } from "@onplan/server";
+import { NEXT_MILESTONE, buildStarted, latestAgentReports, latestJob, type Team } from "@onplan/server";
 import { checkCommand, designProgress, isFixable, nextWork, progress } from "@onplan/core";
 import { baseUrl, getHub } from "../../../lib/hub";
-import { readOnce, shownUrl } from "../../../lib/flash";
 import { appConfigured } from "../../../lib/services";
 import { JobStatus, Notice } from "../../../components/notice";
 import { Hint } from "../../../components/hint";
@@ -18,7 +16,6 @@ export async function Build({ team, q }: { team: Team; q: { msg?: string; err?: 
   const view = (await hub.teamView(team.slug))!;
   const plan = view.plan;
   const base = baseUrl();
-  const token = readOnce("token", id, await cookies());
   const job = await latestJob(hub, id);
   const active = job && (job.status === "queued" || job.status === "running") ? job : undefined;
   const busy = !!active;
@@ -35,16 +32,10 @@ export async function Build({ team, q }: { team: Team; q: { msg?: string; err?: 
   const blocks = agent.findings.filter((f) => f.level === "block").length;
   const races = await hub.recentRaceResults(id);
   const steps = [...new Set(races.map((r) => String(r.step)))];
-  const folder = team.repo?.split("/")[1];
-  const command = [
-    ...(team.repo ? [`git clone ${WEB()}/${team.repo}.git`, `cd ${folder}`] : []),
-    `claude mcp add --transport http onplan ${base}/mcp --header "Authorization: Bearer ${token ?? "<agent token>"}"`,
-    "claude",
-  ].join("\n");
   const todo: [string, boolean][] = [
-    ["Copy the command.", started.connected],
-    ["Run it in a terminal in an empty folder.", started.connected],
-    ["Tell the agent: Get the plan and build the next milestone.", started.claimed],
+    [team.repo ? `Open ${team.repo} in any coding agent.` : "Open the project's repo in any coding agent.", started.connected],
+    [`Say: ${NEXT_MILESTONE}`, started.connected],
+    ["Merge its pull request when you're happy with it.", started.merged],
     ["Wait for the check to pass; the milestone ticks here by itself.", false],
   ];
 
@@ -66,16 +57,12 @@ export async function Build({ team, q }: { team: Team; q: { msg?: string; err?: 
 
       <h2>Hand it to your agent</h2>
       <div className="card">
-        <p><b>Claude Code</b></p>
-        <pre id="agent-command">{command}</pre>
-        <p><button type="button" data-copy="agent-command">Copy the command</button></p>
-        {token
-          ? <p className="done" data-shown={shownUrl("token", id)}>Copy this now. The agent token in it is shown once.</p>
-          : <form method="post" action={`/api/projects/${id}/rotate`}><input type="hidden" name="to" value="build" /><p className="mute">Put your agent token in place of <code>&lt;agent token&gt;</code>. It was shown once, when it was made. Lost it? <button className="ghost" disabled={busy}>Create a new agent token</button> The old one stops working.</p></form>}
-        {!team.secretSetAt && !planCheck && team.repo && <p>So the repo's checks report here, add the same token as an Actions secret named <code>ONPLAN_TOKEN</code>. <a href={`${WEB()}/${team.repo}/settings/secrets/actions/new`} target="_blank" rel="noreferrer">Add the secret on GitHub</a></p>}
-        <p><b>claude.ai or Claude Desktop</b></p>
-        <pre>{base}/mcp</pre>
-        <p className="mute">Add it under Settings, Connectors, Add custom connector. You log in here and choose this project; no token needed. Other agents are in <a href={`/p/${id}/settings#agents`}>Settings</a>.</p>
+        <p>Open the repo in any agent and say:</p>
+        <pre id="agent-say">{NEXT_MILESTONE}</pre>
+        <p><button type="button" data-copy="agent-say">Copy what to say</button></p>
+        {team.repo && <><p className="mute">Not on your computer yet?</p><pre>{`git clone ${WEB()}/${team.repo}.git`}</pre></>}
+        <p className="mute">The plan is in the repo, so there's nothing to connect. {team.installationId && appConfigured() ? "Progress and drift come here from the checks GitHub runs on the repo." : <>Progress and drift need onplan's GitHub App on the repo. See <a href={`/p/${id}/settings#github`}>Settings</a>.</>}</p>
+        <details><summary>Let your agent talk to onplan too</summary><p>Add this address as a custom connector or MCP server. You log in here and choose this project. Your agent can then claim a milestone, log what it did and raise questions.</p><pre>{base}/mcp</pre></details>
       </div>
 
       <h2>Next milestone</h2>
@@ -122,7 +109,7 @@ export async function Build({ team, q }: { team: Team; q: { msg?: string; err?: 
             <p className="mute">{planCheck.summary}</p>
             {planCheck.findings.length > 0 && <ul>{planCheck.findings.slice(0, 10).map((f: any, i: number) => <li key={i}><code>{f.check}</code> {f.where}: {f.text}</li>)}</ul>}
           </>
-        ) : <p className="mute">No plan check yet. It runs on every pull request and on main.</p>}
+        ) : <p className="mute">No plan check yet. It runs on every pull request.</p>}
         <h3>Agent files</h3>
         {!agentChecked ? <p className="mute">Not checked yet. The check runs when the onplan GitHub App sees a push to the linked repo.</p> : blocks ? <p><b>Not ready: {blocks} blocking problem{blocks === 1 ? "" : "s"}</b></p> : <p className="done">Ready for agents</p>}
         {findings.length > 0 && <ul>{findings.slice(0, 20).map((f, i) => <li key={i} className={f.level === "block" ? undefined : "mute"}><code>{f.code}</code> {f.message}</li>)}</ul>}

@@ -29,7 +29,7 @@ try {
   add(h.database === "postgres" ? "PASS" : "TODO", "Postgres connected", h.database === "postgres" ? "" : "set DATABASE_URL (local PGlite is for development only; data is lost on serverless hosts)");
   add(h.sessionSecret ? "PASS" : "TODO", "ONPLAN_SESSION_SECRET set", h.sessionSecret ? "" : "needed for sign-in in production");
   add(h.publicUrl ? "PASS" : "TODO", "ONPLAN_PUBLIC_URL set", h.publicUrl ? "" : "links and OAuth metadata use it behind a proxy");
-  add(h.ai ? "PASS" : "TODO", "ANTHROPIC_API_KEY set", h.ai ? "" : "needed for AI-written plans, PR checks and merge proposals");
+  add("PASS", "Planning AI", h.serverAi ? "onplan plans with its own AI (PLAN_WITH_SERVER_AI is on)" : "people plan with their own AI; onplan runs none");
   add(h.githubApp ? "PASS" : "TODO", "GitHub App configured", h.githubApp ? "" : "needs GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY, GITHUB_WEBHOOK_SECRET");
   add(h.secondModel ? "PASS" : "TODO", "Second outline model configured", h.secondModel ? "" : "needs ONPLAN_SECOND_MODEL, ONPLAN_SECOND_BASE_URL, ONPLAN_SECOND_API_KEY");
   add(h.githubSignIn ? "PASS" : "TODO", "Sign in with GitHub configured", h.githubSignIn ? "" : "needs GITHUB_APP_CLIENT_ID, GITHUB_APP_CLIENT_SECRET");
@@ -58,7 +58,7 @@ if (reg.status === 201) {
 
 // webhook: unsigned requests must be refused (401) when configured, 503 when not
 const wh = await fetch(`${base}/api/github`, { method: "POST", body: "{}" }).catch(() => undefined);
-add(wh?.status === 401 ? "PASS" : wh?.status === 503 ? "TODO" : "FAIL", "GitHub webhook endpoint", wh?.status === 401 ? "rejects unsigned requests" : wh?.status === 503 ? "not configured: needs the GitHub App variables and ANTHROPIC_API_KEY" : `HTTP ${wh?.status}`);
+add(wh?.status === 401 ? "PASS" : wh?.status === 503 ? "TODO" : "FAIL", "GitHub webhook endpoint", wh?.status === 401 ? "rejects unsigned requests" : wh?.status === 503 ? "not configured: needs the GitHub App variables" : `HTTP ${wh?.status}`);
 
 if (token) {
   const r = await fetch(`${base}/mcp`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) });

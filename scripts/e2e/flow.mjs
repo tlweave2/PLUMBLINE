@@ -35,10 +35,10 @@ const teamId = manage.match(/p\/(t_[^?]+)/)[1];
 const token0 = newToken();
 await req(`/api/projects/${teamId}/plan`, form({ plan: PLAN }));
 const html = await waitPage(`/p/${teamId}`, "Persistence", "a project with a plan and no planner run goes straight to Build");
-must(/aria-current="step"[^>]*>Build/.test(html) && html.includes("Your first build") && html.includes("Bearer " + token0) && html.includes("git clone http://localhost:3222/acme/app.git"), "Build view gives one command with the clone and the new token");
+must(/aria-current="step"[^>]*>Build/.test(html) && html.includes("Your first build") && html.includes("Read AGENTS.md and build the next milestone.") && html.includes("git clone http://localhost:3222/acme/app.git") && !html.includes(token0) && !html.includes("Bearer"), "Build view says what to tell any agent, with the clone and no token");
 must((await req(`/dashboard/${teamId}?msg=hi`)).headers.get("location").endsWith(`/p/${teamId}?msg=hi`), "the old project address goes to the new page");
 const token = newToken();
-must(token.startsWith("plm_") && html.includes("Persistence"), "manage page shows the plan and the one-time agent token");
+must(token.startsWith("plm_") && (await (await req(`/p/${teamId}/settings`)).text()).includes(token), "Settings shows the one-time agent token");
 must((await req("/p/t_other", {})).status === 404 && (await req("/p/t_other/settings", {})).status === 404, "someone else's project id is a 404");
 must((await fetch(B + `/api/projects/${teamId}/plan`, { ...form({ plan: "x" }), headers: { origin: "http://evil.example.com", cookie, "content-type": "application/x-www-form-urlencoded" } })).status === 403, "cross-site form post is refused");
 
@@ -61,7 +61,7 @@ const tok = await (await fetch(asm.token_endpoint, form({ grant_type: "authoriza
 // --- real MCP client using the OAuth token
 const connect = async (t, who) => { const c = new Client({ name: who, version: "1" }); await c.connect(new StreamableHTTPClientTransport(new URL(B + "/mcp"), { requestInit: { headers: { authorization: `Bearer ${t}` } } })); return c; };
 const claude = await connect(tok.access_token, "claude"); const code = await connect(token, "claude-code");
-must((await claude.listTools()).tools.map((t) => t.name).sort().join() === "claim_milestone,get_plan,log_change,raise_question,report_check", "connector sees the 4 tools");
+must((await claude.listTools()).tools.map((t) => t.name).sort().join() === "claim_milestone,get_plan,log_change,next_task,raise_question,report_check,start_plan,submit_result", "connector sees the plan tools and the planning tools");
 const gp = await claude.callTool({ name: "get_plan", arguments: {} }); must(gp.content[0].text.includes("Todo App: 0/2") && !gp.content[0].text.includes("Plan health"), "get_plan returns the AI-written plan (complete plan, so no health gaps listed)");
 must(!(await claude.callTool({ name: "claim_milestone", arguments: { milestone: "M1", author: "claude.ai" } })).isError, "Claude claims M1");
 const clash = await code.callTool({ name: "claim_milestone", arguments: { milestone: "M1", author: "claude-code" } }); must(clash.isError && clash.content[0].text.includes("claimed by claude.ai"), "Claude Code is refused M1: " + clash.content[0].text.slice(0, 60));
@@ -308,11 +308,9 @@ must(repoPage.includes("already have a repo called taken") && repoPage.includes(
 r = await req(`/api/projects/${rid}/plan-step`, form({ step: "create-repo", name: "word-counter", stop_hook: "1" }));
 must(decodeURIComponent(r.headers.get("location")).includes("Created octo-e2e/word-counter. The plan is saved in octo-e2e/word-counter and locked."), "the repo is made and the plan is locked in one press: " + decodeURIComponent(r.headers.get("location")));
 const madeWrites = (await (await fetch("http://localhost:3222/__writes")).json()).map(parseW).filter((w) => w.url.includes("octo-e2e/word-counter") || w.url.startsWith("/user/"));
-must(JSON.stringify(madeWrites.slice(-7).map((w) => `${w.method} ${w.url.replace("/repos/octo-e2e/word-counter", "")}`)) === JSON.stringify(["POST /user/repos", "PUT /user/installations/9/repositories/700", "PUT /contents/SPEC.md", "POST /git/trees", "POST /git/commits", "PATCH /git/refs/heads/main", "PUT /actions/secrets/ONPLAN_TOKEN"]), "create, give access, first commit, then the secret: " + madeWrites.map((w) => `${w.method} ${w.url}`).join(", "));
-const ownToken = newToken();
-must((await fetch(B + "/api/milestones", { headers: { authorization: `Bearer ${ownToken}` } })).status === 200, "the new agent token works");
+must(JSON.stringify(madeWrites.slice(-6).map((w) => `${w.method} ${w.url.replace("/repos/octo-e2e/word-counter", "")}`)) === JSON.stringify(["POST /user/repos", "PUT /user/installations/9/repositories/700", "PUT /contents/SPEC.md", "POST /git/trees", "POST /git/commits", "PATCH /git/refs/heads/main"]), "create, give access, first commit, and no secret: " + madeWrites.map((w) => `${w.method} ${w.url}`).join(", "));
 const builtPage = await (await req(`/p/${rid}`)).text();
-must(/aria-current="step"[^>]*>Build/.test(builtPage) && builtPage.includes(ownToken) && !builtPage.includes("One step by hand"), "the project is at Build, with the token shown once and no secret to add by hand");
+must(/aria-current="step"[^>]*>Build/.test(builtPage) && builtPage.includes("Read AGENTS.md and build the next milestone.") && !/plm_|Bearer|One step by hand/.test(builtPage), "the project is at Build, with no token and no secret to add by hand");
 
 // an old plan without a Design section keeps working and shows a prompt to add one
 r = await req(`/api/projects/${qid}/source-setting`, form({ source: "hosted" }));

@@ -19,7 +19,23 @@ export interface PlanBackend {
   reportCheck?(report: { milestone: string; command: string; passed: boolean; outputTail: string }): Promise<void>;
 }
 
+export interface PlanningReply {
+  text: string;
+  structured: Record<string, unknown>;
+  isError?: boolean;
+  images?: { data: string; mediaType: string }[];
+}
+
+/** Planning with the caller's own model. The host keeps the plan and checks each answer; the caller does the thinking. */
+export interface PlanningBackend {
+  start(idea: string, newProject: boolean): Promise<PlanningReply>;
+  next(): Promise<PlanningReply>;
+  submit(taskId: string, result: string): Promise<PlanningReply>;
+}
+
 export interface ServerOptions {
+  /** Hosted projects, signed-in connections only. When absent, the planning tools and prompt are not offered. */
+  planning?: PlanningBackend;
   /** Used when a tool call doesn't say who is calling. */
   defaultAuthor: string;
   now?: () => Date;
@@ -164,5 +180,68 @@ export function createServer(backend: PlanBackend, opts: ServerOptions): McpServ
     );
   }
 
+  if (opts.planning) addPlanning(server, opts.planning);
+
   return server;
+}
+
+const reply = (r: PlanningReply) => ({
+  content: [{ type: "text" as const, text: r.text }, ...(r.images ?? []).map((i) => ({ type: "image" as const, data: i.data, mimeType: i.mediaType }))],
+  structuredContent: r.structured,
+  ...(r.isError ? { isError: true } : {}),
+});
+
+/** What the "Plan with onplan" prompt says. */
+export const planPrompt = (idea?: string) => `Plan a build with onplan. You do the thinking; onplan keeps the plan and checks every answer.
+
+1. ${idea?.trim() ? `Call start_plan with this idea, in my words:
+
+${idea.trim()}
+` : "Ask me what I'm building and for whom, if I haven't said. Then call start_plan with my idea in my own words. If a plan is already going, skip this and call next_task."}
+2. Call next_task. Do exactly what its instructions ask, using only what they contain, and call submit_result with the task_id and your whole answer.
+3. If submit_result lists problems, fix all of them and submit the whole answer again. Don't invent an answer to get past a check: where the plan leaves something open, mark it open. onplan turns it into a question.
+4. Repeat 2 and 3 until onplan says it's my turn. Then stop, give me the link and tell me what to do there. Never answer my questions for me.
+5. When I say I'm done, go back to 2. Stop when onplan says the plan is finished, and give me the link to the Repo step.
+
+Keep what you tell me short: which step you're on, not the JSON.`;
+
+function addPlanning(server: McpServer, planning: PlanningBackend): void {
+  server.registerTool(
+    "start_plan",
+    {
+      title: "Start a plan",
+      description: "Start planning a new build from the person's idea. You write the plan step by step with next_task and submit_result; onplan checks each step. Pass the idea in the person's own words.",
+      inputSchema: {
+        idea: z.string().trim().min(1).max(20_000).describe("What the person is building and for whom, in their words"),
+        new_project: z.boolean().default(false).describe("Only when this project already has a plan and the person asked for another one: makes a new project"),
+      },
+    },
+    async ({ idea, new_project }) => reply(await planning.start(idea, new_project ?? false)),
+  );
+  server.registerTool(
+    "next_task",
+    {
+      title: "Get the next planning step",
+      description: "Returns one planning step with its full instructions and the catalog slots to fill, or says that it's the person's turn, or that the plan is finished. Call after start_plan, after each accepted submit_result, and when the person says they've answered.",
+      inputSchema: {},
+    },
+    async () => reply(await planning.next()),
+  );
+  server.registerTool(
+    "submit_result",
+    {
+      title: "Submit a planning step",
+      description: "Send your answer to the current planning step. onplan checks it. If something is wrong it lists every problem and the plan doesn't move: fix them and submit the whole answer again.",
+      inputSchema: {
+        task_id: z.string().min(1).max(100).describe("The task_id from next_task"),
+        result: z.union([z.string(), z.record(z.string(), z.unknown())]).describe("Your whole answer: the JSON the instructions ask for"),
+      },
+    },
+    async ({ task_id, result }) => reply(await planning.submit(task_id, typeof result === "string" ? result : JSON.stringify(result))),
+  );
+  server.registerPrompt(
+    "plan_with_onplan",
+    { title: "Plan with onplan", description: "Turn an idea into a build plan, step by step, with onplan checking each step", argsSchema: { idea: z.string().optional().describe("What you're building, and for whom") } },
+    ({ idea }) => ({ messages: [{ role: "user" as const, content: { type: "text" as const, text: planPrompt(idea) } }] }),
+  );
 }

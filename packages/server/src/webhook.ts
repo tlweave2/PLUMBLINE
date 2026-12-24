@@ -8,13 +8,15 @@ import { changedAgentFiles, runAgentCheck, newBlockFindings, renderAgentSection 
 import { recordLesson, markPlanLockMerged } from "./plansession.js";
 import { adoptReplanRun } from "./planrun.js";
 import { enqueueJob } from "./jobs.js";
+import { handleCheckRun } from "./checkruns.js";
 import { runUrlChecks } from "./milestones.js";
 import { meteredLlm, overBudget } from "./usage.js";
 
 export interface WebhookDeps {
   secret: string;
   baseUrl: string;
-  llm: Llm;
+  /** Only when the operator runs a model. Without one, onplan checks what code can tell. */
+  llm?: Llm;
   /** Build a GitHub client for an installation id. */
   github: (installationId: number) => GithubApi;
 }
@@ -77,6 +79,8 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
     }
   }
 
+  if (event === "check_run") return handleCheckRun(hub, p, deps);
+
   if (event !== "pull_request") return json(200, { ignored: event });
   const merged = p.action === "closed" && p.pull_request?.merged === true;
   // onplan's own plan pull requests come from the App, which GitHub calls a bot: record the merge before bots are ignored.
@@ -135,13 +139,13 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
     }
     return json(200, { merged: true, ...(locked ? { planLocked: true } : {}), ...r, ...(urlChecks.length ? { urlChecks: urlChecks.length } : {}) });
   }
-  if (await overBudget(hub, team.id)) {
+  if (deps.llm && (await overBudget(hub, team.id))) {
     await hub.event(team.id, "drift_budget_skipped");
     return json(200, { skipped: "budget" });
   }
   let result;
   try {
-    result = await checkDrift(meteredLlm(hub, team.id, "drift", deps.llm), plan, pr);
+    result = await checkDrift(deps.llm && meteredLlm(hub, team.id, "drift", deps.llm), plan, pr);
   } catch (e: any) {
     await hub.event(team.id, "drift_error", { message: String(e?.message ?? e).slice(0, 200) });
     return json(200, { error: "model unavailable; no check run" }); // advisory: fail open, never retry-storm GitHub

@@ -47,15 +47,18 @@ test("an agent token never shows on another project's Build view or Settings", a
 test("an agent token shows once on its own project", async ({ page }) => {
   await signUp(page);
   const id = await planned(page, "Counter");
-  for (const path of [`/p/${id}`, `/p/${id}/settings`]) {
-    await page.goto(BASE + path);
-    const { token } = await newToken(page);
-    expect(token).toMatch(/^plm_/);
-    await expect.poll(async () => (await flash(page)).length, { message: "the cookie is cleared once the token is on the page" }).toBe(0);
-    await page.goto(BASE + path);
-    expect(await seenToken(page), path).toBeUndefined();
-    await expect(page.getByRole("button", { name: "Create a new agent token" })).toBeVisible();
-  }
+  const settings = `${BASE}/p/${id}/settings`;
+  await page.goto(settings);
+  const { token } = await newToken(page);
+  expect(token).toMatch(/^plm_/);
+  await expect.poll(async () => (await flash(page)).length, { message: "the cookie is cleared once the token is on the page" }).toBe(0);
+  await page.goto(settings);
+  expect(await seenToken(page)).toBeUndefined();
+  await expect(page.getByRole("button", { name: "Create a new agent token" })).toBeVisible();
+  // The Build view neither shows a token nor makes one.
+  await page.goto(`${BASE}/p/${id}`);
+  expect(await seenToken(page)).toBeUndefined();
+  await expect(page.getByRole("button", { name: "Create a new agent token" })).toHaveCount(0);
 });
 
 test("the project page says when an older plan pull request was merged", async ({ page }) => {

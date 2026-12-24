@@ -24,10 +24,15 @@ export class DbStore implements RunStore {
   /** The last save of each file. Saves use a connection pool, so an older one could otherwise land after a newer one. */
   private last = new Map<string, Promise<void>>();
 
-  constructor(public readonly db: Db, public readonly teamId: string, public readonly runId: string) {}
+  /** With `hold`, writes wait in memory until flush(), so work that fails halfway saves nothing. */
+  private held?: Map<string, () => Promise<void>>;
 
-  static async open(db: Db, teamId: string, runId: string): Promise<DbStore> {
-    const store = new DbStore(db, teamId, runId);
+  constructor(public readonly db: Db, public readonly teamId: string, public readonly runId: string, opts: { hold?: boolean } = {}) {
+    if (opts.hold) this.held = new Map();
+  }
+
+  static async open(db: Db, teamId: string, runId: string, opts: { hold?: boolean } = {}): Promise<DbStore> {
+    const store = new DbStore(db, teamId, runId, opts);
     const rows = await db.query(`select path, body from plan_run_files where team_id = $1 and run_id = $2`, [teamId, runId]);
     for (const r of rows) store.files.set(r.path, r.body);
     return store;
@@ -47,6 +52,11 @@ export class DbStore implements RunStore {
         [this.teamId, this.runId, rel, text, iso(new Date())],
       )
       .then(() => undefined);
+    if (this.held) this.held.set(rel, save);
+    else this.queue(rel, save);
+  }
+
+  private queue(rel: string, save: () => Promise<void>): void {
     const before = this.last.get(rel);
     const p = before ? before.then(save, save) : save();
     this.last.set(rel, p);
@@ -63,6 +73,11 @@ export class DbStore implements RunStore {
   }
 
   async flush(): Promise<void> {
+    if (this.held) {
+      const held = [...this.held];
+      this.held.clear();
+      for (const [rel, save] of held) this.queue(rel, save);
+    }
     while (this.pending.length) {
       const batch = this.pending;
       this.pending = [];

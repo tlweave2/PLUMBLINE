@@ -39,8 +39,9 @@ The page is `/p/[id]`. It shows the one step the project is on, with a bar for a
 - **Check** (`intent_answer`): the summary and every example from `intent/intent-draft.json`, already marked right. The person changes what's wrong.
 - **Choices** (`answer`): the questions for the person, in sets numbered from 1, at most about 15 per plan. Building details (tests, fakes, wrappers, CSS sizes, build steps) are in `rounds/NN/builder.json`: onplan takes its best pick, writes it as a decision marked "Decided by onplan." and never shows it here (DEC-99). Every choice from `rounds/NN/choices.json` arrives with an answer picked. Stack, hosting, users, look and cost choices need one tick, "Confirm these". The rest can be changed or left. "What onplan assumed" lists the requirements catalog's answers the draft took.
 - **Look** (`preview_answer`): rough layouts and example output from `preview/preview.json`.
+- **Plan with any AI** (`intent`, `draft`, `sort`, `outline`, `preview`, when onplan's own AI is off, which is the default): each model call becomes a task in `plan_tasks`. The person's AI answers it through `next_task` and `submit_result`, or by copy and paste. The engine checks the answer before it is saved (DEC-100).
 - **Repo** (`done`, `stopped`): the final files, then where the code lives. onplan makes a private repo with the person's GitHub sign-in, or uses one they have, and gives the GitHub App access. A repo with no commits gets the plan as its first commits and is locked at once; any other repo gets one pull request and is locked when it's merged (DEC-96). What is saved: the `final/` files, a `BUILD.md` made by code (`buildMdFromPlanFiles` in `packages/core`) and `.github/workflows/onplan.yml`. A step whose Check line has no runnable command is a blocking gap when locking.
-- **Build** (locked): one command for the agent, the next milestone, every milestone's last result, drift, proposed plan changes and claims.
+- **Build** (locked): what to say to any agent ("Read AGENTS.md and build the next milestone."), the next milestone, every milestone's last result, drift, proposed plan changes and claims. No token (DEC-100).
 
 Everything else is on `/p/[id]/settings`: agent tokens, other agents, people, digest, GitHub, deploy source, BUILD.md by hand, changing a decision, the AI review and deleting the project (DEC-97).
 
@@ -71,7 +72,7 @@ Proposed catalog questions from a finished run are stored as `catalog-additions.
 
 The plan never changes silently. `npm run plan -- --replan` takes blocked notes, plan-side disagreements and (with `--recheck`) newer catalog questions through the same choices flow; the outlines then re-read only the steps that changed, and the result goes in by pull request with dated DECs.
 
-To run it on every pull request, copy `templates/agent-files/files/plan-check.yml.tmpl` to `.github/workflows/plan-check.yml` in the repo being built. The action runs `npm run plan -- --check --json` and posts the result to `POST /api/plan-check` with the project's agent token, so drift is reported back to the site as well as failing the job (DEC-82).
+To run it on every pull request, copy `templates/agent-files/files/plan-check.yml.tmpl` to `.github/workflows/plan-check.yml` in the repo being built. The action runs `npm run plan -- --check --json` and writes the result as annotations, which the onplan GitHub App reads.
 
 ## Work orders and the Stop hook
 
@@ -86,7 +87,7 @@ Milestones are done only when their check passed and their Design items exist. T
 - `GET /api/milestones` (agent token) lists open milestones with `id`, `title` and `check`.
 - `POST /api/milestone-check` (agent token) accepts `{ repo, commit, results: [{ milestone, passed, outputTail }] }` for the project's linked repo, refuses a commit that is not on the default branch when the GitHub App is installed, calls `setMilestoneCheck` on the hosted plan, stores a failing output tail (last 2000 characters), and when `milestoneMissing` is empty ticks the milestone, releases its claims, logs `Check passed for MN at <short sha>` and records an event.
 - URL checks (`http(s)` checks) run after each merge webhook and from the project page's "Run URL checks" button, with a 20 second timeout and the same localhost/private-address refusal as Coolify URLs; 2xx passes.
-- The workflow template's `milestone-checks` job runs on pushes to the default branch: it reads `/api/milestones`, runs each command check with a 10 minute timeout and posts the results to `/api/milestone-check`. The pull-request `plan-check` job stays.
+- The workflow template needs no token (DEC-100). Its `onplan milestone checks` job runs on pushes to the default branch: it reads the open milestones from BUILD.md and runs each command check with a 10 minute timeout. Its `onplan plan check` job runs `--check` on pull requests. Both write their results as annotations; GitHub sends `check_run` and the GitHub App reads them. The two routes above stay for repos locked earlier and for other CI.
 - The project page shows each milestone's last result and date (and the failing output tail), and `get_plan`'s Next line and `log_change`'s Still left line include the last failing output tail for the next milestone.
 
 ## The gap catalog and how it learns

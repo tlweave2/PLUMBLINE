@@ -1,7 +1,7 @@
 import path from "node:path";
 import crypto from "node:crypto";
 import { PlanConfig, validateConfig } from "./config.js";
-import { CallImage, ModelCallError, ModelClient, NeedsManualAnswer, anthropicClient, manualClient } from "./models.js";
+import { AnswerRejected, CallImage, ModelCallError, ModelClient, NeedsManualAnswer, anthropicClient, manualClient } from "./models.js";
 import { Prompt, loadPrompt, loadTemplateFile } from "./prompts.js";
 import { extractJson } from "./json.js";
 import { Catalog, CatalogAddition, loadCatalog, normalise, questionsFor } from "./catalog.js";
@@ -289,7 +289,7 @@ export class PlanRun {
     return this.prompts.get(name)!;
   }
 
-  private async call(name: PromptName, modelId: string, user: string, suffix = "", images?: CallImage[]): Promise<string> {
+  private async call(name: PromptName, modelId: string, user: string, suffix = "", images?: CallImage[], opts: { slots?: string[]; check?: (raw: string) => string[] } = {}): Promise<string> {
     const pr = this.prompt(name);
     const callId = `r${this.state.round}-${name}-${modelId}${suffix}`;
     const rec = `calls/${callId}.json`;
@@ -304,7 +304,7 @@ export class PlanRun {
     const u = (this.state.usage[modelId] ??= { calls: 0, input: 0, output: 0, estimated: 0 });
     let result;
     try {
-      result = await client.call({ callId, system: pr.text, user, ...(images?.length ? { images } : {}) });
+      result = await client.call({ callId, system: pr.text, user, ...(images?.length ? { images } : {}), ...(opts.slots?.length ? { slots: opts.slots } : {}) });
     } catch (e) {
       if (e instanceof ModelCallError && e.usage) {
         u.calls += 1;
@@ -316,6 +316,10 @@ export class PlanRun {
       throw e;
     }
     const response = result.text;
+    if (client.relay) {
+      const errors = opts.check?.(response) ?? [];
+      if (errors.length) throw new AnswerRejected(name, errors);
+    }
     u.calls += 1;
     if (result.usage) {
       u.input += result.usage.input;
@@ -327,13 +331,27 @@ export class PlanRun {
     }
     this.write(rec, j({ callId, prompt: pr.file, promptSha256: pr.sha256, model: client.spec, userSha256: sha(user), user, ...(images?.length ? { images: images.map((im) => ({ path: im.path, mediaType: im.mediaType, sha256: im.sha256 })) } : {}), response, usage: result.usage ?? null, at: new Date().toISOString() }));
     this.save(); // the page shows the spend after every call
-    await this.flush();
+    // A relayed answer is saved together with what the plan makes of it, so one that breaks later on leaves no trace.
+    if (!client.relay) await this.flush();
     return response;
   }
 
   /** Call, parse JSON, validate; on a validation failure retry once with the errors appended. */
-  private async callJson<T>(name: PromptName, modelId: string, user: string, validate: (x: unknown) => string[], images?: CallImage[]): Promise<T> {
-    let raw = await this.call(name, modelId, user, "", images);
+  private async callJson<T>(name: PromptName, modelId: string, user: string, validate: (x: unknown) => string[], images?: CallImage[], slots?: string[]): Promise<T> {
+    const check = (text: string): string[] => {
+      let x: unknown;
+      try {
+        x = extractJson(text);
+      } catch (e) {
+        return [(e as Error).message];
+      }
+      try {
+        return validate(x);
+      } catch {
+        return ["The JSON doesn't have the shape the instructions ask for. Compare every key and list with the \"Return JSON only\" part."];
+      }
+    };
+    let raw = await this.call(name, modelId, user, "", images, { slots, check });
     let parsed: unknown;
     let errs: string[];
     try {
@@ -470,6 +488,7 @@ export class PlanRun {
       const pv = await this.callJson<Preview>("preview", this.deps.config.drafter, this.fullPlanText(files), (x) => {
         const errs: string[] = [];
         if (!Array.isArray((x as Preview)?.previews)) errs.push('"previews" must be a list.');
+        else (x as Preview).previews.forEach((p, i) => { if (typeof p?.example !== "string" || typeof p?.output !== "string") errs.push(`previews[${i}] needs "example" and "output", both text.`); });
         const screens = (x as Preview)?.screens;
         errs.push(...validateScreens(screens));
         if (wantsScreens && (!Array.isArray(screens) || !screens.length)) errs.push('"screens" must list each main screen for web, mobile and game builds.');
@@ -579,7 +598,7 @@ export class PlanRun {
       }
       return errs;
     };
-    const d = await this.callJson<Draft>(name, this.deps.config.drafter, user, validate);
+    const d = await this.callJson<Draft>(name, this.deps.config.drafter, user, validate, undefined, mustAnswer);
     if (intake) {
       const answers = { ...intakeQuestionAnswers(intake.form), ...intakeRequirementAnswers(intake.form) };
       const uiTypes = this.state.source.buildTypes.some((t) => ["web", "mobile", "game"].includes(t));
@@ -844,7 +863,7 @@ export class PlanRun {
         this.write(rel, j(o));
       } catch (e) {
         if (e instanceof NeedsManualAnswer) waits.push(e);
-        else if (e instanceof BudgetReached || (e as { stopsPlan?: boolean }).stopsPlan) throw e;
+        else if (e instanceof BudgetReached || e instanceof AnswerRejected || (e as { stopsPlan?: boolean }).stopsPlan) throw e;
         else await this.outlinerFailed(id, e); // a second opinion; the plan goes on without it
       }
     }
@@ -915,7 +934,7 @@ export class PlanRun {
       .filter((r) => r.round > 0)
       .flatMap((r) => (this.exists(`${this.roundDir(r.round)}/items.json`) ? (JSON.parse(this.read(`${this.roundDir(r.round)}/items.json`)) as Item[]) : []))
       .filter((i) => i.source === "guess" || i.source === "missing");
-    if (leftovers.length) {
+    if (leftovers.length && this.deps.config.generalize !== false) {
       try {
         const all = [...this.catalog.common.map((q) => `- common/${q.id}: ${q.question}`), ...Object.entries(this.catalog.types).flatMap(([t, qs]) => qs.map((q) => `- ${t}/${q.id}: ${q.question}`))];
         const user = `## Build types\n${this.state.source.buildTypes.join(", ") || "none"}\n\n## Catalog\n${all.join("\n")}\n\n## Raised items\n${leftovers.map((i) => `- ${i.text}`).join("\n")}`;

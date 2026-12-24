@@ -163,7 +163,7 @@ test("full connector flow as Claude does it: 401 challenge, discovery, register,
   const init = await mcp(access, { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "claude", version: "1" } } });
   assert.equal(init.status, 200);
   const list: any = await (await mcp(access, { jsonrpc: "2.0", id: 2, method: "tools/list" })).json();
-  assert.deepEqual(list.result.tools.map((t: any) => t.name).sort(), ["claim_milestone", "get_plan", "log_change", "raise_question", "report_check"]);
+  assert.deepEqual(list.result.tools.map((t: any) => t.name).sort(), ["claim_milestone", "get_plan", "log_change", "next_task", "raise_question", "report_check", "start_plan", "submit_result"]);
   const got: any = await (await mcp(access, { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "get_plan", arguments: {} } })).json();
   assert.match(got.result.content[0].text, /Todo: 0\/2 milestones/);
   assert.equal((await mcp("plmat_forged", { jsonrpc: "2.0", id: 4, method: "tools/list" })).status, 401);

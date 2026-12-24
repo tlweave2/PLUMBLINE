@@ -183,9 +183,27 @@ export async function tokenEndpoint(hub: Hub, form: URLSearchParams, basicAuth?:
   return err(400, "unsupported_grant_type");
 }
 
+/** A signed-in connector: who connected it, and the one project it works on. */
+export interface Connection {
+  team: Team;
+  userId: string;
+  clientId: string;
+}
+
+export async function connectionFor(hub: Hub, token: string): Promise<Connection | undefined> {
+  const rows = await hub.db.query(`select team_id, user_id, client_id from oauth_tokens where token_hash = $1 and kind = 'access' and revoked = 0 and expires_at > $2`, [sha(token), iso(hub.now())]);
+  const team = rows[0] ? await hub.teamById(rows[0].team_id) : undefined;
+  return team ? { team, userId: rows[0].user_id, clientId: rows[0].client_id } : undefined;
+}
+
 export async function verifyAccessToken(hub: Hub, token: string): Promise<Team | undefined> {
-  const rows = await hub.db.query(`select team_id from oauth_tokens where token_hash = $1 and kind = 'access' and revoked = 0 and expires_at > $2`, [sha(token), iso(hub.now())]);
-  return rows[0] ? hub.teamById(rows[0].team_id) : undefined;
+  return (await connectionFor(hub, token))?.team;
+}
+
+/** The connection now works on another project of the same person: one it just made for them. */
+export async function moveConnection(hub: Hub, c: Connection, teamId: string): Promise<void> {
+  if (!(await isMember(hub, c.userId, teamId))) throw new Error("You are not a member of that project");
+  await hub.db.query(`update oauth_tokens set team_id = $4 where client_id = $1 and user_id = $2 and team_id = $3 and revoked = 0`, [c.clientId, c.userId, c.team.id, teamId]);
 }
 
 export async function revokeToken(hub: Hub, token: string): Promise<void> {

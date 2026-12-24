@@ -1,6 +1,7 @@
-import { activeJob, createDbStore, enqueueJob, saveRunMeta, saveUpload, uploadPath, validateUploads, type Hub, type Team } from "@onplan/server";
+import { activeJob, createDbStore, enqueueJob, runPlanStartJob, saveRunMeta, serverAiOn, saveUpload, uploadPath, validateUploads, type Hub, type Team } from "@onplan/server";
 import { normaliseIntake, type IntakeForm } from "@onplan/planner";
 import { rateLimit } from "./ratelimit";
+import { githubFor } from "./services";
 
 /** A form post as text fields plus the images sent with it. */
 export async function readPlanForm(req: Request): Promise<{ f: URLSearchParams; files: File[] }> {
@@ -14,9 +15,8 @@ export async function readPlanForm(req: Request): Promise<{ f: URLSearchParams; 
   return { f, files };
 }
 
-/** Start the planner on a project. Throws an Error written for the page when it can't. */
+/** Start the planner on a project: a background job when onplan's own AI plans, else straight to the first step for the person's AI. Throws an Error written for the page when it can't. */
 export async function startPlan(hub: Hub, team: Team, p: { idea: string; useRepo: boolean; f: URLSearchParams; files: File[] }) {
-  if (!process.env.ANTHROPIC_API_KEY) throw new Error("AI plan generation needs ANTHROPIC_API_KEY on the server.");
   if (!p.idea && !p.useRepo) throw new Error("Write the idea first.");
   if (p.useRepo && !team.repo) throw new Error("Link a GitHub repo first.");
   if (await activeJob(hub, team.id)) throw new Error("A plan step is already running for this project.");
@@ -41,7 +41,9 @@ export async function startPlan(hub: Hub, team: Team, p: { idea: string; useRepo
   try {
     for (const u of uploads) await saveUpload(hub, team.id, store.runId, u);
     intake.look.images = uploads.map((u) => uploadPath(u.sha256));
-    return await enqueueJob(hub, team.id, "plan-run", { start: true, runId: store.runId, idea: p.idea, useRepo: p.useRepo, intake });
+    const payload = { start: true, runId: store.runId, idea: p.idea, useRepo: p.useRepo, intake };
+    if (serverAiOn()) return await enqueueJob(hub, team.id, "plan-run", payload);
+    await runPlanStartJob(hub, team.id, payload, { github: githubFor(team) });
   } catch (e) {
     await saveRunMeta(hub.db, team.id, store.runId, { phase: "intent", round: 0, spentUsd: 0, status: "archived" }).catch(() => {});
     throw e;

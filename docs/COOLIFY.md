@@ -26,7 +26,8 @@ Variable names use the `ONPLAN_` prefix. The old `PLUMBLINE_` names are still re
 | `ONPLAN_PUBLIC_URL` | required | `https://onplan.dev` (no trailing slash) |
 | `ONPLAN_SESSION_SECRET` | required | Generate once with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
 | `ONPLAN_OPEN_TEAMS` | optional | Leave unset in production; `1` allows anonymous `POST /api/teams` for scripts and local tests |
-| `ANTHROPIC_API_KEY` | required for AI features | Anthropic Console → API keys |
+| `PLAN_WITH_SERVER_AI` | optional | `true` lets onplan plan and check pull requests with its own AI, at your cost; needs `ANTHROPIC_API_KEY`. Leave unset and people plan with their own AI |
+| `ANTHROPIC_API_KEY` | optional | Anthropic Console → API keys; used only when `PLAN_WITH_SERVER_AI` is `true` |
 | `DEEPSEEK_API_KEY` | optional | DeepSeek console → API keys; second outline model |
 | `ONPLAN_MODEL` | optional | Small Claude model for the first pass and PR checks, e.g. `claude-haiku-5-5` |
 | `ONPLAN_PLAN_MODEL` | optional | Model that writes and checks plans (Q6), e.g. `claude-sonnet-5-6` |
