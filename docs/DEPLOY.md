@@ -82,7 +82,7 @@ Required for production:
 | `ONPLAN_SECOND_BASE_URL` | `https://api.deepseek.com/anthropic` (second outline model endpoint, Q7) |
 | `ONPLAN_SECOND_API_KEY` | The same DeepSeek key as `DEEPSEEK_API_KEY` |
 | `ONPLAN_SECOND_MODEL` | `deepseek-chat` |
-| `ONPLAN_PLAN_MAX_ROUNDS` | Optional; maximum outline rounds for one website plan run (default 4) |
+| `ONPLAN_PLAN_MAX_ROUNDS` | Optional; maximum outline rounds for one website plan run (default 2) |
 | `ONPLAN_PLAN_RUN_BUDGET_USD` | Optional; AI spend limit for one website plan run in US dollars (default 20) |
 | `ONPLAN_PROJECT_BUDGET_USD` | Optional; monthly AI spend limit per project in US dollars (default 25) |
 | `ONPLAN_PRICES` | Optional JSON price overrides per million tokens per model |

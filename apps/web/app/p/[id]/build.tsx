@@ -1,3 +1,4 @@
+import { ItemId, Text } from "../../../components/text";
 import { cookies } from "next/headers";
 import { buildStarted, latestAgentReports, latestJob, type Team } from "@onplan/server";
 import { checkCommand, designProgress, isFixable, nextWork, progress } from "@onplan/core";
@@ -83,7 +84,7 @@ export async function Build({ team, q }: { team: Team; q: { msg?: string; err?: 
           <h3>{work.milestone.id} {work.milestone.title}</h3>
           {work.milestone.doneWhen && <p>Done when {work.milestone.doneWhen}</p>}
           <p>Check: {work.check ? <code>{work.check}</code> : "none set"}</p>
-          {work.decisions.length > 0 && <><p>Decisions it depends on:</p><ul>{work.decisions.map((d) => <li key={d.id}><b>{d.id}</b> {d.text}</li>)}</ul></>}
+          {work.decisions.length > 0 && <><p>Decisions it depends on:</p><ul>{work.decisions.map((d) => <li key={d.id}><ItemId id={d.id} /><Text>{d.text}</Text></li>)}</ul></>}
         </div>
       ) : <p className="done">Every milestone is done.</p>}
 
@@ -110,7 +111,7 @@ export async function Build({ team, q }: { team: Team; q: { msg?: string; err?: 
           </div>
         </>
       )}
-      {design.length > 0 && <details className="card"><summary>Design: {design.filter((d) => d.built).length} of {design.length} items built</summary><ul>{design.map((d) => <li key={d.id}><b>{d.id}</b> {d.text} <span className={d.built ? "done" : "mute"}>{d.built ? "built" : "not built"}</span></li>)}</ul></details>}
+      {design.length > 0 && <details className="card"><summary>Design: {design.filter((d) => d.built).length} of {design.length} items built</summary><ul>{design.map((d) => <li key={d.id}><ItemId id={d.id} /><Text>{d.text}</Text> <span className={d.built ? "done" : "mute"}>{d.built ? "built" : "not built"}</span></li>)}</ul></details>}
       {plan && design.length === 0 && <p style={{ color: "var(--warn)" }}>This plan has no Design section yet. Add a <code>## Design</code> section with numbered <code>S1</code>, <code>S2</code>... items in <a href={`/p/${id}/settings#plan`}>Settings</a> so checks can follow it.</p>}
 
       <h2>Drift</h2>

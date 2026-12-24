@@ -26,6 +26,13 @@ export interface CallResult {
   usage?: { input: number; output: number };
 }
 
+/** A call that failed after the model had already answered: its tokens still cost money. */
+export class ModelCallError extends Error {
+  constructor(message: string, public usage?: { input: number; output: number }) {
+    super(message);
+  }
+}
+
 export interface CallImage {
   /** Where the image came from (a file path on the CLI, or upload:<sha256> on the website). */
   path: string;
@@ -83,11 +90,12 @@ export function anthropicClient(spec: ModelSpec, apiKey: string): ModelClient {
       } else {
         message = await client.messages.stream(params).finalMessage();
       }
-      if (message.stop_reason === "refusal") throw new Error(`${spec.id} declined the request (${message.stop_details?.category ?? "no category"})`);
-      if (message.stop_reason === "max_tokens") throw new Error(`${spec.id} ran out of output tokens; raise maxTokens for it in the config`);
-      const text = (message.content ?? []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
       const u = message.usage ?? {};
-      return { text, usage: { input: (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), output: u.output_tokens ?? 0 } };
+      const usage = { input: (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), output: u.output_tokens ?? 0 };
+      if (message.stop_reason === "refusal") throw new ModelCallError(`${spec.id} declined the request (${message.stop_details?.category ?? "no category"})`, usage);
+      if (message.stop_reason === "max_tokens") throw new ModelCallError(`${spec.id} ran out of output tokens`, usage);
+      const text = (message.content ?? []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
+      return { text, usage };
     },
   };
 }

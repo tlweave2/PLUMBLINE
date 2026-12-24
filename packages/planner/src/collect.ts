@@ -1,6 +1,7 @@
 import { normalise } from "./catalog.js";
 import type { Finding } from "./lint.js";
 import type { Step } from "./planfiles.js";
+import type { Audience } from "./audience.js";
 
 /** One outliner's reading of the plan (the shape the outline prompt asks for). */
 export interface Outline {
@@ -14,9 +15,9 @@ export interface Outline {
     routes_or_commands?: string[];
     interfaces?: { name: string; signature?: string }[];
     tests?: { file: string; asserts?: string }[];
-    guesses?: { what: string; assumed?: string }[];
+    guesses?: { what: string; assumed?: string; for?: string }[];
   }[];
-  missing?: { where?: string; question: string }[];
+  missing?: { where?: string; question: string; for?: string }[];
   /** Whether this reading of the plan produces each confirmed example's result. */
   examples?: { id: string; satisfied: boolean; output?: string; why?: string }[];
 }
@@ -31,8 +32,12 @@ export interface Item {
   /** Topic hint for intake/change items (stack, hosting, users, look, data, cost, other). */
   topic?: string;
   text: string;
+  /** Who the outliner says would settle it. */
+  audience?: Audience;
+  /** Only the person can know the answer, such as their legal name. */
+  personal?: boolean;
   /** The catalog's pre-picked answer to this question. */
-  recommended?: { decision: string; reason: string };
+  recommended?: { decision: string; reason: string; value?: string };
 }
 
 export function validateOutline(o: unknown): string[] {
@@ -55,6 +60,7 @@ const ifName = (s: string) => {
   const words = s.trim().split(/\s+/);
   return (words[words.length - 1] ?? s).replace(/[()]/g, "").replace(/^.*[\\/]/, "").toLowerCase();
 };
+const audience = (x: string | undefined) => (x === "user" || x === "builder" ? { audience: x as Audience } : {});
 const norm = (s: string) => s.trim().replace(/\s+/g, " ");
 
 export interface CollectInput {
@@ -74,9 +80,9 @@ export function collectItems(input: CollectInput): { items: Item[]; dismissedHit
   for (const id of ids) {
     const o = input.outlines[id];
     for (const s of o.steps ?? []) {
-      for (const g of s.guesses ?? []) add({ source: "guess", models: [id], step: s.step, text: `${norm(g.what)}${g.assumed ? ` (assumed: ${norm(g.assumed)})` : ""}` });
+      for (const g of s.guesses ?? []) add({ source: "guess", models: [id], step: s.step, text: `${norm(g.what)}${g.assumed ? ` (assumed: ${norm(g.assumed)})` : ""}`, ...audience(g.for) });
     }
-    for (const m of o.missing ?? []) add({ source: "missing", models: [id], step: stepFrom(m.where), text: `${m.where ? `${norm(m.where)}: ` : ""}${norm(m.question)}` });
+    for (const m of o.missing ?? []) add({ source: "missing", models: [id], step: stepFrom(m.where), text: `${m.where ? `${norm(m.where)}: ` : ""}${norm(m.question)}`, ...audience(m.for) });
   }
 
   // Confirmed examples a reading of the plan wouldn't satisfy, or that the readers disagree on.
@@ -137,7 +143,10 @@ export function collectItems(input: CollectInput): { items: Item[]; dismissedHit
       continue;
     }
     const prev = merged.get(key);
-    if (prev) prev.models = [...new Set([...prev.models, ...r.models])];
+    if (prev) {
+      prev.models = [...new Set([...prev.models, ...r.models])];
+      if (r.audience === "user") prev.audience = "user";
+    }
     else merged.set(key, { ...r, models: [...r.models] });
   }
   const items = [...merged.values()].map((r, i) => ({ id: `I${i + 1}`, ...r }));

@@ -54,7 +54,7 @@ const PLANNER_DECISIONS = `# demo build decisions
 
 None.
 `;
-const PLANNER_INTENT = JSON.stringify({ playback: { for_whom: "Writers", problem: "Knowing a file's length", flows: ["Count the words in a file"], out_of_scope: ["Counting lines"], assumptions: ["Words are split on whitespace", "Output goes to stdout", "Files are UTF-8"] }, examples: [1, 2, 3].map((n) => ({ id: `E${n}`, flow: "Count the words in a file", kind: n === 3 ? "error" : "normal", given: `file ${n}`, then: `words: ${n}` })) });
+const PLANNER_INTENT = JSON.stringify({ playback: { for_whom: "Writers", problem: "Knowing a file's length", flows: ["Count the words in a file"], out_of_scope: ["Counting lines"], assumptions: ["Words are split on whitespace (which is my guess)., when a file has any", "The count goes to `stdout` (DEC-13, R1–R12)", "Files are UTF-8"] }, examples: [1, 2, 3].map((n) => ({ id: `E${n}`, flow: "Count the words in a file", kind: n === 3 ? "error" : "normal", given: n === 2 ? "'Drink  water' and 'Drink water'" : `file ${n}`, then: `words: ${n}` })) });
 const PLANNER_PREVIEW = JSON.stringify({ previews: [1, 2, 3].map((n) => ({ example: `E${n}`, output: `words: ${n}` })), screens: [{ id: "SCR1", name: "Word count", examples: ["E1"], layout: { type: "header", label: "Word counter", children: [{ type: "form", label: "Choose a file", children: [{ type: "field", label: "File" }, { type: "button", label: "Count words" }] }, { type: "text", label: "words: 1" }] } }] });
 const PLANNER_LOOK = JSON.stringify({ look_md: "# Look\n\n- Layout: one column\n- Colours: #112233 background, #fafafa text\n- Type: system sans\n- Spacing: 8px scale\n- Component style: plain buttons\n- Copy from reference: calm spacing\n- Not copy: Notion branding\n- [NOT PINNED: hover colours]" });
 const PLANNER_GENERALIZE = JSON.stringify({ additions: [{ type: "cli", id: "cli_missing_input_code", question: "Which exit code does a missing input file give?", why: "Asked in an outline round." }] });
@@ -177,7 +177,9 @@ http.createServer(async (req, res) => {
       if (items.length >= 2) {
         return reply(JSON.stringify({ choices: [
           { item_ids: [items[0]], question: "Which TypeScript version?", steps: [1], topic: "stack", kind: "default", proposed_decision: "Pin typescript 5.7.2.", reason: "Newest stable." },
-          { item_ids: items.slice(1), question: "Which test framework?", steps: [1], topic: "other", kind: "person", options: [{ label: "node:test", decision: "Use node:test.", changes: "Built in." }, { label: "Vitest", decision: "Use Vitest.", changes: "Extra dependency." }], recommended: 0, reason: "No new dependency." },
+          { item_ids: items.slice(1), question: "What should an empty file show?", steps: [1], topic: "other", kind: "person", options: [{ label: "Zero", decision: "Show words: 0.", changes: "Always a number." }, { label: "A message", decision: "Say the file is empty.", changes: "Clearer." }], recommended: 0, reason: "It follows DEC-01." },
+          // A building detail the sorter wrongly calls the person's: it must never reach the page.
+          { item_ids: [items[0]], question: "Which test framework runs the tests?", steps: [1], audience: "user", topic: "other", kind: "person", options: [{ label: "node:test", decision: "Use node:test.", changes: "Built in." }, { label: "Vitest", decision: "Use Vitest.", changes: "Extra dependency." }], recommended: 0, reason: "No new dependency." },
         ] }));
       }
       return reply(JSON.stringify({ choices: [{ item_ids: items, question: "Which exit code for a missing file?", steps: [1], topic: "other", kind: "person", options: [{ label: "1", decision: "Exit 1 when the file is missing.", changes: "Same as problems found." }, { label: "2", decision: "Exit 2 when the file is missing.", changes: "Bad usage." }], recommended: 0, reason: "Simple." }] }));

@@ -1,4 +1,4 @@
-import { isMember, jobLabel, jobMessage, planNow } from "@onplan/server";
+import { isMember, jobLabel, jobMessage, planModelInfo, planNow, runSpend } from "@onplan/server";
 import { getHub } from "../../../../../lib/hub";
 import { userFromRequest } from "../../../../../lib/auth";
 
@@ -12,5 +12,5 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const hub = await getHub();
   if (!(await isMember(hub, user.id, id))) return Response.json({ error: "Not found" }, { status: 404 });
   const { job, view } = await planNow(hub, id);
-  return Response.json({ phase: view?.state.phase ?? null, job: job ? { id: job.id, label: jobLabel(job), status: job.status } : null, message: job ? jobMessage(job) : "" }, { headers: { "cache-control": "no-store" } });
+  return Response.json({ phase: view?.state.phase ?? null, job: job ? { id: job.id, label: jobLabel(job), status: job.status } : null, spent: view ? `$${runSpend(view).toFixed(2)} of $${planModelInfo().budgetUsd.toFixed(2)}` : null, message: job ? jobMessage(job) : "" }, { headers: { "cache-control": "no-store" } });
 }

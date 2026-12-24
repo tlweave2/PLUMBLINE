@@ -39,8 +39,8 @@ test("which questions are asked, and how they read", () => {
   const f = factsFrom(["web"]);
   assert.equal(applies(q({ appliesWhen: "product.is_game = true" }), f), false);
   assert.equal(applies(q({ nodeType: "integration" }), f), undefined);
-  assert.equal(answerText(q({ name: "Paid" }), { value: false, reason: "" }), "Paid: no");
-  assert.equal(answerText(q({ name: "Regions" }), { value: ["eu", "us_ca"], reason: "" }), "Regions: eu, us ca");
+  assert.equal(answerText(q({ name: "Paid" }), { value: false, reason: "" }), "Paid: No");
+  assert.equal(answerText(q({ name: "Regions" }), { value: ["eu", "us_ca"], reason: "" }), "Regions: European Union, California");
   const asked = requirementsToAsk({ version: "1", questions: [
     q({ id: "product.paid", question: "Will anyone pay?", recommended: [{ value: false, reason: "" }] }),
     q({ id: "product.name", question: "What is it called?", recommended: [{ draft: "a short name", reason: "" }] }),

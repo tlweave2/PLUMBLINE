@@ -104,8 +104,11 @@ export function jobMessage(job: Pick<Job, "message">): string {
   const m = job.message ?? "";
   if (/^Before any planning:/.test(m)) return "Check that this is what you're building, then send your answers below.";
   if (/^The outlines agree\. Last look/.test(m)) return "The outlines agree. Take a last look below before the plan is done.";
-  const round = /^Round (\d+): (\d+) choices/.exec(m);
-  if (round) return `Round ${round[1]}: ${round[2]} choice${round[2] === "1" ? " is" : "s are"} ready for you below.`;
+  // Jobs from before sets were numbered from 1 say "Round 0".
+  const set = /^(Set|Round) (\d+): (\d+) choices/.exec(m);
+  if (set) return `Set ${Number(set[2]) + (set[1] === "Round" ? 1 : 0)}: ${set[3]} question${set[3] === "1" ? " is" : "s are"} ready for you below.`;
+  if (/ran out of output tokens/.test(m)) return "The AI's answer was too long, so this step didn't finish. Your answers are kept. Press Try again. If it happens again, start over with a shorter idea that covers less.";
+  if (/is still invalid after a retry/.test(m)) return "The AI's answer came back incomplete twice, so this step didn't finish. Your answers are kept. Press Try again.";
   if (/Raise budgetUsd in config\.json/.test(m)) return m.replace(/, which reaches budgetUsd.*$/s, ", which is this server's limit for one plan run. Raise ONPLAN_PLAN_RUN_BUDGET_USD on the server, then press Try again.");
   if (!m.includes("npm run plan")) return m;
   return m.split(/(?<=\.)\s+/).filter((s) => !s.includes("npm run plan")).join(" ");

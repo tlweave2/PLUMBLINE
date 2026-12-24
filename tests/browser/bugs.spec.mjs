@@ -194,7 +194,7 @@ test("bug 15: messages in the planner are written for the website, not the comma
   await expect(page.getByRole("heading", { name: "Is this what you're building?" })).toBeVisible({ timeout: 20_000 });
   await expect(page.locator("body")).not.toContainText("npm run plan");
   await expect(page.locator("body")).not.toContainText("answers.md");
-  await planUntil(page, /^Your choices$/);
+  await planUntil(page, /^Set 1: .*$/);
   await expect(page.locator("body")).not.toContainText("npm run plan");
   await page.getByText("Something else").click();
   await page.locator("[name=answer_C2_text]").fill("My long answer");
@@ -283,7 +283,7 @@ test("bug 21: a choice the plan already answered needs nothing from the person",
   await page.fill("[name=idea]", "A tool that counts words in a file.");
   await page.getByRole("button", { name: "Start the plan" }).click();
   await expect(page.getByRole("heading", { name: "Is this what you're building?" })).toBeVisible({ timeout: 20_000 });
-  await planUntil(page, /^Your choices$/);
+  await planUntil(page, /^Set 1: .*$/);
   // Seen on the live site: the sorter marks a stack question as already answered by the plan.
   const db = new pg.Client({ connectionString: process.env.E2E_DATABASE });
   await db.connect();
@@ -293,7 +293,7 @@ test("bug 21: a choice the plan already answered needs nothing from the person",
   await db.end();
   await page.reload();
   await expect(page.getByText("Already settled (1)")).toBeVisible();
-  await planUntil(page, /^(Round 1: .*|A first look)$/);
+  await planUntil(page, /^(Set 2: .*|A first look)$/);
 });
 
 test("API clients still get plain status codes, and health works on any host", async ({ request }) => {

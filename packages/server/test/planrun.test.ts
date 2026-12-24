@@ -23,10 +23,12 @@ import {
   enqueueJob,
   nameFromIdea,
   readRequirements,
+  activeRunView,
+  runSpend,
   type GithubApi,
   type PlanRunJobDeps,
 } from "../src/index.js";
-import { fakeClient, loadPrompt, loadCatalog, loadTemplateFile, type CallRequest, type ModelClient, type PlanConfig } from "@onplan/planner";
+import { ModelCallError, fakeClient, loadPrompt, loadCatalog, loadTemplateFile, type CallRequest, type ModelClient, type PlanConfig } from "@onplan/planner";
 
 const dbs: { close(): Promise<void> }[] = [];
 after(async () => { for (const d of dbs) await d.close(); });
@@ -319,4 +321,36 @@ test("the requirements catalog reaches the drafter, names the project, and a mis
     assert.equal(file.record.catalogSource, "file");
     assert.equal(file.name, nameFromIdea(idea));
   }
+});
+
+test("a failed second model becomes an event, the plan goes on, and the spend is there before the job ends", async () => {
+  const h = await hub();
+  const { team } = await h.createTeam("Second fails", "acme/second");
+  const calls: CallRequest[] = [];
+  const spend: number[] = [];
+  const ok = clients(calls);
+  const opts = {
+    config, today: () => "2026-12-24", env: {},
+    clients: {
+      a: { ...ok.a, call: async (req: CallRequest) => { const v = await activeRunView(h, team.id); if (v) spend.push(v.state.usage.a?.calls ?? 0); return ok.a.call(req); } },
+      b: { ...ok.b, call: async () => { throw new ModelCallError("second ran out of output tokens", { input: 5, output: 8000 }); } },
+    },
+  };
+  await runPlanStartJob(h, team.id, { start: true, idea: "A command-line tool that counts words in a file." }, opts);
+  await runPlanApplyJob(h, team.id, { phase: "intent_answer", values: { P1: "ok", E1: "ok", E2: "ok", E3: "ok" } }, opts);
+  const r = await runPlanApplyJob(h, team.id, { phase: "answer", values: { C1: "1" } }, opts);
+  assert.equal(r.phase, "answer", r.message);
+  const events = await h.db.query(`select meta from events where team_id = $1 and type = 'plan_model_failed'`, [team.id]);
+  assert.equal(events.length, 1);
+  assert.deepEqual({ ...JSON.parse(events[0].meta), runId: "" }, { runId: "", model: "b", round: 1, message: "second ran out of output tokens" });
+  assert.deepEqual(spend.slice(0, 3), [0, 1, 2], "each call sees the cost of the ones before it");
+  const view = (await activeRunView(h, team.id))!;
+  const priced = { ...view, row: { ...view.row, spentUsd: 0 }, state: { ...view.state, usage: { claude: { calls: 1, input: 1_000_000, output: 100_000, estimated: 0 } } } };
+  assert.equal(runSpend(priced, {}), 3, "Sonnet at $2 in and $10 out per million tokens");
+});
+
+test("the catalog's labels reach the planner as text", async () => {
+  const rows = [{ id: "product.deployment_model", node_type_id: "product", name: "Who runs it", question: "Who?", applies_when: "always", catalog_version: "1", recommended: [{ value: "hosted_saas", reason: "r" }], labels: { hosted_saas: { label: "You host it", means: "You run the app for your users." } } }];
+  const db = { query: async (sql: string) => (/to_regclass/.test(sql) ? [{ slot: "x" }] : rows) } as unknown as Parameters<typeof readRequirements>[0];
+  assert.deepEqual((await readRequirements(db))?.questions[0].labels, { hosted_saas: "You host it" });
 });

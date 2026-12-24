@@ -5,6 +5,7 @@ import { readEnv, buildMdFromPlanFiles, TEMPLATES } from "@onplan/core";
 import {
   PlanRun,
   BudgetReached,
+  ModelCallError,
   anthropicClient,
   costOf,
   sourceFromIdea,
@@ -63,8 +64,8 @@ export function planModelInfo(env: Record<string, string | undefined> = process.
   const secondApiKey = readEnv("SECOND_API_KEY", env);
   const hasSecond = !!(secondModel && secondBaseUrl && secondApiKey);
   // An empty value (a name pasted from .env.example and left blank) means the default, not zero.
-  const rounds = Number(readEnv("PLAN_MAX_ROUNDS", env) || 4);
-  const maxRounds = Number.isFinite(rounds) && rounds >= 1 ? Math.floor(rounds) : 4;
+  const rounds = Number(readEnv("PLAN_MAX_ROUNDS", env) || 2);
+  const maxRounds = Number.isFinite(rounds) && rounds >= 1 ? Math.floor(rounds) : 2;
   const budget = Number(readEnv("PLAN_RUN_BUDGET_USD", env) || 20);
   const budgetUsd = Number.isFinite(budget) && budget >= 0 ? budget : 20;
   return {
@@ -110,12 +111,17 @@ export function buildPlanClients(hub: Hub, teamId: string, config: PlanConfig, e
     out[spec.id] = {
       spec: raw.spec,
       async call(req) {
-        await assertBudget(hub, teamId, env);
-        const r = await raw.call(req);
-        if (r.usage) {
-          await recordUsage(hub, teamId, spec.model ?? spec.id, { inputTokens: r.usage.input, outputTokens: r.usage.output }, "plan", env);
+        // The month's budget stops the whole plan, whichever model was next.
+        await assertBudget(hub, teamId, env).catch((e) => { throw Object.assign(e, { stopsPlan: true }); });
+        const record = (u: { input: number; output: number }) => recordUsage(hub, teamId, spec.model ?? spec.id, { inputTokens: u.input, outputTokens: u.output }, "plan", env);
+        try {
+          const r = await raw.call(req);
+          if (r.usage) await record(r.usage);
+          return r;
+        } catch (e) {
+          if (e instanceof ModelCallError && e.usage) await record(e.usage);
+          throw e;
         }
-        return r;
       },
     };
   }
@@ -163,7 +169,7 @@ function withStore(hub: Hub, team: Team, base: Awaited<ReturnType<typeof baseDep
       if (!mediaType) return undefined;
       return { path: p, mediaType, data: up.bytes.toString("base64"), sha256: sha };
     });
-  return { config: base.config, clients: base.clients, store, readRepoFile: base.readRepoFile, today: opts.today, env: base.env, loadImage, requirements: () => (opts.requirements ?? readRequirements)(hub.db) };
+  return { config: base.config, clients: base.clients, store, readRepoFile: base.readRepoFile, today: opts.today, env: base.env, loadImage, requirements: () => (opts.requirements ?? readRequirements)(hub.db), onEvent: (type, meta) => hub.event(team.id, type, { runId: store.runId, ...meta }) };
 }
 
 /** A project named from the first words of its idea takes the product name the draft settled on. A name a person typed stays. */
@@ -317,6 +323,11 @@ export async function runPlanApplyJob(hub: Hub, teamId: string, payload: Record<
     return run.run();
   }, run);
   return finishRun(hub, teamId, run, store, base.config, result);
+}
+
+/** What a plan has cost so far, up to its last model call; the run's own row is only written when a job ends. */
+export function runSpend(view: RunFileView, env: Record<string, string | undefined> = process.env): number {
+  return Math.max(costOf(view.state, buildPlanConfig(env)), view.row.spentUsd);
 }
 
 export interface RunFileView {

@@ -54,7 +54,7 @@ export async function createProject(page, name = uniq("Project"), repo) {
 
 /** Take every answer onplan picked, step by step, until the page shows one of these headings. */
 export async function planUntil(page, heading) {
-  const any = page.getByRole("heading", { name: /^(Is this what you're building\?|Your choices|Round \d+: .*|A first look|The plan is ready)$/ });
+  const any = page.getByRole("heading", { name: /^(Is this what you're building\?|Set \d+: .*|A first look|The plan is ready)$/ });
   for (let step = 0; step < 9; step++) {
     await expect(any).toBeVisible({ timeout: 30_000 });
     if (heading.test((await any.textContent()) ?? "")) return;

@@ -1,6 +1,7 @@
 import type { IntakeForm } from "./intake.js";
 import { normaliseIntake } from "./intake.js";
 import type { CatalogQuestion } from "./catalog.js";
+import { readable } from "./labels.js";
 
 /**
  * Questions from the requirements catalog (catalog/, loaded into Postgres), each with a pre-picked answer.
@@ -140,9 +141,54 @@ const word = (v: unknown, labels?: Record<string, string>): string =>
   : typeof v === "string" ? labels?.[v] ?? (/^[a-z0-9]+(_[a-z0-9]+)+$/.test(v) ? v.replace(/_/g, " ") : v)
   : typeof v === "object" && v ? JSON.stringify(v) : String(v);
 
-/** A pre-picked answer as a decision that reads on its own, for example "Payments: no". */
+/** A pre-picked answer as a decision that reads on its own, for example "Paid product: Free, with no payments". */
 export function answerText(q: RequirementQuestion, r: Recommendation): string | undefined {
-  return r.value === undefined ? undefined : `${q.name}: ${word(r.value, q.labels)}`;
+  return r.value === undefined ? undefined : `${q.name}: ${readable(codes(r.value), q)}`;
+}
+
+const codes = (v: unknown): string => (Array.isArray(v) ? v.map(codes).join(", ") : typeof v === "object" && v ? JSON.stringify(v) : String(v));
+
+/** The pre-picked answer the way the drafter is shown it. */
+export const rawAnswer = (q: RequirementQuestion, r: Recommendation) => (r.value === undefined ? undefined : word(r.value, q.labels));
+
+/** A drafted answer in words a person reads. */
+export function shownAnswer(q: RequirementQuestion, answer: string, pick?: Recommendation): string {
+  const same = pick && rawAnswer(q, pick)?.toLowerCase() === answer.trim().replace(/\.$/, "").toLowerCase();
+  // Free text, such as the product's name, stays exactly as written.
+  if (pick?.value === undefined && !q.labels && !/^\s*\{/.test(answer)) return answer;
+  return readable(same ? codes(pick!.value) : answer, q);
+}
+
+/** Catalog questions that ask the same thing as an intake field, by the topic of the intake question. */
+export const ASKED_AT_INTAKE: Record<string, string> = { cost: "product.budget_constraints", hosting: "area_hosting.provider", look: "product.brand_visual_style" };
+/** Questions whose answer is a monthly or total amount the person can spend. */
+export const isBudgetQuestion = (id: string) => id === "product.budget_constraints" || /cost_budget|monthly_budget/.test(id);
+
+const amounts = (s: string) => [...s.matchAll(/(?:[$€£]|\b(?:USD|EUR|GBP)\s?)\s?(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s?(?:USD|EUR|GBP|dollars|euros|pounds)\b/gi)].map((m) => Number((m[1] ?? m[2]).replace(/,/g, "")));
+/** The most a decision about cost allows, when it names an amount or says free. */
+export function budgetIn(decision: string): number | undefined {
+  const all = amounts(decision);
+  if (all.length) return Math.max(...all);
+  return /\b(free|no budget|nothing|zero)\b/i.test(decision) ? 0 : undefined;
+}
+
+export interface DraftAnswer {
+  id: string;
+  status: string;
+  answer?: string;
+  where?: string;
+  question?: string;
+  reason?: string;
+}
+
+/** Once the person has picked a budget, no assumption may name a bigger one. */
+export function fitBudget(list: DraftAnswer[], decision: string): DraftAnswer[] {
+  const limit = budgetIn(decision);
+  return list.map((c) => {
+    if (isBudgetQuestion(c.id)) return { ...c, status: "answered", answer: decision, where: "picked by the person", reason: undefined };
+    const over = limit !== undefined && /^recommended/i.test(c.where ?? "") && amounts(c.answer ?? "").some((n) => n > limit);
+    return over ? { ...c, status: "open", where: "costs more than the picked budget" } : c;
+  });
 }
 
 /** Catalog answers the person already gave at intake. */
@@ -182,7 +228,7 @@ export function renderRequirements(asked: AskedRequirement[]): string {
   const must = asked.filter((a) => a.required);
   const maybe = asked.filter((a) => !a.required);
   return [
-    `## Requirement questions (answer every one)\nThese come with a recommended answer. For these questions only, this replaces the rule to leave unsettled questions open: when the idea, INTENT.md, EXAMPLES.md, INTAKE.md or a stated decision settles one, answer from that; otherwise take the recommended answer, or write what "Write" asks for, and give "where": "recommended". Put them in "catalog" like the other questions. The plan must follow these answers. Mark one "open" only when the recommended answer contradicts what the person said and nothing else settles it.\n${must.map(line).join("\n")}`,
+    `## Requirement questions (answer every one)\nThese come with a recommended answer. For these questions only, this replaces the rule to leave unsettled questions open: when the idea, INTENT.md, EXAMPLES.md, INTAKE.md or a stated decision settles one, answer from that; otherwise take the recommended answer, or write what "Write" asks for, and give "where": "recommended". Put them in "catalog" like the other questions. The plan must follow these answers. Mark one "open" only when the recommended answer contradicts what the person said and nothing else settles it, or when it needs a fact only the person knows, such as their legal name. Never write a placeholder such as "answer" or "string", and never guess a person's or company's name. Money amounts must fit the person's budget.\n${must.map(line).join("\n")}`,
     maybe.length ? `## More requirement questions, only for plans they fit\nAnswer the ones whose condition is true for this plan, the same way. Leave the others out of "catalog".\n${maybe.map(line).join("\n")}` : "",
   ].filter(Boolean).join("\n\n");
 }

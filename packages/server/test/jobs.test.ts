@@ -135,7 +135,13 @@ test("one project's long job doesn't hold up another project's", async () => {
 test("jobMessage says the planner's command-line messages in website words", () => {
   const web = (message: string) => jobMessage({ message });
   assert.match(web("Before any planning: confirm what you're building. intent/answers.md has 3 examples; then run: npm run plan -- --apply --dir run_x"), /Check that this is what you're building/);
-  assert.equal(web("Round 2: 1 choices (1 need your decision; the rest are filled in). Fill in rounds/02/answers.md, then run: npm run plan -- --apply --dir run_x"), "Round 2: 1 choice is ready for you below.");
+  assert.equal(web("Round 2: 1 choices (1 need your decision; the rest are filled in). Fill in rounds/02/answers.md, then run: npm run plan -- --apply --dir run_x"), "Set 3: 1 question is ready for you below.", "a job from before sets counted from 1");
+  assert.equal(web("Set 1: 9 choices (9 need your decision; the rest have a proposed answer filled in). Fill in rounds/00/answers.md, then run: npm run plan -- --apply --dir run_x"), "Set 1: 9 questions are ready for you below.");
+  for (const m of ["second ran out of output tokens; raise maxTokens for it in the config", "claude ran out of output tokens"]) {
+    assert.match(web(m), /answer was too long.*Press Try again/);
+    assert.doesNotMatch(web(m), /token|config|claude|second/i);
+  }
+  assert.doesNotMatch(web("draft answer from claude is still invalid after a retry:\nSPEC.md: slot"), /SPEC|claude|retry:/);
   assert.equal(web("The outlines agree: no guesses. The plan is in final. To check it again, run: npm run plan -- --dir run_x"), "The outlines agree: no guesses. The plan is in final.");
   assert.match(web("This run has spent about $20.01, which reaches budgetUsd ($20). Raise budgetUsd in config.json and run the same command again to go on."), /spent about \$20\.01.*ONPLAN_PLAN_RUN_BUDGET_USD.*Try again/);
   assert.equal(web("Plan written by AI."), "Plan written by AI.");

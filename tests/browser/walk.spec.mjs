@@ -19,16 +19,11 @@ test("full walk: sign up, create a project, plan it to the end, and load every p
   await page.fill("[name=email]", email);
   await page.fill("[name=password]", PASSWORD);
   await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page.locator("[name=idea]")).toHaveValue(`${name} counts words in a file`);
-  await page.locator("[name=idea]").fill(`${name} counts words in a text file`);
-  await page.getByRole("button", { name: "Got it" }).click();
-  await expect(page.getByText("3. Hand it to your agent")).toHaveCount(0);
-  await expect(page.locator("[name=idea]")).toHaveValue(`${name} counts words in a text file`);
-  await page.getByRole("button", { name: "Start" }).click();
-  await page.waitForURL("**/p/t_**");
+  await page.waitForURL("**/p/t_**"); // one press of Start: no second form after sign-up
   const id = /t_[\w-]+/.exec(page.url())[0];
+  await expect(page.locator("[data-spent]").or(page.getByRole("heading", { name: "Is this what you're building?" }))).toBeVisible();
   await expect(page.locator(".steps [aria-current=step]")).toHaveText("Check");
-  await planUntil(page, /^Your choices$/);
+  await planUntil(page, /^Set 1: .*$/);
   await expect(page.locator(".steps [aria-current=step]")).toContainText("Choices");
   await planUntil(page, /^A first look$/);
   await expect(page.locator(".steps [aria-current=step]")).toContainText("Look");
@@ -53,6 +48,15 @@ test("full walk: sign up, create a project, plan it to the end, and load every p
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
   expect(problems).toEqual([]);
+});
+
+test("New project: Got it hides the first-run cards and keeps what was typed", async ({ page }) => {
+  await signUp(page);
+  await page.goto(`${BASE}/new`);
+  await page.locator("[name=idea]").fill("Counts words in a text file");
+  await page.getByRole("button", { name: "Got it" }).click();
+  await expect(page.getByText("3. Hand it to your agent")).toHaveCount(0);
+  await expect(page.locator("[name=idea]")).toHaveValue("Counts words in a text file");
 });
 
 test("Build view: a project with a plan shows the command, the next milestone and a working copy button, on a phone too", async ({ page, context }) => {

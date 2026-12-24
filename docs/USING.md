@@ -6,7 +6,7 @@ A project has one page. The bar at the top shows where you are: Idea, Check, Cho
 
 ## Make a plan
 
-1. **Idea.** Open the home page, describe what you're building in a sentence or two, and press **Start**. Sign up or log in when asked; your text is kept. If the code already exists, open **Start from an existing repo instead** and pick it.
+1. **Idea.** Open the home page, describe what you're building in a sentence or two, and press **Start**. Your project is made and its plan starts right away; if you need to sign up or log in first, it starts straight after. The page shows what the plan has cost so far. If the code already exists, open **Start from an existing repo instead** and pick it.
 2. **Check.** onplan plays your idea back with examples. Press **Looks right**, or change what's wrong first.
 3. **Choices.** Every open question already has an answer picked. Tick **Confirm these** for the few that change cost, who it's for or how it's built, change anything you disagree with, and press **Accept and continue**. New questions may come up once or twice more.
 4. **Look.** See rough layouts and example output. Say what's off, or accept them.

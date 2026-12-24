@@ -17,6 +17,7 @@ Rows 1 to 8 were stacked and merged in this order. Row 9 starts from `main`.
 | 7 | `overnight/flow-5-build` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/flow-5-build?expand=1) | docs/pull-requests/7-flow-5-build.md | Build view with one command to copy, a Settings page, old project page removed |
 | 8 | `overnight/flow-6-docs` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/flow-6-docs?expand=1) | docs/pull-requests/8-flow-6-docs.md | Docs say main, describe the new flow, and add docs/USING.md |
 | 9 | `overnight/fix-review-findings` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/fix-review-findings?expand=1) | docs/pull-requests/9-fix-review-findings.md | Fixes six review findings from PRs 23 and 25 |
+| 10 | `fix/plan-questions-and-test-findings` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...fix/plan-questions-and-test-findings?expand=1) | docs/pull-requests/10-plan-questions-and-test-findings.md | Fixes seven findings from the live habit tracker test: fewer questions, failing second model, cost, one-press Start, page text, assumed labels, set numbers |
 
 ### Tests run
 
@@ -31,10 +32,11 @@ Rows 1 to 8 were stacked and merged in this order. Row 9 starts from `main`.
 | `overnight/flow-5-build` | 5454426 | core 156, mcp 35, server 163, planner 55 pass; 1 skipped; 0 fail (6 tests of removed code gone, 1 new) | pass | 134 checks pass, on PGlite and Postgres | 26 of 26 pass |
 | `overnight/flow-6-docs` | ab22aa0 | core 156, mcp 35, server 163, planner 55 pass; 1 skipped; 0 fail | pass | 134 checks pass | 26 of 26 pass |
 | `overnight/fix-review-findings` | 582b31d | core 156, mcp 35, server 168, planner 55 pass; 1 skipped; 0 fail | pass | 134 checks pass, on PGlite and Postgres | 31 of 31 pass |
+| `fix/plan-questions-and-test-findings` | 4a135a1 | core 156, mcp 35, server 170, planner 68 pass; 1 skipped; 0 fail | pass | 142 checks pass, on PGlite and Postgres | 32 of 32 pass |
 
 ### Needs Tim
 
-1. Review and merge row 9.
+1. Review and merge row 10 (row 9 is merged).
 2. Coolify, onplan app, Configuration, General: check that the branch is `main`, then redeploy. The docs now say `main`; no agent could see what Coolify is set to.
 3. Coolify, onplan app, Environment Variables: set `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` and `GITHUB_APP_SLUG` (docs/COOLIFY.md). Without them GitHub sign-in, private repos, the Repo step and PR checks stay off.
 4. GitHub, Settings, Developer settings, GitHub Apps, onplan, Permissions & events: add **Secrets**, **Repository creation** and **GitHub App installation repository access**, each read and write. Then accept them under Settings, Applications, Installed GitHub Apps, onplan, and sign in to onplan with GitHub again (docs/DEPLOY.md, section 6). Without them the Repo step asks people to do those parts by hand.

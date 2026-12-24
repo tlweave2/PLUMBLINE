@@ -131,6 +131,12 @@ export function describeCatalogLoad(r: CatalogLoadResult): string {
   return `[catalog] ${r.status}${r.version ? ` ${r.version}` : ""}${r.reason ? `: ${r.reason}` : ""}${r.ms !== undefined ? ` (${r.ms} ms)` : ""}`;
 }
 
+/** The catalog's labels are { label, means } objects; the planner shows the label. */
+function labelText(labels: Record<string, string | { label?: string }> | null | undefined): Record<string, string> | undefined {
+  if (!labels) return undefined;
+  return Object.fromEntries(Object.entries(labels).map(([k, v]) => [k, typeof v === "string" ? v : v?.label ?? k]));
+}
+
 /**
  * The questions the catalog asks (policy "ask", or "derive" that falls back to asking) with their pre-picked answers,
  * for the planner. Undefined when the catalog isn't loaded or can't be read: a plan never waits on it.
@@ -159,7 +165,7 @@ export async function readRequirements(db: Pick<Db, "query">): Promise<Requireme
         guidance: r.guidance ?? undefined,
         nodeType: r.node_type_id,
         appliesWhen: r.applies_when,
-        labels: json(r.labels) ?? undefined,
+        labels: labelText(json(r.labels)),
         recommended: json(r.recommended) ?? [],
         sources: [],
       })),
