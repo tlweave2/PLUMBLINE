@@ -2,7 +2,7 @@
 
 ## Overnight, 2026-12-23: live bugs and the front end rewrite
 
-Rows 1 to 8 are merged (PRs 18 to 25), CI passed on each, and onplan.dev runs them. Row 9 is new and not merged.
+Rows 1 to 10 are merged. Row 12 is new and not merged (there is no row 11).
 
 Rows 1 to 8 were stacked and merged in this order. Row 9 starts from `main`.
 
@@ -18,6 +18,7 @@ Rows 1 to 8 were stacked and merged in this order. Row 9 starts from `main`.
 | 8 | `overnight/flow-6-docs` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/flow-6-docs?expand=1) | docs/pull-requests/8-flow-6-docs.md | Docs say main, describe the new flow, and add docs/USING.md |
 | 9 | `overnight/fix-review-findings` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/fix-review-findings?expand=1) | docs/pull-requests/9-fix-review-findings.md | Fixes six review findings from PRs 23 and 25 |
 | 10 | `fix/plan-questions-and-test-findings` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...fix/plan-questions-and-test-findings?expand=1) | docs/pull-requests/10-plan-questions-and-test-findings.md | Fixes seven findings from the live habit tracker test: fewer questions, failing second model, cost, one-press Start, page text, assumed labels, set numbers |
+| 12 | `feat/plan-with-your-own-ai` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...feat/plan-with-your-own-ai?expand=1) | docs/pull-requests/12-plan-with-your-own-ai.md | People plan and build with their own AI: planning tools on the connector, copy and paste without it, Build with no token, onplan's own AI off by default |
 
 ### Tests run
 
@@ -33,10 +34,11 @@ Rows 1 to 8 were stacked and merged in this order. Row 9 starts from `main`.
 | `overnight/flow-6-docs` | ab22aa0 | core 156, mcp 35, server 163, planner 55 pass; 1 skipped; 0 fail | pass | 134 checks pass | 26 of 26 pass |
 | `overnight/fix-review-findings` | 582b31d | core 156, mcp 35, server 168, planner 55 pass; 1 skipped; 0 fail | pass | 134 checks pass, on PGlite and Postgres | 31 of 31 pass |
 | `fix/plan-questions-and-test-findings` | 4a135a1 | core 156, mcp 35, server 170, planner 68 pass; 1 skipped; 0 fail | pass | 142 checks pass, on PGlite and Postgres | 32 of 32 pass |
+| `feat/plan-with-your-own-ai` | cf9f7d7 | core 156, mcp 35, server 179, planner 68 pass; 1 skipped; 0 fail | pass | 221 checks pass, on PGlite and Postgres | 33 of 33 pass |
 
 ### Needs Tim
 
-1. Review and merge row 10 (row 9 is merged).
+1. Review and merge row 12. It turns onplan's own AI off on the live site: set `PLAN_WITH_SERVER_AI=true` in Coolify first to keep it. In the GitHub App's Permissions & events add **Checks: Read-only** and the **Check run** event, then accept them on each installation; until then milestones don't tick by themselves for newly locked repos. Then try one plan with Claude through the connector: only scripted answers have been tested.
 2. Coolify, onplan app, Configuration, General: check that the branch is `main`, then redeploy. The docs now say `main`; no agent could see what Coolify is set to.
 3. Coolify, onplan app, Environment Variables: set `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` and `GITHUB_APP_SLUG` (docs/COOLIFY.md). Without them GitHub sign-in, private repos, the Repo step and PR checks stay off.
 4. GitHub, Settings, Developer settings, GitHub Apps, onplan, Permissions & events: add **Secrets**, **Repository creation** and **GitHub App installation repository access**, each read and write. Then accept them under Settings, Applications, Installed GitHub Apps, onplan, and sign in to onplan with GitHub again (docs/DEPLOY.md, section 6). Without them the Repo step asks people to do those parts by hand.
