@@ -3,9 +3,10 @@ Fixes the findings Copilot raised on PRs 23 and 25 after they were merged. All s
 ## Before and after
 
 **1. Agent token on the wrong project**
-- Before: a token made for one project showed on any other project's Build view and Settings for two minutes.
+- Before: an agent token made for one project showed on any other project's Build view and Settings for two minutes.
 - After: the cookie is sent only to that project's pages and names the project, and a page shows the token only if it's its own. The cookie is cleared as soon as the token has been shown.
-- A page can't clear a cookie while it renders, so the site's script calls the new `POST /api/projects/[id]/token-shown`. With scripts off, the cookie runs out after two minutes, as before.
+- Invite links and the Coolify notification address had the same fault and get the same fix.
+- A page can't clear a cookie while it renders, so the site's script calls the new `POST /api/projects/[id]/shown`. With scripts off, the secret can still show for up to two minutes, only on its own project.
 
 **2. GitHub link overwritten**
 - Before: signing in with a second GitHub account could replace the linked one through a matching email, or switch you to another account while signed in.
@@ -31,10 +32,6 @@ Fixes the findings Copilot raised on PRs 23 and 25 after they were merged. All s
 
 The Build view test in `walk.spec.mjs` saw a token in Settings and expected it again on the Build view. It now makes a new token on the Build view first. What it checks is unchanged.
 
-## Not fixed here
-
-The invite link (`plm_invite`) and Coolify webhook address (`plm_coolify_hook`) use the same kind of cookie as finding 1, so they can also show on another project's Settings for a short time.
-
 ## Checks
 
 | Command | Result |
@@ -42,7 +39,7 @@ The invite link (`plm_invite`) and Coolify webhook address (`plm_coolify_hook`) 
 | `npm test` | core 156, mcp 35, server 168, planner 55 pass, 1 skipped; 0 fail |
 | `npm run build:web` | passes |
 | `npm run e2e` | 134 checks pass, on PGlite and Postgres |
-| `npm run e2e:browser` | 29 of 29 pass |
+| `npm run e2e:browser` | 31 of 31 pass |
 | `npm run plan -- --check` | the plan and the code agree |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

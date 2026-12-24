@@ -74,3 +74,31 @@ test("the project page says when an older plan pull request was merged", async (
   await expect(line).toHaveCount(0);
   await db.end();
 });
+
+for (const [what, cookieName, secret, make] of [
+  ["invite link", "plm_invite", /plminv_[\w-]{10,}/, async (page) => { await page.getByRole("button", { name: "Invite a teammate" }).click(); }],
+  ["Coolify notification address", "plm_coolify_hook", /(?<=\/api\/coolify\/)[\w-]{10,}/, async (page) => {
+    await page.selectOption("[name=kind]", "coolify");
+    await page.fill("[name=coolify_url]", "https://coolify.example.com");
+    await page.fill("[name=coolify_token]", "read-token");
+    await page.fill("[name=coolify_app_uuid]", "app-1");
+    await page.getByRole("button", { name: "Save deploy settings" }).click();
+  }],
+])
+  test(`a new ${what} shows once, and only on its own project`, async ({ page, context }) => {
+    await signUp(page);
+    const [a, b] = [await createProject(page, "First"), await createProject(page, "Second")];
+    await page.goto(`${BASE}/p/${a}/settings`);
+    const posted = page.waitForResponse((r) => r.request().method() === "POST" && r.status() === 303);
+    await make(page);
+    const cookie = new RegExp(`${cookieName}=([^;]+)`).exec((await (await posted).allHeaders())["set-cookie"])[1];
+    await expect(page.locator("main")).toContainText(secret);
+    const shown = secret.exec(await page.locator("main").innerText())[0];
+    await expect.poll(async () => (await context.cookies()).filter((c) => c.name === cookieName && c.value).length, { message: "cleared once shown" }).toBe(0);
+    await page.goto(`${BASE}/p/${a}/settings`);
+    expect(await page.content(), "shown once").not.toContain(shown);
+    await context.addCookies([{ name: cookieName, value: cookie, domain: new URL(BASE).hostname, path: "/" }]);
+    await page.goto(`${BASE}/p/${b}/settings`);
+    expect(await page.content(), "another project").not.toContain(shown);
+    expect(await page.locator("main").innerText()).not.toMatch(secret);
+  });

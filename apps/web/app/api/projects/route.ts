@@ -4,7 +4,7 @@ import { redirect, sameOrigin, userFromRequest } from "../../../lib/auth";
 import { connectApp } from "../../../lib/services";
 import { repoTaken } from "../../../lib/repos";
 import { rateLimit } from "../../../lib/ratelimit";
-import { flashToken } from "../../../lib/flash";
+import { showOnce } from "../../../lib/flash";
 import { toNew } from "../../../lib/idea";
 import { formRoute, userMessage, withError, SIGNED_OUT } from "../../../lib/form";
 
@@ -36,5 +36,5 @@ export const POST = formRoute(async (req: Request) => {
   }
   const { team, token } = created;
   if (repo) await connectApp(hub, user.id, team.id, repo);
-  return redirect(`/p/${team.id}?msg=${encodeURIComponent("Project created.")}`, req, flashToken(team.id, token));
+  return redirect(`/p/${team.id}?msg=${encodeURIComponent("Project created.")}`, req, showOnce("token", team.id, token));
 });

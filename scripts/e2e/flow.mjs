@@ -86,7 +86,7 @@ must(feed.headers.get("content-type").includes("atom") && feedTxt.includes("star
 r = await req(`/api/projects/${teamId}/review`, form({})); must(decodeURIComponent(r.headers.get("location")).includes("missing item"), "AI review proposes missing work");
 const m3 = await (await req(`/p/${teamId}`)).text(); must(m3.includes("Add a milestone") && m3.includes("Deploy the todo app"), "review proposal shown as 'Add a milestone'");
 r = await req(`/api/projects/${teamId}/apply`, form({ proposal: m3.match(/name="proposal" value="(\d+)"/)[1] })); must(decodeURIComponent(r.headers.get("location")).includes("M3"), "applying it adds M3 to the plan");
-r = await req(`/api/projects/${teamId}/invite`, form({})); const inv = decodeURIComponent(cookie.match(/plm_invite=([^;]+)/)[1]); must(inv.startsWith("plminv_"), "owner creates a one-time invite");
+r = await req(`/api/projects/${teamId}/invite`, form({})); const inv = decodeURIComponent(cookie.match(/plm_invite=([^;]+)/)[1]).split(".")[1]; must(inv.startsWith("plminv_"), "owner creates a one-time invite");
 const ownerCookie = cookie; cookie = "";
 r = await req("/api/auth/signup", form({ email: `mate${Date.now()}@example.com`, password: "another long password", next: "/dashboard" }));
 r = await req(`/api/invite/${inv}`, form({})); must(r.headers.get("location").includes(`/p/${teamId}`), "teammate joins through the invite");

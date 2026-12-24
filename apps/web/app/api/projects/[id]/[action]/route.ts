@@ -3,7 +3,7 @@ import { baseUrl, getHub } from "../../../../../lib/hub";
 import { rateLimit } from "../../../../../lib/ratelimit";
 import { memberOf, redirect, sessionSecret } from "../../../../../lib/auth";
 import { appConfigured, connectApp, digestDeps, getLlm, githubFor } from "../../../../../lib/services";
-import { flashToken } from "../../../../../lib/flash";
+import { showOnce } from "../../../../../lib/flash";
 import { formRoute, userMessage } from "../../../../../lib/form";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +37,7 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
         const shared = team.secretSetAt ? await shareAgentToken(hub, id, githubFor(team)) : undefined;
         const token = shared?.token ?? (await rotateToken(hub, id));
         if (team.secretSetAt && !shared?.stored) await hub.setSecretSet(id, false);
-        return back(`New agent token created. The old one no longer works.${team.secretSetAt ? (shared?.stored ? ` The ONPLAN_TOKEN secret in ${team.repo} is updated too.` : ` Update the ONPLAN_TOKEN secret in ${team.repo} by hand: GitHub refused the change.`) : ""}`, false, flashToken(id, token));
+        return back(`New agent token created. The old one no longer works.${team.secretSetAt ? (shared?.stored ? ` The ONPLAN_TOKEN secret in ${team.repo} is updated too.` : ` Update the ONPLAN_TOKEN secret in ${team.repo} by hand: GitHub refused the change.`) : ""}`, false, showOnce("token", id, token));
       }
       case "repo": {
         const repo = parseRepoInput(f.get("repo"));
@@ -62,7 +62,7 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
       }
       case "invite": {
         const t = await createInvite(hub, user.id, id);
-        return back("Invite link created. It works once and expires in 7 days.", false, { "set-cookie": `plm_invite=${encodeURIComponent(t)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=120` });
+        return back("Invite link created. It works once and expires in 7 days.", false, showOnce("invite", id, t));
       }
       case "remove-member":
         await removeMember(hub, user.id, id, f.get("user") ?? "");
@@ -105,7 +105,7 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
           token: f.get("coolify_token") ?? undefined,
           appUuid: f.get("coolify_app_uuid") ?? undefined,
         }, sessionSecret());
-        const headers: Record<string, string> = r.hookToken ? { "set-cookie": `plm_coolify_hook=${encodeURIComponent(r.hookToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=120` } : {};
+        const headers: Record<string, string> = r.hookToken ? showOnce("hook", id, r.hookToken) : {};
         return back(kind === "coolify" ? "Coolify deploy settings saved. Copy the notification URL now; it is shown once." : `Deploy source: ${kind}.`, false, headers);
       }
       case "writeback-setting":

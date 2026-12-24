@@ -1,12 +1,16 @@
-/** The one-time agent token, carried from the route that made it to that project's own pages and nowhere else. */
-const NAME = "plm_flash";
-const cookie = (id: string, value: string, seconds: number) => ({ "set-cookie": `${NAME}=${encodeURIComponent(value)}; Path=/p/${id}; HttpOnly; SameSite=Lax; Max-Age=${seconds}` });
+/** Secrets a page shows once, each carried in a cookie from the route that made it to that project's own pages and nowhere else. */
+const COOKIE = { token: "plm_flash", invite: "plm_invite", hook: "plm_coolify_hook" };
+export type Once = keyof typeof COOKIE;
+export const isOnce = (what: string | null): what is Once => !!what && Object.hasOwn(COOKIE, what);
 
-export const flashToken = (id: string, token: string) => cookie(id, `${id}.${token}`, 120);
-export const clearToken = (id: string) => cookie(id, "", 0);
+const cookie = (what: Once, id: string, value: string, seconds: number) => ({ "set-cookie": `${COOKIE[what]}=${encodeURIComponent(value)}; Path=/p/${id}; HttpOnly; SameSite=Lax; Max-Age=${seconds}` });
+export const showOnce = (what: Once, id: string, value: string) => cookie(what, id, `${id}.${value}`, 120);
+export const clearOnce = (what: Once, id: string) => cookie(what, id, "", 0);
+/** For data-shown on the element that shows it: where the site's script says so. */
+export const shownUrl = (what: Once, id: string) => `/api/projects/${id}/shown?what=${what}`;
 
-/** The token in the cookie, only when it was made for this project. */
-export function tokenFor(id: string, jar: { get(name: string): { value: string } | undefined }): string | undefined {
-  const value = decodeURIComponent(jar.get(NAME)?.value ?? "");
+/** The value in the cookie, only when it was made for this project. */
+export function readOnce(what: Once, id: string, jar: { get(name: string): { value: string } | undefined }): string | undefined {
+  const value = decodeURIComponent(jar.get(COOKIE[what])?.value ?? "");
   return value.startsWith(`${id}.`) ? value.slice(id.length + 1) || undefined : undefined;
 }

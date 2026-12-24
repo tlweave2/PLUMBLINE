@@ -4,7 +4,7 @@ import { memberOf, redirect, sessionSecret } from "../../../../../lib/auth";
 import { appDeps, connectApp, githubFor } from "../../../../../lib/services";
 import { readPlanForm, startPlan } from "../../../../../lib/startplan";
 import { rateLimit } from "../../../../../lib/ratelimit";
-import { flashToken } from "../../../../../lib/flash";
+import { showOnce } from "../../../../../lib/flash";
 import { formRoute, userMessage } from "../../../../../lib/form";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +24,7 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
     const github = githubFor(await hub.teamById(id));
     const r = await lockPlanRun(hub, id, github, { stopHook: f.get("stop_hook") === "1" });
     const shared = r.version === 1 ? await shareAgentToken(hub, id, github) : undefined;
-    return redirect(`/p/${id}?msg=${encodeURIComponent(before + r.message)}`, req, shared?.token ? flashToken(id, shared.token) : {});
+    return redirect(`/p/${id}?msg=${encodeURIComponent(before + r.message)}`, req, shared?.token ? showOnce("token", id, shared.token) : {});
   };
   try {
     if (step === "start") {
