@@ -19,7 +19,7 @@ const waitPage = async (path, text, label) => {
   }
 };
 /** The page once no job is running and it asks something, or the plan is done. */
-const waitStep = async (path) => { for (let i = 0; i < 250; i++) { const h = await (await req(path)).text(); if (!h.includes("This can take a few minutes") && /The plan is ready|Your choices|Round \d+:|A first look/.test(h)) return h; await new Promise((r) => setTimeout(r, 120)); } const last = await (await req(path)).text(); console.error("FAIL: no next step at", path, "\n" + last.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 900)); process.exit(1); };
+const waitStep = async (path) => { for (let i = 0; i < 250; i++) { const h = await (await req(path)).text(); if (!h.includes("This can take a few minutes") && /The plan is ready|Set \d+:|A first look/.test(h)) return h; await new Promise((r) => setTimeout(r, 120)); } const last = await (await req(path)).text(); console.error("FAIL: no next step at", path, "\n" + last.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 900)); process.exit(1); };
 /** What a browser sends when nothing on the step is changed: hidden fields and picked options. */
 const allOk = (html) => Object.fromEntries([...html.matchAll(/<input[^>]*>/g)].map(([t]) => [/name="([^"]+)"/.exec(t)?.[1], /value="([^"]*)"/.exec(t)?.[1], t]).filter(([n, , t]) => /^(answer|preview)_/.test(n ?? "") && (t.includes('type="hidden"') || t.includes("checked"))).map(([n, v]) => [n, v]));
 
@@ -104,10 +104,18 @@ cookie = "";
 const homePage = await (await req("/")).text(); must(homePage.includes("What are you building, and for whom?") && homePage.includes("/demo"), "home is one idea box and a demo link");
 must((await req("/help")).status === 200 && (await (await req("/help")).text()).includes("What is a milestone check?"), "/help loads without signing in");
 r = await req("/api/start", form({ idea: "A chess clock for schools" }));
-must(r.headers.get("location").endsWith("/login?mode=signup&next=/new") && /plm_idea=[^;]+; Path=\/; HttpOnly/.test(r.headers.get("set-cookie")), "Start while signed out keeps the idea and goes to sign-up");
+must(r.headers.get("location").endsWith("/login?mode=signup&next=/start") && /plm_idea=[^;]+; Path=\/; HttpOnly/.test(r.headers.get("set-cookie")), "Start while signed out keeps the idea and goes to sign-up");
 r = await req("/api/start", form({ idea: "x".repeat(2049) })); must(decodeURIComponent(r.headers.get("location")).includes("too long"), "an idea too long to carry is refused with a reason");
-r = await req("/api/auth/signup", form({ email: `idea${Date.now()}@example.com`, password: "a long password", next: "/new" })); must(r.headers.get("location").endsWith("/new"), "sign-up continues to New project");
-r = await req("/new"); const ideaPage = await r.text(); must(ideaPage.includes("A chess clock for schools") && /plm_idea=;.*Max-Age=0/.test(r.headers.get("set-cookie")), "New project shows the idea and clears the cookie");
+r = await req("/api/auth/signup", form({ email: `idea${Date.now()}@example.com`, password: "a long password", next: "/start" })); must(r.headers.get("location").endsWith("/start"), "sign-up continues with the idea");
+r = await req("/start"); const carried = new URL(r.headers.get("location")).pathname; must(/^\/p\/t_/.test(carried) && /plm_idea=;.*Max-Age=0/.test(r.headers.get("set-cookie")), "after sign-up the project is made without a second Start, and the idea cookie is cleared");
+await waitPage(carried, "Is this what you're building?", "and its plan starts by itself");
+cookie = cookie.split("; ").filter((c) => !c.startsWith("plm_idea=")).join("; ");
+must((await req("/start")).headers.get("location").endsWith("/new"), "opening /start again makes no second project");
+r = await req("/api/start", form({ idea: "An egg timer for campers" })); const oneP = new URL(r.headers.get("location")).pathname; must(/^\/p\/t_/.test(oneP), "signed in, one press of Start on the home page makes the project");
+must((await waitPage(oneP, "Is this what you're building?", "and starts its plan")).includes("Egg timer for campers"), "named from the idea");
+must(decodeURIComponent((await req("/api/start", form({ idea: " " }))).headers.get("location")).includes("Say what you're building"), "Start with an empty box says what is missing");
+must((await fetch(B + "/api/start", { ...form({ idea: "x" }), redirect: "manual", headers: { origin: "http://evil.example.com", cookie, "content-type": "application/x-www-form-urlencoded" } })).status === 403, "another site can't press Start for you");
+r = await req("/new"); const ideaPage = await r.text();
 must(ideaPage.includes("3. Hand it to your agent"), "first-run cards show to a new person");
 await req("/api/intro", form({})); must(!(await (await req("/new")).text()).includes("3. Hand it to your agent"), "Got it hides the cards for good");
 r = await req("/api/new", form({ idea: "A chess clock for schools" })); const ideaProject = new URL(r.headers.get("location")).pathname; must(/^\/p\/t_/.test(ideaProject), "Start makes the project and opens its page");
@@ -183,6 +191,9 @@ startForm.set("images", new Blob([png], { type: "image/png" }), "sketch.png");
 r = await req(`/api/projects/${qid}/plan-step`, { method: "POST", body: startForm });
 must((r.headers.get("location") ?? "").includes("Working"), "plan run job started with intake and an image");
 let planPage = await waitPage(`/p/${qid}`, "Is this what you're building?", "plan run stops at intent_answer");
+const words = planPage.replace(/<(script|style)[\s\S]*?<\/\1>/g, "");
+must(words.includes("(which is my guess), when a file has any") && words.includes("<code>stdout</code>") && !/DEC-\d|R1–R12/.test(words), "Check fixes punctuation, shows code as code and hides internal ids");
+must(words.replaceAll("&#x27;", "'").replace(/<!-- -->/g, "").replace(/<[^>]+>/g, "").includes("'Drink\u2423\u2423water' and 'Drink water'"), "a double space can be told from a single one");
 must(planPage.includes("Looks right") && planPage.includes("on this plan") && planPage.includes("Models: drafter claude-sonnet-5-6, outliner claude-haiku-5-5, second deepseek-chat"), "Check step shows its button, the models and the spend");
 const anonUpload = await fetch(`${B}/api/projects/${qid}/uploads/${pngSha}`);
 must(anonUpload.status === 401, "upload is not served to anonymous visitors");
@@ -191,9 +202,10 @@ must(memberUpload.status === 200 && memberUpload.headers.get("content-type") ===
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "intent-answer" }));
 must(decodeURIComponent(r.headers.get("location") ?? "").includes("no answer yet"), "missing intent answers show the parser error");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "intent-answer", intent_P1_ok: "1", intent_P1_text: "", intent_E1_ok: "1", intent_E2_ok: "1", intent_E3_ok: "1" }));
-planPage = await waitPage(`/p/${qid}`, "Your choices", "intent answers saved and choices shown");
-must(planPage.includes("Which TypeScript version?") && planPage.includes("We picked: Pin typescript 5.7.2.") && planPage.includes("Confirm these") && planPage.includes("These change cost, who it's for, or how it's built") && planPage.includes("Which test framework?") && planPage.includes("Recommended"), "every choice arrives picked, and the sensitive ones sit under one Confirm these box");
-if (process.env.E2E_DATABASE_URL) must(planPage.includes("What onplan assumed (") && planPage.includes("Will anyone pay money through the product?"), "with the requirements catalog in Postgres, the page lists what onplan assumed");
+planPage = await waitPage(`/p/${qid}`, "Set 1: 2 questions", "intent answers saved and choices shown");
+must(planPage.includes("Which TypeScript version?") && planPage.replace(/<[^>]+>/g, "").includes("We picked: Pin typescript 5.7.2.") && planPage.includes("Confirm these") && planPage.includes("These change cost, who it's for, or how it's built") && planPage.includes("What should an empty file show?") && planPage.includes("Recommended"), "every choice arrives picked, and the sensitive ones sit under one Confirm these box");
+must(!planPage.includes("test framework") && !/>[^<]*DEC-\d/.test(planPage.replace(/<(script|style)[\s\S]*?<\/\1>/g, "")), "a building detail is never asked, and no internal id shows");
+if (process.env.E2E_DATABASE_URL) must(planPage.includes("<b>Free, with no payments</b>") && planPage.includes("What onplan assumed (") && planPage.includes("Will anyone pay money through the product?"), "with the requirements catalog in Postgres, the page lists what onplan assumed, in words");
 else must(!planPage.includes("What onplan assumed"), "without the requirements catalog nothing is listed as assumed");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "answer", answer_C2: "1" }));
 must(decodeURIComponent(r.headers.get("location") ?? "").includes("C1: no answer yet"), "a stack default is not silently accepted");
@@ -201,14 +213,14 @@ r = await req(`/api/projects/${qid}/plan-step`, form({ step: "answer", has_sensi
 must(decodeURIComponent(r.headers.get("location") ?? "").includes("Tick Confirm these"), "the sensitive group needs its one Confirm these box");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "answer", has_sensitive: "1", confirm_sensitive: "1", answer_C1_text: "", answer_C2: "1", answer_C2_text: "" }));
 const anonStatus = await fetch(`${B}/api/projects/${qid}/status`); must(anonStatus.status === 401, "plan status needs a login");
-const st = await (await req(`/api/projects/${qid}/status`)).json(); must(st.job?.label && ["queued", "running", "done"].includes(st.job.status) && typeof st.phase === "string", "plan status names the phase and the job: " + JSON.stringify(st));
-planPage = await waitPage(`/p/${qid}`, "Round 1: 1 new choice", "round 1 outline guess came back as a choice");
+const st = await (await req(`/api/projects/${qid}/status`)).json(); must(st.job?.label && ["queued", "running", "done"].includes(st.job.status) && typeof st.phase === "string" && /^\$\d+\.\d\d of \$20\.00$/.test(st.spent), "plan status names the phase, the job and the spend so far: " + JSON.stringify(st));
+planPage = await waitPage(`/p/${qid}`, "Set 2: 1 question", "a guess from the check came back as the second set");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "answer", answer_C1: "1" }));
 planPage = await waitPage(`/p/${qid}`, "A first look", "outlines agree and preview is shown");
 must(planPage.includes("words: 2") && planPage.includes("rough layouts, not the final style") && planPage.includes("Word count"), "preview shows each confirmed example and the rough screen layout");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "preview-answer", preview_E1: "ok", preview_E2: "ok", preview_E3: "ok", preview_SCR1: "ok" }));
 planPage = await waitPage(`/p/${qid}`, "The plan is ready", "preview approved and plan finished");
-must(planPage.includes("SPEC.md") && planPage.includes("DECISIONS.md") && planPage.includes("Lock the plan") && planPage.includes("Block the agent from finishing while the check fails"), "done screen lists final files, decisions, the hook box and the Lock button");
+must(planPage.includes("SPEC.md") && planPage.includes("DECISIONS.md") && /Use node:test\.[^\n]*Decided by onplan/.test(planPage) && planPage.includes("Lock the plan") && planPage.includes("Block the agent from finishing while the check fails"), "done screen lists final files, decisions, the hook box and the Lock button");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "lock", stop_hook: "1" }));
 let lockLoc = new URL(r.headers.get("location"));
 await waitPage(lockLoc.pathname + lockLoc.search, "stays unlocked until the pull request is merged", "plan PR opened and stays unlocked until merged");
@@ -245,8 +257,8 @@ r = await fetch(B + "/api/milestone-check", { method: "POST", headers: { authori
 must((await (await req(`/p/${qid}`)).text()).includes("1 test failed: counts words"), "Build view shows a failing check with its output");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "change-decision", decision_id: "DEC-01", new_decision: "Users are editors who write long documents", why: "the product is for editors" }));
 must((r.headers.get("location") ?? "").includes("Working"), "decision change starts a replan run");
-planPage = await waitPage(`/p/${qid}`, "Your choices", "change decision replan asks the person");
-must(planPage.includes("The person changed DEC-01"), "replan item names the changed decision");
+planPage = await waitPage(`/p/${qid}`, "Set 1: ", "change decision replan asks the person");
+must(planPage.includes("The person changed an earlier decision from") && planPage.includes("Users are editors"), "replan item names the changed decision");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "answer", answer_C1: "1" }));
 planPage = await waitPage(`/p/${qid}`, "The plan is ready", "changed decision run finishes");
 must(planPage.includes("replaced by DEC-") && planPage.includes("Users are editors who write long documents"), "old decision is marked replaced and the new decision is recorded");

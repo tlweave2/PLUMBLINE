@@ -33,7 +33,7 @@ test("nameFromIdea makes a short name", () => {
 test("planner settings left blank use their defaults", () => {
   const info = planModelInfo({ ONPLAN_PLAN_RUN_BUDGET_USD: "", ONPLAN_PLAN_MAX_ROUNDS: "" });
   assert.equal(info.budgetUsd, 20);
-  assert.equal(info.maxRounds, 4);
+  assert.equal(info.maxRounds, 2);
   assert.equal(planModelInfo({ ONPLAN_PLAN_RUN_BUDGET_USD: "0" }).budgetUsd, 0);
 });
 

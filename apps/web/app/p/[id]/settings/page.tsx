@@ -1,3 +1,4 @@
+import { ItemId, Text } from "../../../../components/text";
 import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { budgetUsd, isMember, isOwner, latestJob, listMembers, loadLockedDecisions, parseDecisions, spentThisMonth } from "@onplan/server";
@@ -148,7 +149,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
         {!decisionsError && decisions.length === 0 && <p className="mute">No DECISIONS.md yet. It comes with a plan made here.</p>}
         {decisions.map((d) => (
           <details key={d.id}>
-            <summary><b>{d.id}</b> {d.text}</summary>
+            <summary><ItemId id={d.id} /><Text>{d.text}</Text></summary>
             {owner ? (
               <form method="post" action={act("plan-step")}>
                 <input type="hidden" name="step" value="change-decision" />

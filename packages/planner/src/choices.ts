@@ -1,5 +1,6 @@
 import type { Item } from "./collect.js";
 import { normalise } from "./catalog.js";
+import { isBuilderText, isPersonsOwn, itemAudience, type Audience } from "./audience.js";
 import { decisionIds } from "./planfiles.js";
 
 export type ChoiceKind = "person" | "default" | "find_out" | "answered_by_plan" | "not_a_choice";
@@ -17,6 +18,8 @@ export interface Choice {
   kind: ChoiceKind;
   /** What the choice is about; older runs without one parse as "other". */
   topic?: ChoiceTopic;
+  /** Who settles it: the person, or onplan. Runs from before this was asked have none, which means the person. */
+  audience?: Audience;
   /** The choice written so nothing is left to pick (default, find_out, answered_by_plan). */
   proposed_decision?: string;
   find_out_where?: string;
@@ -71,10 +74,22 @@ export function withRecommended(c: Choice, covered: Item[]): Choice {
   if (c.kind !== "person") return { ...c, kind: "default", proposed_decision: decision, reason };
   const options = c.options ?? [];
   const answer = normalise(decision.replace(/^[^:]*:/, ""));
-  const same = options.findIndex((o) => normalise(o.label) === answer || normalise(o.decision) === answer || normalise(o.decision) === normalise(decision));
+  const value = covered.length === 1 && covered[0].recommended!.value ? normalise(covered[0].recommended!.value) : answer;
+  const same = options.findIndex((o) => [answer, value].includes(normalise(o.label)) || normalise(o.decision) === answer || normalise(o.decision) === normalise(decision));
   if (same >= 0) return { ...c, recommended: same, reason };
   return { ...c, options: [{ label: "Recommended", decision, changes: "" }, ...options], recommended: 0, reason };
 }
+
+/** Whose question this is. What the person said is theirs; a building detail is onplan's even when the sorter says otherwise. */
+export function choiceAudience(c: Choice, covered: Item[]): Audience {
+  if (covered.some(isPersonsOwn)) return "user";
+  if (isBuilderText(c.question)) return "builder";
+  if (c.audience === "user" || c.audience === "builder") return c.audience;
+  return covered.length && covered.every((i) => itemAudience(i) === "builder") ? "builder" : "user";
+}
+
+/** Still needs an answer, as opposed to one the plan already settles. */
+export const isOpen = (c: Choice) => c.kind === "person" || c.kind === "default" || c.kind === "find_out";
 
 export type Answer =
   | { choiceId: string; action: "option"; option: number }
@@ -190,6 +205,26 @@ export function resolve(choices: Choice[], answers: Answer[], existingDecisions:
       out.decisions.push({ id: id(), text: `Before building step ${c.steps.join(", ") || "1"}, find out: ${c.proposed_decision}${c.find_out_where ? ` Look in: ${c.find_out_where}.` : ""} Record what was used in PROGRESS.md and in this decision's step.`, why: c.reason || "A fact to look up, not a choice.", steps: c.steps, choiceId: c.id });
     } else {
       out.decisions.push({ id: id(), text: c.proposed_decision!, why: `${c.reason || "A safe default."} Accepted by the person.`, steps: c.steps, choiceId: c.id });
+    }
+  }
+  return out;
+}
+
+/** What onplan decides by itself: its best pick on every building detail, written as decisions. */
+export function resolveBuilder(choices: Choice[], items: Item[], existingDecisions: string): Resolution {
+  const used = decisionIds(existingDecisions).map((d) => Number(d.slice(4)));
+  let next = (used.length ? Math.max(...used) : 0) + 1;
+  const out: Resolution = { decisions: [], clarifications: [], dismissedItemIds: [] };
+  for (const c of choices) {
+    const pick = c.kind === "person" ? c.options?.[c.recommended ?? 0]?.decision : c.proposed_decision;
+    if (c.kind === "not_a_choice") out.dismissedItemIds.push(...c.item_ids);
+    else if (c.kind === "answered_by_plan" && pick) out.clarifications.push({ text: pick, steps: c.steps, choiceId: c.id });
+    else {
+      const assumed = c.item_ids.map((id) => /\(assumed: (.+)\)$/.exec(items.find((i) => i.id === id)?.text ?? "")?.[1]).find(Boolean);
+      const text = pick ?? (assumed ? `${c.question.replace(/ \(assumed: .+\)$/, "").replace(/[.?:]$/, "")}: ${assumed}` : undefined);
+      // Nothing was picked for it (the sorter left it out): the reviser settles it from the plan.
+      if (!text) out.clarifications.push({ text: `Settle this in the simplest way that fits the plan: ${c.question}`, steps: c.steps, choiceId: c.id });
+      else out.decisions.push({ id: `DEC-${String(next++).padStart(2, "0")}`, text: `${c.kind === "find_out" ? `Before building step ${c.steps.join(", ") || "1"}, find out: ` : ""}${text}${c.kind === "find_out" && c.find_out_where ? ` Look in: ${c.find_out_where}.` : ""}`, why: `${c.reason || "The simplest choice that fits the plan."} Decided by onplan.`, steps: c.steps, choiceId: c.id });
     }
   }
   return out;

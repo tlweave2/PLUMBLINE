@@ -1,14 +1,16 @@
 import path from "node:path";
 import crypto from "node:crypto";
 import { PlanConfig, validateConfig } from "./config.js";
-import { CallImage, ModelClient, NeedsManualAnswer, anthropicClient, manualClient } from "./models.js";
+import { CallImage, ModelCallError, ModelClient, NeedsManualAnswer, anthropicClient, manualClient } from "./models.js";
 import { Prompt, loadPrompt, loadTemplateFile } from "./prompts.js";
 import { extractJson } from "./json.js";
 import { Catalog, CatalogAddition, loadCatalog, normalise, questionsFor } from "./catalog.js";
-import { answerText, factsFrom, intakeRequirementAnswers, renderRequirements, requirementsToAsk, type Requirements } from "./requirements.js";
+import { ASKED_AT_INTAKE, answerText, factsFrom, fitBudget, intakeRequirementAnswers, rawAnswer, renderRequirements, requirementsToAsk, shownAnswer, type DraftAnswer, type Requirements } from "./requirements.js";
 import { Finding, blocking, lintPlanFiles } from "./lint.js";
 import { Item, Outline, collectItems, validateOutline } from "./collect.js";
-import { Choice, appendDecisions, coverLeftovers, withRecommended, parseAnswers, renderAnswers, resolve, validateChoices } from "./choices.js";
+import { Choice, SENSITIVE_TOPICS, appendDecisions, choiceAudience, coverLeftovers, isOpen, withRecommended, parseAnswers, renderAnswers, resolve, resolveBuilder, validateChoices } from "./choices.js";
+import { MAX_USER_QUESTIONS, isPersonsOwn, itemAudience } from "./audience.js";
+import { isPlaceholder } from "./labels.js";
 import { PLAN_FILE_NAMES, PlanFiles, backticked, decisionIds, looksLikePath, parseSteps } from "./planfiles.js";
 import { IntentDraft, Preview, exampleIds, ideaSentences, lintTrace, numbered, parseIntentAnswers, parsePreviewAnswers, renderIntentAnswers, renderPreviewAnswers, validateIntent, writeIntentFiles } from "./intent.js";
 import { ReviseAnswer, applyReviseAnswer } from "./revise.js";
@@ -43,10 +45,15 @@ export interface State {
   rounds: RoundRecord[];
   /** Set when the round limit is reached: the leftovers go to the person once more, then the run ends without another outline round. */
   lastAnswers?: boolean;
+  /** How many sets of questions the person has been shown, and how many questions in them. */
+  questionSets?: number;
+  asked?: number;
+  /** The round after which no question for the person was left, and why the loop stopped there. */
+  settled?: { round: number; reason: string };
   /** Set once the person has said ok to every preview. */
   previewApproved?: boolean;
   /** Why the loop stopped and everything it left for the person to settle. */
-  exit?: { reason: string; leftovers: { source: Item["source"]; step?: number; text: string }[] };
+  exit?: { reason: string; leftovers: { source: Item["source"]; step?: number; text: string; audience?: Item["audience"] }[] };
   /** Things that changed how the run works partway, for the run log (for example a prompt upgrade). */
   notes?: string[];
   /** Tokens per model; "estimated" counts manual answers whose tokens were estimated from length. */
@@ -84,8 +91,11 @@ export interface Deps {
   loadImage?: (path: string) => CallImage | undefined | Promise<CallImage | undefined>;
   /** For a replan: the locked decision the person changed and its replacement. */
   change?: { from: string; to: string; why: string };
+  /** Told about things that went wrong without stopping the plan. */
+  onEvent?: (type: "plan_model_failed", meta: Record<string, unknown>) => void | Promise<void>;
 }
 
+const ONLY_YOU = "only you know this";
 const today = () => new Date().toISOString().slice(0, 10);
 const j = (x: unknown) => JSON.stringify(x, null, 2) + "\n";
 const sha = (s: string) => crypto.createHash("sha256").update(s).digest("hex");
@@ -291,9 +301,21 @@ export class PlanRun {
     if (budget !== undefined && client.spec.api === "anthropic" && spent >= budget) {
       throw new BudgetReached(`This run has spent about $${spent.toFixed(2)}, which reaches budgetUsd ($${budget}). Raise budgetUsd in config.json and run the same command again to go on.`);
     }
-    const result = await client.call({ callId, system: pr.text, user, ...(images?.length ? { images } : {}) });
-    const response = result.text;
     const u = (this.state.usage[modelId] ??= { calls: 0, input: 0, output: 0, estimated: 0 });
+    let result;
+    try {
+      result = await client.call({ callId, system: pr.text, user, ...(images?.length ? { images } : {}) });
+    } catch (e) {
+      if (e instanceof ModelCallError && e.usage) {
+        u.calls += 1;
+        u.input += e.usage.input;
+        u.output += e.usage.output;
+        this.save();
+        await this.flush();
+      }
+      throw e;
+    }
+    const response = result.text;
     u.calls += 1;
     if (result.usage) {
       u.input += result.usage.input;
@@ -304,6 +326,7 @@ export class PlanRun {
       u.estimated += 1;
     }
     this.write(rec, j({ callId, prompt: pr.file, promptSha256: pr.sha256, model: client.spec, userSha256: sha(user), user, ...(images?.length ? { images: images.map((im) => ({ path: im.path, mediaType: im.mediaType, sha256: im.sha256 })) } : {}), response, usage: result.usage ?? null, at: new Date().toISOString() }));
+    this.save(); // the page shows the spend after every call
     await this.flush();
     return response;
   }
@@ -341,7 +364,7 @@ export class PlanRun {
         else if (this.state.phase === "draft") stop = await this.doDraft();
         else if (this.state.phase === "sort") stop = await this.doSort();
         else if (this.state.phase === "outline") stop = await this.doOutline();
-        else if (this.state.phase === "answer") stop = this.exists(`${this.roundDir()}/resolution.json`) ? await this.apply() : this.answerStop();
+        else if (this.state.phase === "answer") stop = this.exists(`${this.roundDir()}/resolution.json`) || !this.userChoices().length ? await this.apply() : this.answerStop();
         else return this.finishedResult();
       } catch (e) {
         if (e instanceof NeedsManualAnswer) {
@@ -361,6 +384,11 @@ export class PlanRun {
       if (stop) return stop;
     }
     throw new Error("The loop didn't settle; see run-log.md");
+  }
+
+  /** This round's questions for the person; none means onplan settles the round by itself. */
+  private userChoices(): Choice[] {
+    return JSON.parse(this.read(`${this.roundDir()}/choices.json`)) as Choice[];
   }
 
   private relDir() {
@@ -482,6 +510,8 @@ export class PlanRun {
     }
     // Anything the person says is wrong goes back into the loop as an item for the next round.
     this.state.round += 1;
+    this.state.lastAnswers = false;
+    delete this.state.settled;
     const its = wrong.map((w, i) => ({ id: `I${i + 1}`, source: "preview" as const, models: ["person"], text: w.id.startsWith("SCR") ? `${w.id} screen layout is wrong: ${w.text}` : `${w.id} preview is wrong: ${w.text}` }));
     this.write(`${this.roundDir()}/items.json`, j(its));
     this.state.rounds.push({ round: this.state.round, items: its.length, bySource: countBy(its, (i) => i.source), dismissedHits: 0 });
@@ -495,14 +525,18 @@ export class PlanRun {
     const importing = Object.keys(existing).length > 0;
     const questions = questionsFor(this.catalog, this.state.source.buildTypes);
     const requirements = await this.deps.requirements?.();
-    const asked = requirements ? requirementsToAsk(requirements, factsFrom(this.state.source.buildTypes)) : [];
+    const intake = this.intake();
+    const intakeOpen = intake ? intakeItems(intake.form, this.state.source.buildTypes) : [];
+    // A field left empty at intake is asked on Choices, so nothing is assumed for the same question here.
+    const later = new Set(intakeOpen.map((i) => ASKED_AT_INTAKE[i.topic]));
+    const facts = { ...factsFrom(this.state.source.buildTypes), ...(intake ? intakeRequirementAnswers(intake.form) : {}) };
+    const asked = requirements ? requirementsToAsk(requirements, facts).filter((a) => !later.has(a.q.id)) : [];
     this.state.record.catalogSource = requirements ? "postgres" : "file";
     if (requirements) this.state.record.requirementsVersion = requirements.version;
     const mustAnswer = [...questions.map((q) => q.id), ...asked.filter((a) => a.required).map((a) => a.q.id)];
     const templates = ["SPEC.md.tmpl", "BUILD_STEPS.md.tmpl", "AGENTS.md.tmpl", "DECISIONS.md.tmpl"]
       .map((t) => `### ${t}\n\n${loadTemplateFile(t)}`)
       .join("\n\n");
-    const intake = this.intake();
     const intentParts = [
       this.exists("plan/INTENT.md") ? `## INTENT.md (confirmed by the person)\n\n${this.read("plan/INTENT.md")}` : "",
       this.exists("plan/EXAMPLES.md") ? `## EXAMPLES.md (confirmed by the person)\n\n${this.read("plan/EXAMPLES.md")}` : "",
@@ -562,6 +596,21 @@ export class PlanRun {
         }
       }
     }
+    for (const c of d.catalog) {
+      const a = asked.find((x) => x.q.id === c.id);
+      if (!a || c.status !== "answered" || c.where === "intake") continue;
+      if (isPlaceholder(c.answer)) {
+        // The shape of an answer, not an answer: take the catalog's pick, or ask when only the person knows.
+        const pick = a.pick && rawAnswer(a.q, a.pick);
+        if (pick) c.answer = pick;
+        else {
+          c.status = "open";
+          delete c.answer;
+          c.where = ONLY_YOU;
+        }
+      }
+      if (c.answer) c.answer = shownAnswer(a.q, c.answer, a.pick);
+    }
     this.savePlan(toFiles(d));
     const about = (id: string) => {
       const a = asked.find((x) => x.q.id === id);
@@ -574,11 +623,11 @@ export class PlanRun {
         const a = asked.find((x) => x.q.id === c.id);
         const decision = a?.pick && (answerText(a.q, a.pick) ?? (c.answer?.trim() ? `${a.q.name}: ${c.answer.trim()}` : undefined));
         const text = `${a?.q.question ?? questions.find((q) => q.id === c.id)?.question ?? c.id}${c.where ? ` (${c.where})` : ""}`;
-        return { source: "catalog" as const, models: [this.deps.config.drafter], text, ...(decision ? { recommended: { decision, reason: a!.pick!.reason } } : {}) };
+        return { source: "catalog" as const, models: [this.deps.config.drafter], text, ...(c.where === ONLY_YOU ? { personal: true } : {}), ...(decision ? { recommended: { decision, reason: a!.pick!.reason, ...(rawAnswer(a!.q, a!.pick!) ? { value: rawAnswer(a!.q, a!.pick!) } : {}) } } : {}) };
       });
     for (const it of d.interpretations ?? []) items.push({ source: "catalog", models: [this.deps.config.drafter], text: `Import interpreted ${it.where}: ${it.note}` });
     if (intake) {
-      for (const it of intakeItems(intake.form, this.state.source.buildTypes)) items.push({ source: "intake", models: [], topic: it.topic, text: `Intake: ${it.text}` });
+      for (const it of intakeOpen) items.push({ source: "intake", models: [], topic: it.topic, text: `Intake: ${it.text}` });
     }
     const lint = this.lintAll(this.planFiles());
     for (const f of lint) items.push({ source: "lint", models: [], step: f.step, text: `${f.where}: ${f.text}` });
@@ -626,24 +675,40 @@ export class PlanRun {
   private async doSort(): Promise<RunResult | undefined> {
     const items = JSON.parse(this.read(`${this.roundDir()}/items.json`)) as Item[];
     const user = `${this.fullPlanText(this.planFiles())}${await this.repoContext(this.planFiles())}\n\n## Items\n${items.map((i) => `- ${i.id} [${i.source}${i.models.length ? `; ${i.models.join(", ")}` : ""}${i.step ? `; step ${i.step}` : ""}]: ${i.text}${i.recommended ? ` Recommended: ${i.recommended.decision}. ${i.recommended.reason}` : ""}`).join("\n")}`;
-    let choices: Choice[];
-    try {
-      const raw = await this.callJson<unknown>("sort", this.deps.config.sorter, user, (x) => validateChoices(x, items).errors.filter((e) => !e.startsWith("Every item")));
-      choices = validateChoices(raw, items).choices;
-    } catch (e) {
-      if (e instanceof NeedsManualAnswer) throw e;
-      throw e;
-    }
-    choices = coverLeftovers(choices, items);
-    choices = this.enforceChoiceRules(choices, items);
+    const left = Math.max(0, MAX_USER_QUESTIONS - (this.state.asked ?? 0));
+    const limit = `\n\n## Question limit\nThe person has answered ${this.state.asked ?? 0} question(s) so far. Give at most ${left} more with audience "user".`;
+    const raw = await this.callJson<unknown>("sort", this.deps.config.sorter, user + limit, (x) => validateChoices(x, items).errors.filter((e) => !e.startsWith("Every item")));
+    const all = this.enforceChoiceRules(coverLeftovers(validateChoices(raw, items).choices, items), items);
+    const { choices, builder } = this.splitChoices(all, items, left);
     this.write(`${this.roundDir()}/choices.json`, j(choices));
+    this.write(`${this.roundDir()}/builder.json`, j(builder));
     const rel = path.relative(process.cwd(), this.dir) || ".";
     this.write(`${this.roundDir()}/answers.md`, renderAnswers(this.state.round, rel, choices, items));
     const rec = this.state.rounds.find((r) => r.round === this.state.round)!;
     rec.choices = choices.length;
     rec.byKind = countBy(choices, (c) => c.kind);
     this.state.phase = "answer";
+    if (!choices.length) return undefined; // run() applies onplan's own picks and goes on
+    this.state.questionSets = (this.state.questionSets ?? this.state.round) + 1;
+    this.state.asked = (this.state.asked ?? 0) + choices.filter(isOpen).length;
     return this.answerStop();
+  }
+
+  /** The person's questions, and the ones onplan settles: building details, and small questions past the limit. */
+  private splitChoices(all: Choice[], items: Item[], left: number): { choices: Choice[]; builder: Choice[] } {
+    const covered = (c: Choice) => items.filter((i) => c.item_ids.includes(i.id));
+    // A replan starts from things that question the locked plan (a pull request, a changed decision): those go to the person.
+    const replan = this.state.source.kind === "locked" && this.state.round === 0;
+    const labelled = all.map((c) => ({ ...c, audience: replan ? ("user" as const) : choiceAudience(c, covered(c)) }));
+    let choices = labelled.filter((c) => c.audience === "user");
+    // Cost, looks, users, hosting, data, privacy and anything without a safe default is always asked, even past the limit.
+    const always = [...SENSITIVE_TOPICS, "data", "security"];
+    const small = choices.filter((c) => (c.kind === "default" || c.kind === "find_out") && !always.includes(c.topic ?? "other") && !covered(c).some(isPersonsOwn));
+    const over = Math.max(0, choices.filter(isOpen).length - left);
+    const dropped = new Set(small.slice(Math.max(0, small.length - over)));
+    choices = over ? choices.filter((c) => !dropped.has(c)) : choices;
+    if (!choices.some(isOpen)) choices = [];
+    return { choices, builder: labelled.filter((c) => !choices.includes(c)) };
   }
 
   private answerStop(): RunResult {
@@ -652,7 +717,7 @@ export class PlanRun {
     const person = choices.filter((c) => c.kind === "person").length;
     return {
       phase: "answer",
-      message: `Round ${this.state.round}: ${choices.length} choices (${person} need your decision; the rest have a proposed answer filled in).${this.state.lastAnswers ? " This is the last round (maxRounds reached): after you apply these, the plan is finished without another outline check." : ""} Fill in ${file}, then run: npm run plan -- --apply --dir ${path.relative(process.cwd(), this.dir) || "."}`,
+      message: `Set ${this.state.questionSets ?? this.state.round + 1}: ${choices.length} choices (${person} need your decision; the rest have a proposed answer filled in).${this.state.lastAnswers ? " This is the last round (maxRounds reached): after you apply these, the plan is finished without another outline check." : ""} Fill in ${file}, then run: npm run plan -- --apply --dir ${path.relative(process.cwd(), this.dir) || "."}`,
       files: [file],
     };
   }
@@ -692,6 +757,23 @@ export class PlanRun {
           .map((line) => (line.includes(`**${change.from}**`) && !line.includes("replaced by") ? `${line.trimEnd()} (replaced by ${newId})` : line))
           .join("\n");
       }
+      // What onplan settles itself goes in the same way, numbered after the person's own.
+      const builder = this.exists(`${this.roundDir()}/builder.json`) ? (JSON.parse(this.read(`${this.roundDir()}/builder.json`)) as Choice[]) : [];
+      const own = resolveBuilder(builder, items, `${decisionsMdBase}\n${res.decisions.map((d) => `**${d.id}**`).join("\n")}`);
+      for (const id of own.dismissedItemIds) {
+        const it = items.find((i) => i.id === id);
+        if (it) this.state.dismissed.push(normalise(it.text));
+      }
+      const cost = res.decisions.find((d) => {
+        const c = choices.find((x) => x.id === d.choiceId);
+        return c && (items.some((i) => c.item_ids.includes(i.id) && i.source === "intake" && i.topic === "cost") || (c.topic === "cost" && /budget|spend|month/i.test(c.question)));
+      });
+      if (cost) {
+        res.clarifications.push({ text: `${cost.id} sets the budget. Replace every cost figure in the plan that doesn't fit it, and any service that costs more.`, steps: [], choiceId: cost.choiceId });
+        const drafted = "rounds/00/draft-catalog.json";
+        if (this.exists(drafted)) this.write(drafted, j(fitBudget(JSON.parse(this.read(drafted)) as DraftAnswer[], cost.text)));
+      }
+      res = { decisions: [...res.decisions, ...own.decisions], clarifications: [...res.clarifications, ...own.clarifications], dismissedItemIds: [...res.dismissedItemIds, ...own.dismissedItemIds] };
       this.write(`${this.roundDir()}/plan-before.json`, j(files));
       this.savePlan({ "DECISIONS.md": appendDecisions(decisionsMdBase, this.state.round, (this.deps.today ?? today)(), res) });
       this.write(resFile, j(res));
@@ -725,6 +807,12 @@ export class PlanRun {
       const touched = [...new Set([...changed, ...res.decisions.flatMap((d) => d.steps)])].sort((a, b) => a - b);
       this.state.onlySteps = touched;
     }
+    if (!choices.length && this.state.round > 0) {
+      this.state.settled = { round: this.state.round, reason: "No questions were left for you. onplan settled the last building details itself and wrote them into the plan." };
+      this.save();
+      await this.flush();
+      return this.finish("done");
+    }
     if (this.state.lastAnswers) {
       this.save();
       await this.flush();
@@ -756,10 +844,12 @@ export class PlanRun {
         this.write(rel, j(o));
       } catch (e) {
         if (e instanceof NeedsManualAnswer) waits.push(e);
-        else throw e;
+        else if (e instanceof BudgetReached || (e as { stopsPlan?: boolean }).stopsPlan) throw e;
+        else await this.outlinerFailed(id, e); // a second opinion; the plan goes on without it
       }
     }
     if (waits.length) return this.manualStop(waits);
+    const nobody = !Object.keys(outlines).length;
 
     const tree = this.state.source.tree;
     const lint = this.lintAll(files).filter((f) => !only.length || f.step === undefined || only.includes(f.step));
@@ -770,11 +860,23 @@ export class PlanRun {
     this.state.rounds.push({ round: this.state.round, items: items.length, bySource: countBy(items, (i) => i.source), dismissedHits });
     // Exit rule: stop when an outline round finds no guesses a user or a test would notice,
     // or when the round limit is hit. Either way the items still open are listed for the user.
+    // Guesses only a builder would notice are settled by onplan and don't start another round.
     const guesses = items.filter((i) => i.source === "guess");
+    if (nobody) {
+      this.state.settled = { round: this.state.round, reason: "The last check of the plan couldn't run, so nothing has looked for gaps in this version." };
+      return this.finish("done", { items });
+    }
     if (!guesses.length) return this.finish("done", { reason: "The outline round found no guesses a user or a test would notice.", items });
     if (this.state.round >= this.deps.config.maxRounds) this.state.lastAnswers = true;
     this.state.phase = "sort";
     return undefined;
+  }
+
+  private async outlinerFailed(id: string, e: unknown): Promise<void> {
+    const message = (e instanceof Error ? e.message : String(e)).slice(0, 300);
+    console.error(`[plan] outliner ${id} failed in round ${this.state.round}, going on without it: ${message}`);
+    (this.state.notes ??= []).push(`Round ${this.state.round}: outliner ${id} failed (${message.split("\n")[0]}); the round went on without it.`);
+    await this.deps.onEvent?.("plan_model_failed", { model: id, round: this.state.round, message });
   }
 
   private async finish(phase: "done" | "stopped", opts?: { reason?: string; items?: Item[] }): Promise<RunResult> {
@@ -789,8 +891,10 @@ export class PlanRun {
       const f = `${this.roundDir(this.state.round)}/items.json`;
       return this.exists(f) ? (JSON.parse(this.read(f)) as Item[]) : [];
     };
-    const stopReason = opts?.reason ?? (phase === "done" ? "The outline round found no guesses a user or a test would notice." : `Reached maxRounds (${this.deps.config.maxRounds}).`);
-    const open = (opts?.items ?? roundItems()).map((i) => ({ source: i.source, step: i.step, text: i.text }));
+    const settled = this.state.settled?.round === this.state.round ? this.state.settled : undefined;
+    const stopReason = opts?.reason ?? settled?.reason ?? (phase === "done" ? "The outline round found no guesses a user or a test would notice." : `Reached maxRounds (${this.deps.config.maxRounds}).`);
+    const decided = !!settled && this.exists(`${this.roundDir(this.state.round)}/resolution.json`);
+    const open = (opts?.items ?? (decided ? [] : roundItems())).map((i) => ({ source: i.source, step: i.step, text: i.text, audience: itemAudience(i) }));
     this.state.exit = { reason: stopReason, leftovers: open };
     this.write("final/LEFTOVERS.md", renderLeftovers(stopReason, open));
     for (const n of PLAN_FILE_NAMES) this.write(`final/${n}`, files[n]);
@@ -843,7 +947,7 @@ export class PlanRun {
     const left = this.state.exit?.leftovers.length ?? 0;
     const leftNote = left ? ` ${left} item(s) are left for you to settle: see final/LEFTOVERS.md.` : " Nothing was left open.";
     if (this.state.phase === "done") {
-      return { phase: "done", message: `The outlines agree: the last outline round found no guesses a user or a test would notice after ${this.state.round} outline round(s).${leftNote} The plan is in ${this.p("final")}.${this.exists("catalog-additions.json") ? ` Proposed catalog questions are in catalog-additions.json; review them and run: npm run plan -- --merge-catalog --dir ${rel}` : ""}`, files };
+      return { phase: "done", message: `${this.state.settled ? this.state.settled.reason : `The outlines agree: the last outline round found no guesses a user or a test would notice after ${this.state.round} outline round(s).`}${leftNote} The plan is in ${this.p("final")}.${this.exists("catalog-additions.json") ? ` Proposed catalog questions are in catalog-additions.json; review them and run: npm run plan -- --merge-catalog --dir ${rel}` : ""}`, files };
     }
     return { phase: "stopped", message: `Reached maxRounds (${this.deps.config.maxRounds}). You decided the last ${last?.items ?? 0} item(s) yourself and the plan was revised, but no outline round has checked that revision.${leftNote} The plan is in ${this.p("final")}; see run-log.md. To check it again, raise maxRounds in config.json and run: npm run plan -- --dir ${rel}`, files };
   }

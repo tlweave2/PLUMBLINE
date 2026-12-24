@@ -1,9 +1,10 @@
-import { budgetUsd, getRunFile, isOldWorkflowSession, jobLabel, jobMessage, listRunPaths, loadPlanSession, olderPlanMerged, planModelInfo, type planNow, spentThisMonth, type User } from "@onplan/server";
+import { budgetUsd, getRunFile, isOldWorkflowSession, jobLabel, jobMessage, listRunPaths, loadPlanSession, olderPlanMerged, planModelInfo, runSpend, type planNow, spentThisMonth, type User } from "@onplan/server";
 import { exampleIds } from "@onplan/planner";
 import { getHub } from "../../../lib/hub";
 import { Notice } from "../../../components/notice";
 import { Assumed } from "../../../components/assumed";
 import { Hint } from "../../../components/hint";
+import { Text } from "../../../components/text";
 import { Start } from "./start";
 import { Waiting } from "./waiting";
 import { Check } from "./check";
@@ -15,12 +16,12 @@ import { RepoStep } from "./repo";
 /** Why finished plans are open again: a pull request brought up a new choice, or the person changed a decision. */
 function NewChoices({ items }: { items: any[] }) {
   const changed = items.filter((i) => /^The person changed DEC-\d+/.test(i.text ?? ""));
-  if (changed.length) return <div className="card flag">{changed.map((i, x) => <p key={x}>{i.text}</p>)}</div>;
+  if (changed.length) return <div className="card flag">{changed.map((i, x) => <p key={x}><Text>{i.text}</Text></p>)}</div>;
   const prs = [...new Set(items.map((i) => /PR #(\d+)/.exec(i.text ?? "")?.[1]).filter(Boolean))];
   if (!prs.length) return null;
   return (
     <div className="card flag">
-      {prs.map((n) => <div key={n}><b>New choices from PR #{n}</b><ul>{items.filter((i) => (i.text ?? "").includes(`PR #${n}`)).map((i, x) => <li key={x}>{i.text}</li>)}</ul></div>)}
+      {prs.map((n) => <div key={n}><b>New choices from PR #{n}</b><ul>{items.filter((i) => (i.text ?? "").includes(`PR #${n}`)).map((i, x) => <li key={x}><Text>{i.text}</Text></li>)}</ul></div>)}
     </div>
   );
 }
@@ -35,15 +36,18 @@ export async function Plan({ id, user, now: { job, view }, q, replan }: { id: st
   const info = planModelInfo();
   const month = `$${(await spentThisMonth(hub, id)).toFixed(2)} of $${budgetUsd().toFixed(2)} this month`;
   const state = view?.state;
+  const spent = view ? `$${runSpend(view).toFixed(2)} of $${info.budgetUsd.toFixed(2)}` : undefined;
   const phase: string | undefined = state?.phase;
   const file = (path: string) => getRunFile(hub, id, path);
   const json = async (path: string) => { const t = await file(path); return t ? JSON.parse(t) : undefined; };
 
   const older = await olderPlanMerged(hub, id);
 
+  // Empty when onplan settled a round by itself and then stopped partway: there is nothing to answer, only Try again.
+  const choices = phase === "answer" ? ((await json(`rounds/${String(state.round).padStart(2, "0")}/choices.json`)) ?? []) : [];
   let step: React.ReactNode;
   if (job && (job.status === "queued" || job.status === "running")) {
-    step = <Waiting id={id} phase={phase ?? null} job={job.id} label={jobLabel(job)}><Hint step="waiting" next={`onplan is ${jobLabel(job)}.`} /></Waiting>;
+    step = <Waiting id={id} phase={phase ?? null} job={job.id} label={jobLabel(job)} spent={spent}><Hint step="waiting" next={`onplan is ${jobLabel(job)}.`} /></Waiting>;
   } else if (!view || replan) {
     const old = isOldWorkflowSession(false, session ?? undefined) && session ? Object.entries(session.docs ?? {}) : undefined;
     step = (
@@ -55,8 +59,8 @@ export async function Plan({ id, user, now: { job, view }, q, replan }: { id: st
     );
   } else if (phase === "intent_answer") {
     step = <Check action={action} draft={await json("intent/intent-draft.json")} />;
-  } else if (phase === "answer") {
-    step = <Choices action={action} round={state.round} last={!!state.lastAnswers} choices={(await json(`rounds/${String(state.round).padStart(2, "0")}/choices.json`)) ?? []} />;
+  } else if (phase === "answer" && choices.length) {
+    step = <Choices action={action} set={state.questionSets ?? state.round + 1} last={!!state.lastAnswers} choices={choices} />;
   } else if (phase === "preview_answer") {
     const md = (await file("plan/EXAMPLES.md")) ?? "";
     const examples = exampleIds(md).map((e) => ({ id: e, title: new RegExp(`^## ${e}\\b(?: \\(\\w+\\))?(.*)$`, "m").exec(md)?.[1].trim() ?? "" }));
@@ -66,7 +70,7 @@ export async function Plan({ id, user, now: { job, view }, q, replan }: { id: st
     for (const p of await listRunPaths(hub, id, "final/")) if (p !== "final/LEFTOVERS.md") files[p.replace(/^final\//, "")] = (await file(p)) ?? "";
     step = (
       <>
-        <Done stopped={phase === "stopped"} reason={state.exit?.reason} leftovers={await file("final/LEFTOVERS.md")} files={files}>
+        <Done stopped={phase === "stopped"} exit={state.exit} files={files}>
           <RepoStep action={action} team={team} user={user} run={view.row} refusedName={q.name} />
         </Done>
       </>
@@ -93,7 +97,7 @@ export async function Plan({ id, user, now: { job, view }, q, replan }: { id: st
       {step}
       <Assumed items={assumed ?? []} />
       <p className="mute small">
-        {`AI spend: ${view ? `$${view.row.spentUsd.toFixed(2)} of $${info.budgetUsd.toFixed(2)} on this plan, ` : ""}${month}. Models: drafter ${info.planModel}, outliner ${info.outlineModel}${info.secondModel ? `, second ${info.secondModel}` : ""}.${view && info.note ? ` ${info.note}` : ""} `}<a href={`/p/${id}/settings`}>Project settings</a>
+        {`AI spend: ${view ? `${spent} on this plan, ` : ""}${month}. Models: drafter ${info.planModel}, outliner ${info.outlineModel}${info.secondModel ? `, second ${info.secondModel}` : ""}.${view && info.note ? ` ${info.note}` : ""} `}<a href={`/p/${id}/settings`}>Project settings</a>
       </p>
     </>
   );

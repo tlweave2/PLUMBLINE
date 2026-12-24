@@ -2,8 +2,9 @@
 import { useEffect, useState } from "react";
 
 /** Asks where the plan is every 3 seconds and moves the page on when that changes. */
-export function Waiting({ id, phase, job, label, children }: { id: string; phase: string | null; job: number; label: string; children?: React.ReactNode }) {
+export function Waiting({ id, phase, job, label, spent, children }: { id: string; phase: string | null; job: number; label: string; spent?: string; children?: React.ReactNode }) {
   const [now, setNow] = useState(label);
+  const [cost, setCost] = useState(spent);
   const [trouble, setTrouble] = useState("");
   useEffect(() => {
     let stopped = false;
@@ -17,6 +18,7 @@ export function Waiting({ id, phase, job, label, children }: { id: string; phase
         const s = await r.json();
         if (s.phase !== phase || s.job?.id !== job || !["queued", "running"].includes(s.job?.status)) return location.replace(location.pathname);
         setNow(s.job.label);
+        setCost(s.spent ?? undefined);
         setTrouble("");
       } catch {
         setTrouble("Can't reach onplan right now. Trying again every few seconds; your plan is still being worked on.");
@@ -32,6 +34,7 @@ export function Waiting({ id, phase, job, label, children }: { id: string; phase
       <div className="card" role="status">
         <p><span className="spin" aria-hidden="true" /> <b>Working: {now}…</b></p>
         <p>This can take a few minutes. You can close the page and come back.</p>
+        {cost && <p data-spent>AI spend on this plan so far: {cost}</p>}
       </div>
       {trouble && <p role="alert" className="card flag">{trouble}</p>}
       {children}
