@@ -76,9 +76,10 @@ export function openToken(sealed: string, secret: string): string | undefined {
 
 /**
  * Find or create the account for a GitHub identity.
- *  0. Someone already signed in who has no GitHub account yet: add it to their account.
+ *  0. Someone already signed in who has no GitHub account yet: add it to their account. A different GitHub account is refused.
  *  1. Same GitHub id: that account.
  *  2. A verified GitHub email that matches an existing email account: link to it (email stays the way in as well).
+ *     If that account already has another GitHub account, refuse: never replace the link, never make a second account.
  *  3. Otherwise a new account. No usable password, and a noreply address if GitHub shared no verified email.
  */
 export async function signInWithGithub(hub: Hub, p: GhProfile, token: string, expiresInSec: number, secret: string, signedInAs?: string): Promise<User> {
@@ -88,7 +89,8 @@ export async function signInWithGithub(hub: Hub, p: GhProfile, token: string, ex
   const byId = (await hub.db.query(`select id, email from users where github_id = $1`, [p.id]))[0];
   if (signedInAs && byId?.id !== signedInAs) {
     const me = (await hub.db.query(`select id, email, github_id from users where id = $1`, [signedInAs]))[0];
-    if (me && !me.github_id) {
+    if (me?.github_id) throw new Error("This onplan account is already linked to another GitHub account. Log out first to use a different one.");
+    if (me) {
       if (byId) throw new Error(`The GitHub account ${p.login} already has its own onplan account. Log out, then sign in with GitHub to use it.`);
       await store(me.id);
       return { id: me.id, email: me.email };
@@ -96,7 +98,8 @@ export async function signInWithGithub(hub: Hub, p: GhProfile, token: string, ex
   }
   if (byId) { await store(byId.id); return { id: byId.id, email: byId.email }; }
   if (p.email) {
-    const byEmail = (await hub.db.query(`select id, email from users where email = $1`, [p.email]))[0];
+    const byEmail = (await hub.db.query(`select id, email, github_id from users where email = $1`, [p.email]))[0];
+    if (byEmail?.github_id) throw new Error("The onplan account with your GitHub email is already linked to another GitHub account. Sign in with that one, or with your email and password.");
     if (byEmail) { await store(byEmail.id); return { id: byEmail.id, email: byEmail.email }; }
   }
   const id = `u_${rand(9)}`;

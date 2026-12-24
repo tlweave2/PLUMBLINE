@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { buildStarted, latestAgentReports, latestJob, type Team } from "@onplan/server";
 import { checkCommand, designProgress, isFixable, nextWork, progress } from "@onplan/core";
 import { baseUrl, getHub } from "../../../lib/hub";
+import { tokenFor } from "../../../lib/flash";
 import { appConfigured } from "../../../lib/services";
 import { JobStatus, Notice } from "../../../components/notice";
 import { Hint } from "../../../components/hint";
@@ -16,8 +17,7 @@ export async function Build({ team, q }: { team: Team; q: { msg?: string; err?: 
   const view = (await hub.teamView(team.slug))!;
   const plan = view.plan;
   const base = baseUrl();
-  const flash = (await cookies()).get("plm_flash")?.value;
-  const token = flash ? decodeURIComponent(flash) : undefined;
+  const token = tokenFor(id, await cookies());
   const job = await latestJob(hub, id);
   const active = job && (job.status === "queued" || job.status === "running") ? job : undefined;
   const busy = !!active;
@@ -69,7 +69,7 @@ export async function Build({ team, q }: { team: Team; q: { msg?: string; err?: 
         <pre id="agent-command">{command}</pre>
         <p><button type="button" data-copy="agent-command">Copy the command</button></p>
         {token
-          ? <p className="done">Copy this now. The agent token in it is shown once.</p>
+          ? <p className="done" data-token-shown={`/api/projects/${id}/token-shown`}>Copy this now. The agent token in it is shown once.</p>
           : <form method="post" action={`/api/projects/${id}/rotate`}><input type="hidden" name="to" value="build" /><p className="mute">Put your agent token in place of <code>&lt;agent token&gt;</code>. It was shown once, when it was made. Lost it? <button className="ghost" disabled={busy}>Create a new agent token</button> The old one stops working.</p></form>}
         {!team.secretSetAt && !planCheck && team.repo && <p>So the repo's checks report here, add the same token as an Actions secret named <code>ONPLAN_TOKEN</code>. <a href={`${WEB()}/${team.repo}/settings/secrets/actions/new`} target="_blank" rel="noreferrer">Add the secret on GitHub</a></p>}
         <p><b>claude.ai or Claude Desktop</b></p>

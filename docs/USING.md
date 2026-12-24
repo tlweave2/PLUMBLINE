@@ -16,8 +16,8 @@ The AI works for a few minutes between steps. You can close the page and come ba
 ## Put it in a repo
 
 5. **Repo.** Press **Create private repo** to get a new private repo with the plan in it, or pick one you have. The first time, GitHub asks you to give onplan access.
-   - A new repo gets the plan straight away.
-   - A repo you already have gets one pull request. The plan is locked when you merge it.
+   - An empty repo, new or one you pick, gets the plan straight away as its first commits. The plan is then locked.
+   - A repo with commits gets one pull request, and merging it locks the plan.
 
 ## Build it
 

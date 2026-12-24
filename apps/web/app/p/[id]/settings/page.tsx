@@ -4,6 +4,7 @@ import { budgetUsd, isMember, isOwner, latestJob, listMembers, loadLockedDecisio
 import { codexToml, mcpConfigs } from "@onplan/core";
 import { baseUrl, getHub } from "../../../../lib/hub";
 import { currentUser } from "../../../../lib/auth";
+import { tokenFor } from "../../../../lib/flash";
 import { appConfigured, getLlm, githubFor } from "../../../../lib/services";
 import { JobStatus, Notice } from "../../../../components/notice";
 
@@ -28,7 +29,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
   const base = baseUrl();
   const jar = await cookies();
   const once = (name: string) => { const v = jar.get(name)?.value; return v ? decodeURIComponent(v) : undefined; };
-  const [token, invite, coolifyHook] = [once("plm_flash"), once("plm_invite"), once("plm_coolify_hook")];
+  const [token, invite, coolifyHook] = [tokenFor(id, jar), once("plm_invite"), once("plm_coolify_hook")];
   const owner = await isOwner(hub, user.id, id);
   const members = await listMembers(hub, id);
   const job = await latestJob(hub, id);
@@ -60,7 +61,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
       <div className="card">
         {token ? (
           <>
-            <p className="done">Copy this now; it is shown once.</p>
+            <p className="done" data-token-shown={act("token-shown")}>Copy this now; it is shown once.</p>
             <pre>{`claude mcp add --transport http onplan ${base}/mcp --header "Authorization: Bearer ${token}"`}</pre>
             <pre>{`ONPLAN_URL=${base} ONPLAN_TOKEN=${token} onplan-mcp push`}</pre>
           </>

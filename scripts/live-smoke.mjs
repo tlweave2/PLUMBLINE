@@ -51,7 +51,7 @@ const teamId = manage.match(/\/(t_[^?]+)/)?.[1];
 check(!!teamId, "create a project", `create project failed: ${manage}`);
 
 // 4. agent token from the one-time cookie
-const token = decodeURIComponent((cookie.match(/plm_flash=([^;]+)/) ?? [])[1] ?? "");
+const token = decodeURIComponent((cookie.match(/plm_flash=([^;]+)/) ?? [])[1] ?? "").split(".").pop();
 check(token.startsWith("plm_"), "agent token issued", "agent token missing from plm_flash cookie");
 
 // 5. give the project a minimal plan so the MCP tools have something to read (existing plan API)

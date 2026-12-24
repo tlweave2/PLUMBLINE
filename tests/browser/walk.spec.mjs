@@ -68,6 +68,7 @@ test("Build view: a project with a plan shows the command, the next milestone an
   await expect(page.getByRole("region", { name: "Your first build" }).getByRole("listitem")).toHaveCount(4);
   await expect(page.getByRole("heading", { name: "M1 Count" })).toBeVisible();
   await expect(page.getByText("Words are split on spaces.")).toBeVisible();
+  await page.getByRole("button", { name: "Create a new agent token" }).click(); // the first one was shown in Settings
   await page.getByRole("button", { name: "Copy the command" }).click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^git clone https?:\/\/\S+\/octo\/counter\S+\.git\ncd counter\S+\nclaude mcp add .*Bearer plm_\S+"\nclaude$/);

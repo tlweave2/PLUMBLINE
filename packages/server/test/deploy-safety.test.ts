@@ -50,3 +50,17 @@ test("/health feature fields are booleans and labels, never secret values", () =
   assert.equal(healthFeatures({}).ai, false);
   assert.equal(healthFeatures({}).commit, "unknown");
 });
+
+test("the deploy guide only ever names main as the branch to deploy", () => {
+  const md = fs.readFileSync(path.join(root, "docs/DEPLOY.md"), "utf8");
+  assert.match(md, /^3\. Branch: `main`\.$/m);
+  assert.doesNotMatch(md, /claude\/|overnight|PR #\d/);
+});
+
+test("the guide and /help say the same about where the plan goes", () => {
+  for (const f of ["docs/USING.md", "apps/web/app/help/page.tsx"]) {
+    const text = fs.readFileSync(path.join(root, f), "utf8");
+    assert.match(text, /An empty repo, new or one you pick, gets the plan straight away as its first commits/, f);
+    assert.match(text, /A repo with commits gets one pull request, and merging it locks the plan/, f);
+  }
+});

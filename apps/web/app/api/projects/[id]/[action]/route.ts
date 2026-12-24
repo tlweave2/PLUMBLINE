@@ -3,6 +3,7 @@ import { baseUrl, getHub } from "../../../../../lib/hub";
 import { rateLimit } from "../../../../../lib/ratelimit";
 import { memberOf, redirect, sessionSecret } from "../../../../../lib/auth";
 import { appConfigured, connectApp, digestDeps, getLlm, githubFor } from "../../../../../lib/services";
+import { flashToken } from "../../../../../lib/flash";
 import { formRoute, userMessage } from "../../../../../lib/form";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +37,7 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
         const shared = team.secretSetAt ? await shareAgentToken(hub, id, githubFor(team)) : undefined;
         const token = shared?.token ?? (await rotateToken(hub, id));
         if (team.secretSetAt && !shared?.stored) await hub.setSecretSet(id, false);
-        return back(`New agent token created. The old one no longer works.${team.secretSetAt ? (shared?.stored ? ` The ONPLAN_TOKEN secret in ${team.repo} is updated too.` : ` Update the ONPLAN_TOKEN secret in ${team.repo} by hand: GitHub refused the change.`) : ""}`, false, { "set-cookie": `plm_flash=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=120` });
+        return back(`New agent token created. The old one no longer works.${team.secretSetAt ? (shared?.stored ? ` The ONPLAN_TOKEN secret in ${team.repo} is updated too.` : ` Update the ONPLAN_TOKEN secret in ${team.repo} by hand: GitHub refused the change.`) : ""}`, false, flashToken(id, token));
       }
       case "repo": {
         const repo = parseRepoInput(f.get("repo"));

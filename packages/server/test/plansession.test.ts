@@ -1,7 +1,7 @@
 import test, { after } from "node:test";
 import { createHmac } from "node:crypto";
 import assert from "node:assert/strict";
-import { openPglite, migrate, Hub, runPlanStep, loadPlanSession, savePlanSession, intakeForTeam, handleGithubWebhook, lessonsForUser, markPlanLockMerged, lockPlan, activeRun, DbStore, type GithubApi, type Llm } from "../src/index.js";
+import { openPglite, migrate, Hub, runPlanStep, loadPlanSession, savePlanSession, intakeForTeam, handleGithubWebhook, lessonsForUser, markPlanLockMerged, olderPlanMerged, createDbStore, lockPlan, activeRun, DbStore, type GithubApi, type Llm } from "../src/index.js";
 
 const dbs: { close(): Promise<void> }[] = [];
 after(async () => { for (const d of dbs) await d.close(); });
@@ -132,4 +132,38 @@ test("lessons are per owner and build type, newest first, capped at 10", async (
   assert.equal(lessons[0].question, "Lesson 12");
   assert.deepEqual(await lessonsForUser(hub, "u_a", ["mobile"]), []);
   assert.deepEqual(await lessonsForUser(hub, "u_b", ["cli"]), []);
+});
+
+test("only the newest plan pull request locks the plan; merging an older one is recorded and changes nothing", async () => {
+  const db = await openPglite(); dbs.push(db); await migrate(db);
+  const hub = new Hub(db);
+  const { team } = await hub.createTeam("Stale", "acme/stale");
+  await savePlanSession(hub, team.id, { state: "checked" });
+  let n = 0;
+  const github = { async proposeFilesPr() { return `https://github.com/acme/stale/pull/${++n}`; } } as unknown as GithubApi;
+  const state = async () => (await loadPlanSession(hub, team.id))!.state;
+  const url = (i: number) => `https://github.com/acme/stale/pull/${i}`;
+  await lockPlan(team.id, {}, { hub, github });
+  await lockPlan(team.id, {}, { hub, github });
+  assert.equal(await markPlanLockMerged(hub, team.id, url(1)), false);
+  assert.equal(await state(), "checked");
+  assert.equal(await olderPlanMerged(hub, team.id), url(1));
+  assert.equal(await markPlanLockMerged(hub, team.id, "https://github.com/acme/stale/pull/99"), false, "someone else's pull request");
+  assert.equal(await olderPlanMerged(hub, team.id), url(1));
+  assert.equal(await markPlanLockMerged(hub, team.id, url(2)), true);
+  assert.equal(await state(), "locked");
+  assert.equal(await olderPlanMerged(hub, team.id), undefined, "nothing to say once the current plan is locked");
+
+  // The newest pull request can be out of date too: the plan was changed (a new run) after it was opened.
+  await savePlanSession(hub, team.id, { state: "checked" });
+  const newRun = async () => { await createDbStore(db, team.id); return (await activeRun(db, team.id))!.id; };
+  const one = await newRun();
+  await lockPlan(team.id, {}, { hub, github, runId: one });
+  const two = await newRun();
+  assert.equal(await markPlanLockMerged(hub, team.id, url(3)), false);
+  assert.equal(await state(), "checked");
+  assert.equal(await olderPlanMerged(hub, team.id), url(3));
+  await lockPlan(team.id, {}, { hub, github, runId: two });
+  assert.equal(await markPlanLockMerged(hub, team.id, url(4)), true);
+  assert.equal(await state(), "locked");
 });

@@ -109,6 +109,14 @@ function makeClient(o: ClientOpts): GithubApi {
     return res;
   };
 
+  /** A repo with no commits has no branches. GitHub answers [] for it here, but 409 in its Git data API, so take both. */
+  const branchNames = async (repo: string, max: number): Promise<string[]> => {
+    const res = await gh(`/repos/${repo}/branches?per_page=${max}`);
+    if (res.status === 409) return [];
+    const list: any[] = await (await need(res, "branches")).json();
+    return list.map((b) => String(b.name));
+  };
+
   const getFile: GithubApi["getFile"] = async (repo, path, ref) => {
     const res = await gh(`/repos/${repo}/contents/${encodeURI(path)}?ref=${encodeURIComponent(ref)}`, { headers: { accept: "application/vnd.github.raw+json" } });
     if (res.status === 404) return undefined;
@@ -178,10 +186,7 @@ function makeClient(o: ClientOpts): GithubApi {
       const c: any = await (await need(await gh(`/repos/${repo}/commits/${encodeURIComponent(branch)}`), "branch")).json();
       return { sha: String(c.sha ?? ""), date: c.commit?.author?.date ?? c.commit?.committer?.date };
     },
-    async listBranches(repo) {
-      const list: any[] = await (await need(await gh(`/repos/${repo}/branches?per_page=100`), "branches")).json();
-      return list.map((b) => String(b.name));
-    },
+    listBranches: (repo) => branchNames(repo, 100),
     async listOpenPulls(repo) {
       const list: any[] = await (await need(await gh(`/repos/${repo}/pulls?state=open&per_page=50`), "pulls")).json();
       return list.map((x) => ({ number: Number(x.number), headSha: String(x.head?.sha ?? ""), updatedAt: String(x.updated_at ?? "") }));
@@ -246,8 +251,7 @@ function makeClient(o: ClientOpts): GithubApi {
       return pr.html_url as string;
     },
     async firstCommit(repo, files, message) {
-      const branches: any[] = await (await need(await gh(`/repos/${repo}/branches?per_page=1`), "branches")).json();
-      if (branches.length) throw new Error(`Refusing to commit straight to ${repo}: it already has commits`);
+      if ((await branchNames(repo, 1)).length) throw new Error(`Refusing to commit straight to ${repo}: it already has commits`);
       const branch = String(((await (await need(await gh(`/repos/${repo}`), "repo")).json()) as any).default_branch || "main");
       // GitHub's Git data API answers 409 for an empty repo. The contents API makes the first commit, then one commit adds the rest.
       const [[first, text], ...rest] = Object.entries(files);

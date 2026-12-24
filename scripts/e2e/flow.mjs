@@ -5,6 +5,8 @@ import { PLAN } from "./plan.mjs";
 const B = process.env.E2E_BASE ?? "http://localhost:3113"; let cookie = ""; const log = (...a) => console.log(...a);
 const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exit(1); } log("ok  ", m); };
 const req = async (path, o = {}) => { const r = await fetch(B + path, { redirect: "manual", ...o, headers: { origin: B, cookie, ...(o.headers ?? {}) } }); const sc = r.headers.getSetCookie?.() ?? []; for (const c of sc) { const kv = c.split(";")[0]; if (kv.endsWith("=")) continue; cookie = [...cookie.split("; ").filter((c) => c && c.split("=")[0] !== kv.split("=")[0]), kv].join("; "); } return r; };
+/** The agent token in the one-time cookie, which holds "<project id>.<token>". */
+const newToken = () => decodeURIComponent((cookie.match(/plm_flash=([^;]+)/) ?? [])[1] ?? "").split(".")[1] ?? "";
 const form = (o) => ({ method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(o).toString() });
 const waitPage = async (path, text, label) => {
   const end = Date.now() + 30000;
@@ -30,12 +32,12 @@ must((await (await req("/new?repo=acme%2Fapp")).text()).includes("A todo app for
 r = await req("/api/projects", form({ name: "Todo App", repo: "acme/app" }));
 const manage = r.headers.get("location"); must(manage.includes("/p/t_"), "project created: " + manage);
 const teamId = manage.match(/p\/(t_[^?]+)/)[1];
-const token0 = decodeURIComponent((cookie.match(/plm_flash=([^;]+)/) ?? [])[1] ?? "");
+const token0 = newToken();
 await req(`/api/projects/${teamId}/plan`, form({ plan: PLAN }));
 const html = await waitPage(`/p/${teamId}`, "Persistence", "a project with a plan and no planner run goes straight to Build");
 must(/aria-current="step"[^>]*>Build/.test(html) && html.includes("Your first build") && html.includes("Bearer " + token0) && html.includes("git clone http://localhost:3222/acme/app.git"), "Build view gives one command with the clone and the new token");
 must((await req(`/dashboard/${teamId}?msg=hi`)).headers.get("location").endsWith(`/p/${teamId}?msg=hi`), "the old project address goes to the new page");
-const token = decodeURIComponent((cookie.match(/plm_flash=([^;]+)/) ?? [])[1] ?? "");
+const token = newToken();
 must(token.startsWith("plm_") && html.includes("Persistence"), "manage page shows the plan and the one-time agent token");
 must((await req("/p/t_other", {})).status === 404 && (await req("/p/t_other/settings", {})).status === 404, "someone else's project id is a 404");
 must((await fetch(B + `/api/projects/${teamId}/plan`, { ...form({ plan: "x" }), headers: { origin: "http://evil.example.com", cookie, "content-type": "application/x-www-form-urlencoded" } })).status === 403, "cross-site form post is refused");
@@ -125,7 +127,7 @@ must(newPage.includes("octo-e2e") && newPage.includes("acme/app2") && newPage.in
 r = await req("/api/projects", form({ repo: "acme/app2" })); const qs2 = decodeURIComponent(r.headers.get("location"));
 must(qs2.includes("/p/t_"), "a repo alone makes a project: " + qs2);
 const qid = qs2.match(/p\/(t_[^?]+)/)[1];
-const qtoken = decodeURIComponent((cookie.match(/plm_flash=([^;]+)/) ?? [])[1] ?? "");
+const qtoken = newToken();
 let qpage = await (await req(`/p/${qid}`)).text();
 must(qpage.includes("Start a plan"), "a project without a plan starts at the idea");
 let qset = await (await req(`/p/${qid}/settings`)).text();
@@ -295,7 +297,7 @@ r = await req(`/api/projects/${rid}/plan-step`, form({ step: "create-repo", name
 must(decodeURIComponent(r.headers.get("location")).includes("Created octo-e2e/word-counter. The plan is saved in octo-e2e/word-counter and locked."), "the repo is made and the plan is locked in one press: " + decodeURIComponent(r.headers.get("location")));
 const madeWrites = (await (await fetch("http://localhost:3222/__writes")).json()).map(parseW).filter((w) => w.url.includes("octo-e2e/word-counter") || w.url.startsWith("/user/"));
 must(JSON.stringify(madeWrites.slice(-7).map((w) => `${w.method} ${w.url.replace("/repos/octo-e2e/word-counter", "")}`)) === JSON.stringify(["POST /user/repos", "PUT /user/installations/9/repositories/700", "PUT /contents/SPEC.md", "POST /git/trees", "POST /git/commits", "PATCH /git/refs/heads/main", "PUT /actions/secrets/ONPLAN_TOKEN"]), "create, give access, first commit, then the secret: " + madeWrites.map((w) => `${w.method} ${w.url}`).join(", "));
-const ownToken = decodeURIComponent((cookie.match(/plm_flash=([^;]+)/) ?? [])[1] ?? "");
+const ownToken = newToken();
 must((await fetch(B + "/api/milestones", { headers: { authorization: `Bearer ${ownToken}` } })).status === 200, "the new agent token works");
 const builtPage = await (await req(`/p/${rid}`)).text();
 must(/aria-current="step"[^>]*>Build/.test(builtPage) && builtPage.includes(ownToken) && !builtPage.includes("One step by hand"), "the project is at Build, with the token shown once and no secret to add by hand");
