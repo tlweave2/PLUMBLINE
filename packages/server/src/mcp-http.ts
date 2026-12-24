@@ -1,7 +1,9 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { createServer } from "@onplan/mcp";
 import type { Hub, Team } from "./hub.js";
-import { verifyAccessToken, challengeHeader } from "./oauth.js";
+import { connectionFor, verifyAccessToken, challengeHeader } from "./oauth.js";
+import { planningFor } from "./planmcp.js";
+import type { GithubApi } from "./github.js";
 
 export function bearer(req: Request): string | undefined {
   const h = req.headers.get("authorization") ?? "";
@@ -22,13 +24,16 @@ export async function resolveBearer(hub: Hub, token: string | undefined): Promis
   return token.startsWith("plmat_") ? verifyAccessToken(hub, token) : hub.teamByToken(token);
 }
 
-export async function handleMcp(hub: Hub, req: Request, opts: { baseUrl?: string } = {}): Promise<Response> {
-  const team = await resolveBearer(hub, bearer(req));
+export async function handleMcp(hub: Hub, req: Request, opts: { baseUrl?: string; github?: (team: Team) => GithubApi } = {}): Promise<Response> {
+  const token = bearer(req);
+  // Planning needs a person who signed in: an agent token stands for a project, not for anyone.
+  const conn = token?.startsWith("plmat_") ? await connectionFor(hub, token) : undefined;
+  const team = conn?.team ?? (await resolveBearer(hub, token));
+  const base = (opts.baseUrl ?? new URL(req.url).origin).replace(/\/$/, "");
   if (!team) {
-    const base = (opts.baseUrl ?? new URL(req.url).origin).replace(/\/$/, "");
     return json(401, { error: "Missing or invalid token. Connect through Claude's connector flow, or send 'Authorization: Bearer plm_...'." }, { "www-authenticate": challengeHeader(base) });
   }
-  const server = createServer(hub.backendFor(team), { defaultAuthor: "agent" });
+  const server = createServer(hub.backendFor(team), { defaultAuthor: "agent", ...(conn ? { planning: planningFor(hub, conn, { baseUrl: base, github: opts.github }) } : {}) });
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
   try {

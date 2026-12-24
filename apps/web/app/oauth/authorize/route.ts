@@ -1,5 +1,6 @@
-import { approve, checkAuthorize, denyRedirect, projectsFor, readConsent, signConsent } from "@onplan/server";
+import { NEW_PROJECT, createProject, approve, checkAuthorize, denyRedirect, projectsFor, readConsent, signConsent } from "@onplan/server";
 import { getHub, baseUrl } from "../../../lib/hub";
+import { rateLimit } from "../../../lib/ratelimit";
 import { sessionSecret, userFromRequest, sameOrigin, redirect } from "../../../lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -23,13 +24,13 @@ export async function GET(req: Request) {
   if (!user) return redirect(`/login?next=${encodeURIComponent(url.pathname + url.search)}`, req);
 
   const projects = await projectsFor(hub, user.id);
-  if (!projects.length) return page(`<h1>Create a project first</h1><p>You need a onplan project to connect to. <a href="${esc(baseUrl(req))}/dashboard">Create one</a>, then start the connection again from Claude.</p>`);
   const blob = signConsent(sessionSecret(), chk.params);
   return page(`<h1>Connect ${esc(chk.clientName)}</h1>
-<p><b>${esc(chk.clientName)}</b> wants to read and update one onplan project: its plan, agent log and questions, and claim milestones. It can't see your other projects or your account.</p>
+<p><b>${esc(chk.clientName)}</b> wants to work on one onplan project: write its plan with you, read and update it, and claim milestones. If you ask it to plan something new, it makes a new project and moves to that one. It can't see your other projects or your account.</p>
 <form method=post action="${esc(baseUrl(req))}/oauth/authorize">
 <input type=hidden name=blob value="${esc(blob)}">
 ${projects.map((p, i) => `<label><input type=radio name=team_id value="${esc(p.id)}" ${i === 0 ? "checked" : ""}> <b>${esc(p.name)}</b>${p.repo ? ` <small>${esc(p.repo)}</small>` : ""}</label>`).join("")}
+<label><input type=radio name=team_id value=new ${projects.length ? "" : "checked"}> <b>A new project</b> <small>to plan something new</small></label>
 <p><button name=decision value=allow>Allow</button> <button class=n name=decision value=deny>Cancel</button></p>
 <small>Signed in as ${esc(user.email)}. Redirects to ${esc(new URL(chk.params.redirect_uri).host)}.</small></form>`);
 }
@@ -43,7 +44,12 @@ export async function POST(req: Request) {
   if (!params) return page("<h1>Expired</h1><p>This request timed out. Start the connection again from Claude.</p>", 400);
   if (f.get("decision") !== "allow") return Response.redirect(denyRedirect(params), 302);
   try {
-    return Response.redirect(await approve(await getHub(), user.id, f.get("team_id") ?? "", params), 302);
+    const hub = await getHub();
+    const picked = f.get("team_id") ?? "";
+    if (picked === "new" && !rateLimit(`proj:${user.id}`, 20, 3_600_000)) return page("<h1>Can't connect</h1><p>Too many projects created. Try later.</p>", 429);
+    // Named from the idea once planning starts.
+    const teamId = picked === "new" ? (await createProject(hub, user.id, NEW_PROJECT)).team.id : picked;
+    return Response.redirect(await approve(hub, user.id, teamId, params), 302);
   } catch (e: any) {
     return page(`<h1>Can't connect</h1><p>${esc(e.message)}</p>`, 403);
   }

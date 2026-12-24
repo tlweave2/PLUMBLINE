@@ -179,7 +179,8 @@ export function designSectionChanged(files: PrFile[]): boolean {
   return false;
 }
 
-export async function checkDrift(llm: Llm, plan: Plan, pr: PrInfo): Promise<DriftResult> {
+/** Without a model only what code can tell is checked; the plan check in the pull request compares the code with the plan. */
+export async function checkDrift(llm: Llm | undefined, plan: Plan, pr: PrInfo): Promise<DriftResult> {
   const designChange = designSectionChanged(pr.files);
   if (isTrivial(pr.files)) return { verdict: "skipped", decision: null, designItem: null, confidence: "high", reason: "Trivial change (tiny, or only docs, lockfiles or images).", ...(designChange ? { designChange: true } : {}) };
   const titleMilestone = milestoneFromTitle(pr.title);
@@ -194,6 +195,7 @@ export async function checkDrift(llm: Llm, plan: Plan, pr: PrInfo): Promise<Drif
       ...(designChange ? { designChange: true } : {}),
     };
   }
+  if (!llm) return { verdict: "ok", decision: null, designItem: null, confidence: "low", reason: `Serves ${titleMilestone}. The plan check in this pull request compares the code with the plan.`, milestone: titleMilestone, ...(designChange ? { designChange: true } : {}) };
   const diff = buildDiff(pr.files);
   const user = buildUserPrompt(plan, pr, diff, titleMilestone);
   let raw: string;

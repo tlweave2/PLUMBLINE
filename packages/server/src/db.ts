@@ -322,6 +322,19 @@ const SCHEMA = [
      output_tail text not null default '',
      source text not null
    )`,
+  `create table if not exists plan_tasks (
+     id text primary key,
+     team_id text not null references teams(id),
+     run_id text not null,
+     call_id text not null,
+     step text not null,
+     request text not null,
+     status text not null default 'open',
+     errors text not null default '[]',
+     created_at text not null,
+     updated_at text not null,
+     unique (team_id, run_id, call_id)
+   )`,
   `create table if not exists plan_uploads (
      team_id text not null references teams(id),
      run_id text not null,

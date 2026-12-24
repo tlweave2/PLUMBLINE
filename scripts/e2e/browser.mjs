@@ -45,20 +45,24 @@ function exampleEnv() {
 
 let code = 1;
 try {
-  const [port, mockPort, databaseUrl] = await Promise.all([freePort(), freePort(), database()]);
+  const [port, mockPort, ownPort, databaseUrl] = await Promise.all([freePort(), freePort(), freePort(), database()]);
   const mock = `http://127.0.0.1:${mockPort}`;
   start("node", [join(here, "mocks.mjs")], { ...process.env, MOCK_PORT: String(mockPort) }, "ignore");
   const out = openSync(logFile, "a");
-  start("npm", ["run", "start", "-w", "apps/web"], {
-    ...process.env, ...exampleEnv(), NODE_ENV: "production", PORT: String(port), DATABASE_URL: databaseUrl,
+  const app = (port, env, log) => start("npm", ["run", "start", "-w", "apps/web"], {
+    ...process.env, ...exampleEnv(), NODE_ENV: "production", PORT: String(port),
     ONPLAN_PUBLIC_URL: `http://onplan.localhost:${port}`, ONPLAN_SESSION_SECRET: "browser-secret-browser-secret",
     ANTHROPIC_API_KEY: "test", ANTHROPIC_BASE_URL: mock, GITHUB_API_URL: mock, GITHUB_WEB_URL: mock,
-    ONPLAN_SECOND_MODEL: "deepseek-chat", ONPLAN_SECOND_BASE_URL: mock, ONPLAN_SECOND_API_KEY: "test",
-  }, out);
+    ONPLAN_SECOND_MODEL: "deepseek-chat", ONPLAN_SECOND_BASE_URL: mock, ONPLAN_SECOND_API_KEY: "test", ...env,
+  }, log);
+  app(port, { DATABASE_URL: databaseUrl, PLAN_WITH_SERVER_AI: "true" }, out);
+  // As onplan runs by default: people plan with their own AI.
+  app(ownPort, { DATABASE_URL: "", ONPLAN_DATA_DIR: join(dir, "own") }, openSync(join(dir, "own.log"), "a"));
   await waitFor("The mocks", async () => (await fetch(`${mock}/__seen`)).ok);
   await waitFor("The app", async () => (await fetch(`http://127.0.0.1:${port}/health`)).ok);
+  await waitFor("The app without its own AI", async () => (await fetch(`http://127.0.0.1:${ownPort}/health`)).ok);
   const p = spawn("npx", ["playwright", "test", "--config", "tests/browser/playwright.config.mjs", ...process.argv.slice(2)], {
-    cwd: root, stdio: "inherit", shell: win, env: { ...process.env, E2E_BASE: `http://onplan.localhost:${port}`, E2E_WWW: `http://www.onplan.localhost:${port}`, E2E_DIRECT: `http://127.0.0.1:${port}`, E2E_APP_LOG: logFile, E2E_DATABASE: databaseUrl },
+    cwd: root, stdio: "inherit", shell: win, env: { ...process.env, E2E_BASE: `http://onplan.localhost:${port}`, E2E_OWN: `http://onplan.localhost:${ownPort}`, E2E_WWW: `http://www.onplan.localhost:${port}`, E2E_DIRECT: `http://127.0.0.1:${port}`, E2E_APP_LOG: logFile, E2E_DATABASE: databaseUrl },
   });
   code = await new Promise((r) => p.on("exit", (c) => r(c ?? 1)));
   if (code) console.error(`\nLast server log lines:\n${readFileSync(logFile, "utf8").split("\n").slice(-40).join("\n")}`);

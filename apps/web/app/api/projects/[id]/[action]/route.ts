@@ -19,7 +19,7 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
   const hub = await getHub();
   const f = new URLSearchParams(await req.text());
   // Forms on the Build view go back there; the rest are on Settings.
-  const page = BUILD_ACTIONS.has(action) || f.get("to") === "build" ? `/p/${id}` : `/p/${id}/settings`;
+  const page = BUILD_ACTIONS.has(action) ? `/p/${id}` : `/p/${id}/settings`;
   const back = (msg: string, err = false, headers: Record<string, string> = {}, to = page) => redirect(`${to}?${err ? "err" : "msg"}=${encodeURIComponent(msg)}`, req, headers);
 
   try {
@@ -55,7 +55,7 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
         return back("Dismissed.");
       case "review": {
         const llm = getLlm();
-        if (!llm) return back("The plan review needs ANTHROPIC_API_KEY on the server.", true);
+        if (!llm) return back("The plan review uses onplan's own AI, which is off on this server.", true);
         if (!team.planMd.trim()) return back("Write a plan first.", true);
         const r = await reviewProject(hub, team, llm, githubFor(team));
         return back(r.proposed ? `The review found ${r.proposed} missing item${r.proposed === 1 ? "" : "s"}; apply or dismiss ${r.proposed === 1 ? "it" : "them"} below.` : "The review found nothing missing.", false, {}, r.proposed ? `/p/${id}` : page);

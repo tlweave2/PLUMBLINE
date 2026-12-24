@@ -30,6 +30,8 @@ export interface GithubApi {
   getCommitPulls?(repo: string, sha: string): Promise<number[]>;
   /** Check runs for a commit. */
   getCheckRuns?(repo: string, sha: string): Promise<{ status: string; conclusion: string | null }[]>;
+  /** What a check run said, one entry per annotation. Needs Checks: read. */
+  getAnnotations?(repo: string, checkRunId: number): Promise<{ level: string; title: string; message: string }[]>;
   /** Repo metadata (default branch). */
   getRepo?(repo: string): Promise<{ defaultBranch: string }>;
   /** Head commit of a branch. */
@@ -224,6 +226,10 @@ function makeClient(o: ClientOpts): GithubApi {
       if (!res.ok) return [];
       const j: any = await res.json();
       return (j.check_runs ?? []).map((x: any) => ({ status: String(x.status ?? ""), conclusion: x.conclusion ?? null }));
+    },
+    async getAnnotations(repo, id) {
+      const list: any[] = await (await need(await gh(`/repos/${repo}/check-runs/${id}/annotations?per_page=100`), "check annotations")).json();
+      return list.map((a) => ({ level: String(a.annotation_level ?? ""), title: String(a.title ?? ""), message: String(a.message ?? "") }));
     },
     async proposeFilesPr(repo, base, files, title, body) {
       const baseRef: any = await (await need(await gh(`/repos/${repo}/git/ref/heads/${encodeURIComponent(base)}`), "ref")).json();

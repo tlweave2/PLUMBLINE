@@ -1,12 +1,14 @@
-import { budgetUsd, getRunFile, isOldWorkflowSession, jobLabel, jobMessage, listRunPaths, loadPlanSession, olderPlanMerged, planModelInfo, runSpend, type planNow, spentThisMonth, type User } from "@onplan/server";
+import { budgetUsd, openTask, serverAiOn, planStep, getRunFile, isOldWorkflowSession, jobLabel, jobMessage, listRunPaths, loadPlanSession, olderPlanMerged, planModelInfo, runSpend, type planNow, spentThisMonth, type User } from "@onplan/server";
 import { exampleIds } from "@onplan/planner";
-import { getHub } from "../../../lib/hub";
+import { baseUrl, getHub } from "../../../lib/hub";
+import { githubFor } from "../../../lib/services";
 import { Notice } from "../../../components/notice";
 import { Assumed } from "../../../components/assumed";
 import { Hint } from "../../../components/hint";
 import { Text } from "../../../components/text";
 import { Start } from "./start";
 import { Waiting } from "./waiting";
+import { WithAI } from "./task";
 import { Check } from "./check";
 import { Choices } from "./choices";
 import { Look } from "./look";
@@ -32,21 +34,25 @@ export async function Plan({ id, user, now: { job, view }, q, replan }: { id: st
   const team = (await hub.teamById(id))!;
   const session = await loadPlanSession(hub, id);
   const action = `/api/projects/${id}/plan-step`;
-  const ai = !!process.env.ANTHROPIC_API_KEY;
+  const serverAi = serverAiOn();
   const info = planModelInfo();
-  const month = `$${(await spentThisMonth(hub, id)).toFixed(2)} of $${budgetUsd().toFixed(2)} this month`;
+  const month = serverAi && `$${(await spentThisMonth(hub, id)).toFixed(2)} of $${budgetUsd().toFixed(2)} this month`;
   const state = view?.state;
-  const spent = view ? `$${runSpend(view).toFixed(2)} of $${info.budgetUsd.toFixed(2)}` : undefined;
+  const spent = view && serverAi ? `$${runSpend(view).toFixed(2)} of $${info.budgetUsd.toFixed(2)}` : undefined;
   const phase: string | undefined = state?.phase;
   const file = (path: string) => getRunFile(hub, id, path);
   const json = async (path: string) => { const t = await file(path); return t ? JSON.parse(t) : undefined; };
 
+  const running = !!job && (job.status === "queued" || job.status === "running");
+  // A failed job says why below; asking for the next step then would only fail the same way.
+  let task = view && !running && !replan ? await openTask(hub, id) : undefined;
+  if (view && !task && !running && !replan && job?.status !== "failed") task = await planStep(hub, id, { github: githubFor(team) }).then((s) => s.task, (e) => { console.error(`[plan] ${id}: ${e instanceof Error ? e.message : String(e)}`); return undefined; });
   const older = await olderPlanMerged(hub, id);
 
   // Empty when onplan settled a round by itself and then stopped partway: there is nothing to answer, only Try again.
   const choices = phase === "answer" ? ((await json(`rounds/${String(state.round).padStart(2, "0")}/choices.json`)) ?? []) : [];
   let step: React.ReactNode;
-  if (job && (job.status === "queued" || job.status === "running")) {
+  if (running && job) {
     step = <Waiting id={id} phase={phase ?? null} job={job.id} label={jobLabel(job)} spent={spent}><Hint step="waiting" next={`onplan is ${jobLabel(job)}.`} /></Waiting>;
   } else if (!view || replan) {
     const old = isOldWorkflowSession(false, session ?? undefined) && session ? Object.entries(session.docs ?? {}) : undefined;
@@ -54,9 +60,11 @@ export async function Plan({ id, user, now: { job, view }, q, replan }: { id: st
       <>
         {old && <p className="card flag">This plan was made the old way. Start a new one below.</p>}
         {old && old.length > 0 && <details className="card"><summary>Old plan files</summary>{old.map(([name, text]) => <div key={name}><p className="mute">{name}</p><pre>{text}</pre></div>)}</details>}
-        <Start action={action} repo={team.repo} ai={ai} />
+        <Start action={action} repo={team.repo} />
       </>
     );
+  } else if (task) {
+    step = <WithAI id={id} action={action} task={task} base={baseUrl()} />;
   } else if (phase === "intent_answer") {
     step = <Check action={action} draft={await json("intent/intent-draft.json")} />;
   } else if (phase === "answer" && choices.length) {
@@ -79,7 +87,7 @@ export async function Plan({ id, user, now: { job, view }, q, replan }: { id: st
     step = (
       <div className="card">
         <p><b>This plan stopped partway.</b> Your answers so far are kept. Try again picks up where it stopped.</p>
-        <form method="post" action={action} style={{ display: "inline" }}><input type="hidden" name="step" value="resume" /><button disabled={!ai}>Try again</button></form>{" "}
+        <form method="post" action={action} style={{ display: "inline" }}><input type="hidden" name="step" value="resume" /><button>Try again</button></form>{" "}
         <form method="post" action={action} style={{ display: "inline" }}><input type="hidden" name="step" value="start-over" /><button className="ghost">Start over</button></form>
       </div>
     );
@@ -91,13 +99,13 @@ export async function Plan({ id, user, now: { job, view }, q, replan }: { id: st
     <>
       <h1>{team.name}</h1>
       <Notice msg={q.msg} err={q.err} />
-      {!q.err && job?.status === "failed" && job.message && <p role="alert" data-notice="job" className="card flag">Error: {jobMessage(job)}</p>}
+      {!q.err && !task && job?.status === "failed" && job.message && <p role="alert" data-notice="job" className="card flag">Error: {jobMessage(job)}</p>}
       {older && <p role="status" className="card flag">An older plan pull request was merged; the current plan still waits for its own. <a href={older} target="_blank" rel="noreferrer">See the older one</a></p>}
       <NewChoices items={(view && (await json("rounds/00/items.json"))) || []} />
       {step}
       <Assumed items={assumed ?? []} />
       <p className="mute small">
-        {`AI spend: ${view ? `${spent} on this plan, ` : ""}${month}. Models: drafter ${info.planModel}, outliner ${info.outlineModel}${info.secondModel ? `, second ${info.secondModel}` : ""}.${view && info.note ? ` ${info.note}` : ""} `}<a href={`/p/${id}/settings`}>Project settings</a>
+        {serverAi && `AI spend: ${view ? `${spent} on this plan, ` : ""}${month}. Models: drafter ${info.planModel}, outliner ${info.outlineModel}${info.secondModel ? `, second ${info.secondModel}` : ""}.${view && info.note ? ` ${info.note}` : ""} `}<a href={`/p/${id}/settings`}>Project settings</a>
       </p>
     </>
   );

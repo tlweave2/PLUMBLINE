@@ -59,7 +59,7 @@ test("New project: Got it hides the first-run cards and keeps what was typed", a
   await expect(page.locator("[name=idea]")).toHaveValue("Counts words in a text file");
 });
 
-test("Build view: a project with a plan shows the command, the next milestone and a working copy button, on a phone too", async ({ page, context }) => {
+test("Build view: a project with a plan shows what to tell the agent, the next milestone and a working copy button, on a phone too", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await signUp(page);
   const id = await createProject(page, "Counter", `octo/${uniq("counter")}`);
@@ -72,10 +72,10 @@ test("Build view: a project with a plan shows the command, the next milestone an
   await expect(page.getByRole("region", { name: "Your first build" }).getByRole("listitem")).toHaveCount(4);
   await expect(page.getByRole("heading", { name: "M1 Count" })).toBeVisible();
   await expect(page.getByText("Words are split on spaces.")).toBeVisible();
-  await page.getByRole("button", { name: "Create a new agent token" }).click(); // the first one was shown in Settings
-  await page.getByRole("button", { name: "Copy the command" }).click();
+  expect(await page.content(), "no token on Build").not.toMatch(/plm_|Bearer|agent token/);
+  await page.getByRole("button", { name: "Copy what to say" }).click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^git clone https?:\/\/\S+\/octo\/counter\S+\.git\ncd counter\S+\nclaude mcp add .*Bearer plm_\S+"\nclaude$/);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("Read AGENTS.md and build the next milestone.");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing wider than the screen").toBe(true);
   await page.goto(`${BASE}/p/${id}/settings`);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing wider than the screen").toBe(true);

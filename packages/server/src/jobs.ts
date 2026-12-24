@@ -110,6 +110,7 @@ export function jobMessage(job: Pick<Job, "message">): string {
   if (/ran out of output tokens/.test(m)) return "The AI's answer was too long, so this step didn't finish. Your answers are kept. Press Try again. If it happens again, start over with a shorter idea that covers less.";
   if (/is still invalid after a retry/.test(m)) return "The AI's answer came back incomplete twice, so this step didn't finish. Your answers are kept. Press Try again.";
   if (/Raise budgetUsd in config\.json/.test(m)) return m.replace(/, which reaches budgetUsd.*$/s, ", which is this server's limit for one plan run. Raise ONPLAN_PLAN_RUN_BUDGET_USD on the server, then press Try again.");
+  if (/^Waiting for \d+ pasted answer/.test(m)) return "The next step is ready for your AI.";
   if (!m.includes("npm run plan")) return m;
   return m.split(/(?<=\.)\s+/).filter((s) => !s.includes("npm run plan")).join(" ");
 }

@@ -51,7 +51,7 @@ Run the web app (see [docs/DEPLOY.md](docs/DEPLOY.md)), create a project, then e
 
 ## The hosted product
 
-Sign up, create a project, and AI drafts `BUILD.md` from your idea or your existing repo. onplan then keeps checking that the plan is complete (plan health) and that work follows it:
+Sign up, create a project, and your own AI writes `BUILD.md` from your idea or your existing repo, step by step, with onplan checking each step. onplan then keeps checking that the plan is complete (plan health) and that work follows it:
 
 - **Plan from a repo:** `onplan-mcp generate` locally, or "read the repo" when creating a project.
 - **Plan health:** gaps like missing owners, no out-of-scope list, stale questions, a quiet log. Agents see it in `get_plan`.
@@ -68,8 +68,9 @@ Sign up, create a project, and AI drafts `BUILD.md` from your idea or your exist
 | `onplan-mcp generate` (AI plan from your repo) | no | an Anthropic API key |
 | Web app: sign-up, projects, team page, agent tokens, claims, hosted MCP (`npm run dev`) | yes, on your machine | a host plus Postgres (`DATABASE_URL`) to use it for real |
 | Claude custom connector | no | the web app on **public HTTPS**, and a Claude account |
-| AI plans in the web app, merge proposals | no | an Anthropic API key on the server |
-| PR drift check and merge logging | no | a **GitHub App** (id, private key, webhook secret) installed on your repo, plus the Anthropic key |
+| Plans in the web app with your own AI (connector or copy and paste) | yes, on your machine by copy and paste | public HTTPS for the connector; no key |
+| Plans and merge proposals by onplan's own AI | no | `PLAN_WITH_SERVER_AI=true` and an Anthropic API key on the server (off by default) |
+| PR checks, milestone ticks and merge logging | no | a **GitHub App** (id, private key, webhook secret) installed on your repo |
 
 All of the above was run end to end through the real web server using **mock** GitHub and Anthropic servers. The real services have not been called. After you deploy, `node scripts/check-live.mjs https://YOUR-DEPLOYMENT` reports what works and what is still missing. Steps: [docs/DEPLOY.md](docs/DEPLOY.md); data handling: [docs/PRIVACY.md](docs/PRIVACY.md).
 

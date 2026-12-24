@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Plan, Llm } from "@onplan/core";
 import type { Hub, Team } from "./hub.js";
-import { buildDiff, isTrivial, type PrInfo } from "./drift.js";
+import { buildDiff, isTrivial, milestoneFromTitle, type PrInfo } from "./drift.js";
 import { meteredLlm, overBudget } from "./usage.js";
 
 export const MERGE_SYSTEM = `A pull request was just merged into a project that follows a shared plan (BUILD.md). Say how the plan should change, if at all.
@@ -63,7 +63,9 @@ export async function handleMerged(
   const dup = await hub.db.query(`select 1 from log_entries where team_id = $1 and summary like $2`, [team.id, `${marker}%`]);
   if (dup.length) return { logged: false, proposals: 0 }; // GitHub redelivered the webhook
 
-  let advice: MergeAdvice = { proposals: [] };
+  // Without a model the title says which milestone it was for.
+  const named = llm ? undefined : milestoneFromTitle(pr.title);
+  let advice: MergeAdvice = { milestone: plan.milestones.find((m) => m.id === named)?.id, proposals: [] };
   if (llm && !isTrivial(pr.files)) {
     if (await overBudget(hub, team.id)) {
       await hub.event(team.id, "merge_budget_skipped");

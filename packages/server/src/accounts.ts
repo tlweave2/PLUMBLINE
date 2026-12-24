@@ -178,7 +178,7 @@ export async function removeMember(hub: Hub, ownerId: string, teamId: string, us
 /** Owner-only, irreversible: removes the project and everything stored about it. */
 export async function deleteProject(hub: Hub, ownerId: string, teamId: string): Promise<void> {
   if (!(await isOwner(hub, ownerId, teamId))) throw new Error("Only the project owner can delete it");
-  for (const t of ["claims", "proposals", "drift_checks", "log_entries", "questions", "events", "installs", "invites", "oauth_tokens", "oauth_codes", "memberships", "agent_checks", "races", "plan_sessions", "plan_locks", "lessons", "design_drafts", "plan_checks", "llm_usage", "jobs", "plan_run_files", "plan_runs", "plan_uploads", "milestone_reports"]) {
+  for (const t of ["claims", "proposals", "drift_checks", "log_entries", "questions", "events", "installs", "invites", "oauth_tokens", "oauth_codes", "memberships", "agent_checks", "races", "plan_sessions", "plan_locks", "lessons", "design_drafts", "plan_checks", "llm_usage", "jobs", "plan_tasks", "plan_run_files", "plan_runs", "plan_uploads", "milestone_reports"]) {
     await hub.db.query(`delete from ${t} where team_id = $1`, [teamId]);
   }
   await hub.db.query(`delete from teams where id = $1`, [teamId]);

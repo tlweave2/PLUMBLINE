@@ -7,12 +7,13 @@ export function extractJson(text: string): unknown {
   const first = text.indexOf("{");
   const last = text.lastIndexOf("}");
   if (first >= 0 && last > first) candidates.push(text.slice(first, last + 1));
+  let why = "";
   for (const c of candidates) {
     try {
       return JSON.parse(c);
-    } catch {
-      /* try the next */
+    } catch (e) {
+      why = `: ${(e as Error).message}`;
     }
   }
-  throw new Error("No JSON object found in the answer");
+  throw new Error(`No JSON object found in the answer${why}`);
 }

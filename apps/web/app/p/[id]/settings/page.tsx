@@ -12,7 +12,7 @@ import { JobStatus, Notice } from "../../../../components/notice";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Project settings · onplan" };
 
-const SECTIONS: [string, string][] = [["token", "Agent tokens"], ["agents", "Other agents"], ["people", "People"], ["digest", "Daily digest"], ["github", "GitHub"], ["deploy", "Deploy source"], ["plan", "BUILD.md"], ["decisions", "Decisions"], ["review", "Missing from the plan"], ["danger", "Danger zone"]];
+const SECTIONS: [string, string][] = [["people", "People"], ["digest", "Daily digest"], ["github", "GitHub"], ["deploy", "Deploy source"], ["plan", "BUILD.md"], ["decisions", "Decisions"], ["review", "Missing from the plan"], ["advanced", "Advanced"], ["danger", "Danger zone"]];
 
 function Head({ id, about }: { id: string; about: string }) {
   return <><h2 id={id}>{SECTIONS.find(([k]) => k === id)![1]}</h2><p className="mute">{about}</p></>;
@@ -30,6 +30,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
   const base = baseUrl();
   const jar = await cookies();
   const [token, invite, coolifyHook] = [readOnce("token", id, jar), readOnce("invite", id, jar), readOnce("hook", id, jar)];
+  const serverAi = !!getLlm();
   const owner = await isOwner(hub, user.id, id);
   const members = await listMembers(hub, id);
   const job = await latestJob(hub, id);
@@ -54,31 +55,8 @@ export default async function Settings({ params, searchParams }: { params: Promi
       <h1>{team.name} settings</h1>
       <Notice msg={q.msg} err={q.err} />
       <JobStatus job={job} active={active} quiet={!!q.err || (!!q.msg && !q.msg.startsWith("Working:"))} />
-      <nav aria-label="Settings sections"><p>{SECTIONS.filter(([k]) => k !== "danger" || owner).map(([k, name], i) => <span key={k}>{i > 0 && " · "}<a href={`#${k}`}>{name}</a></span>)}</p></nav>
-      <p className="mute">AI spend this month: {`$${(await spentThisMonth(hub, id)).toFixed(2)} of $${budgetUsd().toFixed(2)}`}</p>
-
-      <Head id="token" about="The key your agents use to read the plan and report back. Make a new one if you lost it or it leaked." />
-      <div className="card">
-        {token ? (
-          <>
-            <p className="done" data-shown={shownUrl("token", id)}>Copy this now; it is shown once.</p>
-            <pre>{`claude mcp add --transport http onplan ${base}/mcp --header "Authorization: Bearer ${token}"`}</pre>
-            <pre>{`ONPLAN_URL=${base} ONPLAN_TOKEN=${token} onplan-mcp push`}</pre>
-          </>
-        ) : <form method="post" action={act("rotate")}><button className="ghost" disabled={busy}>Create a new agent token</button> <span className="mute">The old one stops working.</span></form>}
-      </div>
-
-      <Head id="agents" about="Setup files for agents other than Claude. Use these if your team also works in Cursor, Copilot or Codex." />
-      <details className="card">
-        <summary><b>Cursor, GitHub Copilot, Codex and other agents</b></summary>
-        <p className="mute">Any MCP client works. Put these in the repo and replace the placeholder with your agent token. Not tested against each tool's current release; if a setting moved, the URL and the Authorization header are what matter.</p>
-        {mcpConfigs({ url: `${base}/mcp`, headers: { Authorization: "Bearer <agent token>" } }).filter((c) => c.agent !== "Claude Code").map((c) => (
-          <div key={c.path}><p className="mute">{c.agent}: <code>{c.path}</code></p><pre>{c.content}</pre></div>
-        ))}
-        <p className="mute">Codex: <code>~/.codex/config.toml</code></p>
-        <pre>{codexToml({ url: `${base}/mcp` })}</pre>
-        <p>To give every agent the same instructions, run <code>onplan-mcp sync-agents</code> in the repo. It makes the other agents' files from your <code>CLAUDE.md</code> or <code>AGENTS.md</code>.</p>
-      </details>
+      <nav aria-label="Settings sections"><p>{SECTIONS.filter(([k]) => (k !== "danger" || owner) && (k !== "review" || serverAi)).map(([k, name], i) => <span key={k}>{i > 0 && " · "}<a href={`#${k}`}>{name}</a></span>)}</p></nav>
+      {serverAi && <p className="mute">AI spend this month: {`$${(await spentThisMonth(hub, id)).toFixed(2)} of $${budgetUsd().toFixed(2)}`}</p>}
 
       <Head id="people" about="Who can see and change this project. Invite someone when they start working on it with you." />
       <div className="card">
@@ -163,8 +141,38 @@ export default async function Settings({ params, searchParams }: { params: Promi
         ))}
       </div>
 
-      <Head id="review" about="The AI looks for milestones, decisions and questions the plan lacks. Use it before a big push, or when the plan feels thin." />
-      <form method="post" action={act("review")}><p><button className="ghost" disabled={busy || !getLlm() || !team.planMd.trim()}>Ask AI what the plan is missing</button> <span className="mute">What it finds shows on the project page. You decide what to apply.</span></p></form>
+      {serverAi && (
+        <>
+          <Head id="review" about="The AI looks for milestones, decisions and questions the plan lacks. Use it before a big push, or when the plan feels thin." />
+          <form method="post" action={act("review")}><p><button className="ghost" disabled={busy || !team.planMd.trim()}>Ask AI what the plan is missing</button> <span className="mute">What it finds shows on the project page. You decide what to apply.</span></p></form>
+        </>
+      )}
+
+      <Head id="advanced" about="Most people never need this. Your agent works from the repo, and connectors sign you in." />
+      <h3 id="token">Agent tokens</h3>
+      <p className="mute">A key for scripts and tools that can't sign in, such as the onplan-mcp command line. Make a new one if you lost it or it leaked.</p>
+      <div className="card">
+        {token ? (
+          <>
+            <p className="done" data-shown={shownUrl("token", id)}>Copy this now; it is shown once.</p>
+            <pre>{`claude mcp add --transport http onplan ${base}/mcp --header "Authorization: Bearer ${token}"`}</pre>
+            <pre>{`ONPLAN_URL=${base} ONPLAN_TOKEN=${token} onplan-mcp push`}</pre>
+          </>
+        ) : <form method="post" action={act("rotate")}><button className="ghost" disabled={busy}>Create a new agent token</button> <span className="mute">The old one stops working.</span></form>}
+      </div>
+
+      <h3 id="agents">Setup files for Cursor, Copilot and Codex</h3>
+      <p className="mute">Only for agents that should talk to onplan while they build and can't sign in to it.</p>
+      <details className="card">
+        <summary><b>Cursor, GitHub Copilot, Codex and other agents</b></summary>
+        <p className="mute">Any MCP client works. Put these in the repo and replace the placeholder with your agent token. Not tested against each tool's current release; if a setting moved, the URL and the Authorization header are what matter.</p>
+        {mcpConfigs({ url: `${base}/mcp`, headers: { Authorization: "Bearer <agent token>" } }).filter((c) => c.agent !== "Claude Code").map((c) => (
+          <div key={c.path}><p className="mute">{c.agent}: <code>{c.path}</code></p><pre>{c.content}</pre></div>
+        ))}
+        <p className="mute">Codex: <code>~/.codex/config.toml</code></p>
+        <pre>{codexToml({ url: `${base}/mcp` })}</pre>
+        <p>To give every agent the same instructions, run <code>onplan-mcp sync-agents</code> in the repo. It makes the other agents' files from your <code>CLAUDE.md</code> or <code>AGENTS.md</code>.</p>
+      </details>
 
       {owner && (
         <>

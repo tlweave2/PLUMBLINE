@@ -43,7 +43,8 @@ test("lock is refused before checked, opens one PR with the plan files and the w
   assert.match(r.message, /stays unlocked until the pull request is merged/);
   assert.equal(calls[0].title, "Plan: lock");
   assert.deepEqual(Object.keys(calls[0].files).sort(), [".github/workflows/onplan.yml", "ACCEPTANCE.md", "AGENTS.md", "BUILD_STEPS.md", "CLAUDE.md", "DECISIONS.md", "PROGRESS.md", "SPEC.md"]);
-  assert.match(String(calls[0].files[".github/workflows/onplan.yml"]), /ONPLAN_TOKEN/);
+  assert.match(String(calls[0].files[".github/workflows/onplan.yml"]), /onplan plan check/);
+  assert.doesNotMatch(String(calls[0].files[".github/workflows/onplan.yml"]), /ONPLAN_TOKEN/);
   const rows = await hub.db.query(`select version, pr_url from plan_locks where team_id = $1 order by id`, [team.id]);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].version, 1);

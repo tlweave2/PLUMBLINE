@@ -48,10 +48,14 @@ export interface CallRequest {
   system: string;
   user: string;
   images?: CallImage[];
+  /** The catalog questions this answer has to fill, for the draft. */
+  slots?: string[];
 }
 
 export interface ModelClient {
   spec: ModelSpec;
+  /** Answers come from the person's own AI, one at a time: a bad one is refused with its errors, and nothing is saved. */
+  relay?: boolean;
   call(req: CallRequest): Promise<CallResult>;
 }
 
@@ -135,6 +139,37 @@ export function manualClient(spec: ModelSpec, dir: string): ModelClient {
       throw new NeedsManualAnswer(promptFile, answerFile);
     },
   };
+}
+
+/** An answer from the person's own AI that didn't pass the checks. The plan is where it was. */
+export class AnswerRejected extends Error {
+  constructor(public task: string, public errors: string[]) {
+    super(`The ${task} answer has ${errors.length} problem(s):\n${errors.map((e) => `- ${e}`).join("\n")}`);
+  }
+}
+
+export interface RelayClient extends ModelClient {
+  /** The call the plan stopped at, waiting for an answer. */
+  waiting?: CallRequest;
+  /** True once the plan has taken the given answer. */
+  used?: boolean;
+}
+
+/** Hands each call to the person's own AI: the plan stops at the first call that has no answer yet. */
+export function relayClient(spec: ModelSpec, answer?: { callId: string; text: string }): RelayClient {
+  const client: RelayClient = {
+    spec,
+    relay: true,
+    async call(req) {
+      if (answer && !client.used && req.callId === answer.callId) {
+        client.used = true;
+        return { text: answer.text };
+      }
+      client.waiting = req;
+      throw new NeedsManualAnswer(req.callId, req.callId);
+    },
+  };
+  return client;
 }
 
 /** For tests: answers come from a function of the prompt. */

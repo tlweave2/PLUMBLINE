@@ -1,12 +1,16 @@
 # Copy to .github/workflows/plan-check.yml in a repo that has a locked onplan plan.
 # On every pull request it runs onplan's maintain mode: does the code still match the plan?
-# On every push to the default branch it runs the open milestones' command checks and reports them.
+# On every push to the default branch it runs the open milestones' command checks.
+# onplan's GitHub App reads the results from these checks. The repo needs no onplan token or secret.
 name: plan-check
 on:
   pull_request:
   push:
+permissions:
+  contents: read
 jobs:
   plan-check:
+    name: onplan plan check
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
@@ -25,27 +29,23 @@ jobs:
           cache-dependency-path: .onplan-tool/package-lock.json
       - run: npm ci --workspace packages/core --workspace packages/planner
         working-directory: .onplan-tool
-      - name: Run the plan check and report drift to onplan
+      - name: Run the plan check
         working-directory: .onplan-tool
-        env:
-          ONPLAN_TOKEN: ${{ secrets.ONPLAN_TOKEN }}
-          ONPLAN_API_URL: ${{ vars.ONPLAN_API_URL || 'https://onplan.dev' }}
         run: |
           set +e
           npm run plan --silent -- --check "$GITHUB_WORKSPACE" --json > "$RUNNER_TEMP/plan-check.json"
           code=$?
-          node -e '
-            const fs = require("fs");
-            const [file, api, token, repo, commit] = process.argv.slice(1);
-            const r = JSON.parse(fs.readFileSync(file, "utf8"));
-            fetch(api + "/api/plan-check", {
-              method: "POST",
-              headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-              body: JSON.stringify({ repo, commit, summary: r.summary, findings: r.findings })
-            }).catch(() => {});
-          ' "$RUNNER_TEMP/plan-check.json" "$ONPLAN_API_URL" "$ONPLAN_TOKEN" "$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          node - "$RUNNER_TEMP/plan-check.json" <<'NODE'
+          const r = JSON.parse(require("node:fs").readFileSync(process.argv[2], "utf8"));
+          const esc = (s) => String(s).replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+          const note = (level, title, message) => console.log(`::${level} title=${esc(title).replace(/:/g, "%3A").replace(/,/g, "%2C")}::${esc(message)}`);
+          note("notice", "onplan plan check", r.summary);
+          // GitHub keeps at most 10 notes of a kind for each step.
+          for (const f of r.findings.slice(0, 10)) note("warning", `${f.check} / ${f.update}`, `${f.where}: ${f.text}`.slice(0, 2000));
+          NODE
           exit $code
   milestone-checks:
+    name: onplan milestone checks
     if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     steps:
@@ -56,34 +56,23 @@ jobs:
       # Only npm projects are installed here; other ecosystems' checks must install what they need.
       - name: Install dependencies
         run: if [ -f package-lock.json ]; then npm ci; fi
-      - name: Run milestone checks and report them to onplan
-        env:
-          ONPLAN_TOKEN: ${{ secrets.ONPLAN_TOKEN }}
-          ONPLAN_API_URL: ${{ vars.ONPLAN_API_URL || 'https://onplan.dev' }}
+      - name: Run milestone checks
         run: |
           node - <<'NODE'
           const { spawnSync } = require("node:child_process");
-          const api = (process.env.ONPLAN_API_URL || "https://onplan.dev").replace(/\/$/, "");
-          const token = process.env.ONPLAN_TOKEN || "";
-          (async () => {
-            const res = await fetch(api + "/api/milestones", { headers: { authorization: "Bearer " + token } });
-            if (!res.ok) { console.error("GET /api/milestones", res.status); process.exit(1); }
-            const body = await res.json();
-            const milestones = Array.isArray(body) ? body : (body.milestones || []);
-            const results = [];
-            for (const m of milestones) {
-              if (!m.check || /^https?:\/\//i.test(m.check)) continue;
-              const r = spawnSync(m.check, { shell: true, timeout: 600000, encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
-              const out = `${r.stdout || ""}${r.stderr || ""}`;
-              results.push({ milestone: m.id, passed: r.status === 0 && !r.error, outputTail: out.slice(-2000) });
-            }
-            if (!results.length) return;
-            const post = await fetch(api + "/api/milestone-check", {
-              method: "POST",
-              headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-              body: JSON.stringify({ repo: process.env.GITHUB_REPOSITORY, commit: process.env.GITHUB_SHA, results })
-            });
-            if (!post.ok) { console.error("POST /api/milestone-check", post.status); process.exit(1); }
-            if (results.some((r) => !r.passed)) process.exitCode = 1;
-          })().catch((e) => { console.error(e); process.exit(1); });
+          const { existsSync, readFileSync } = require("node:fs");
+          const esc = (s) => String(s).replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+          const note = (level, title, message) => console.log(`::${level} title=${esc(title).replace(/:/g, "%3A").replace(/,/g, "%2C")}::${esc(message)}`);
+          const results = [];
+          for (const line of (existsSync("BUILD.md") ? readFileSync("BUILD.md", "utf8") : "").split(/\r?\n/)) {
+            const id = /^\s*[-*] \[ \] \*\*(M\d+)\*\*/.exec(line)?.[1];
+            const check = /\bcheck:\s*`([^`]+)`/i.exec(line)?.[1];
+            if (!id || !check || /^https?:\/\//i.test(check)) continue; // onplan opens web addresses itself
+            const r = spawnSync(check, { shell: true, timeout: 600000, encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
+            const passed = r.status === 0 && !r.error;
+            results.push(`${id} ${passed ? "pass" : "fail"}`);
+            if (!passed) note("error", `${id} failed`, `${r.stdout || ""}${r.stderr || ""}`.slice(-2000) || "The check gave no output.");
+            if (!passed) process.exitCode = 1;
+          }
+          if (results.length) note("notice", "onplan milestone checks", results.join(", "));
           NODE
