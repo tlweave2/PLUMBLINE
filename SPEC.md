@@ -14,12 +14,12 @@ Tim sees it working when: he signs up at https://onplan.dev, describes an idea, 
 
 ## Background: what already exists
 
-The product is onplan; the GitHub repo is still named `tlweave2/PLUMBLINE` until it is renamed (Q-O2). The npm packages, CLI and environment variables were renamed to onplan on 2026-12-22 (DEC-84). Everything below is built, has tests, and has only been run against mock GitHub and Anthropic servers:
+The product is onplan; the GitHub repo is still named `tlweave2/PLUMBLINE` until it is renamed (Q-O2). The npm packages, CLI and environment variables were renamed to onplan on 2026-12-22 (DEC-84). Everything below is built and runs at https://onplan.dev. The tests use mock GitHub and Anthropic servers:
 
 - BUILD.md format and parser, local stdio MCP server (`get_plan`, `log_change`, `raise_question`), CLI `onplan-mcp` (init, generate, health, status, push, pull, doctor, sync-agents, connect, snippet). Milestones M1 to M4.
 - Hosted app (Next.js, `apps/web`): email and GitHub sign-in, projects, invites, team pages, Atom feed, demo page, daily digest through Slack and email, admin metrics. M5.
-- Claude custom connector: hosted MCP at `/mcp` with OAuth 2.1, PKCE and dynamic client registration; `claim_milestone` tool. M6, M9.
-- AI-written plans from a description or repo, plan health lint, merged PRs auto-logged with proposals a person applies, opt-in plan write-back as a PR. M7, M8.
+- Claude custom connector: hosted MCP at `/mcp` with OAuth 2.1, PKCE and dynamic client registration; `claim_milestone` tool, and `start_plan`, `next_task` and `submit_result` for people who log in. M6, M9.
+- Plans from a description or repo, written by the person's own AI through the connector or by copy and paste (DEC-100), plan health lint, merged PRs auto-logged with proposals a person applies, opt-in plan write-back as a PR. M7, M8.
 - PR drift check: GitHub App webhook, advisory single comment that cites a decision. M3.
 - Agent-file templates and a completeness checklist of about 60 checks in `templates/agent-files` (docs only, no code yet).
 - The planning engine `packages/planner` (`npm run plan`): the workflow loop, the intent stage, the gap catalog, cost caps, `--check` and `--replan` (DEC-73, DEC-74, DEC-75, DEC-76, DEC-77). The website runs this engine.
@@ -109,7 +109,7 @@ Not yet done: running live on real repos (M10), and requirements R4 onward.
 
 - Language and framework: TypeScript, Node 22, Next.js 16 (`apps/web`), node:test.
 - Data: Postgres 18 in production (Coolify resource), PGlite locally and in tests.
-- Hosting and deploy target: Coolify on Tim's Contabo VPS (8 cores, 24 GB), Railpack build, domains https://onplan.dev and https://www.onplan.dev, deploying from branch `main`. Anthropic and DeepSeek keys are environment variables set in Coolify.
+- Hosting and deploy target: Coolify on Tim's Contabo VPS (8 cores, 24 GB), Railpack build, domains https://onplan.dev and https://www.onplan.dev, deploying from branch `main`. No AI key is needed: people plan with their own AI (DEC-100).
 - Key libraries: `@modelcontextprotocol/sdk` (MCP), `pg` and `@electric-sql/pglite` (storage), `next` and `react` and `react-dom` (web), `zod` (validation), `typescript` (build and types), `@anthropic-ai/sdk` (model calls).
 - Planning engine: `packages/planner` (`npm run plan`, `--check`, `--replan`), the backend the website runs and the PR check.
 
@@ -151,6 +151,7 @@ Every dependency in every `package.json`, at the version its manifest pins:
 
 ## AI features
 
+- By default onplan calls no model. The person's own AI does each planning step, and onplan checks its answers (DEC-100). Everything below about models, keys and cost applies only when the operator sets `PLAN_WITH_SERVER_AI=true` and `ANTHROPIC_API_KEY`; the evals and `npm run plan` use the keys of whoever runs them.
 - The model drafts plans, finds open choices and proposes options, reads plans as a stranger, outlines builds, writes acceptance criteria, flags drift in PRs, proposes plan updates after merges, and reviews plans. It never records a decision or applies a change by itself (D13, DECISIONS.md DEC-63), and a PR comment needs high confidence and a real decision id (D10). The workflow's prompts and output shapes are in docs/PLANNING-WORKFLOW.md and `packages/planner/prompts/`.
 - Models: per Q6 and Q7, Claude Sonnet 5.6 writes plans, Claude Haiku 5.5 runs the outline checks, and DeepSeek is the second outline model (DEC-77). Keys are environment variables set in Coolify.
 - Tools it can call: the hosted and local MCP tools listed in `docs/API.md`; agents call them, not the model inside onplan.
@@ -162,10 +163,10 @@ Every dependency in every `package.json`, at the version its manifest pins:
 
 - Local: `npm run dev`, PGlite, no keys needed.
 - Tests: PGlite and mock servers (`scripts/e2e/mocks.mjs`).
-- Production: Coolify on Tim's Contabo VPS at https://onplan.dev from branch `main`, with `ANTHROPIC_API_KEY` and `DEEPSEEK_API_KEY` set as environment variables there. There is no staging.
+- Production: Coolify on Tim's Contabo VPS at https://onplan.dev from branch `main`, with onplan's own AI off. There is no staging.
 - Health check: `GET /api/health` (booleans only; R1 adds the commit).
 - Backups: none yet for the server or Postgres (Contabo auto backup is off). Tim should turn on Coolify's scheduled Postgres backups before real users arrive.
-- Env var names set in Coolify (values are Tim's and never in the repo): `DATABASE_URL` (set), `ONPLAN_PUBLIC_URL` (set), `ONPLAN_MODEL` (set), and still empty: `ONPLAN_SESSION_SECRET`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `ONPLAN_ADMIN_TOKEN`, `RESEND_API_KEY`, `DIGEST_FROM`.
+- Env vars are set in Coolify by Tim, never in the repo; `docs/COOLIFY.md` lists each one. `GET /api/health` shows what is configured, never values: on 2026-12-24 the database, session secret, public URL, GitHub App and GitHub sign-in were set, the admin token was not, and onplan's own AI was off.
 
 ## Interfaces
 

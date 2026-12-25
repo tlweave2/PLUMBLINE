@@ -2,7 +2,7 @@
 
 ## Overnight, 2026-12-23: live bugs and the front end rewrite
 
-Rows 1 to 10 are merged. Row 12 is new and not merged (there is no row 11).
+All rows are merged (there is no row 11), and onplan.dev runs them: on 2026-12-24 its health check reported commit 5c1f26e, the merge of row 12 ([PR 28](https://github.com/tlweave2/PLUMBLINE/pull/28)).
 
 Rows 1 to 8 were stacked and merged in this order. Row 9 starts from `main`.
 
@@ -38,15 +38,14 @@ Rows 1 to 8 were stacked and merged in this order. Row 9 starts from `main`.
 
 ### Needs Tim
 
-1. Review and merge row 12. It turns onplan's own AI off on the live site: set `PLAN_WITH_SERVER_AI=true` in Coolify first to keep it. In the GitHub App's Permissions & events add **Checks: Read-only** and the **Check run** event, then accept them on each installation; until then milestones don't tick by themselves for newly locked repos. Then try one plan with Claude through the connector: only scripted answers have been tested.
-2. Coolify, onplan app, Configuration, General: check that the branch is `main`, then redeploy. The docs now say `main`; no agent could see what Coolify is set to.
-3. Coolify, onplan app, Environment Variables: set `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` and `GITHUB_APP_SLUG` (docs/COOLIFY.md). Without them GitHub sign-in, private repos, the Repo step and PR checks stay off.
-4. GitHub, Settings, Developer settings, GitHub Apps, onplan, Permissions & events: add **Secrets**, **Repository creation** and **GitHub App installation repository access**, each read and write. Then accept them under Settings, Applications, Installed GitHub Apps, onplan, and sign in to onplan with GitHub again (docs/DEPLOY.md, section 6). Without them the Repo step asks people to do those parts by hand.
-5. After the deploy, log in once on https://onplan.dev if you normally use www.
-6. Try one throwaway project from idea to repo. The new planner questions and repo creation have only run against stand-ins, never a real model or real GitHub.
-7. GitHub, repo Settings, General, Default branch: change `claude/lucid-mayer-p3san4` to `main`.
-8. AGENTS.md lines 47, 55 and 103 still name `claude/lucid-mayer-p3san4`; agents may not edit it. New text is in docs/pull-requests/8-flow-6-docs.md.
-9. The live walk left test accounts named `test+<number>@example.com` in the production database. Their projects are deleted.
+1. Try one throwaway project from idea to a ticked milestone: plan it with Claude through the connector, create the repo, have an agent build M1 and merge its pull request. Only scripted answers and stand-ins for GitHub have been tested.
+2. GitHub, repo Settings, General, Default branch: change `claude/lucid-mayer-p3san4` to `main`. Until then visitors and `git clone` get the code from 2026-12-05.
+3. AGENTS.md lines 47, 55 and 103 still name `claude/lucid-mayer-p3san4`; agents may not edit it. New text is in docs/pull-requests/8-flow-6-docs.md. Then run `onplan-mcp sync-agents` for the Copilot and Cursor copies.
+4. The onplan GitHub App: if it is installed on other accounts, each owner has to accept the new **Checks** permission, or milestones don't tick there. Making repos also needs **Repository creation** and **GitHub App installation repository access** (docs/DEPLOY.md, section 6); no agent can see whether they are set.
+5. The live walk left test accounts named `test+<number>@example.com` in the production database. Their projects are deleted.
+6. Optional: delete the merged branches on GitHub.
+
+Done since the last list: Coolify deploys `main`, the GitHub App and GitHub sign-in variables are set, and onplan's own AI is off (all from the live health check).
 
 ## Earlier
 

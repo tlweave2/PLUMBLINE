@@ -119,7 +119,7 @@ CLI-only variables (not read by the server; keep them in your own shell or a loc
 | Variable | Notes |
 | --- | --- |
 | `ONPLAN_URL` | Hosted app URL, for example `https://onplan.dev`, for `onplan-mcp` push and pull |
-| `ONPLAN_TOKEN` | A project's agent token; also use it as the `ONPLAN_TOKEN` secret in the repo's GitHub Actions for the `--check` Action |
+| `ONPLAN_TOKEN` | A project's agent token, from its Settings, Advanced. New repos need no `ONPLAN_TOKEN` secret; only workflows from before 2026-12-24 use one |
 | `ONPLAN_AUTHOR` | Name to log entries under (default: git user.name) |
 | `ONPLAN_FILE` | Path to BUILD.md when it is not found automatically |
 
