@@ -107,3 +107,15 @@ test("the plan-check workflow template has the trigger, Node 22, fetch-depth 0, 
   assert.doesNotMatch(wf, /ref: main/);
   assert.doesNotMatch(wf, /claude\/overnight-build/);
 });
+
+test("a command in an Interfaces line is not a name the code must export", () => {
+  const dir = repo();
+  const f = path.join(dir, "BUILD_STEPS.md");
+  const steps = fs.readFileSync(f, "utf8");
+  const line = /^(- \*\*Interfaces:\*\* .*)$/m;
+  assert.match(steps, line);
+  fs.writeFileSync(f, steps.replace(line, "$1 `wordcount <file>`"));
+  assert.deepEqual(checkRepo(dir).findings.filter((x) => x.check === "export"), []);
+  fs.writeFileSync(f, steps.replace(line, "$1 `missingOne(text)` `Box<T>`"));
+  assert.deepEqual(checkRepo(dir).findings.filter((x) => x.check === "export").map((x) => /`(\w+)`/.exec(x.text)![1]), ["missingOne", "Box"]);
+});

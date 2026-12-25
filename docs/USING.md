@@ -27,7 +27,7 @@ Between these steps your AI has more to do. Tell it you've answered, or copy the
 ## Build it
 
 7. **Build.** Open the repo in any coding agent and say: **Read AGENTS.md and build the next milestone.** The plan is in the repo, so there is no token to copy and nothing to connect.
-8. Merge its pull request. GitHub runs the milestone's check, and the milestone ticks by itself on the project page when it passes. Then ask for the next one.
+8. Merge its pull request. GitHub runs the milestone's check, and the milestone ticks by itself on the project page when it passes and `PROGRESS.md` shows its step as done. Then ask for the next one.
 
 The project page also shows failed checks with their output, where the code has drifted from the plan, suggested plan changes to apply or dismiss, and who is working on what.
 

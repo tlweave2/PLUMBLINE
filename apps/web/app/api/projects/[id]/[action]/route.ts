@@ -117,8 +117,8 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
         return back(`Opened a pull request: ${url}`);
       }
       case "url-checks": {
-        const results = await runUrlChecks(hub, id);
-        if (!results.length) return back("No open URL checks to run.");
+        const results = await runUrlChecks(hub, id, team.repo && team.installationId && appConfigured() ? { github: githubFor(team) } : {});
+        if (!results.length) return back("No URL checks to run for steps that PROGRESS.md shows as done.");
         return back(`Ran ${results.length} URL check${results.length === 1 ? "" : "s"}: ${results.filter((r) => r.passed).length} passed, ${results.filter((r) => !r.passed).length} failed.`);
       }
     }

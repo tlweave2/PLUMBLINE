@@ -164,8 +164,10 @@ test("progress and drift come from the checks GitHub ran, read by the App with n
   await hub.pushPlan(team, PLAN);
   let notes: { level: string; title: string; message: string }[] = [];
   let onMain = true;
+  let progress: string | undefined;
   const gh = {
     async getAnnotations() { return notes; },
+    async getFile(_r: string, p: string) { return p === "PROGRESS.md" ? progress : undefined; },
     async getRepo() { return { defaultBranch: "main" }; },
     async getBranchHead() { return { sha: "head" }; },
     async compareStatus() { return onMain ? "ahead" : "diverged"; },
@@ -182,9 +184,23 @@ test("progress and drift come from the checks GitHub ran, read by the App with n
   assert.ok((await send({ name: "onplan milestone checks" })).ignored);
   assert.equal((await plan()).milestones[0].done, false, "a commit off the default branch ticks nothing");
   onMain = true;
+  // Both steps have the same test command, so it passes for a step nobody has built.
+  notes = [{ level: "notice", title: "onplan milestone checks", message: "M1 pass, M2 pass" }];
+  progress = "| Step | Title | Status | Commit |\n|---|---|---|---|\n| 1 | List | not started | |\n| 2 | Add | not started | |\n";
+  assert.equal((await send({ name: "onplan milestone checks" })).milestones, 0);
+  assert.deepEqual((await plan()).milestones.map((m) => m.done), [false, false], "nothing is built yet");
+  progress = undefined;
+  notes = [{ level: "notice", title: "onplan milestone checks", message: "M1 pass, M2 fail" }, { level: "failure", title: "M2 failed", message: "1 test failed" }];
   assert.equal((await send({ name: "onplan milestone checks", conclusion: "failure" })).milestones, 2);
   assert.deepEqual((await plan()).milestones.map((m) => m.done), [true, false]);
   assert.match((await hub.teamById(team.id))!.planMd, /1 test failed/);
+  notes = [{ level: "notice", title: "onplan milestone checks", message: "M2 pass" }];
+  progress = "| Step | Title | Status | Commit |\n|---|---|---|---|\n| 1 | List | done | |\n| 2 | Add | in progress: done half | |\n";
+  await send({ name: "onplan milestone checks" });
+  assert.deepEqual((await plan()).milestones.map((m) => m.done), [true, false], "half built is not done");
+  progress = progress.replace("in progress: done half", "done");
+  await send({ name: "onplan milestone checks" });
+  assert.deepEqual((await plan()).milestones.map((m) => m.done), [true, true]);
 
   notes = [{ level: "notice", title: "onplan plan check", message: "1 problem" }, { level: "warning", title: "files / BUILD_STEPS.md", message: "Step 1: extra.ts: not in the plan" }];
   assert.ok((await send({ name: "onplan plan check" })).ignored, "a fork's run names no pull request");

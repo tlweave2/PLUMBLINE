@@ -54,7 +54,7 @@ Build-type checks (T-WEB, T-API, T-MOB and so on) are in build-types.md and are 
 | C1 | If CLAUDE.md is not an import or symlink, its rules match AGENTS.md (same commands, no conflicting rules) | warn | D for commands, M for rules | Two files: Claude reads CLAUDE.md only [A1]; Codex reads AGENTS.md only [O2] |
 | C2 | Claude-only lines in CLAUDE.md (below the import) don't contradict AGENTS.md | warn | M | [A1] |
 | C3 | Nested folders: every `AGENTS.md` below root has a sibling `CLAUDE.md` with `@AGENTS.md` once any CLAUDE.md exists | warn | D | [A1] |
-| C4 | Generated copies (Copilot, Cursor) match their source | warn | D | onplan's existing `inSync` [ours] |
+| C4 | Generated copies (Copilot, Cursor), where the repo has them, match their source | warn | D | onplan's existing `inSync` [ours] |
 | C5 | Hard rules worded as "never/always" that a hook or CI could enforce, but no hook exists | info | M | Rules that can't have exceptions belong in hooks [A2] |
 
 ## 4. SPEC.md content
@@ -65,7 +65,7 @@ Build-type checks (T-WEB, T-API, T-MOB and so on) are in build-types.md and are 
 | S2 | Has numbered requirements (R1, R2...) | warn | D | [ours]; reviews check every requirement [A2] |
 | S3 | Each requirement has a check | warn | D | Validation and acceptance [O4] |
 | S4 | Has Out of scope | warn | D | [ours] (matches onplan's lint) |
-| S5 | Has Decisions with dates and reasons | warn | D | Decision log with rationale [O4] |
+| S5 | Has Decisions with dates and reasons, here or in DECISIONS.md | warn | D | Decision log with rationale [O4] |
 | S6 | Has Tech stack and deploy target | warn | D | [ours] |
 | S7 | Open questions older than 7 days | warn | D | [ours] (matches onplan's lint) |
 | S8 | `Last reviewed` date older than the newest commit touching `src/` by more than 30 days | warn | D | Living document [O1][A3]; threshold [ours] |
@@ -90,7 +90,7 @@ Build-type checks (T-WEB, T-API, T-MOB and so on) are in build-types.md and are 
 | Id | Check | Level | How | Source |
 |---|---|---|---|---|
 | P1 | One row per step in BUILD_STEPS.md, same numbers | warn | D | Progress matches the plan [O4] |
-| P2 | Every row has a timestamp | warn | D | Timestamp every entry [O4] |
+| P2 | Every row that isn't "not started" has a timestamp | warn | D | Timestamp every entry [O4] |
 | P3 | Every "done" row names a commit that exists in the repo history | block | D (git) | [ours] |
 | P4 | That commit (or later) touched the files the step lists | warn | D (git) | [ours] |
 | P5 | Every "done" row names the check command, and CI passed on that commit (GitHub check runs) | warn | D (GitHub API) | Evidence over claims [A2]; CI link [ours] |

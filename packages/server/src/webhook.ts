@@ -133,7 +133,7 @@ export async function handleGithubWebhook(hub: Hub, req: Request, deps: WebhookD
     const r = await handleMerged(hub, team, plan, pr, number, deps.llm);
     let urlChecks: Awaited<ReturnType<typeof runUrlChecks>> = [];
     try {
-      urlChecks = await runUrlChecks(hub, team.id);
+      urlChecks = await runUrlChecks(hub, team.id, { github: gh });
     } catch (e: any) {
       await hub.event(team.id, "url_check_error", { message: String(e?.message ?? e).slice(0, 200) });
     }

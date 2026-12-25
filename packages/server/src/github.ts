@@ -1,3 +1,4 @@
+import { isAgentFile } from "./agentcheck.js";
 import { createHmac, createSign, randomBytes, timingSafeEqual } from "node:crypto";
 import type { PrFile } from "./drift.js";
 import { formatSnapshot, type RepoSnapshot } from "@onplan/core";
@@ -260,7 +261,10 @@ function makeClient(o: ClientOpts): GithubApi {
       if ((await branchNames(repo, 1)).length) throw new Error(`Refusing to commit straight to ${repo}: it already has commits`);
       const branch = String(((await (await need(await gh(`/repos/${repo}`), "repo")).json()) as any).default_branch || "main");
       // GitHub's Git data API answers 409 for an empty repo. The contents API makes the first commit, then one commit adds the rest.
-      const [[first, text], ...rest] = Object.entries(files);
+      // An agent file never goes first: GitHub reports each commit, and onplan would check a repo that has only that one.
+      const all = Object.entries(files);
+      const [first, text] = all.find(([p]) => !isAgentFile(p) && !p.startsWith(".github/")) ?? all[0];
+      const rest = all.filter(([p]) => p !== first);
       const start: any = await (await need(await gh(`/repos/${repo}/contents/${encodeURI(first)}`, { method: "PUT", body: JSON.stringify({ message, content: Buffer.from(text, "utf8").toString("base64") }) }), "first file")).json();
       if (!rest.length) return { sha: start.commit.sha, branch };
       const tree = rest.map(([path, content]) => ({ path, mode: "100644", type: "blob", content }));

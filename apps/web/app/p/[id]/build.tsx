@@ -36,7 +36,7 @@ export async function Build({ team, q }: { team: Team; q: { msg?: string; err?: 
     [team.repo ? `Open ${team.repo} in any coding agent.` : "Open the project's repo in any coding agent.", started.connected],
     [`Say: ${NEXT_MILESTONE}`, started.connected],
     ["Merge its pull request when you're happy with it.", started.merged],
-    ["Wait for the check to pass; the milestone ticks here by itself.", false],
+    ["Wait for GitHub to run the check. The milestone ticks here by itself when the check passes and PROGRESS.md shows its step as done.", false],
   ];
 
   return (

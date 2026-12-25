@@ -192,3 +192,11 @@ test("a GitHub sign-in never replaces a different GitHub account that is already
   assert.equal((await signInWithGithub(hub, { id: "7", login: "ana-gh", email: "ana@example.com" }, "four", 3600, "secret")).id, u.id);
   assert.equal(await githubToken(hub, u.id, "secret"), "four");
 });
+
+test("an empty repo's first commit holds no agent file, so onplan never checks a repo that is half filled", async () => {
+  const gh = await github();
+  await gh.client.firstCommit!("ana/todo", { "SPEC.md": "# Spec", "AGENTS.md": "# Rules", "INTENT.md": "# Intent", ".github/workflows/onplan.yml": "name: x" }, "Plan");
+  const first = gh.calls.filter((c) => c.call.includes("/contents/")).map((c) => c.call);
+  assert.deepEqual(first, ["PUT /repos/ana/todo/contents/INTENT.md"]);
+  assert.deepEqual(Object.keys(gh.files).sort(), [".github/workflows/onplan.yml", "AGENTS.md", "INTENT.md", "SPEC.md"]);
+});

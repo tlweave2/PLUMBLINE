@@ -19,6 +19,7 @@ Rows 1 to 8 were stacked and merged in this order. Row 9 starts from `main`.
 | 9 | `overnight/fix-review-findings` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...overnight/fix-review-findings?expand=1) | docs/pull-requests/9-fix-review-findings.md | Fixes six review findings from PRs 23 and 25 |
 | 10 | `fix/plan-questions-and-test-findings` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...fix/plan-questions-and-test-findings?expand=1) | docs/pull-requests/10-plan-questions-and-test-findings.md | Fixes seven findings from the live habit tracker test: fewer questions, failing second model, cost, one-press Start, page text, assumed labels, set numbers |
 | 12 | `feat/plan-with-your-own-ai` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...feat/plan-with-your-own-ai?expand=1) | docs/pull-requests/12-plan-with-your-own-ai.md | People plan and build with their own AI: planning tools on the connector, copy and paste without it, Build with no token, onplan's own AI off by default |
+| 14 | `fix/live-test-findings` | [compare](https://github.com/tlweave2/PLUMBLINE/compare/main...fix/live-test-findings?expand=1) | docs/pull-requests/14-live-test-findings.md | The four problems from the first live plan |
 
 ### Tests run
 
@@ -35,6 +36,7 @@ Rows 1 to 8 were stacked and merged in this order. Row 9 starts from `main`.
 | `overnight/fix-review-findings` | 582b31d | core 156, mcp 35, server 168, planner 55 pass; 1 skipped; 0 fail | pass | 134 checks pass, on PGlite and Postgres | 31 of 31 pass |
 | `fix/plan-questions-and-test-findings` | 4a135a1 | core 156, mcp 35, server 170, planner 68 pass; 1 skipped; 0 fail | pass | 142 checks pass, on PGlite and Postgres | 32 of 32 pass |
 | `feat/plan-with-your-own-ai` | cf9f7d7 | core 156, mcp 35, server 179, planner 68 pass; 1 skipped; 0 fail | pass | 221 checks pass, on PGlite and Postgres | 33 of 33 pass |
+| `fix/live-test-findings` | c7372d5 | 443 pass, 1 skipped | pass | 221 pass (PGlite and Postgres) | 33 pass |
 
 ### Needs Tim
 

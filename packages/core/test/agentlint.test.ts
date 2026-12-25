@@ -208,3 +208,14 @@ test("New repos rule: A9 and A10 count files and scripts a step's Files and Do l
   const findings = agentLint({ files, tree: Object.keys(files) }, { now: new Date("2026-12-21T00:00:00Z") });
   assert.deepEqual(findings.filter((f) => f.code === "A9" || f.code === "A10"), []);
 });
+
+test("a plan onplan has just written isn't told off for what onplan leaves out", () => {
+  const agents = AGENTS.replace("`npm test`\n- One test: `node --test src/a.test.ts`", "`python3 -m unittest`\n- One test: `python3 -m unittest tests.test_count`").replace("- `npm test` passes.", "- `python3 -m unittest` passes.\n\nWrite the id to `.onplan/current-milestone`.");
+  const files = {
+    "AGENTS.md": agents, "CLAUDE.md": "@AGENTS.md\n", "SPEC.md": SPEC.replace(/^## Decisions[\s\S]*?(?=^## )/m, ""),
+    "DECISIONS.md": "- **DEC-01** (2026-12-24) Python 3.12. Why: the person picked it.\n",
+    "PROGRESS.md": "# Progress\n\n| Step | Title | Status | Commit | Check run |\n|---|---|---|---|---|\n| 1 | Count | not started | | |\n",
+  };
+  const found = agentLint({ files, tree: [...Object.keys(files), ".github/workflows/onplan.yml"] }).map((f) => `${f.code} ${f.message}`);
+  for (const code of ["F8", "A1", "A2", "A9", "S5", "P2", "C4", "T-OPS-1", "T-OPS-2", "T-OPS-4"]) assert.deepEqual(found.filter((f) => f.startsWith(`${code} `)), [], code);
+});
