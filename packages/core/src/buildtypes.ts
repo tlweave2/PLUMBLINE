@@ -108,7 +108,7 @@ export function detectBuildTypes(tree: string[], manifests: Record<string, strin
 
   const deploy =
     has(/(^|\/)Dockerfile$/) || has(/(^|\/)docker-compose\.ya?ml$/) || has(/\.tf$/) ||
-    has(/(^|\/)\.github\/workflows\//) || has(/(^|\/)coolify/) || has(/(^|\/)nixpacks\.toml$/) ||
+    has(/(^|\/)\.github\/workflows\/(?!onplan\.yml$)/) || has(/(^|\/)coolify/) || has(/(^|\/)nixpacks\.toml$/) ||
     has(/(^|\/)fly\.toml$/) || has(/(^|\/)vercel\.json$/);
   if (deploy) types.push("deploy");
 

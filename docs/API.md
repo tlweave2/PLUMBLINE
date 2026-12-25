@@ -39,7 +39,7 @@ GET and HEAD requests on any host other than the one in `ONPLAN_PUBLIC_URL` answ
 | POST | `/api/races` | agent token | Upload race results `{ results: RaceResult[] }` for the project's Scoreboard. |
 | POST | `/api/plan-check` | agent token | Upload a `--check` report `{ repo, commit, summary, findings }`; returns `{ "stored": true }`, 401 for a bad token, 400 for a bad body. |
 | GET | `/api/milestones` | agent token | Open milestones with `id`, `title` and `check` command as `{ "milestones": [...] }`. |
-| POST | `/api/milestone-check` | agent token | CI reports `{ repo, commit, results: [{ milestone, passed, outputTail }] }`; refuses a repo mismatch or a commit not on the default branch when the App is installed; stores the last failing output tail and ticks a milestone only when its check passed and Design items exist. |
+| POST | `/api/milestone-check` | agent token | CI reports `{ repo, commit, results: [{ milestone, passed, outputTail }] }`; refuses a repo mismatch or a commit not on the default branch when the App is installed; ignores milestones whose step PROGRESS.md in the repo doesn't show as done; stores the last failing output tail and ticks a milestone only when its check passed and Design items exist. |
 | POST | `/api/check-report` | agent token | The stop hook reports `{ milestone, command, passed, outputTail? }` exactly like MCP `report_check`; shows on the project page as "agent says pass/fail" and never ticks a milestone. |
 | GET | `/api/feedback` | none | Thumbs up or down on a drift comment (links in the PR comment). |
 

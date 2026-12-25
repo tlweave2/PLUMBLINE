@@ -1,6 +1,6 @@
 # Copy to .github/workflows/plan-check.yml in a repo that has a locked onplan plan.
 # On every pull request it runs onplan's maintain mode: does the code still match the plan?
-# On every push to the default branch it runs the open milestones' command checks.
+# On every push to the default branch it runs the command checks of the milestones PROGRESS.md shows as done.
 # onplan's GitHub App reads the results from these checks. The repo needs no onplan token or secret.
 name: plan-check
 on:
@@ -53,6 +53,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Find the plan's Python version
+        id: python
+        run: |
+          v=$(head -n 1 .python-version 2>/dev/null | grep -oE '^[0-9]+\.[0-9]+(\.[0-9]+)?' || true)
+          [ -n "$v" ] || v=$(cat SPEC.md DECISIONS.md AGENTS.md 2>/dev/null | grep -oiE '\bpython[ `*:v=>~^]{0,6}3\.[0-9]+(\.[0-9]+)?' | grep -oE '3\.[0-9]+(\.[0-9]+)?' | head -n 1 || true)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.python.outputs.version != ''
+        with:
+          python-version: ${{ steps.python.outputs.version }}
       # Only npm projects are installed here; other ecosystems' checks must install what they need.
       - name: Install dependencies
         run: if [ -f package-lock.json ]; then npm ci; fi
@@ -63,11 +73,28 @@ jobs:
           const { existsSync, readFileSync } = require("node:fs");
           const esc = (s) => String(s).replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
           const note = (level, title, message) => console.log(`::${level} title=${esc(title).replace(/:/g, "%3A").replace(/,/g, "%2C")}::${esc(message)}`);
+          const read = (f) => (existsSync(f) ? readFileSync(f, "utf8") : "").split(/\r?\n/);
+          // A check counts only for a step PROGRESS.md shows as done: two steps can share one test command.
+          const plain = (t) => t.replace(/[`*_]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+          const rows = new Map();
+          let status = -1;
+          for (const l of read("PROGRESS.md")) {
+            const cells = l.split("|");
+            if (/^\|\s*Step\s*\|/i.test(l)) status = cells.findIndex((c) => /^\s*status\s*$/i.test(c));
+            const n = /^\|\s*(?:Step\s+)?(\d+)\b/i.exec(l)?.[1];
+            if (n && status > 0 && !rows.has(`M${n}`)) rows.set(`M${n}`, { text: plain(l), done: /^\W*(done|completed?|passed)\b/i.test(cells[status] ?? "") });
+          }
+          const plan = read("BUILD.md").map((line) => ({ line, m: /^\s*[-*] \[[ xX]\] \*\*(M\d+)\*\*\s*(.*?)(?:\s+—\s|$)/.exec(line) })).filter((x) => x.m);
+          const stepTable = plan.some(({ m }) => plain(m[2]) && rows.get(m[1])?.text.includes(plain(m[2])));
           const results = [];
-          for (const line of (existsSync("BUILD.md") ? readFileSync("BUILD.md", "utf8") : "").split(/\r?\n/)) {
-            const id = /^\s*[-*] \[ \] \*\*(M\d+)\*\*/.exec(line)?.[1];
+          for (const { line, m: [, id] } of plan) {
+            if (/^\s*[-*] \[[xX]\]/.test(line)) continue;
+            if (stepTable && !rows.get(id)?.done) {
+              note("notice", `${id} not checked`, `PROGRESS.md doesn't show step ${id.slice(1)} as done yet.`);
+              continue;
+            }
             const check = /\bcheck:\s*`([^`]+)`/i.exec(line)?.[1];
-            if (!id || !check || /^https?:\/\//i.test(check)) continue; // onplan opens web addresses itself
+            if (!check || /^https?:\/\//i.test(check)) continue; // onplan opens web addresses itself
             const r = spawnSync(check, { shell: true, timeout: 600000, encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
             const passed = r.status === 0 && !r.error;
             results.push(`${id} ${passed ? "pass" : "fail"}`);

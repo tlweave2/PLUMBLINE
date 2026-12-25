@@ -63,6 +63,7 @@ test("a commit not on the default branch is refused when the App is installed", 
   const { hub, team, token } = await setup();
   await hub.setInstallation(team.id, 9);
   const gh = {
+    async getFile() { return undefined; },
     async getRepo() { return { defaultBranch: "main" }; },
     async getBranchHead() { return { sha: "headsha" }; },
     async compareStatus(_r: string, b: string) { return b === "othersha" ? "diverged" : "ahead"; },

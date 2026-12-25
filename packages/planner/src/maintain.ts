@@ -83,11 +83,11 @@ function exportedNames(text: string): Set<string> {
   return out;
 }
 
-/** Names the Interfaces line declares as callables or types: `name(` or `Name` before ":" or "=". */
+/** Names the Interfaces line declares as callables or types: `name(`, `name<T>` or `Name` before ":" or "=". `tool <file>` is a command to type, not a name. */
 function declaredNames(interfaces: string): string[] {
   const out = new Set<string>();
   for (const tok of backticked(interfaces)) {
-    const call = /^(?:[\w$]+\.)?([A-Za-z_$][\w$]*)\s*[(<]/.exec(tok);
+    const call = /^(?:[\w$]+\.)?([A-Za-z_$][\w$]*)(?:\s*\(|<)/.exec(tok);
     if (call) out.add(call[1]);
     const typ = /^([A-Z][\w$]*)\s*[:=]/.exec(tok);
     if (typ) out.add(typ[1]);

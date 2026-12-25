@@ -449,7 +449,7 @@ When someone asks you to build the next milestone:
 1. Take the first milestone in BUILD.md whose step PROGRESS.md doesn't show as done. M1 is Step 1, M2 is Step 2. Write its id to \`.onplan/current-milestone\`.
 2. Read that step in BUILD_STEPS.md, and the decisions and SPEC.md parts it names. Build only that step.
 3. Run the milestone's check until it passes. Never skip or weaken a test to get there.
-4. Update the step's row in PROGRESS.md and open one pull request whose title starts with the milestone id, for example \`M1: short title\`.
+4. Set the step's Status to done in PROGRESS.md (the milestone doesn't count as built without it) and open one pull request whose title starts with the milestone id, for example \`M1: short title\`.
 5. If the plan doesn't answer something, stop and ask instead of guessing.
 `;
 }

@@ -165,7 +165,7 @@ export function agentLint(input: AgentLintInput, options: AgentLintOptions = {})
   if (readsEnv && !has(".env.example")) add("warn", "F7", "Add .env.example listing every environment variable the code reads.", ".env.example");
   const hasTestFile = [...tree, ...Object.keys(files), ...created].some((p) => /(^|\/)(tests?|__tests__)\//.test(p) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(p));
   const planTestCmd = createsPkg && stepMentions(/\bnpm test\b|"test"\s*:|test script/i);
-  const hasTestCmd = packages.some((p) => !!p.json?.scripts?.test) || (agents ? /\bnpm test\b|\bnode --test\b|\bvitest\b|\bjest\b|\bpytest\b/.test(agents) : false) || planTestCmd;
+  const hasTestCmd = packages.some((p) => !!p.json?.scripts?.test) || (agents ? /\bnpm test\b|\bnode --test\b|\bvitest\b|\bjest\b|\bpytest\b|\bunittest\b/.test(agents) : false) || planTestCmd;
   if (!hasTestFile && !hasTestCmd) add("block", "F8", "Add a test file or a test command so an agent has something to run.", "AGENTS.md");
   if (has("CLAUDE.local.md")) {
     const gi = files[".gitignore"] ?? "";
@@ -180,8 +180,8 @@ export function agentLint(input: AgentLintInput, options: AgentLintOptions = {})
     const spans = codeSpans(agents);
     const blocks = codeBlocks(agents);
     const commands = [...spans, ...blocks].join("\n");
-    if (!/npm test|node --test|vitest|jest|pytest|go test|cargo test|make test/i.test(commands)) add("block", "A1", "Add a test command to AGENTS.md.", "AGENTS.md");
-    if (!/(node --test\s+\S+\.test|npm test\s+--|vitest run\s+\S|jest\s+\S|pytest\s+\S+::|go test -run|cargo test\s+\S+::|single test)/i.test(agents)) add("warn", "A2", "Add the command for running a single test to AGENTS.md.", "AGENTS.md");
+    if (!/npm test|node --test|vitest|jest|pytest|unittest|go test|cargo test|make test/i.test(commands)) add("block", "A1", "Add a test command to AGENTS.md.", "AGENTS.md");
+    if (!/(node --test\s+\S+\.test|npm test\s+--|vitest run\s+\S|jest\s+\S|pytest\s+\S+::|unittest\s+(?!discover\b)[\w.]+\w|go test -run|cargo test\s+\S+::|single test)/i.test(agents)) add("warn", "A2", "Add the command for running a single test to AGENTS.md.", "AGENTS.md");
     const jsStack = packages.some((p) => p.json?.scripts && (p.json.scripts.build || p.json.scripts.dev || p.json.scripts.lint || p.json.scripts.typecheck));
     if (jsStack) {
       const hasBuild = /npm run (build|dev|start)\b|tsc\b|next build|vite build/.test(commands);
@@ -213,6 +213,7 @@ export function agentLint(input: AgentLintInput, options: AgentLintOptions = {})
         if (!isPathToken(tok)) continue;
         const clean = tok.replace(/[),.;:]+$/, "");
         const made = [...created].some((c) => c === clean || c.startsWith(clean.replace(/\/$/, "") + "/"));
+        if (clean.startsWith(".onplan/")) continue; // written while an agent works, never committed
         if (!pathExists(clean, tree, files) && !made) add("warn", "A9", `AGENTS.md names \`${clean}\`, which does not exist in the repo.`, "AGENTS.md");
       }
     }
@@ -297,8 +298,8 @@ export function agentLint(input: AgentLintInput, options: AgentLintOptions = {})
       if (id) break;
     }
     if (!/^##\s+Out of scope\b/im.test(spec)) add("warn", "S4", "Add an Out of scope section to SPEC.md.", "SPEC.md");
-    const dec = section(spec, /^##\s+Decisions\b/i);
-    if (!dec || !/\(\d{4}-\d{2}-\d{2}\)/.test(dec) || !/because|why:/i.test(dec)) add("warn", "S5", "Add dated Decisions with reasons to SPEC.md.", "SPEC.md");
+    const dec = [section(spec, /^##\s+Decisions\b/i), files["DECISIONS.md"]].filter(Boolean).join("\n");
+    if (!dec || !/\(\d{4}-\d{2}-\d{2}\)/.test(dec) || !/because|why:/i.test(dec)) add("warn", "S5", "Add dated Decisions with reasons to SPEC.md or DECISIONS.md.", "SPEC.md");
     if (!/^##\s+Tech stack\b/im.test(spec) || !/deploy target|hosting/i.test(spec)) add("warn", "S6", "Add a Tech stack section naming the deploy target to SPEC.md.", "SPEC.md");
     const oq = section(spec, /^##\s+Open questions\b/i) ?? "";
     for (const m of oq.matchAll(/(?:raised[^)]*?)?(\d{4}-\d{2}-\d{2})/g)) {
@@ -327,7 +328,7 @@ export function agentLint(input: AgentLintInput, options: AgentLintOptions = {})
     const rowNums = new Set(rows.map((r) => r.n));
     const missing = stepNums.filter((n) => !rowNums.has(n));
     if (steps.length && (missing.length || rows.length !== stepNums.length)) add("warn", "P1", `PROGRESS.md should have one row per step in BUILD_STEPS.md${missing.length ? ` (missing: ${missing.join(", ")})` : ""}.`, "PROGRESS.md");
-    for (const r of rows) if (!/\d{4}-\d{2}-\d{2}/.test(r.line)) add("warn", "P2", `Timestamp the row for step ${r.n} in PROGRESS.md.`, "PROGRESS.md");
+    for (const r of rows) if (!/\d{4}-\d{2}-\d{2}/.test(r.line) && !/\|\s*not started\s*\|/i.test(r.line)) add("warn", "P2", `Timestamp the row for step ${r.n} in PROGRESS.md.`, "PROGRESS.md");
     for (const r of rows) if (/in progress|partly|partly/i.test(r.rest) && !/remaining|\//i.test(r.rest)) add("info", "P6", `Split the partly done row for step ${r.n} into done and remaining.`, "PROGRESS.md");
     const lu = /Last updated:\s*(\d{4}-\d{2}-\d{2})/.exec(progress);
     const openSteps = steps.filter((s) => typeof s.n === "number" && !rows.some((r) => r.n === String(s.n) && /\bdone\b/i.test(r.rest))).length;
@@ -363,7 +364,7 @@ export function agentLint(input: AgentLintInput, options: AgentLintOptions = {})
   const choice = chooseSource({ "CLAUDE.md": files["CLAUDE.md"], "AGENTS.md": files["AGENTS.md"] });
   if (choice.source && files[choice.source] !== undefined) {
     const stale = inSync(choice.source, files[choice.source]!, files);
-    for (const p of stale) add("warn", "C4", `Regenerate ${p} from ${choice.source} (run sync-agents).`, p);
+    for (const p of stale) if (has(p)) add("warn", "C4", `Regenerate ${p} from ${choice.source} (run sync-agents).`, p);
   }
 
   // Build-type checks T-* (step 7).

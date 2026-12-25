@@ -1,7 +1,7 @@
 import { parsePlan } from "@onplan/core";
 import type { Hub } from "./hub.js";
 import type { GithubApi } from "./github.js";
-import { applyMilestoneResults, onDefaultBranch, type MilestoneResult } from "./milestones.js";
+import { applyMilestoneResults, builtOnly, onDefaultBranch, type MilestoneResult } from "./milestones.js";
 
 /**
  * The repo's own checks, read through the GitHub App: the workflow writes its results as annotations and GitHub tells
@@ -57,7 +57,8 @@ export async function handleCheckRun(hub: Hub, p: any, deps: { github: (installa
     }
     const plan = parsePlan(team.planMd);
     // Every push runs every check again: one that keeps passing is not news.
-    const results = milestoneResults(notes).filter((r) => plan.milestones.some((m) => m.id === r.milestone && !(r.passed && m.done && m.checkPassed)));
+    const news = milestoneResults(notes).filter((r) => plan.milestones.some((m) => m.id === r.milestone && !(r.passed && m.done && m.checkPassed)));
+    const results = await builtOnly(gh, repo, commit, plan, news);
     if (results.length) await applyMilestoneResults(hub, team, commit, results, hub.today(), "commit");
     return json(200, { milestones: results.length });
   } catch (e: any) {

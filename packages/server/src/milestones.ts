@@ -1,4 +1,4 @@
-import { parsePlan, setMilestoneCheck, setMilestoneDone, milestoneMissing, isRunnableCheck, checkCommand } from "@onplan/core";
+import { parsePlan, setMilestoneCheck, setMilestoneDone, milestoneMissing, notBuiltYet, type Plan, isRunnableCheck, checkCommand } from "@onplan/core";
 import type { Hub, Team } from "./hub.js";
 import type { GithubApi } from "./github.js";
 import { repoDefaultBranch } from "./github.js";
@@ -41,6 +41,13 @@ export interface MilestoneResult {
   passed: boolean;
   outputTail?: string;
   at?: string;
+}
+
+/** Only the results of milestones that PROGRESS.md in the repo shows as built. */
+export async function builtOnly(github: GithubApi, repo: string, ref: string, plan: Plan, results: MilestoneResult[]): Promise<MilestoneResult[]> {
+  if (!results.length) return results;
+  const waiting = notBuiltYet(await github.getFile(repo, "PROGRESS.md", ref), plan.milestones);
+  return results.filter((r) => !waiting.has(r.milestone));
 }
 
 /** Record check results on the hosted plan: a pass ticks a milestone only when its Design items exist. */
@@ -102,8 +109,16 @@ export async function handleMilestoneCheck(hub: Hub, req: Request, deps: { githu
     if (!plan.milestones.some((m) => m.id === r.milestone)) return Response.json({ error: `unknown milestone ${r.milestone}` }, { status: 400 });
   }
   const results: MilestoneResult[] = body.results.map((r: any) => ({ milestone: r.milestone, passed: r.passed, outputTail: typeof r.outputTail === "string" ? r.outputTail : "" }));
-  await applyMilestoneResults(hub, team, body.commit, results, hub.today(), "commit");
-  return Response.json({ stored: results.length });
+  let built = results;
+  if (deps.github && team.installationId) {
+    try {
+      built = await builtOnly(deps.github, team.repo, body.commit, plan, results);
+    } catch (e: any) {
+      return Response.json({ error: `could not read PROGRESS.md: ${String(e?.message ?? e).slice(0, 120)}` }, { status: 400 });
+    }
+  }
+  await applyMilestoneResults(hub, team, body.commit, built, hub.today(), "commit");
+  return Response.json({ stored: built.length });
 }
 
 /** A public http(s) URL that is safe to GET: never localhost, a private address or an internal host. */
@@ -121,7 +136,7 @@ export function validateCheckUrl(raw: string): string {
 }
 
 /** GET each URL check with a 20 second timeout; 2xx passes. */
-export async function runUrlChecks(hub: Hub, teamId: string, deps: { fetchImpl?: typeof fetch; timeoutMs?: number } = {}): Promise<MilestoneResult[]> {
+export async function runUrlChecks(hub: Hub, teamId: string, deps: { fetchImpl?: typeof fetch; timeoutMs?: number; github?: GithubApi } = {}): Promise<MilestoneResult[]> {
   const team = await hub.teamById(teamId);
   if (!team) throw new Error("Project not found");
   const plan = parsePlan(team.planMd);
@@ -145,8 +160,9 @@ export async function runUrlChecks(hub: Hub, teamId: string, deps: { fetchImpl?:
       results.push({ milestone: m.id, passed: false, outputTail: String(e?.message ?? e).slice(-2000), at: url });
     }
   }
-  if (results.length) await applyMilestoneResults(hub, team, "", results, hub.today(), "url");
-  return results;
+  const built = deps.github && team.repo ? await builtOnly(deps.github, team.repo, await repoDefaultBranch(deps.github, team.repo), plan, results) : results;
+  if (built.length) await applyMilestoneResults(hub, team, "", built, hub.today(), "url");
+  return built;
 }
 
 /** Record an agent-reported (or hook-reported) check result. It never ticks a milestone. */

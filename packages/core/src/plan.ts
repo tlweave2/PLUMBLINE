@@ -247,6 +247,25 @@ export function checkCommand(check: string | undefined): string {
   return t;
 }
 
+/**
+ * Milestones whose step PROGRESS.md doesn't show as done, so a passing check says nothing about them yet: two steps
+ * can share one test command. Empty when PROGRESS.md isn't this plan's table of steps (no row with a milestone's title).
+ * The workflow template plan-check.yml.tmpl has the same rule.
+ */
+export function notBuiltYet(progressMd: string | undefined, milestones: Pick<Milestone, "id" | "title">[]): Set<string> {
+  const plain = (t: string) => t.replace(/[`*_]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+  const rows = new Map<string, { text: string; done: boolean }>();
+  let status = -1;
+  for (const l of (progressMd ?? "").split(/\r?\n/)) {
+    const cells = l.split("|");
+    if (/^\|\s*Step\s*\|/i.test(l)) status = cells.findIndex((c) => /^\s*status\s*$/i.test(c));
+    const n = /^\|\s*(?:Step\s+)?(\d+)\b/i.exec(l)?.[1];
+    if (n && status > 0 && !rows.has(`M${n}`)) rows.set(`M${n}`, { text: plain(l), done: /^\W*(done|completed?|passed)\b/i.test(cells[status] ?? "") });
+  }
+  if (!milestones.some((m) => plain(m.title) && rows.get(m.id)?.text.includes(plain(m.title)))) return new Set();
+  return new Set(milestones.filter((m) => !rows.get(m.id)?.done).map((m) => m.id));
+}
+
 /** Why a milestone is not ready to be marked done (empty when it is ready). */
 export function milestoneMissing(plan: Plan, m: Milestone): string[] {
   const missing: string[] = [];
