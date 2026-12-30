@@ -147,12 +147,13 @@ Without Node, do the same by hand: take the first milestone in BUILD.md whose st
 
 **Steps and milestones:**
 - In plans that onplan writes, milestone `Mn` is BUILD_STEPS.md step n. `buildMdFromPlanFiles` writes them that way, `withNextMilestone` says so, and `notBuiltYet` matches a PROGRESS.md row numbered n to `Mn` when the row holds the milestone's title. The script uses that mapping: the work order prints both the step number and the milestone id, and `done` writes the row for that step.
-- Some plans don't line up that way, such as a hand-written BUILD.md, or onplan's own repo, where M18 covers steps 45 to 49. The test is the one `notBuiltYet` already uses: no PROGRESS.md row holds a milestone's title. Then the script works step by step instead. `next` picks the first step whose row isn't done, its work order names the step and says which milestone, if any, the step's Covers or Decisions line serves, and `done` runs the step's own Check line and writes that step's row. Milestones still tick only through CI, as before.
+- Some plans don't line up that way, such as a hand-written BUILD.md, or onplan's own repo, where M18 covers steps 45 to 49. The test is the one `notBuiltYet` already uses: no PROGRESS.md row holds a milestone's title. Then the script works step by step instead ("step mode"). `next` picks the first step whose row isn't done, and its work order names the step. `done` runs the step's own Check line, writes that step's row, and prints the PR title `Step 45: <title>`. It adds an `Mn: ` prefix in front (`M18: Step 45: <title>`) only when `.onplan/current-milestone` names a milestone in BUILD.md, so drift can tie the PR to it. With no prefix, drift gives `no_milestone`, as it does today. Milestones still tick only through CI, as before.
 - Both cases need tests: the 1:1 mapping, and a plan like this repo's where several steps make up one milestone.
 
 **Questions and milestones:**
 - A question tied to a milestone starts with a `[Mn]` tag after its status: `- **Q4** [open] [M3] Which payment provider? (raised by ana/agent, 2026-12-30)`. Today's `parseQuestion` reads this unchanged, with `[M3]` kept as the start of the text, so older readers lose nothing.
-- Step 48 adds an optional `milestone` field to the core `Question` type. `parseQuestion` reads it from the leading tag and takes the tag off the text, and `formatQuestion` writes it back. The script, MCP `raise_question`, the webhook and the hosted plan all use that one field.
+- In step mode the tag names the step instead: `[S45]`, in the same place. `ask` writes `[Mn]` when the milestone maps to a step and `[Sn]` in step mode. `next`, `done` and the webhook read both: `next` skips a step that has an open question tagged with it or with its milestone, and `done` refuses for the same questions.
+- Step 48 adds optional `milestone` and `step` fields to the core `Question` type. `parseQuestion` reads them from the leading tag and takes the tag off the text, and `formatQuestion` writes it back. The script, MCP `raise_question`, the webhook and the hosted plan all use that one field.
 
 **Commands:**
 
