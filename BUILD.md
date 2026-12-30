@@ -23,6 +23,7 @@ Keep small teams and their coding agents building the same thing. One plan file 
 - [x] **M15** Planning workflow — owner: tim — done when: a person goes from a description to a locked plan through intake, AI draft, open choices they decide, a completeness check and a lock PR (docs/PLANNING-WORKFLOW.md)
 - [x] **M16** Plan upgrades — owner: tim — done when: two-model outline differences, acceptance criteria per step and lessons from earlier builds feed the planning workflow
 - [ ] **M17** Front end rewrite — owner: tim — check: `npm run build:web && npm run e2e` — done when: a person goes from one idea box to a plan their agent can build, on one page per project, with every failure shown
+- [ ] **M18** Existing repos and agent loop — owner: tim — check: `npm test && npm run build:web && npm run e2e` — done when: a person can plan from an existing repo, with REPO_MAP.md checked against the tree, and any agent can run next, done and ask from .onplan/onplan.mjs
 
 ## Decisions
 
