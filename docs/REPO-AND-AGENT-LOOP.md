@@ -145,13 +145,22 @@ Without Node, do the same by hand: take the first milestone in BUILD.md whose st
 - **`.gitignore`:** `.onplan/` becomes `.onplan/*` plus `!.onplan/onplan.mjs`, so the script is committed and the state files (`current-milestone`, `stop-hook-off`) stay ignored. `lockPlanRun` rewrites an old `.onplan/` line to the new pair.
 - **Shared logic:** it carries its own copies of `parseMilestones`, `isRunnableCheck`, `checkCommand` and `pickMilestone`. A test checks that they agree with core and with the Stop hook, the way `stop-hook.test.ts` does today.
 
+**Steps and milestones:**
+- In plans that onplan writes, milestone `Mn` is BUILD_STEPS.md step n. `buildMdFromPlanFiles` writes them that way, `withNextMilestone` says so, and `notBuiltYet` matches a PROGRESS.md row numbered n to `Mn` when the row holds the milestone's title. The script uses that mapping: the work order prints both the step number and the milestone id, and `done` writes the row for that step.
+- Some plans don't line up that way, such as a hand-written BUILD.md, or onplan's own repo, where M18 covers steps 45 to 49. The test is the one `notBuiltYet` already uses: no PROGRESS.md row holds a milestone's title. Then the script works step by step instead. `next` picks the first step whose row isn't done, its work order names the step and says which milestone, if any, the step's Covers or Decisions line serves, and `done` runs the step's own Check line and writes that step's row. Milestones still tick only through CI, as before.
+- Both cases need tests: the 1:1 mapping, and a plan like this repo's where several steps make up one milestone.
+
+**Questions and milestones:**
+- A question tied to a milestone starts with a `[Mn]` tag after its status: `- **Q4** [open] [M3] Which payment provider? (raised by ana/agent, 2026-12-30)`. Today's `parseQuestion` reads this unchanged, with `[M3]` kept as the start of the text, so older readers lose nothing.
+- Step 48 adds an optional `milestone` field to the core `Question` type. `parseQuestion` reads it from the leading tag and takes the tag off the text, and `formatQuestion` writes it back. The script, MCP `raise_question`, the webhook and the hosted plan all use that one field.
+
 **Commands:**
 
 | Command | What it does | Exit |
 |---|---|---|
 | `next [--json]` | Picks the milestone: `.onplan/current-milestone` if that one isn't done; else the first milestone whose step PROGRESS.md doesn't show as done and that has no open question for its step. Writes its id to `.onplan/current-milestone`. Prints the work order: milestone id and title, the step's Goal, Files, Interfaces, Do, Check and Tests from BUILD_STEPS.md, the full text of each decision on its Decisions line from DECISIONS.md, Out of scope from BUILD.md, answered questions for that step, and the rules (one milestone per PR, the PR title starts with the id, run `done` before you stop). | 0 ok; 2 all done; 3 every open milestone waits on a question |
 | `done [--json]` | Refuses when the working tree has changes other than PROGRESS.md and BUILD.md ("Commit your work first, then run done"), and when the milestone has an open question. Runs the check with a 10-minute timeout, the same as CI. **Pass:** sets the step's PROGRESS.md row to `done`, the HEAD short sha, `` `cmd` → pass `` and the time. Adds an Agent log line to BUILD.md. Prints the PR title `M3: <title>` and the next milestone. **Fail:** sets the row to `in progress: check failing`, prints the last 40 lines of output. | 0 pass; 1 fail or refused |
-| `ask "text" [--json]` | Adds `- **Qn** [open] text (raised by <git user.name>/agent, YYYY-MM-DD, step N)` to BUILD.md's Open questions. Sets the step's row to `blocked: Qn`. Prints "Stop work on M3. Commit, then open a draft pull request titled `M3: question Qn`." | 0 |
+| `ask "text" [--json]` | Adds `- **Qn** [open] [M3] text (raised by <git user.name>/agent, YYYY-MM-DD)` to BUILD.md's Open questions. The leading `[M3]` tag ties the question to the milestone, and the `(raised by …)` part keeps the shape `parseQuestion` reads today (see Questions and milestones below). Sets the step's row to `blocked: Qn`. Prints "Stop work on M3. Commit, then open a draft pull request titled `M3: question Qn`." | 0 |
 | `status [--json]` | One line for each milestone: done, in progress, blocked (Qn) or not started, plus open questions. | 0 |
 
 **Rules for the script:**
