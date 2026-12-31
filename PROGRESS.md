@@ -1,5 +1,17 @@
 # Progress
 
+## M18: Existing repos and the agent loop (planned 2026-12-30)
+
+Spec: docs/REPO-AND-AGENT-LOOP.md. Steps in BUILD_STEPS.md, decisions DEC-102 to DEC-106.
+
+| Step | Status | Commit | Check run | Updated |
+|---|---|---|---|---|
+| 45 Read the repo before planning it | not started | | | |
+| 46 Plan from an existing repo on the website and the connector | not started | | | |
+| 47 next, done and ask for any agent | not started | | | |
+| 48 Agent questions reach the person | not started | | | |
+| 49 Update agent files for older repos, and the docs | not started | | | |
+
 ## Overnight, 2026-12-23: live bugs and the front end rewrite
 
 Rows 1 to 10 are merged. Row 12 is new and not merged (there is no row 11).

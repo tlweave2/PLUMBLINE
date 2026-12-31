@@ -652,3 +652,69 @@ The spec for this phase is docs/PLANNING-WORKFLOW.md: the steps, the prompts, th
 - **Tests:** `packages/server/test/stop-hook.test.ts` covers off switches, clean repos, milestone picking, blocking, cap/reset, timeout, report POST and parser agreement with core; `packages/server/test/oneplan.test.ts` covers the lock checkbox; `packages/server/test/milestones.test.ts` covers agent-reported results; `packages/mcp/test/server.test.ts` covers the work order, 30 KB cut and report_check; `packages/server/test/drift.test.ts` covers title milestones and no_milestone.
 - **Safe to repeat:** yes.
 - **Needs a person:** none.
+
+---
+
+## Phase 18: Existing repos and the agent loop
+
+Spec for this phase: `docs/REPO-AND-AGENT-LOOP.md`. Milestone M18.
+
+## Step 45: Read the repo before planning it
+- **Goal:** a plan from an existing repo starts with a survey that picks the files to read, gets a repo map from the model, checks every path and command in it against the repo, and renders REPO_MAP.md in code; the CLI planner runs it on a folder.
+- **Covers:** R41
+- **Decisions:** DEC-103
+- **Files:** `packages/planner/src/survey.ts` (new), `packages/planner/prompts/survey.v1.md` (new), `packages/planner/src/engine.ts`, `packages/planner/src/source.ts`, `packages/planner/src/index.ts`, `packages/planner/test/survey.test.ts` (new), `packages/planner/test/engine.test.ts`, `docs/REPO-AND-AGENT-LOOP.md`.
+- **Interfaces:** `pickSurveyFiles(tree, manifests, buildTypes)`, `validateRepoMap(map, tree, manifests)` and `renderRepoMap(map)` in `packages/planner/src/survey.ts`; a `survey` phase before `intent` for repo sources; run files `input/survey-files.json`, `plan/REPO_MAP.json`, `plan/REPO_MAP.md` and `final/REPO_MAP.md`.
+- **Do:** write the picker, validator and renderer exactly as section 2.2 of the spec says; add the survey prompt and register it; add the phase to the engine with the usual retry on refused answers, checking against the source tree or the tree the answer sends; keep old runs without a survey phase working; run the survey in the CLI planner from disk.
+- **Check:** `npm test && npm run build:web && npm run e2e && npm run plan -- --check .` exits 0 and prints `The plan and the code agree.`
+- **Tests:** `packages/planner/test/survey.test.ts` covers the picker's order and caps on Node, Next.js, Python and Go fixture trees, every validator rule, the renderer and the unverified tree; `packages/planner/test/engine.test.ts` covers survey then intent for repo sources, no survey for ideas, and resuming an old run.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
+
+## Step 46: Plan from an existing repo on the website and the connector
+- **Goal:** with your own AI or onplan's, a repo plan reads the repo first, plays back what's there now, plans only new work after a baseline step, and puts REPO_MAP.md in the lock PR; the connector's start_plan takes a repo.
+- **Covers:** R42
+- **Decisions:** DEC-103, DEC-104
+- **Files:** `packages/server/src/ownai.ts`, `packages/server/src/planmcp.ts`, `packages/server/src/planrun.ts`, `packages/mcp/src/server.ts`, `packages/planner/src/engine.ts`, `packages/planner/src/lint.ts`, `packages/planner/prompts/intent.v4.md` (new), `packages/planner/prompts/draft.v4.md` (new), `packages/planner/prompts/outline.v5.md` (new), `apps/web/app/p/[id]/check.tsx`, `packages/server/test/ownai.test.ts`, `packages/server/test/oneplan.test.ts`, `packages/planner/test/lint.test.ts`, `packages/planner/test/engine.test.ts`, `scripts/e2e/flow.mjs`, `scripts/e2e/mocks.mjs`.
+- **Interfaces:** `TASK_TITLE.survey` "Read the repo"; `start_plan(idea, new_project?, repo?)`; lint rule `rebuild` and the `## What exists` section required for repo sources; the baseline Step 1.
+- **Do:** make the survey a task for your own AI and read the picked files with GitHub on the website; add the repo argument to start_plan with the Repo step's access check and the planPrompt line; add the new intent, draft and outline prompts; show What's there now with Not right boxes and the unverified note on the Check page; add the lint rules and the baseline step; seed PROGRESS.md with Already built; add REPO_MAP.md to the lock files.
+- **Check:** `npm test && npm run build:web && npm run e2e && npm run plan -- --check .` exits 0 and prints `The plan and the code agree.`
+- **Tests:** `packages/server/test/ownai.test.ts` covers the survey task over next_task and submit_result and start_plan with a repo; `packages/planner/test/lint.test.ts` covers `rebuild` and `## What exists`; `packages/server/test/oneplan.test.ts` covers REPO_MAP.md in the lock PR; `scripts/e2e/flow.mjs` starts from a mock repo, answers the survey and sees What's there now.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
+
+## Step 47: next, done and ask for any agent
+- **Goal:** every locked repo has `.onplan/onplan.mjs`, so any agent can get its work order, run the check and mark the step done, or ask a question, with plain commands and no token.
+- **Covers:** R43
+- **Decisions:** DEC-102, DEC-106
+- **Files:** `templates/agent-files/files/onplan.mjs` (new), `scripts/gen-templates.mjs`, `packages/core/src/templates.ts`, `packages/server/src/planrun.ts`, `packages/server/test/onplan-script.test.ts` (new), `packages/server/test/oneplan.test.ts`, `docs/AGENT-LOOP.md` (new).
+- **Interfaces:** `node .onplan/onplan.mjs next|done|ask|status [--json]` with the exit codes in section 3.2 of the spec; `withNextMilestone` writes the new Build the next milestone section; the `.gitignore` pair `.onplan/*` and `!.onplan/onplan.mjs`.
+- **Do:** write the script with its own copies of the milestone parsers and picker, kept the same as `templates/agent-files/files/onplan-stop.mjs`; make the PROGRESS.md rows it writes read correctly with `notBuiltYet`; use milestone Mn as step n when PROGRESS.md rows hold the milestone titles, and work step by step otherwise; write questions with a leading `[Mn]` tag, or `[Sn]` and the PR title `Step N: <title>` in step mode; generate the template; write it, the new AGENTS.md section and the `.gitignore` pair in the lock PR; document the `--json` shapes.
+- **Check:** `npm test && npm run build:web && npm run e2e && npm run plan -- --check .` exits 0 and prints `The plan and the code agree.`
+- **Tests:** `packages/server/test/onplan-script.test.ts` runs the script in temp git repos for next, done, ask and status, the refusals, the timeout, the PROGRESS.md rows, a 1:1 plan and a plan where several steps make up one milestone, and parser agreement with core and the Stop hook; `packages/server/test/oneplan.test.ts` covers the lock files and the `.gitignore` rewrite.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
+
+## Step 48: Agent questions reach the person
+- **Goal:** MCP next_step gives the same work order as the script, questions can be tied to a milestone, and open questions that a pull request adds to BUILD.md show on the project page and are answered as a Plan: update PR.
+- **Covers:** R44
+- **Decisions:** DEC-105, DEC-106
+- **Files:** `packages/mcp/src/server.ts`, `packages/core/src/plan.ts`, `packages/server/src/webhook.ts`, `packages/server/src/hub.ts`, `apps/web/app/p/[id]/build.tsx`, `packages/mcp/test/server.test.ts`, `packages/server/test/webhook.test.ts` (new), `scripts/e2e/flow.mjs`, `docs/API.md`.
+- **Interfaces:** MCP `next_step`; `raise_question(question, author?, milestone?)`; `Question.milestone` and `Question.step`, read from and written as a leading `[Mn]` or `[Sn]` tag by `parseQuestion` and `formatQuestion`; a shared work order function in `packages/core/src/plan.ts`; webhook questions from pull requests marked "from PR #n"; the Waiting on you block.
+- **Do:** add next_step and the milestone argument; share the work order logic between the script and MCP; read new open questions from a pull request's BUILD.md into the hosted plan; show and answer them on the Build view through the decision-change flow; comment once on the agent's pull request when the answer merges.
+- **Check:** `npm test && npm run build:web && npm run e2e && npm run plan -- --check .` exits 0 and prints `The plan and the code agree.`
+- **Tests:** `packages/mcp/test/server.test.ts` covers next_step and raise_question with a milestone; `packages/server/test/webhook.test.ts` covers questions from pull requests, no hosted plan and the single comment; `scripts/e2e/flow.mjs` raises, shows and answers a question.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
+
+## Step 49: Update agent files for older repos, and the docs
+- **Goal:** a locked project can add the agent loop to its repo with one pull request, and the docs explain the repo start and the agent loop.
+- **Covers:** R45
+- **Decisions:** DEC-102
+- **Files:** `apps/web/app/p/[id]/settings/page.tsx`, `apps/web/app/api/projects/[id]/[action]/route.ts`, `packages/server/src/planrun.ts`, `packages/server/test/oneplan.test.ts`, `scripts/e2e/flow.mjs`, `docs/USING.md`, `docs/CONNECTOR.md`, `docs/ONPLAN.md`, `docs/API.md`, `docs/AGENT-LOOP.md`.
+- **Interfaces:** Settings, Advanced, Update agent files; one open pull request at a time, linked when it exists.
+- **Do:** add the button and its action with one pull request that adds the script, replaces the Build the next milestone section and fixes `.gitignore`; update the docs in plain, short words.
+- **Check:** `npm test && npm run build:web && npm run e2e && npm run plan -- --check .` exits 0 and prints `The plan and the code agree.`
+- **Tests:** `packages/server/test/oneplan.test.ts` covers the pull request's files and the single open pull request; `scripts/e2e/flow.mjs` sees the button on a locked project.
+- **Safe to repeat:** yes.
+- **Needs a person:** none.
