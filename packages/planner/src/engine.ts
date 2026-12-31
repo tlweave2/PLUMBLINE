@@ -15,12 +15,13 @@ import { PLAN_FILE_NAMES, PlanFiles, backticked, decisionIds, looksLikePath, par
 import { IntentDraft, Preview, exampleIds, ideaSentences, lintTrace, numbered, parseIntentAnswers, parsePreviewAnswers, renderIntentAnswers, renderPreviewAnswers, validateIntent, writeIntentFiles } from "./intent.js";
 import { ReviseAnswer, applyReviseAnswer } from "./revise.js";
 import { readRepoFileFromDir, type Source } from "./source.js";
+import { ROOT_COMMAND_SOURCES, collectSurveyFiles, isCommandSource, pickSurveyFiles, renderRepoMap, validateRepoMap, type RepoMap } from "./survey.js";
 import { FsStore, RunStore } from "./store.js";
 import { IntakeForm, intakeDecisions, intakeItems, intakeQuestionAnswers, isYouChoose, normaliseIntake, renderIntake, renderIntakeDecisions, type IntakeDecision } from "./intake.js";
 import { loadImageFromPath } from "./images.js";
 import { validateScreens } from "./layout.js";
 
-export const PROMPT_NAMES = ["intent", "draft", "import", "outline", "sort", "revise", "preview", "generalize", "look"] as const;
+export const PROMPT_NAMES = ["survey", "intent", "draft", "import", "outline", "sort", "revise", "preview", "generalize", "look"] as const;
 export type PromptName = (typeof PROMPT_NAMES)[number];
 
 export interface RoundRecord {
@@ -35,7 +36,9 @@ export interface RoundRecord {
 export interface State {
   version: 1;
   source: { kind: Source["kind"] | "locked"; path: string; buildTypes: string[]; tree: string[]; intake?: IntakeForm };
-  phase: "intent" | "intent_answer" | "draft" | "sort" | "answer" | "outline" | "preview" | "preview_answer" | "finalize" | "done" | "stopped";
+  phase: "survey" | "intent" | "intent_answer" | "draft" | "sort" | "answer" | "outline" | "preview" | "preview_answer" | "finalize" | "done" | "stopped";
+  /** For a repo source: set once the survey wrote plan/REPO_MAP.md; verified is false when paths were checked against the agent's own file list. */
+  survey?: { verified: boolean; features: number };
   /** Which end state a "finalize" phase is finishing as. */
   finalPhase?: "done" | "stopped";
   round: number;
@@ -158,7 +161,8 @@ export class PlanRun {
     run.state = {
       version: 1,
       source: { kind: source.kind, path: source.path, buildTypes: source.buildTypes, tree: source.tree, ...(source.intake ? { intake: normaliseIntake(source.intake) } : {}) },
-      phase: "intent",
+      // A repo is read before anything else (DEC-103); an idea starts at intent.
+      phase: source.kind === "repo" ? "survey" : "intent",
       round: 0,
       onlySteps: [],
       dismissed: [],
@@ -374,7 +378,8 @@ export class PlanRun {
     for (let guard = 0; guard < 50; guard++) {
       let stop: RunResult | undefined;
       try {
-        if (this.state.phase === "intent") stop = await this.doIntent();
+        if (this.state.phase === "survey") stop = await this.doSurvey();
+        else if (this.state.phase === "intent") stop = await this.doIntent();
         else if (this.state.phase === "intent_answer") stop = this.intentStop();
         else if (this.state.phase === "preview") stop = await this.doPreview();
         else if (this.state.phase === "preview_answer") stop = this.previewStop();
@@ -435,6 +440,42 @@ export class PlanRun {
     ].join("\n\n");
     const d = await this.callJson<{ look_md: string }>("look", this.deps.config.drafter, user, (x) => (typeof (x as any)?.look_md === "string" && (x as any).look_md.trim() ? [] : ['"look_md" must be a non-empty string.']), images);
     this.write("plan/LOOK.md", d.look_md.endsWith("\n") ? d.look_md : `${d.look_md}\n`);
+  }
+
+  /** Read the repo and write plan/REPO_MAP.md before intent (DEC-103). Every path and command in the answer is checked. */
+  private async doSurvey(): Promise<RunResult | undefined> {
+    const tree = this.state.source.tree;
+    const read = this.deps.readRepoFile ?? readRepoFileFromDir(this.state.source.path);
+    const manifests: Record<string, string> = {};
+    // With no file list (the agent sends its own), try the usual root files by name.
+    for (const p of tree.length ? tree.filter(isCommandSource) : ROOT_COMMAND_SOURCES) {
+      try {
+        const t = await read(p);
+        if (t !== undefined) manifests[p] = t.slice(0, 20_000);
+      } catch {}
+    }
+    const pick = pickSurveyFiles(tree, manifests, this.state.source.buildTypes);
+    const files = await collectSurveyFiles(pick.files, read);
+    this.write("input/survey-files.json", j({ files: files.map((f) => f.path), tests: pick.tests }));
+    const source = this.read("input/source.txt");
+    const commits = /RECENT COMMITS:\n([\s\S]*)$/.exec(source)?.[1]?.trim();
+    const user = [
+      `## Build types detected\n${this.state.source.buildTypes.join(", ") || "none detected"}`,
+      tree.length ? `## The repo's file list (${tree.length} paths)\n${tree.join("\n")}` : "## The repo's file list\nonplan can't read it. Add \"tree\" to your answer: the full output of `git ls-files`.",
+      `## Test files (names only)\n${pick.tests.join("\n") || "None found."}`,
+      commits ? `## Recent commits\n${commits}` : "",
+      `## Files onplan picked to read\n\n${files.map((f) => `===== REPO FILE: ${f.path}${f.cut ? " (cut at 8 KB)" : ""} =====\n${f.text}`).join("\n\n") || "None could be read."}`,
+    ].filter(Boolean).join("\n\n");
+    const treeFor = (x: unknown) => (tree.length ? tree : Array.isArray((x as RepoMap)?.tree) ? ((x as RepoMap).tree as string[]) : []);
+    const map = await this.callJson<RepoMap>("survey", this.deps.config.drafter, user, (x) => validateRepoMap(x, treeFor(x), manifests));
+    const verified = tree.length > 0;
+    if (!verified && map.tree?.length) this.state.source.tree = map.tree;
+    const { tree: _sent, ...kept } = map;
+    this.write("plan/REPO_MAP.json", j(kept));
+    this.write("plan/REPO_MAP.md", renderRepoMap(kept as RepoMap, { verified }));
+    this.state.survey = { verified, features: map.features.length };
+    this.state.phase = "intent";
+    return undefined;
   }
 
   private async doIntent(): Promise<RunResult | undefined> {
@@ -917,7 +958,7 @@ export class PlanRun {
     this.state.exit = { reason: stopReason, leftovers: open };
     this.write("final/LEFTOVERS.md", renderLeftovers(stopReason, open));
     for (const n of PLAN_FILE_NAMES) this.write(`final/${n}`, files[n]);
-    for (const n of ["INTENT.md", "EXAMPLES.md", "PREVIEW.md", "INTAKE.md", "LOOK.md"]) if (this.exists(`plan/${n}`)) this.write(`final/${n}`, this.read(`plan/${n}`));
+    for (const n of ["INTENT.md", "EXAMPLES.md", "PREVIEW.md", "INTAKE.md", "LOOK.md", "REPO_MAP.md"]) if (this.exists(`plan/${n}`)) this.write(`final/${n}`, this.read(`plan/${n}`));
     const steps = parseSteps(files["BUILD_STEPS.md"]);
     this.write("final/CLAUDE.md", "@AGENTS.md\n");
     this.write(

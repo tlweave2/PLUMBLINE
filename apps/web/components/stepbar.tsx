@@ -6,7 +6,7 @@ export function stepFor(phase: string | undefined, locked = false): Step {
   if (locked) return "Build";
   switch (phase) {
     case undefined: return "Idea";
-    case "intent": case "intent_answer": return "Check";
+    case "survey": case "intent": case "intent_answer": return "Check";
     case "preview": case "preview_answer": return "Look";
     case "finalize": case "done": case "stopped": return "Repo";
     default: return "Choices"; // draft, sort, answer, outline
