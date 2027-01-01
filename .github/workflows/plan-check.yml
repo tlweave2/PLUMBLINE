@@ -48,18 +48,27 @@ jobs:
   milestone-checks:
     if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
+    env:
+      ONPLAN_TOKEN: ${{ secrets.ONPLAN_TOKEN }}
+      ONPLAN_API_URL: ${{ vars.ONPLAN_API_URL || 'https://onplan.dev' }}
     steps:
+      # Without the secret onplan can't say which milestones are open or take the results, so say so and stop
+      # instead of failing every push to the default branch.
+      - name: No ONPLAN_TOKEN secret
+        if: env.ONPLAN_TOKEN == ''
+        run: echo "::notice title=onplan milestone checks::This repo has no ONPLAN_TOKEN secret, so the milestone checks were not run or reported."
       - uses: actions/checkout@v4
+        if: env.ONPLAN_TOKEN != ''
       - uses: actions/setup-node@v4
+        if: env.ONPLAN_TOKEN != ''
         with:
           node-version: 22
       # Only npm projects are installed here; other ecosystems' checks must install what they need.
       - name: Install dependencies
+        if: env.ONPLAN_TOKEN != ''
         run: if [ -f package-lock.json ]; then npm ci; fi
       - name: Run milestone checks and report them to onplan
-        env:
-          ONPLAN_TOKEN: ${{ secrets.ONPLAN_TOKEN }}
-          ONPLAN_API_URL: ${{ vars.ONPLAN_API_URL || 'https://onplan.dev' }}
+        if: env.ONPLAN_TOKEN != ''
         run: |
           node - <<'NODE'
           const { spawnSync } = require("node:child_process");
