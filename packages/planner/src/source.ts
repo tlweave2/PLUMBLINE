@@ -18,6 +18,8 @@ export interface Source {
   buildTypes: string[];
   /** Optional intake form filled in before the idea (website form or --intake file). */
   intake?: IntakeForm;
+  /** For a repo: what the person wants next, in their words (the idea box). Empty when they left it empty. */
+  want?: string;
 }
 
 const PLAN_NAMES = ["SPEC.md", "BUILD_STEPS.md", "BUILD.md", "PLAN.md", "AGENTS.md", "CLAUDE.md", "PROGRESS.md", "DECISIONS.md"];

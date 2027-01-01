@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { lintPlanFiles } from "../src/lint.js";
-import { AGENTS, DECISIONS, SPEC, STEPS } from "./fixtures.js";
+import { AGENTS, DECISIONS, REPO_SPEC, REPO_STEPS, SPEC, STEPS } from "./fixtures.js";
 
 const files = (over: Partial<Record<string, string>> = {}) => ({ "SPEC.md": SPEC, "BUILD_STEPS.md": STEPS, "AGENTS.md": AGENTS, "DECISIONS.md": DECISIONS, ...over }) as any;
 
@@ -50,4 +50,43 @@ test("a type used by two steps needs a shape", () => {
 test("a requirement no step covers blocks", () => {
   const f = lintPlanFiles(files({ "SPEC.md": SPEC.replace("## Interfaces", "- **R2** Counts lines — check: `test/lines.test.ts`.\n\n## Interfaces") }));
   assert.ok(f.some((x) => x.rule === "cover" && /R2/.test(x.text)));
+});
+
+const repoTree = ["README.md", "package.json", "src/cli.js", "src/count.js", "test/count.test.js"];
+const repoFiles = (over: Partial<Record<string, string>> = {}) => files({ "SPEC.md": REPO_SPEC, "BUILD_STEPS.md": REPO_STEPS, ...over });
+
+test("a plan for an existing repo passes with What exists and a baseline Step 1", () => {
+  assert.deepEqual(lintPlanFiles(repoFiles(), { repoTree, repoMap: { testCommand: "npm test" } }), []);
+});
+
+test("What exists is required only for a surveyed repo plan", () => {
+  const spec = REPO_SPEC.replace(/## What exists\n- F1: Counts the words in text\.\n\n/, "");
+  const f = lintPlanFiles(repoFiles({ "SPEC.md": spec }), { repoTree, repoMap: { testCommand: "npm test" } });
+  assert.ok(f.some((x) => x.rule === "slot" && /## What exists/.test(x.text)));
+  const noIds = lintPlanFiles(repoFiles({ "SPEC.md": REPO_SPEC.replace("- F1: Counts the words in text.", "- A word counter.") }), { repoTree, repoMap: { testCommand: "npm test" } });
+  assert.ok(noIds.some((x) => x.rule === "slot" && /names no F id/.test(x.text)));
+  assert.ok(!lintPlanFiles(files(), { repoTree }).some((x) => /What exists/.test(x.text)), "an idea plan, or a repo without a survey, needs no What exists");
+});
+
+test("rebuild: a step that marks a file already in the repo as (new) blocks", () => {
+  const steps = REPO_STEPS.replace("`src/lines.js` (new)", "`src/count.js` (new), `src/lines.js` (new)");
+  const f = lintPlanFiles(repoFiles({ "BUILD_STEPS.md": steps }), { repoTree, repoMap: { testCommand: "npm test" } });
+  const hit = f.filter((x) => x.rule === "rebuild");
+  assert.equal(hit.length, 1);
+  assert.equal(hit[0].step, 2);
+  assert.match(hit[0].text, /`src\/count\.js` is marked \(new\) but the repo already has it/);
+  assert.ok(!lintPlanFiles(repoFiles({ "BUILD_STEPS.md": steps }), { repoTree }).some((x) => x.rule === "rebuild"), "a locked plan being replanned is not checked: its files exist because they were built");
+});
+
+test("baseline: Step 1 of a repo plan runs the repo's own tests, or adds a test command", () => {
+  const code = REPO_STEPS.replace("- **Files:** `PROGRESS.md`", "- **Files:** `PROGRESS.md`, `src/cli.js`");
+  assert.ok(lintPlanFiles(repoFiles({ "BUILD_STEPS.md": code }), { repoTree, repoMap: { testCommand: "npm test" } }).some((x) => x.rule === "baseline" && x.step === 1), "the baseline changes no code");
+  const title = REPO_STEPS.replace("## Step 1: Baseline: the existing tests pass", "## Step 1: Count lines first");
+  assert.ok(lintPlanFiles(repoFiles({ "BUILD_STEPS.md": title }), { repoTree, repoMap: { testCommand: "npm test" } }).some((x) => x.rule === "baseline"));
+  const other = lintPlanFiles(repoFiles(), { repoTree, repoMap: { testCommand: "npm run test:unit" } });
+  assert.ok(other.some((x) => x.rule === "baseline" && /npm run test:unit/.test(x.text)), "the Check is the repo map's test command");
+  const none = lintPlanFiles(repoFiles(), { repoTree, repoMap: {} });
+  assert.ok(none.some((x) => x.rule === "baseline" && /Add a test command/.test(x.text)));
+  const adds = REPO_STEPS.replace("## Step 1: Baseline: the existing tests pass", "## Step 1: Add a test command");
+  assert.ok(!lintPlanFiles(repoFiles({ "BUILD_STEPS.md": adds }), { repoTree, repoMap: {} }).some((x) => x.rule === "baseline"));
 });

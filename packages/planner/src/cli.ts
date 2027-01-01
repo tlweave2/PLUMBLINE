@@ -14,7 +14,7 @@ import type { Item } from "./collect.js";
 
 const USAGE = `onplan planning tool
 
-  npm run plan -- <idea.md | repo folder> [--intake intake.md] [--dir plans/NAME] [--config plan.config.json]
+  npm run plan -- <idea.md | repo folder> [--intake intake.md] [--want "what to change"] [--dir plans/NAME] [--config plan.config.json]
       Start a plan: draft it, then loop outlines and choices until the outlines agree.
   npm run plan -- --change DEC-12 "new decision" --why "reason" --dir plans/NAME
       Start a replan that replaces one locked decision (same loop as --replan).
@@ -52,6 +52,7 @@ interface Args {
   write?: boolean;
   upgradePrompts?: boolean;
   intake?: string;
+  want?: string;
   change?: string;
   why?: string;
   help?: boolean;
@@ -79,6 +80,7 @@ export function parseArgs(argv: string[]): Args {
     else if (t === "--write") a.write = true;
     else if (t === "--upgrade-prompts") a.upgradePrompts = true;
     else if (t === "--intake") a.intake = next();
+    else if (t === "--want") a.want = next();
     else if (t === "--change") a.change = next();
     else if (t === "--why") a.why = next();
     else if (t === "--help" || t === "-h") a.help = true;
@@ -251,6 +253,13 @@ export async function main(argv: string[]): Promise<number> {
     const form = parseIntake(fs.readFileSync(a.intake, "utf8"));
     form.look.images = form.look.images.map((p) => (path.isAbsolute(p) ? p : path.resolve(path.dirname(a.intake!), p)));
     source.intake = form;
+  }
+  if (a.want !== undefined) {
+    if (source.kind !== "repo") {
+      console.error("onplan: --want is for a repo folder; an idea file already says what to build");
+      return 2;
+    }
+    source.want = a.want;
   }
   const run = PlanRun.start(dir, source, { config: loadConfig(a.config), catalogFile: a.catalog });
   print(await run.run());

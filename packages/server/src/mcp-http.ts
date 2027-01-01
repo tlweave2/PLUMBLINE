@@ -24,7 +24,7 @@ export async function resolveBearer(hub: Hub, token: string | undefined): Promis
   return token.startsWith("plmat_") ? verifyAccessToken(hub, token) : hub.teamByToken(token);
 }
 
-export async function handleMcp(hub: Hub, req: Request, opts: { baseUrl?: string; github?: (team: Team) => GithubApi } = {}): Promise<Response> {
+export async function handleMcp(hub: Hub, req: Request, opts: { baseUrl?: string; github?: (team: Team) => GithubApi; linkRepo?: (userId: string, teamId: string, repo: string) => Promise<void> } = {}): Promise<Response> {
   const token = bearer(req);
   // Planning needs a person who signed in: an agent token stands for a project, not for anyone.
   const conn = token?.startsWith("plmat_") ? await connectionFor(hub, token) : undefined;
@@ -33,7 +33,7 @@ export async function handleMcp(hub: Hub, req: Request, opts: { baseUrl?: string
   if (!team) {
     return json(401, { error: "Missing or invalid token. Connect through Claude's connector flow, or send 'Authorization: Bearer plm_...'." }, { "www-authenticate": challengeHeader(base) });
   }
-  const server = createServer(hub.backendFor(team), { defaultAuthor: "agent", ...(conn ? { planning: planningFor(hub, conn, { baseUrl: base, github: opts.github }) } : {}) });
+  const server = createServer(hub.backendFor(team), { defaultAuthor: "agent", ...(conn ? { planning: planningFor(hub, conn, { baseUrl: base, github: opts.github, linkRepo: opts.linkRepo }) } : {}) });
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
   try {

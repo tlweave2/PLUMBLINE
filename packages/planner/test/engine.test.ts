@@ -7,7 +7,7 @@ import { PlanRun } from "../src/engine.js";
 import { DEFAULT_CONFIG, PlanConfig } from "../src/config.js";
 import { CallRequest, NeedsManualAnswer, fakeClient, ModelClient } from "../src/models.js";
 import { readSource } from "../src/source.js";
-import { AGENTS, DECISIONS, SPEC, STEPS, fence, outline } from "./fixtures.js";
+import { AGENTS, DECISIONS, REPO_SPEC, REPO_STEPS, SPEC, STEPS, fence, outline } from "./fixtures.js";
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "onplan-"));
 
@@ -33,7 +33,9 @@ function brain(id: string, calls: CallRequest[]) {
     const round = Number(/^r(\d+)/.exec(req.callId)?.[1]);
     if (tag === "intent") {
       const flow = "Count the words in a file";
-      return fence({ playback: { for_whom: "Writers", problem: "Knowing a file's length", flows: [flow], out_of_scope: ["Counting lines"], assumptions: ["Words are split on whitespace", "Output goes to stdout", "Files are UTF-8"] }, examples: [1, 2, 3].map((n) => ({ id: `E${n}`, flow, kind: n === 3 ? "error" : "normal", given: `file ${n}`, then: `words: ${n}` })) });
+      // A repo plan plays back what the person wants next; with an empty idea box onplan asks them instead.
+      const next = /## REPO_MAP\.md/.test(req.user) ? (/in their words\n\n(.+)/.exec(req.user)?.[1] ? [/in their words\n\n(.+)/.exec(req.user)![1]] : []) : undefined;
+      return fence({ playback: { for_whom: "Writers", problem: "Knowing a file's length", flows: [flow], out_of_scope: ["Counting lines"], assumptions: ["Words are split on whitespace", "Output goes to stdout", "Files are UTF-8"], ...(next ? { next } : {}) }, examples: [1, 2, 3].map((n) => ({ id: `E${n}`, flow, kind: n === 3 ? "error" : "normal", given: `file ${n}`, then: `words: ${n}` })) });
     }
     if (tag === "preview") return fence({ previews: [1, 2, 3].map((n) => ({ example: `E${n}`, output: `words: ${n}` })) });
     if (tag === "draft") {
@@ -437,6 +439,102 @@ test("a repo source is surveyed first: REPO_MAP.md is checked, rendered, then in
   const picked = JSON.parse(fs.readFileSync(path.join(dir, "run", "input", "survey-files.json"), "utf8"));
   assert.ok(picked.files.includes("package.json"));
   assert.ok(calls.some((c) => /^\[onplan:intent\]/.test(c.system)), "intent runs after the survey");
+});
+
+/** A model for a repo plan: the survey's map, and the repo versions of the draft and revise answers. */
+function repoPlanBrain(id: string, calls: CallRequest[]) {
+  const base = brain(id, calls);
+  return (req: CallRequest): string => {
+    const tag = /^\[onplan:(\w+)\]/.exec(req.system)?.[1];
+    if (tag === "survey") {
+      calls.push(req);
+      return fence(repoMapAnswer());
+    }
+    if (tag === "draft") {
+      calls.push(req);
+      const ids = [...req.user.matchAll(/^- ([a-z_.0-9]+): /gm)].map((m) => m[1]);
+      return fence({ spec_md: REPO_SPEC, build_steps_md: REPO_STEPS, agents_md: AGENTS, decisions_md: DECISIONS, catalog: ids.map((q) => (q === "versions" ? { id: q, status: "open", where: "the repo pins no versions" } : q === "test_command" ? { id: q, status: "answered_by_repo", answer: "npm test", where: "REPO_MAP.md: package.json" } : { id: q, status: "answered", answer: "x", where: "repo" })) });
+    }
+    if (tag === "revise") {
+      calls.push(req);
+      return fence({ spec_md: REPO_SPEC.replace("## Interfaces", "Pinned: typescript 5.7.2 (DEC-01).\n\n## Interfaces"), build_steps_md: REPO_STEPS.replace("- **Covers:** R1\n- **Decisions:** none", "- **Covers:** R1\n- **Decisions:** DEC-01"), agents_md: AGENTS, changes: [] });
+    }
+    return base(req);
+  };
+}
+
+test("a repo plan plays back what's there now, takes corrections, and plans only new work after a baseline step", async () => {
+  const dir = tmp();
+  const source = { ...(await readSource(repoDir(dir))), want: "Count lines too." };
+  const calls: CallRequest[] = [];
+  const cl = { a: fakeClient(config.models[0], repoPlanBrain("a", calls)), b: fakeClient(config.models[1], repoPlanBrain("b", calls)) };
+  const run = PlanRun.start(path.join(dir, "run"), source, { config, clients: cl, today: () => "2026-12-31" });
+  let r = await run.run();
+  assert.equal(r.phase, "intent_answer", r.message);
+  const intentCall = calls.find((c) => /^\[onplan:intent\]/.test(c.system))!;
+  assert.match(intentCall.user, /## REPO_MAP\.md/);
+  assert.match(intentCall.user, /in their words\n\nCount lines too\./);
+  assert.doesNotMatch(intentCall.user, /REPO SNAPSHOT|## The idea, sentence by sentence/, "the raw snapshot is replaced by the repo map");
+  const answersFile = path.join(dir, "run", "intent", "answers.md");
+  const answers = fs.readFileSync(answersFile, "utf8");
+  assert.match(answers, /## F1 What's there now: Counts the words in text/);
+  assert.match(answers, /\*\*What you want next:\*\*\n- Count lines too\./);
+  assert.doesNotMatch(answers, /## N1/, "the person said what they want, so nothing more is asked");
+  // The person says F1 isn't right; everything else is ok.
+  fs.writeFileSync(answersFile, answers.replace(/(## F1[\s\S]*?)^Answer:[ \t]*$/m, "$1Answer: it miscounts tabs").replace(/^Answer:[ \t]*$/gm, "Answer: ok"));
+  r = await run.apply();
+  assert.equal(r.phase, "answer", r.message);
+  const intent = fs.readFileSync(path.join(dir, "run", "plan", "INTENT.md"), "utf8");
+  assert.match(intent, /## What's there now[\s\S]*- F1: Counts the words in text \(the person says this is not right: it miscounts tabs\)/);
+  assert.match(intent, /## What you want next\n\n- Count lines too\./);
+  const map = JSON.parse(fs.readFileSync(path.join(dir, "run", "plan", "REPO_MAP.json"), "utf8"));
+  assert.equal(map.features[0].status, "unknown", "a line the person says is wrong is no longer known to work");
+  assert.match(fs.readFileSync(path.join(dir, "run", "plan", "REPO_MAP.md"), "utf8"), /\*\*F1\*\* \[unknown\] .*The person says this is not right: it miscounts tabs\./);
+  const draftCall = calls.find((c) => /^\[onplan:draft\]/.test(c.system))!;
+  assert.match(draftCall.system, /REPO_MAP\.md/, "the draft prompt has the repo rules");
+  assert.match(draftCall.user, /## REPO_MAP\.md[\s\S]*## This plan is for an existing repo/);
+  assert.match(draftCall.user, /"Baseline: the existing tests pass"\. Its Files line is `PROGRESS\.md` only, and its Check is `npm test`/);
+  const draftCatalog = JSON.parse(fs.readFileSync(path.join(dir, "run", "rounds", "00", "draft-catalog.json"), "utf8"));
+  const byRepo = draftCatalog.find((c: any) => c.status === "answered_by_repo");
+  assert.equal(byRepo?.where, "REPO_MAP.md: package.json");
+  const items = JSON.parse(fs.readFileSync(path.join(dir, "run", "rounds", "00", "items.json"), "utf8"));
+  assert.ok(!items.some((i: any) => i.text.startsWith(byRepo.question ?? byRepo.id) || /Baseline|What exists|already has it/.test(i.text)), "an answer from the repo asks nothing, and the plan passes the repo rules: " + items.map((i: any) => i.text).join(" | "));
+
+  answer(path.join(dir, "run", "rounds", "00", "answers.md"), "1");
+  r = await run.apply();
+  assert.equal(r.phase, "answer", r.message);
+  const outlineCall = calls.find((c) => /^\[onplan:outline\]/.test(c.system))!;
+  assert.match(outlineCall.system, /REPO_MAP\.md marks works/);
+  assert.match(outlineCall.user, /===== FILE: REPO_MAP\.md =====/, "every reader sees the repo map");
+  answer(path.join(dir, "run", "rounds", "01", "answers.md"), "2");
+  r = await run.apply();
+  assert.equal(r.phase, "preview_answer", r.message);
+  answer(path.join(dir, "run", "preview", "answers.md"), "ok");
+  r = await run.apply();
+  assert.equal(r.phase, "done", r.message);
+  assert.match(fs.readFileSync(path.join(dir, "run", "final", "REPO_MAP.md"), "utf8"), /# Repo map/);
+  const progress = fs.readFileSync(path.join(dir, "run", "final", "PROGRESS.md"), "utf8");
+  assert.match(progress, /\| 1 \| Baseline: the existing tests pass \| not started \|/);
+  assert.match(progress, /## Already built\n\nRead from the repo before planning \(REPO_MAP\.md\)\.\n\n- F1: Counts the words in text \(unknown\)/);
+});
+
+test("a repo plan with an empty idea box asks what should change first, and won't go on without an answer", async () => {
+  const dir = tmp();
+  const calls: CallRequest[] = [];
+  const cl = { a: fakeClient(config.models[0], repoPlanBrain("a", calls)), b: fakeClient(config.models[1], repoPlanBrain("b", calls)) };
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(repoDir(dir)), { config, clients: cl });
+  const r = await run.run();
+  assert.equal(r.phase, "intent_answer", r.message);
+  assert.match(calls.find((c) => /^\[onplan:intent\]/.test(c.system))!.user, /They left this empty/);
+  const file = path.join(dir, "run", "intent", "answers.md");
+  const text = fs.readFileSync(file, "utf8");
+  assert.match(text, /## N1 What should change first\?/);
+  assert.match(text, /- Not said yet; answer N1 below\./);
+  fs.writeFileSync(file, text.replace(/(## N1[\s\S]*?)^Answer:[ \t]*$/m, "$1Answer:").replace(/^Answer:[ \t]*$/gm, (m, off) => (text.indexOf("## N1") < off && off < text.indexOf("## F1") ? m : "Answer: ok")));
+  await assert.rejects(() => run.apply(), /What should change first\? has no answer yet/);
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/(## N1[\s\S]*?)^Answer:[ \t]*$/m, "$1Answer: Show line counts"));
+  assert.equal((await run.apply()).phase, "answer");
+  assert.match(fs.readFileSync(path.join(dir, "run", "plan", "INTENT.md"), "utf8"), /## What you want next\n\n- What should change first\? Show line counts/);
 });
 
 test("with no file list, the survey uses the tree the agent sends and marks the map unverified", async () => {

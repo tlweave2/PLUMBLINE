@@ -21,8 +21,9 @@ export function readAnswerForm(step: AnswerStep, f: URLSearchParams): FormAnswer
   const get = (k: string) => (f.get(k) ?? "").trim();
   const ids = new Set<string>();
   if (step === "intent-answer") {
-    for (const k of f.keys()) { const m = /^intent_([A-Za-z0-9]+)_(ok|text|drop)$/.exec(k); if (m) ids.add(m[1]); }
-    for (const id of ids) values[id] = f.get(`intent_${id}_drop`) === "1" ? "drop" : get(`intent_${id}_text`) || (f.get(`intent_${id}_ok`) === "1" ? "ok" : "");
+    for (const k of f.keys()) { const m = /^intent_([A-Za-z0-9]+)_(ok|text|drop|wrong)$/.exec(k); if (m) ids.add(m[1]); }
+    // A ticked Not right box on a What's there now line is a correction, with or without words.
+    for (const id of ids) values[id] = f.get(`intent_${id}_drop`) === "1" ? "drop" : get(`intent_${id}_text`) || (f.get(`intent_${id}_wrong`) === "1" ? "not right" : f.get(`intent_${id}_ok`) === "1" ? "ok" : "");
   } else if (step === "preview-answer") {
     for (const k of f.keys()) { const m = /^preview_([A-Za-z0-9]+)(_text)?$/.exec(k); if (m) ids.add(m[1]); }
     for (const id of ids) values[id] = get(`preview_${id}_text`) || get(`preview_${id}`);
