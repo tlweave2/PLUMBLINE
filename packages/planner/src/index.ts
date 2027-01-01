@@ -13,6 +13,7 @@ export * from "./usertext.js";
 export * from "./choices.js";
 export * from "./revise.js";
 export * from "./source.js";
+export * from "./survey.js";
 export * from "./store.js";
 export * from "./intake.js";
 export * from "./layout.js";

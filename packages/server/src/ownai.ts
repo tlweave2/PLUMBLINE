@@ -39,7 +39,7 @@ export interface PlanTask {
   id: string;
   runId: string;
   callId: string;
-  /** draft, import, outline, sort, revise, intent, preview or look. */
+  /** survey, draft, import, outline, sort, revise, intent, preview or look. */
   step: string;
   /** Everything the AI needs, with the problems of the last try at the end. */
   prompt: string;
@@ -53,6 +53,7 @@ export interface PlanTask {
 
 /** What each step is, for the page and for the AI. */
 export const TASK_TITLE: Record<string, string> = {
+  survey: "Read the repo",
   look: "Describe the look",
   intent: "Play the idea back",
   draft: "Write the plan",

@@ -375,3 +375,103 @@ test("a pasted revise answer finishes the apply on the next run without writing 
   assert.equal(dec.match(/\*\*DEC-01\*\*/g)?.length, 1);
   assert.equal(again.state.round, 1);
 });
+
+/** A small repo on disk: a word counter with one test. */
+function repoDir(dir: string): string {
+  const repo = path.join(dir, "repo");
+  const files: Record<string, string> = {
+    "README.md": "# wc\n\nCounts words.\n\n```\nnpm ci\nnpm test\n```\n",
+    "package.json": JSON.stringify({ name: "wc", bin: { wc: "src/cli.js" }, scripts: { test: "node --test" } }),
+    "src/cli.js": "console.log('words');\n",
+    "src/count.js": "export const count = (t) => t.split(/\\s+/).filter(Boolean).length;\n",
+    "test/count.test.js": "import { test } from 'node:test';\n",
+  };
+  for (const [rel, text] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(repo, rel)), { recursive: true });
+    fs.writeFileSync(path.join(repo, rel), text);
+  }
+  return repo;
+}
+
+const repoMapAnswer = (evidence = "src/count.js") => ({
+  summary: "A command-line word counter.",
+  stack: [{ name: "Node", evidence: "package.json" }],
+  commands: { install: { command: "npm ci", evidence: "package.json" }, run: null, build: null, test: { command: "npm test", evidence: "package.json" }, lint: null, typecheck: null },
+  areas: [{ name: "Counter", paths: ["src"], what: "The counter and the CLI" }],
+  features: [{ id: "F1", text: "Counts the words in text", evidence: [evidence], tests: ["test/count.test.js"], status: "works" }],
+  conventions: [],
+  gaps: [],
+  unknowns: [],
+});
+
+test("a repo source is surveyed first: REPO_MAP.md is checked, rendered, then intent runs", async () => {
+  const dir = tmp();
+  const source = await readSource(repoDir(dir));
+  assert.equal(source.kind, "repo");
+  const calls: CallRequest[] = [];
+  let surveys = 0;
+  const repoBrain = (id: string) => (req: CallRequest) => {
+    if (/^\[onplan:survey\]/.test(req.system)) {
+      calls.push(req);
+      surveys += 1;
+      // The first answer cites a file that doesn't exist; the retry fixes it.
+      return fence(repoMapAnswer(surveys === 1 ? "src/words.js" : "src/count.js"));
+    }
+    return brain(id, calls)(req);
+  };
+  const run = PlanRun.start(path.join(dir, "run"), source, { config, clients: { a: fakeClient(config.models[0], repoBrain("a")), b: fakeClient(config.models[1], repoBrain("b")) } });
+  assert.equal(run.state.phase, "survey");
+  const r = await run.run();
+  assert.equal(r.phase, "intent_answer", r.message);
+  assert.equal(surveys, 2);
+  assert.match(calls[1].user, /"src\/words\.js" is not in the repo/);
+  const first = calls[0].user;
+  assert.match(first, /===== REPO FILE: README\.md =====/);
+  assert.match(first, /===== REPO FILE: src\/cli\.js =====/, "the bin entry is read");
+  assert.match(first, /## Test files \(names only\)\ntest\/count\.test\.js/);
+  assert.doesNotMatch(first, /===== REPO FILE: test\/count\.test\.js/);
+  const md = fs.readFileSync(path.join(dir, "run", "plan", "REPO_MAP.md"), "utf8");
+  assert.match(md, /\*\*F1\*\* \[works\] Counts the words in text/);
+  assert.doesNotMatch(md, /Not checked against GitHub/);
+  assert.deepEqual(run.state.survey, { verified: true, features: 1 });
+  const picked = JSON.parse(fs.readFileSync(path.join(dir, "run", "input", "survey-files.json"), "utf8"));
+  assert.ok(picked.files.includes("package.json"));
+  assert.ok(calls.some((c) => /^\[onplan:intent\]/.test(c.system)), "intent runs after the survey");
+});
+
+test("with no file list, the survey uses the tree the agent sends and marks the map unverified", async () => {
+  const dir = tmp();
+  const repo = repoDir(dir);
+  const source = { ...(await readSource(repo)), tree: [] as string[] };
+  const tree = ["README.md", "package.json", "src/cli.js", "src/count.js", "test/count.test.js"];
+  const b = (id: string) => (req: CallRequest) => (/^\[onplan:survey\]/.test(req.system) ? fence({ ...repoMapAnswer(), tree }) : brain(id, [])(req));
+  const run = PlanRun.start(path.join(dir, "run"), source, { config, clients: { a: fakeClient(config.models[0], b("a")), b: fakeClient(config.models[1], b("b")) } });
+  const r = await run.run();
+  assert.equal(r.phase, "intent_answer", r.message);
+  assert.deepEqual(run.state.survey, { verified: false, features: 1 });
+  assert.deepEqual(run.state.source.tree, tree);
+  assert.match(fs.readFileSync(path.join(dir, "run", "plan", "REPO_MAP.md"), "utf8"), /Not checked against GitHub/);
+  assert.doesNotMatch(fs.readFileSync(path.join(dir, "run", "plan", "REPO_MAP.json"), "utf8"), /"tree"/);
+});
+
+test("an idea skips the survey, and an older repo run with no survey phase resumes at intent", async () => {
+  const dir = tmp();
+  const idea = path.join(dir, "demo.md");
+  fs.writeFileSync(idea, "A command-line tool that counts words in a file.");
+  const calls: CallRequest[] = [];
+  const run = PlanRun.start(path.join(dir, "run"), await readSource(idea), { config, clients: clients(calls) });
+  assert.equal(run.state.phase, "intent");
+  await run.run();
+  assert.ok(!calls.some((c) => /^\[onplan:survey\]/.test(c.system)));
+
+  const old = path.join(dir, "old");
+  const repoRun = PlanRun.start(old, await readSource(repoDir(dir)), { config, clients: clients([]) });
+  repoRun.state.phase = "intent";
+  repoRun.save();
+  const calls2: CallRequest[] = [];
+  const again = PlanRun.open(old, { config, clients: clients(calls2) });
+  const r = await again.run();
+  assert.equal(r.phase, "intent_answer");
+  assert.ok(!calls2.some((c) => /^\[onplan:survey\]/.test(c.system)));
+  assert.ok(!fs.existsSync(path.join(old, "plan", "REPO_MAP.md")));
+});
