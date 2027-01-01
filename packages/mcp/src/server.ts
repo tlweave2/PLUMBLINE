@@ -28,7 +28,8 @@ export interface PlanningReply {
 
 /** Planning with the caller's own model. The host keeps the plan and checks each answer; the caller does the thinking. */
 export interface PlanningBackend {
-  start(idea: string, newProject: boolean): Promise<PlanningReply>;
+  /** `repo` (owner/name or a GitHub link) plans changes to code that already exists; then `idea` is what the person wants next and may be empty. */
+  start(idea: string, newProject: boolean, repo?: string): Promise<PlanningReply>;
   next(): Promise<PlanningReply>;
   submit(taskId: string, result: string): Promise<PlanningReply>;
 }
@@ -198,6 +199,7 @@ export const planPrompt = (idea?: string) => `Plan a build with onplan. You do t
 
 ${idea.trim()}
 ` : "Ask me what I'm building and for whom, if I haven't said. Then call start_plan with my idea in my own words. If a plan is already going, skip this and call next_task."}
+   If you're working inside a git repo and I want to plan changes to it, pass its GitHub \`owner/name\` as \`repo\`.
 2. Call next_task. Do exactly what its instructions ask, using only what they contain, and call submit_result with the task_id and your whole answer.
 3. If submit_result lists problems, fix all of them and submit the whole answer again. Don't invent an answer to get past a check: where the plan leaves something open, mark it open. onplan turns it into a question.
 4. Repeat 2 and 3 until onplan says it's my turn. Then stop, give me the link and tell me what to do there. Never answer my questions for me.
@@ -210,13 +212,14 @@ function addPlanning(server: McpServer, planning: PlanningBackend): void {
     "start_plan",
     {
       title: "Start a plan",
-      description: "Start planning a new build from the person's idea. You write the plan step by step with next_task and submit_result; onplan checks each step. Pass the idea in the person's own words.",
+      description: "Start planning a build from the person's idea, or changes to a GitHub repo they already have. You write the plan step by step with next_task and submit_result; onplan checks each step. Pass the idea in the person's own words. To plan changes to an existing repo, pass it as repo; onplan reads the repo first.",
       inputSchema: {
-        idea: z.string().trim().min(1).max(20_000).describe("What the person is building and for whom, in their words"),
+        idea: z.string().trim().max(20_000).default("").describe("What the person is building and for whom, in their words. With repo: what they want to change next, or empty"),
         new_project: z.boolean().default(false).describe("Only when this project already has a plan and the person asked for another one: makes a new project"),
+        repo: z.string().trim().max(300).optional().describe("Only to plan changes to code that already exists: the GitHub repo as owner/name or a github.com link"),
       },
     },
-    async ({ idea, new_project }) => reply(await planning.start(idea, new_project ?? false)),
+    async ({ idea, new_project, repo }) => reply(await planning.start(idea ?? "", new_project ?? false, repo?.trim() || undefined)),
   );
   server.registerTool(
     "next_task",

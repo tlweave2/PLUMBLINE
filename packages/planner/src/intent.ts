@@ -10,6 +10,8 @@ export interface Playback {
   flows: string[];
   out_of_scope: string[];
   assumptions: string[];
+  /** Repo plans: what the person wants next, played back in a line each. */
+  next?: string[];
 }
 
 export interface Example {
@@ -20,10 +22,26 @@ export interface Example {
   then: string;
 }
 
+/** One F item of the repo map, as the person checks it. */
+export interface ExistingFeature {
+  id: string; // F1, F2...
+  text: string;
+  status: string;
+}
+
 export interface IntentDraft {
   playback: Playback;
   examples: Example[];
+  /** Repo plans: what's there now, copied from plan/REPO_MAP.json by code, never by the model. */
+  existing?: ExistingFeature[];
+  /** Repo plans: the person left the idea box empty, so the Check step asks what should change first. */
+  askNext?: boolean;
+  /** Repo plans: false when the repo map was checked against the agent's own file list, not GitHub's. */
+  verified?: boolean;
 }
+
+/** The question a repo plan asks when the idea box was left empty (DEC-103). */
+export const ASK_NEXT = "What should change first?";
 
 /** Split the idea into numbered sentences S1, S2... so requirements can cite them. */
 export function ideaSentences(text: string): string[] {
@@ -36,10 +54,15 @@ export function ideaSentences(text: string): string[] {
 
 export const numbered = (sentences: string[]) => sentences.map((s, i) => `S${i + 1}: ${s}`).join("\n");
 
-export function validateIntent(x: unknown, flowsMin = 3): string[] {
+export function validateIntent(x: unknown, flowsMin = 3, opts: { repo?: boolean; want?: string } = {}): string[] {
   const d = x as IntentDraft;
   const errs: string[] = [];
   const p = d?.playback;
+  if (opts.repo) {
+    if (!Array.isArray(p?.next) || p.next.some((n) => typeof n !== "string")) errs.push('playback.next must list what the person wants next, one line each.');
+    else if (opts.want?.trim() && !p.next.length) errs.push("playback.next is empty, but the person said what they want next; play it back.");
+    else if (!opts.want?.trim() && p.next.length) errs.push("playback.next must be empty: the person hasn't said what they want next, and onplan asks them.");
+  }
   if (!p || typeof p.for_whom !== "string" || typeof p.problem !== "string") errs.push("playback needs for_whom and problem.");
   if (!Array.isArray(p?.flows) || !p.flows.length) errs.push("playback.flows must list the main flows.");
   if (!Array.isArray(p?.out_of_scope)) errs.push("playback.out_of_scope must be a list.");
@@ -79,35 +102,68 @@ export function renderIntentAnswers(d: IntentDraft, dir: string): string {
     ...(p.out_of_scope.length ? p.out_of_scope.map((o) => `- ${o}`) : ["- Nothing named yet."]),
     "**The 3 biggest assumptions:**",
     ...p.assumptions.map((a, i) => `${i + 1}. ${a}`),
+    ...(d.existing ? ["**What you want next:**", ...((p.next ?? []).length ? p.next!.map((n) => `- ${n}`) : ["- Not said yet; answer N1 below."])] : []),
     "",
     "Answer:",
     "",
   ];
+  if (d.askNext) lines.push(`## N1 ${ASK_NEXT}`, "", "Write it in your own words.", "", "Answer:", "");
+  for (const f of d.existing ?? []) {
+    lines.push(`## ${f.id} What's there now: ${f.text}`, "", `Read from the repo${d.verified === false ? " (not checked against GitHub)" : ""}. Write ok, or what's not right about it.`, "", "Answer:", "");
+  }
   for (const e of d.examples) {
     lines.push(`## ${e.id} (${e.kind}) ${e.flow}`, "", `Given: ${e.given}`, `Then: ${e.then}`, "", "Answer:", "");
   }
   return lines.join("\n");
 }
 
+/** Every block of the intent file that needs an answer, in the file's order. */
+export const intentAnswerIds = (d: IntentDraft): string[] => ["P1", ...(d.askNext ? ["N1"] : []), ...(d.existing ?? []).map((f) => f.id), ...d.examples.map((e) => e.id)];
+
+/** F items the person said are not right, with what they said. */
+export const wrongFeatures = (answers: IntentAnswer[]): { id: string; text: string }[] =>
+  answers.filter((a) => /^F\d+$/.test(a.id) && a.action === "correct").map((a) => ({ id: a.id, text: /^not right\.?$/i.test((a.text ?? "").trim()) ? "" : (a.text ?? "").trim() }));
+
 export type IntentAnswer = { id: string; action: "ok" | "drop" | "correct"; text?: string };
 
 export function parseIntentAnswers(md: string, d: IntentDraft): { answers: IntentAnswer[]; errors: string[] } {
   const blocks = new Map<string, string>();
   for (const part of md.split(/^## /m).slice(1)) {
-    const id = /^(P1|E\d+)\b/.exec(part)?.[1];
+    const id = /^(P1|N1|E\d+|F\d+)\b/.exec(part)?.[1];
     if (id) blocks.set(id, part);
   }
   const answers: IntentAnswer[] = [];
   const errors: string[] = [];
-  for (const id of ["P1", ...d.examples.map((e) => e.id)]) {
+  for (const id of intentAnswerIds(d)) {
     const v = (/^Answer:[ \t]*(.*)$/m.exec(blocks.get(id) ?? "")?.[1] ?? "").trim();
     if (!blocks.has(id)) errors.push(`${id} is missing from the file.`);
-    else if (!v) errors.push(`${id}: no answer yet.`);
+    else if (!v) errors.push(id === "N1" ? `${ASK_NEXT} has no answer yet.` : `${id}: no answer yet.`);
+    else if (id === "N1") answers.push({ id, action: "correct", text: v });
     else if (/^ok$/i.test(v)) answers.push({ id, action: "ok" });
-    else if (/^drop$/i.test(v) && id !== "P1") answers.push({ id, action: "drop" });
+    else if (/^drop$/i.test(v) && /^E\d+$/.test(id)) answers.push({ id, action: "drop" });
     else answers.push({ id, action: "correct", text: v });
   }
   return { answers, errors };
+}
+
+/** INTENT.md for a repo plan: what's there now as the person checked it, and what they want next. */
+function repoIntent(d: IntentDraft, answers: IntentAnswer[]): string[] {
+  const wrong = new Map(wrongFeatures(answers).map((w) => [w.id, w.text]));
+  const next = answers.find((a) => a.id === "N1")?.text;
+  return [
+    "",
+    "## What's there now",
+    "",
+    "Read from the repo (REPO_MAP.md). The person checked each line; a line marked not right is not built as far as the plan knows.",
+    "",
+    ...(d.existing ?? []).map((f) => `- ${f.id}: ${f.text}${wrong.has(f.id) ? ` (the person says this is not right${wrong.get(f.id) ? `: ${wrong.get(f.id)}` : ""})` : ""}`),
+    "",
+    "## What you want next",
+    "",
+    ...(d.playback.next ?? []).map((n) => `- ${n}`),
+    ...(next ? [`- ${ASK_NEXT} ${next}`] : []),
+    ...(!(d.playback.next ?? []).length && !next ? ["- Not said."] : []),
+  ];
 }
 
 /** INTENT.md and EXAMPLES.md: the person's confirmed picture of the product, the ground truth for every later step. */
@@ -126,6 +182,7 @@ export function writeIntentFiles(d: IntentDraft, answers: IntentAnswer[], senten
     ...p.out_of_scope.map((o) => `- Not building: ${o}`),
     ...p.assumptions.map((a) => `- Assumption: ${a}`),
     ...(pa?.action === "correct" ? ["", "## The person's corrections (these win over the summary above)", "", pa.text!] : []),
+    ...(d.existing ? repoIntent(d, answers) : []),
     ...(sentences.length ? ["", "## The idea, sentence by sentence", "", ...sentences.map((s, i) => `- S${i + 1}: ${s}`)] : []),
     "",
   ].join("\n");

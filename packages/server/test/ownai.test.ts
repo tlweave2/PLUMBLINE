@@ -22,7 +22,7 @@ after(async () => { globalThis.fetch = realFetch; for (const d of dbs) await d.c
 const IDEA = "A command-line tool that counts words in a file.";
 const base = "https://pl.test";
 
-async function connected() {
+async function connected(mcp: { github?: (team: any) => GithubApi; linkRepo?: (userId: string, teamId: string, repo: string) => Promise<void> } = {}) {
   const db = await openPglite(); dbs.push(db); await migrate(db);
   const hub = new Hub(db);
   const user = await signUp(hub, "ana@example.com", "a long password");
@@ -35,7 +35,7 @@ async function connected() {
   const code = new URL(await approve(hub, user.id, team.id, chk.params)).searchParams.get("code")!;
   const access = ((await tokenEndpoint(hub, new URLSearchParams({ grant_type: "authorization_code", client_id: client.client_id, code, redirect_uri: cb, code_verifier: verifier }))).json as any).access_token as string;
   const rpc = async (bearer: string, method: string, params: unknown = {}) => {
-    const r = await handleMcp(hub, new Request(`${base}/mcp`, { method: "POST", headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }), { baseUrl: base });
+    const r = await handleMcp(hub, new Request(`${base}/mcp`, { method: "POST", headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }), { baseUrl: base, ...mcp });
     return ((await r.json()) as any).result;
   };
   const tool = async (name: string, args: unknown = {}) => { const r = await rpc(access, "tools/call", { name, arguments: args }); return { text: r.content[0].text as string, error: !!r.isError, ...r.structuredContent }; };
@@ -211,4 +211,74 @@ test("the workflow's notes are read back as written", () => {
   assert.deepEqual(milestoneResults([{ level: "", title: "other", message: "M1 pass" }]), []);
   assert.deepEqual(planCheckReport([{ level: "notice", title: "onplan plan check", message: "ok" }, { level: "warning", title: "files / SPEC.md", message: "R1: a: b" }]), { summary: "ok", findings: [{ check: "files", update: "SPEC.md", where: "R1", text: "a: b" }] });
   assert.equal(planCheckReport([]), undefined);
+});
+
+/** The mock todo repo the e2e run uses too: readable only when `readable` says so. */
+function todoRepo(readable: (repo: string) => boolean) {
+  const files: Record<string, string> = { "package.json": '{"name":"todo","dependencies":{"better-sqlite3":"9"}}', "src/index.ts": "export const todos = [];\n", "README.md": "# Todo\nA todo app." };
+  const read = (repo: string) => { if (!readable(repo)) throw new Error(`GitHub 404 for ${repo}`); };
+  return {
+    async getRepo(repo: string) { read(repo); return { defaultBranch: "main" }; },
+    async getRepoSnapshot(repo: string) { read(repo); return { tree: Object.keys(files), files: { "package.json": files["package.json"] }, commits: ["init todo app"] }; },
+    async getFile(repo: string, p: string) { read(repo); return files[p]; },
+  } as unknown as GithubApi;
+}
+
+test("start_plan with a repo reads it first: the survey is a task, the map is checked, and Check plays back what's there now", async () => {
+  const linked: string[] = [];
+  const { hub, user, team, tool } = await connected({ github: () => todoRepo((r) => r === "acme/app"), linkRepo: async (u, t, r) => { linked.push(`${u} ${t} ${r}`); } });
+  let t = await tool("start_plan", { repo: "https://github.com/acme/app", idea: "Add a due date to each todo." });
+  assert.equal(t.error, false, t.text);
+  assert.equal(t.step, "survey");
+  assert.match(t.text, /Next: Read the repo/);
+  const saved = (await hub.teamById(team.id))!;
+  assert.equal(saved.repo, "acme/app", "the repo is linked to the project");
+  assert.deepEqual(linked, [`${user.id} ${team.id} acme/app`], "and the GitHub App is linked as on the Repo step");
+  assert.equal(saved.name, "app", "a repo plan is named after its repo");
+  t = await tool("next_task");
+  assert.match(t.text, /^Task \S+: Read the repo/);
+  assert.match(t.text, /\[onplan:survey\]/);
+  assert.match(t.text, /===== REPO FILE: src\/index\.ts =====/, "onplan read the picked files from GitHub");
+  const map = JSON.parse(answerPrompt(t.text, "own"));
+  const bad = await tool("submit_result", { task_id: t.task_id, result: { ...map, features: [{ ...map.features[0], evidence: ["src/todo.ts"] }] } });
+  assert.equal(bad.accepted, false);
+  assert.ok(bad.problems.some((e: string) => /src\/todo\.ts/.test(e)), bad.text);
+  assert.equal((await activeRun(hub.db, team.id))!.phase, "survey", "a map with a path the repo doesn't have moves nothing");
+  const ok = await tool("submit_result", { task_id: t.task_id, result: map });
+  assert.equal(ok.accepted, true, ok.text);
+  t = await tool("next_task");
+  assert.equal(t.step, "intent");
+  assert.match(t.text, /## REPO_MAP\.md/);
+  assert.match(t.text, /in their words\n\nAdd a due date to each todo\./);
+  const r = await tool("submit_result", { task_id: t.task_id, result: answerPrompt(t.text, "own") });
+  assert.equal(r.accepted, true, r.text);
+  assert.equal(r.state, "person");
+  const ask = await buildPlanAnswers(hub, team.id, "intent_answer", { F1: "not right" });
+  assert.match(ask.text, /## F1 What's there now: Keeps a list of todos\n[\s\S]*?Answer: not right/);
+  assert.ok(ask.errors.some((e) => /^E1: no answer yet/.test(e)));
+  await runPlanApplyJob(hub, team.id, { phase: "intent_answer", values: { P1: "ok", F1: "not right", E1: "ok", E2: "ok", E3: "ok" } }, { env: {} });
+  const run = (await activeRun(hub.db, team.id))!;
+  const intent = (await hub.db.query(`select body from plan_run_files where team_id = $1 and run_id = $2 and path = 'plan/INTENT.md'`, [team.id, run.id]))[0].body as string;
+  assert.match(intent, /- F1: Keeps a list of todos \(the person says this is not right\)/);
+  assert.notEqual(run.phase, "intent_answer");
+});
+
+test("start_plan with a repo refuses a bad name, a repo onplan can't read, and another repo on a planned project", async () => {
+  const { hub, team, tool } = await connected({ github: () => todoRepo((r) => r === "acme/app") });
+  const bad = await tool("start_plan", { repo: "not a repo" });
+  assert.equal(bad.error, true);
+  assert.equal(bad.reason, "bad_repo");
+  assert.match(bad.text, /owner\/name/);
+  const none = await tool("start_plan", { repo: "acme/secret" });
+  assert.equal(none.error, true);
+  assert.equal(none.reason, "no_access");
+  assert.match(none.text, /can't read acme\/secret[\s\S]*Repo step/);
+  assert.equal((await hub.teamById(team.id))!.repo, null, "a repo onplan can't read is not left linked");
+  assert.equal(await activeRun(hub.db, team.id), undefined, "and nothing was started");
+  const empty = await tool("start_plan", {});
+  assert.equal(empty.reason, "no_idea");
+  await hub.setRepo(team.id, "acme/app");
+  const other = await tool("start_plan", { repo: "acme/other", idea: "x" });
+  assert.equal(other.reason, "other_repo");
+  assert.match(other.text, /already uses acme\/app[\s\S]*new_project/);
 });

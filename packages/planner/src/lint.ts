@@ -1,7 +1,7 @@
 import { PlanFiles, STEP_FIELDS, Step, backticked, decisionIds, looksLikePath, parseSteps, requirementIds, sections, withoutFences } from "./planfiles.js";
 
 export interface Finding {
-  rule: "slot" | "files" | "either" | "schema" | "lockfile" | "gitignore" | "cover" | "open" | "trace";
+  rule: "slot" | "files" | "either" | "schema" | "lockfile" | "gitignore" | "cover" | "open" | "trace" | "rebuild" | "baseline";
   /** block: the plan can't pass; every finding also becomes a choice item. */
   level: "block" | "warn";
   where: string;
@@ -34,7 +34,12 @@ const LOCKFILES: Record<string, string[]> = {
 export interface LintOptions {
   /** Paths that already exist in the repo (empty for a new project). */
   repoTree?: string[];
+  /** A plan for an existing repo that was surveyed (DEC-103): SPEC.md needs What exists, Step 1 is the baseline (DEC-104). */
+  repoMap?: { testCommand?: string };
 }
+
+/** The SPEC.md section a repo plan lists the repo map's F items in. */
+export const WHAT_EXISTS = "What exists";
 
 function scanChoice(text: string): string | undefined {
   const clean = text.replace(/`[^`]*`/g, "``");
@@ -62,6 +67,21 @@ export function lintPlanFiles(files: PlanFiles, opts: LintOptions = {}): Finding
     }
   }
   if (!/^## Commands/m.test(files["AGENTS.md"])) out.push({ rule: "slot", level: "block", where: "AGENTS.md", text: 'Missing "## Commands".' });
+  if (opts.repoMap) {
+    const we = specSections.find((s) => s.heading.toLowerCase() === WHAT_EXISTS.toLowerCase());
+    if (!we) out.push({ rule: "slot", level: "block", where: "SPEC.md", text: `Missing section "## ${WHAT_EXISTS}": a plan for an existing repo lists what the repo already has (the F ids in REPO_MAP.md).` });
+    else if (!/\bF\d+\b/.test(we.body)) out.push({ rule: "slot", level: "block", where: `SPEC.md: ${WHAT_EXISTS}`, text: `Section "${WHAT_EXISTS}" names no F id from REPO_MAP.md.` });
+    const first = steps.find((st) => st.n === 1);
+    const test = opts.repoMap.testCommand?.trim();
+    if (first && test) {
+      const onlyProgress = first.files.length > 0 && first.files.every((f) => f === "PROGRESS.md");
+      if (!/^baseline\b/i.test(first.title) || !onlyProgress || !(first.fields.Check ?? "").includes(test)) {
+        out.push({ rule: "baseline", level: "block", where: "BUILD_STEPS.md: step 1", step: 1, text: `Step 1 of a plan for an existing repo is "Baseline: the existing tests pass": Files \`PROGRESS.md\` only, Check \`${test}\`. It proves the check works before anything changes.` });
+      }
+    } else if (first && !/^add a test command\b/i.test(first.title)) {
+      out.push({ rule: "baseline", level: "block", where: "BUILD_STEPS.md: step 1", step: 1, text: 'The repo has no test command, so Step 1 is "Add a test command": one smoke test, and its command is the Check.' });
+    }
+  }
 
   // Every step: every slot filled.
   const created = new Set<string>(tree);
@@ -74,6 +94,13 @@ export function lintPlanFiles(files: PlanFiles, opts: LintOptions = {}): Finding
     if (st.fields.Files && !st.files.length) out.push({ rule: "slot", level: "block", where, step: st.n, text: "The Files line names no file in backticks." });
     if (st.fields.Check && !/`[^`]+`/.test(st.fields.Check)) out.push({ rule: "slot", level: "block", where, step: st.n, text: "The Check line has no command in backticks." });
 
+    // A repo plan never marks a file that already exists as new: that step would rebuild it.
+    if (opts.repoMap) {
+      for (const m of (st.fields.Files ?? "").matchAll(/`([^`]+)`\s*\(new\)/gi)) {
+        const p = m[1].replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/$/, "");
+        if (tree.has(p)) out.push({ rule: "rebuild", level: "block", where, step: st.n, text: `\`${p}\` is marked (new) but the repo already has it. Change it in place, or plan a new file.` });
+      }
+    }
     for (const p of st.files) {
       created.add(p.replace(/\/$/, ""));
       if (p.endsWith("/")) dirs.add(p.replace(/\/$/, ""));

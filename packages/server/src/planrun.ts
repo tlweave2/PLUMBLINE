@@ -13,6 +13,7 @@ import {
   renderAnswers,
   parseAnswers,
   renderIntentAnswers,
+  intentAnswerIds,
   parseIntentAnswers,
   renderPreviewAnswers,
   parsePreviewAnswers,
@@ -235,6 +236,8 @@ export async function runPlanStartJob(hub: Hub, teamId: string, payload: Record<
         } catch {}
       }
       source = sourceFromSnapshot(snap.tree, snap.files, existingPlan);
+      // The idea box of a repo plan is what the person wants next (DEC-103).
+      source.want = String(payload.idea ?? "").trim();
     } else {
       const idea = String(payload.idea ?? "").trim();
       if (!idea) throw new Error("Write the idea first.");
@@ -274,7 +277,7 @@ async function answerTextFor(store: DbStore, phase: string, values: Record<strin
   if (phase === "intent_answer") {
     const draft = JSON.parse(store.read("intent/intent-draft.json")) as IntentDraft;
     const rendered = renderIntentAnswers(draft, ".");
-    const text = fillAnswerLines(rendered, ["P1", ...draft.examples.map((e) => e.id)], values);
+    const text = fillAnswerLines(rendered, intentAnswerIds(draft), values);
     return { file: "intent/answers.md", text, errors: parseIntentAnswers(text, draft).errors };
   }
   if (phase === "answer") {
@@ -427,7 +430,7 @@ export async function finalPlanFiles(hub: Hub, teamId: string): Promise<Record<s
   const store = await DbStore.open(hub.db, teamId, row.id);
   const state = JSON.parse(store.read("state.json")) as { phase: string };
   if (state.phase !== "done" && state.phase !== "stopped") throw new Error("The plan run isn't finished yet.");
-  const names = ["SPEC.md", "BUILD_STEPS.md", "AGENTS.md", "DECISIONS.md", "INTENT.md", "EXAMPLES.md", "PREVIEW.md", "INTAKE.md", "LOOK.md", "CLAUDE.md", "PROGRESS.md", "onplan-record.json"];
+  const names = ["SPEC.md", "BUILD_STEPS.md", "AGENTS.md", "DECISIONS.md", "INTENT.md", "EXAMPLES.md", "PREVIEW.md", "INTAKE.md", "LOOK.md", "REPO_MAP.md", "CLAUDE.md", "PROGRESS.md", "onplan-record.json"];
   const files: Record<string, string> = {};
   for (const n of names) if (store.exists(`final/${n}`)) files[n] = store.read(`final/${n}`);
   if (!files["SPEC.md"]) throw new Error("No final plan files to lock.");

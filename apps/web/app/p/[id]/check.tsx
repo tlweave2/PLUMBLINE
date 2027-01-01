@@ -21,9 +21,33 @@ export function Check({ action, draft }: { action: string; draft: any }) {
           <List title="What people do with it" items={p.flows ?? []} ordered />
           <List title="Not building" items={p.out_of_scope ?? []} />
           <List title="onplan is assuming" items={p.assumptions ?? []} />
+          {draft.existing ? <List title="What you want next" items={p.next ?? []} /> : null}
           <input type="hidden" name="intent_P1_ok" value="1" />
           <details><summary>Change something</summary><p><label>What's wrong or missing?<br /><textarea name="intent_P1_text" rows={3} /></label></p></details>
         </div>
+        {draft.askNext ? (
+          <div className="card">
+            <h3><label htmlFor="intent_N1_text">What should change first?</label></h3>
+            <p className="mute">You didn't say what you want next, so the plan starts from your answer.</p>
+            <p><textarea id="intent_N1_text" name="intent_N1_text" rows={3} required /></p>
+          </div>
+        ) : null}
+        {draft.existing ? (
+          <div className="card">
+            <h3>What's there now</h3>
+            <p className="mute">Read from your repo. Tick anything that's wrong; the plan then won't count on it.</p>
+            {draft.verified === false ? <p className="mute">Not checked against GitHub: onplan couldn't read the repo, so these were checked against the file list your AI sent.</p> : null}
+            <ul>
+              {draft.existing.map((f: any) => (
+                <li key={f.id}>
+                  <Text>{f.text}</Text>{f.status === "works" ? null : <span className="mute"> ({f.status === "partial" ? "partly built" : "not sure it works"})</span>}
+                  <input type="hidden" name={`intent_${f.id}_ok`} value="1" />
+                  <br /><label><input type="checkbox" name={`intent_${f.id}_wrong`} value="1" /> Not right<span className="sr">: {f.text}</span></label>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         <h3>Examples</h3>
         <p className="mute">The finished product has to do each of these.</p>
         {draft.examples.map((e: any, i: number) => (

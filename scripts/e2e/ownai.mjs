@@ -111,6 +111,37 @@ t = await tool("start_plan", { idea: "A tip calculator for waiters" });
 must(t.error && t.text.includes("already has a plan") && t.text.includes("new_project"), "start_plan never replaces a plan by itself");
 t = await tool("start_plan", { idea: "A tip calculator for waiters", new_project: true });
 must(!t.error && t.project === "Tip calculator for waiters" && new URL(t.url).pathname !== path && (await tool("next_task")).url === t.url, "asked for another, it makes a new project and this connection moves to it");
+
+// --- plan changes to a repo that already exists: onplan reads it first
+t = await tool("start_plan", { repo: "not a repo", new_project: true });
+must(t.error && t.reason === "bad_repo", "start_plan refuses something that isn't a repo, and starts nothing");
+t = await tool("start_plan", { repo: "https://github.com/acme/app2", idea: "Add a due date to each todo.", new_project: true });
+must(!t.error && t.step === "survey" && t.project === "app2" && /Read the repo/.test(t.text), "start_plan with a repo makes a project named after it and starts by reading it: " + t.text.slice(0, 120));
+const repoPath = new URL(t.url).pathname;
+t = await tool("next_task");
+must(t.step === "survey" && t.text.includes("===== REPO FILE: package.json =====") && t.text.includes("## Test files (names only)"), "the survey task has the files onplan read from GitHub");
+const mapped = JSON.parse(answerPrompt(t.text, "own"));
+bad = await tool("submit_result", { task_id: t.task_id, result: { ...mapped, commands: { ...mapped.commands, test: { command: "npm test", evidence: "package.json" } } } });
+must(bad.error && bad.problems.some((e) => /npm test/.test(e)), "a repo map with a command the repo doesn't have is refused: " + bad.problems[0]);
+must((await tool("submit_result", { task_id: t.task_id, result: mapped })).accepted, "the checked repo map is accepted");
+for (let i = 0; ; i++) {
+  if (i > 40) must(false, "the repo plan never finished");
+  t = await tool("next_task");
+  if (t.state === "ready") break;
+  if (t.state === "person") {
+    const check = await page(repoPath);
+    if (check.includes("Is this what you're building?")) {
+      must(check.includes("What's there now") && check.includes("Keeps a list of todos") && check.includes("Not right") && check.includes("Add a due date to each todo."), "Check shows what's there now, each with a Not right box, and what the person wants next");
+      must(!check.includes("Not checked against GitHub"), "the map was checked against GitHub's file list");
+    }
+    await personAnswers(repoPath);
+    continue;
+  }
+  if (t.step === "draft" || t.step === "import") must(t.text.includes("## This plan is for an existing repo") && t.text.includes('"Add a test command"'), "the draft gets the repo map and the repo rules, with no test command so Step 1 adds one");
+  const sub = await tool("submit_result", { task_id: t.task_id, result: answerPrompt(t.text, "own") });
+  must(!sub.error && sub.accepted, `repo plan: ${t.step} is accepted` + (sub.error ? `: ${sub.text.slice(0, 300)}` : ""));
+}
+must((await page(repoPath)).includes("The plan is ready"), "a plan for an existing repo reaches the Repo step");
 await ai.close();
 
 // --- an agent token is for a project, not a person: no planning with it

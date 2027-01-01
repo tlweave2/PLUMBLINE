@@ -302,7 +302,7 @@ export function validateRepoMap(x: unknown, tree: string[], manifests: Record<st
 const tick = (p: string) => `\`${p}\``;
 
 /** REPO_MAP.md, written by code from an accepted map. `verified` is false when the paths were checked against the agent's own file list. */
-export function renderRepoMap(m: RepoMap, opts: { verified?: boolean } = {}): string {
+export function renderRepoMap(m: RepoMap, opts: { verified?: boolean; notRight?: Record<string, string> } = {}): string {
   const lines: string[] = ["# Repo map", ""];
   lines.push("What this repo already has, read before planning. Every path below was checked against the repo's file list.");
   if (opts.verified === false) lines.push("", "Not checked against GitHub: the paths were checked against the file list the agent sent.");
@@ -317,7 +317,8 @@ export function renderRepoMap(m: RepoMap, opts: { verified?: boolean } = {}): st
   lines.push("## What's there now", "");
   for (const f of m.features) {
     const tests = f.tests.length ? `; tests: ${f.tests.map(tick).join(", ")}` : "; no tests";
-    lines.push(`- **${f.id}** [${f.status}] ${f.text} (${f.evidence.map(tick).join(", ")}${tests})`);
+    const said = opts.notRight && f.id in opts.notRight ? ` The person says this is not right${opts.notRight[f.id] ? `: ${opts.notRight[f.id]}` : ""}.` : "";
+    lines.push(`- **${f.id}** [${f.status}] ${f.text} (${f.evidence.map(tick).join(", ")}${tests})${said}`);
   }
   lines.push("", "## Conventions", "", ...(m.conventions.length ? m.conventions.map((c) => `- ${c}`) : ["None listed."]), "");
   lines.push("## Gaps", "", ...(m.gaps.length ? m.gaps.map((g) => `- ${g.text}${g.evidence.length ? ` (${g.evidence.map(tick).join(", ")})` : ""}`) : ["None found."]), "");

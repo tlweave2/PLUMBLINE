@@ -6,13 +6,13 @@ import { Prompt, loadPrompt, loadTemplateFile } from "./prompts.js";
 import { extractJson } from "./json.js";
 import { Catalog, CatalogAddition, loadCatalog, normalise, questionsFor } from "./catalog.js";
 import { ASKED_AT_INTAKE, answerText, factsFrom, fitBudget, intakeRequirementAnswers, rawAnswer, renderRequirements, requirementsToAsk, shownAnswer, type DraftAnswer, type Requirements } from "./requirements.js";
-import { Finding, blocking, lintPlanFiles } from "./lint.js";
+import { Finding, blocking, lintPlanFiles, type LintOptions } from "./lint.js";
 import { Item, Outline, collectItems, validateOutline } from "./collect.js";
 import { Choice, SENSITIVE_TOPICS, appendDecisions, choiceAudience, coverLeftovers, isOpen, withRecommended, parseAnswers, renderAnswers, resolve, resolveBuilder, validateChoices } from "./choices.js";
 import { MAX_USER_QUESTIONS, isPersonsOwn, itemAudience } from "./audience.js";
 import { isPlaceholder } from "./labels.js";
 import { PLAN_FILE_NAMES, PlanFiles, backticked, decisionIds, looksLikePath, parseSteps } from "./planfiles.js";
-import { IntentDraft, Preview, exampleIds, ideaSentences, lintTrace, numbered, parseIntentAnswers, parsePreviewAnswers, renderIntentAnswers, renderPreviewAnswers, validateIntent, writeIntentFiles } from "./intent.js";
+import { IntentDraft, Preview, exampleIds, wrongFeatures, ideaSentences, lintTrace, numbered, parseIntentAnswers, parsePreviewAnswers, renderIntentAnswers, renderPreviewAnswers, validateIntent, writeIntentFiles } from "./intent.js";
 import { ReviseAnswer, applyReviseAnswer } from "./revise.js";
 import { readRepoFileFromDir, type Source } from "./source.js";
 import { ROOT_COMMAND_SOURCES, collectSurveyFiles, isCommandSource, pickSurveyFiles, renderRepoMap, validateRepoMap, type RepoMap } from "./survey.js";
@@ -175,6 +175,8 @@ export class PlanRun {
     run.write("config.json", j(deps.config));
     run.write("input/source.txt", source.text);
     run.write("input/sentences.json", j(source.kind === "idea" ? ideaSentences(source.text) : []));
+    // A repo plan's idea box is what the person wants next (DEC-103); an empty box is kept so intent asks for it.
+    if (source.kind === "repo") run.write("input/want.txt", (source.want ?? "").trim());
     if (Object.keys(source.existingPlan).length) run.write("input/existing-plan.json", j(source.existingPlan));
     if (source.intake) {
       const form = normaliseIntake(source.intake);
@@ -230,7 +232,7 @@ export class PlanRun {
 
   /** The plan files plus the person's confirmed intent and examples, for every reader. */
   fullPlanText(files: PlanFiles): string {
-    const extra = ["INTENT.md", "EXAMPLES.md", "INTAKE.md", "LOOK.md"].filter((n) => this.exists(`plan/${n}`)).map((n) => `===== FILE: ${n} =====\n\n${this.read(`plan/${n}`)}`);
+    const extra = ["INTENT.md", "EXAMPLES.md", "INTAKE.md", "LOOK.md", "REPO_MAP.md"].filter((n) => this.exists(`plan/${n}`)).map((n) => `===== FILE: ${n} =====\n\n${this.read(`plan/${n}`)}`);
     return `${planText(files)}${extra.length ? `\n\n${extra.join("\n\n")}` : ""}`;
   }
 
@@ -245,13 +247,29 @@ export class PlanRun {
     }
   }
 
+  /** The checked repo map of a repo plan, once the survey wrote it. */
+  repoMap(): RepoMap | undefined {
+    return this.exists("plan/REPO_MAP.json") ? (JSON.parse(this.read("plan/REPO_MAP.json")) as RepoMap) : undefined;
+  }
+
+  /** What the person wrote in the idea box of a repo plan: what they want next. INTENT.md also has their answer to "What should change first?". */
+  want(): string {
+    return this.exists("input/want.txt") ? this.read("input/want.txt").trim() : "";
+  }
+
   sentences(): string[] {
     return this.exists("input/sentences.json") ? JSON.parse(this.read("input/sentences.json")) : [];
   }
 
+  /** The lint's view of the source: a repo plan with a survey also gets the What exists, rebuild and baseline rules. */
+  lintOptions(): LintOptions {
+    const map = this.state.source.kind === "repo" ? this.repoMap() : undefined;
+    return { repoTree: this.state.source.tree, ...(map ? { repoMap: { testCommand: map.commands.test?.command } } : {}) };
+  }
+
   /** Every check: the plan rules, plus traceability once the person has confirmed examples. */
   lintAll(files: PlanFiles): Finding[] {
-    const out = lintPlanFiles(files, { repoTree: this.state.source.tree });
+    const out = lintPlanFiles(files, this.lintOptions());
     if (this.exists("plan/EXAMPLES.md")) out.push(...lintTrace(files["SPEC.md"], files["BUILD_STEPS.md"], this.read("plan/EXAMPLES.md"), this.sentences().length));
     return out;
   }
@@ -490,9 +508,23 @@ export class PlanRun {
       intake?.decisions.length && this.exists("plan/DECISIONS.md") ? `## Decisions stated by the person at intake (keep these)\n\n${this.read("plan/DECISIONS.md")}` : "",
       this.exists("plan/LOOK.md") ? `## LOOK.md\n\n${this.read("plan/LOOK.md")}` : "",
     ].filter(Boolean);
-    const body = [base, ...extra].join("\n\n");
-    const d = await this.callJson<IntentDraft>("intent", this.deps.config.drafter, body, (x) => validateIntent(x));
+    const map = this.repoMap();
+    const want = map ? this.want() : "";
+    const repoParts = map
+      ? [
+          `## REPO_MAP.md (what the repo already has; play it back as what's there now)\n\n${this.read("plan/REPO_MAP.md")}`,
+          want ? `## What the person wants next, in their words\n\n${want}` : "## What the person wants next\n\nThey left this empty. Leave playback.next empty: onplan asks them what should change first.",
+        ]
+      : [];
+    const body = [...repoParts, ...(map && !Object.keys(existing).length ? [] : [base]), ...extra].join("\n\n");
+    const d = await this.callJson<IntentDraft>("intent", this.deps.config.drafter, body, (x) => validateIntent(x, 3, map ? { repo: true, want } : {}));
     d.examples = d.examples.map((e, i) => ({ ...e, id: `E${i + 1}` }));
+    if (map) {
+      // What's there now comes from the checked map, never from the model's copy of it.
+      d.existing = map.features.map((f) => ({ id: f.id, text: f.text, status: f.status }));
+      d.askNext = !want;
+      d.verified = this.state.survey?.verified !== false;
+    }
     this.write("intent/intent-draft.json", j(d));
     this.write("intent/answers.md", renderIntentAnswers(d, this.relDir()));
     this.state.phase = "intent_answer";
@@ -514,6 +546,14 @@ export class PlanRun {
     if (errors.length) throw new Error(`The intent file isn't finished:\n${errors.map((e) => `- ${e}`).join("\n")}`);
     const files = writeIntentFiles(d, answers, this.sentences(), (this.deps.today ?? today)());
     this.write("plan/INTENT.md", files.intent);
+    const wrong = wrongFeatures(answers);
+    const map = this.repoMap();
+    if (map && wrong.length) {
+      // A line the person says is not right is not built as far as the plan knows.
+      for (const f of map.features) if (wrong.some((w) => w.id === f.id)) f.status = "unknown";
+      this.write("plan/REPO_MAP.json", j(map));
+      this.write("plan/REPO_MAP.md", renderRepoMap(map, { verified: this.state.survey?.verified !== false, notRight: Object.fromEntries(wrong.map((w) => [w.id, w.text])) }));
+    }
     this.write("plan/EXAMPLES.md", files.examples);
     this.write("intent/answers.json", j(answers));
     this.state.phase = "draft";
@@ -597,6 +637,7 @@ export class PlanRun {
     const templates = ["SPEC.md.tmpl", "BUILD_STEPS.md.tmpl", "AGENTS.md.tmpl", "DECISIONS.md.tmpl"]
       .map((t) => `### ${t}\n\n${loadTemplateFile(t)}`)
       .join("\n\n");
+    const map = this.repoMap();
     const intentParts = [
       this.exists("plan/INTENT.md") ? `## INTENT.md (confirmed by the person)\n\n${this.read("plan/INTENT.md")}` : "",
       this.exists("plan/EXAMPLES.md") ? `## EXAMPLES.md (confirmed by the person)\n\n${this.read("plan/EXAMPLES.md")}` : "",
@@ -611,9 +652,12 @@ export class PlanRun {
       `## Catalog questions (answer every one)\n${questions.map((q) => `- ${q.id}: ${q.question}`).join("\n")}`,
       ...(asked.length ? [renderRequirements(asked)] : []),
       `## Templates\n\n${templates}`,
+      ...(map ? [`## REPO_MAP.md (what the repo already has; plan only new work)\n\n${this.read("plan/REPO_MAP.md")}`, repoPlanRules(map)] : []),
       importing
         ? `## Repo files\n${this.state.source.tree.slice(0, 600).join("\n")}\n\n## Existing plan files\n\n${Object.entries(existing).map(([k, v]) => `===== FILE: ${k} =====\n${v}`).join("\n\n")}`
-        : `## ${this.state.source.kind === "repo" ? "The repo" : "The idea"}\n\n${this.read("input/source.txt")}`,
+        : map
+          ? `## Repo files\n${this.state.source.tree.slice(0, 600).join("\n")}`
+          : `## ${this.state.source.kind === "repo" ? "The repo" : "The idea"}\n\n${this.read("input/source.txt")}`,
     ].join("\n\n");
     type Draft = { spec_md: string; build_steps_md: string; agents_md: string; decisions_md: string; catalog: { id: string; status: string; answer?: string; where?: string }[]; interpretations?: { where: string; note: string }[] };
     const name: PromptName = importing ? "import" : "draft";
@@ -628,7 +672,7 @@ export class PlanRun {
         if (missing.length) errs.push(`These catalog questions have no entry: ${missing.join(", ")}.`);
       }
       if (!errs.length) {
-        const slots = lintPlanFiles(toFiles(d), { repoTree: this.state.source.tree }).filter((f) => f.rule === "slot");
+        const slots = lintPlanFiles(toFiles(d), this.lintOptions()).filter((f) => f.rule === "slot");
         errs.push(...slots.map((f) => `${f.where}: ${f.text}`));
       }
       if (intake?.decisions.length && typeof d?.decisions_md === "string") {
@@ -678,7 +722,7 @@ export class PlanRun {
     };
     this.write(`${this.roundDir()}/draft-catalog.json`, j(d.catalog.map((c) => ({ ...c, ...about(c.id) }))));
     const items: Omit<Item, "id">[] = d.catalog
-      .filter((c) => c.status !== "answered")
+      .filter((c) => c.status !== "answered" && c.status !== "answered_by_repo")
       .map((c) => {
         const a = asked.find((x) => x.q.id === c.id);
         const decision = a?.pick && (answerText(a.q, a.pick) ?? (c.answer?.trim() ? `${a.q.name}: ${c.answer.trim()}` : undefined));
@@ -963,7 +1007,7 @@ export class PlanRun {
     this.write("final/CLAUDE.md", "@AGENTS.md\n");
     this.write(
       "final/PROGRESS.md",
-      `# Progress\n\n| Step | Title | Status | Commit | Check run |\n|---|---|---|---|---|\n${steps.map((s) => `| ${s.n} | ${s.title} | not started | | |`).join("\n")}\n\n## Blocked\n\nNone.\n`,
+      `# Progress\n\n| Step | Title | Status | Commit | Check run |\n|---|---|---|---|---|\n${steps.map((s) => `| ${s.n} | ${s.title} | not started | | |`).join("\n")}\n\n## Blocked\n\nNone.\n${alreadyBuilt(this.repoMap())}`,
     );
     this.write("final/onplan-record.json", j({ ...this.state.record, buildTypes: this.state.source.buildTypes, finishedAt: new Date().toISOString(), rounds: this.state.rounds, result: phase }));
     // Hold the end state until generalize finishes, so a manual generalize answer resumes it.
@@ -1072,6 +1116,29 @@ export function buildClients(cfg: PlanConfig, manualDir: string, env: NodeJS.Pro
     } else throw new Error(`Model "${m.id}" has api "${m.api}"; fake clients are passed in by tests`);
   }
   return out;
+}
+
+/** The baseline Step 1 a repo plan must start with (DEC-104), with the repo's own test command when it has one. */
+export function repoPlanRules(map: RepoMap): string {
+  const test = map.commands.test?.command;
+  return [
+    "## This plan is for an existing repo",
+    "",
+    "- SPEC.md has a `## What exists` section that lists every F id from REPO_MAP.md with its text.",
+    "- Plan only new work. A step that builds on an F item names its F id on its Goal or Do line. Never schedule a step that rebuilds an F item marked works.",
+    "- On a Files line, mark a path `(new)` only when it is not in the repo files below.",
+    test
+      ? `- Step 1 is titled "Baseline: the existing tests pass". Its Files line is \`PROGRESS.md\` only, and its Check is \`${test}\`. It changes no code.`
+      : '- Step 1 is titled "Add a test command". It adds one smoke test and the command that runs it, and that command is its Check.',
+    "- Take the AGENTS.md Commands from REPO_MAP.md's Commands. Where it says unknown, write unknown.",
+    '- A catalog question that REPO_MAP.md answers gets status "answered_by_repo", with the answer and the evidence path in "where".',
+  ].join("\n");
+}
+
+/** PROGRESS.md's Already built list for a repo plan. It is not the Steps table, so nothing in it ticks a milestone. */
+export function alreadyBuilt(map: RepoMap | undefined): string {
+  if (!map?.features.length) return "";
+  return `\n## Already built\n\nRead from the repo before planning (REPO_MAP.md).\n\n${map.features.map((f) => `- ${f.id}: ${f.text}${f.status === "works" ? "" : ` (${f.status})`}`).join("\n")}\n`;
 }
 
 function toFiles(d: { spec_md: string; build_steps_md: string; agents_md: string; decisions_md: string }): PlanFiles {

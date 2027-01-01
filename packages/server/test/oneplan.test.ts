@@ -46,19 +46,20 @@ const STEPS = `# Build steps
 `;
 const DECISIONS = `# Decisions\n\n- **DEC-01** Pin typescript 5.7.2. Why: newest stable.\n`;
 
-async function runWithFinal(steps = STEPS) {
+async function runWithFinal(steps = STEPS, extra: Record<string, string> = {}, spec = SPEC) {
   const db = await openPglite(); dbs.push(db); await migrate(db);
   const hub = new Hub(db);
   const { team } = await hub.createTeam("One plan", "acme/one");
   const store = await createDbStore(hub.db, team.id);
   store.write("state.json", JSON.stringify({ phase: "done", source: { kind: "idea", path: "idea", buildTypes: ["cli"], tree: [] }, round: 1, rounds: [] }));
-  store.write("final/SPEC.md", SPEC);
+  store.write("final/SPEC.md", spec);
   store.write("final/BUILD_STEPS.md", steps);
   store.write("final/AGENTS.md", "# demo\n\n## Commands\n- Test: `npm test`\n");
   store.write("final/DECISIONS.md", DECISIONS);
   store.write("final/CLAUDE.md", "@AGENTS.md\n");
   store.write("final/PROGRESS.md", "# Progress\n");
   store.write("final/onplan-record.json", "{}");
+  for (const [k, v] of Object.entries(extra)) store.write(`final/${k}`, v);
   await store.flush();
   await saveRunMeta(hub.db, team.id, store.runId, { phase: "done", round: 1, spentUsd: 0 });
   return { hub, team, runId: store.runId };
@@ -125,4 +126,17 @@ test("the lock PR adds the stop hook files by default and omits them when the bo
   await lockPlanRun(hub, team.id, gh, { stopHook: false });
   assert.equal(writes[1][".claude/hooks/onplan-stop.mjs"], undefined);
   assert.equal(writes[1][".claude/settings.json"], undefined);
+});
+
+test("a repo plan's lock PR has REPO_MAP.md, and its baseline step locks like any other", async () => {
+  const spec = SPEC.replace("## Requirements", "## What exists\n- F1: Counts the words in text.\n\n## Requirements");
+  const steps = STEPS.replace("# Build steps\n", "# Build steps\n\n## Step 1: Baseline: the existing tests pass\n- **Goal:** the repo's own tests pass before anything changes.\n- **Covers:** none\n- **Decisions:** none\n- **Files:** `PROGRESS.md`\n- **Interfaces:** None: nothing later uses this step's output.\n- **Do:** run the tests.\n- **Check:** `npm test` passes\n- **Tests:** the existing tests\n- **Safe to repeat:** yes\n- **Needs a person:** none\n").replace("## Step 1: Count words", "## Step 2: Count words");
+  const map = "# Repo map\n\n## What's there now\n\n- **F1** [works] Counts the words in text (`src/count.js`; tests: `test/count.test.js`)\n";
+  const { hub, team } = await runWithFinal(steps, { "REPO_MAP.md": map, "PROGRESS.md": "# Progress\n\n## Already built\n\n- F1: Counts the words in text\n" }, spec);
+  const writes: Record<string, string | null>[] = [];
+  const gh = { async proposeFilesPr(_r: string, _b: string, files: Record<string, string | null>) { writes.push(files); return "https://github.com/acme/one/pull/1"; } } as unknown as GithubApi;
+  await lockPlanRun(hub, team.id, gh);
+  assert.equal(writes[0]["REPO_MAP.md"], map);
+  assert.match(String(writes[0]["PROGRESS.md"]), /## Already built/);
+  assert.match(String(writes[0]["BUILD.md"]), /\*\*M1\*\* Baseline: the existing tests pass[\s\S]*check: `npm test`[\s\S]*\*\*M2\*\* Count words/);
 });
