@@ -12,6 +12,8 @@ export interface PlanConfig {
   generalizer: string;
   /** False skips that step: it only feeds onplan's own catalog, so the person's AI isn't asked to do it. */
   generalize?: boolean;
+  /** Checks a game or app plan is complete against its checklist (DEC-110); the drafter when unset. It never wrote the plan: each call starts fresh. */
+  planChecker?: string;
   /** Each outlines the build separately; two or more, from different companies, is the point. */
   outliners: string[];
   models: ModelSpec[];
@@ -50,7 +52,7 @@ export function loadConfig(file?: string): PlanConfig {
 
 export function validateConfig(cfg: PlanConfig): void {
   const ids = new Set(cfg.models.map((m) => m.id));
-  for (const role of [cfg.drafter, cfg.sorter, cfg.reviser, cfg.generalizer, ...cfg.outliners]) {
+  for (const role of [cfg.drafter, cfg.sorter, cfg.reviser, cfg.generalizer, ...(cfg.planChecker ? [cfg.planChecker] : []), ...cfg.outliners]) {
     if (!ids.has(role)) throw new Error(`Config names model "${role}" but "models" has no entry with that id`);
   }
   if (!cfg.outliners.length) throw new Error("Config needs at least one outliner");

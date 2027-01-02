@@ -11,7 +11,7 @@ import { emptyIntake } from "../src/intake.js";
 import { choiceAudience, isOpen, resolveBuilder, type Choice } from "../src/choices.js";
 import { isBuilderText, itemAudience } from "../src/audience.js";
 import { itemAudience as fromIndex } from "../src/index.js";
-import { AGENTS, DECISIONS, SPEC, STEPS, fence, outline } from "./fixtures.js";
+import { AGENTS, DECISIONS, SPEC, STEPS, fence, outline, withTaste, fakePlanCheck } from "./fixtures.js";
 
 const IDEA = "A tiny habit tracker web page for me: add a habit, tick it off each day and see my streak.";
 const config: PlanConfig = {
@@ -32,12 +32,13 @@ const USER: [string, string, string][] = [
   ["Is there a limit on habits?", "other", "50 habits."], ["In which order are habits listed?", "other", "Oldest first."], ["Who can see your habits?", "security", "Only you, on this device."],
 ];
 
-function brain(calls: CallRequest[], guesses: (round: number, id: string) => object[], opts: { label?: boolean } = {}) {
+function brain(calls: CallRequest[], guesses: (round: number, id: string) => object[], opts: { label?: boolean; plancheck?: (user: string, n: number) => object } = {}) {
+  let checks = 0;
   return (id: string) => (req: CallRequest): string => {
     calls.push(req);
     const tag = /^\[onplan:(\w+)\]/.exec(req.system)?.[1];
     const round = Number(/^r(\d+)/.exec(req.callId)?.[1]);
-    if (tag === "intent") return fence({ playback: { for_whom: "You", problem: "Keeping habits", flows: ["Tick a habit"], out_of_scope: [], assumptions: ["a", "b", "c"] }, examples: [1, 2, 3].map((n) => ({ id: `E${n}`, flow: "Tick a habit", kind: "normal", given: `day ${n}`, then: `streak ${n}` })) });
+    if (tag === "intent") return fence({ playback: { for_whom: "You", problem: "Keeping habits", flows: ["Tick a habit"], out_of_scope: [], assumptions: ["a", "b", "c"] }, examples: [1, 2, 3].map((n) => ({ id: `E${n}`, flow: "Tick a habit", kind: "normal", given: `day ${n}`, then: `streak ${n}` })), ...withTaste(req.user) });
     if (tag === "preview") return fence({ previews: [1, 2, 3].map((n) => ({ example: `E${n}`, output: `streak ${n}` })), screens: [{ id: "SCR1", name: "Habits", examples: ["E1"], layout: { type: "list", label: "Habits" } }] });
     if (tag === "draft") return fence({ spec_md: SPEC, build_steps_md: STEPS, agents_md: AGENTS, decisions_md: DECISIONS, catalog: [...req.user.matchAll(/^- ([a-z_.0-9]+): /gm)].map((m) => ({ id: m[1], status: "answered", answer: "x", where: "LOOK.md" })) });
     if (tag === "sort") {
@@ -52,9 +53,11 @@ function brain(calls: CallRequest[], guesses: (round: number, id: string) => obj
       });
       return fence({ choices: [...own, ...rest] });
     }
-    if (tag === "revise") return fence({ patches: [], spec_md: SPEC, build_steps_md: STEPS, agents_md: AGENTS, changes: [] });
+    // With a plan checker in the test, revise leaves a mark so each version of the plan is a new one to check.
+    if (tag === "revise") return fence(opts.plancheck ? { spec_md: `${SPEC}\nRevised in round ${round}.\n`, build_steps_md: STEPS, agents_md: AGENTS, changes: [] } : { patches: [], spec_md: SPEC, build_steps_md: STEPS, agents_md: AGENTS, changes: [] });
     if (tag === "outline") return fence({ ...(outline(id, guesses(round, id) as never) as object), examples: [1, 2, 3].map((n) => ({ id: `E${n}`, satisfied: true })) });
     if (tag === "generalize") return fence({ additions: [] });
+    if (tag === "plancheck") return fence(opts.plancheck ? opts.plancheck(req.user, ++checks) : fakePlanCheck(req.user));
     throw new Error(`unexpected prompt ${tag}`);
   };
 }
@@ -93,6 +96,10 @@ test("the habit tracker asks about 15 questions at most, none about tests, fakes
   assert.equal(calls.filter((c) => c.callId.startsWith("r3-")).length, 0, "building details alone don't start another round");
   assert.deepEqual(run.state.exit?.leftovers, []);
   assert.match(run.state.exit!.reason, /No questions were left for you/);
+  // DEC-110: a new app asks its taste calls up front, and the draft is held to the whole app checklist.
+  assert.match(calls.find((c) => c.system.startsWith("[onplan:intent]"))!.user, /## The person's calls to ask up front\n[\s\S]*- Look and feel/);
+  assert.match(calls.find((c) => c.system.startsWith("[onplan:draft]"))!.user, /## What every app plan covers\n[\s\S]*- \*\*Empty, loading and error states:\*\*/);
+  assert.match(read("final/INTENT.md"), /## The person's calls\n[\s\S]*- T1: What tone should the words have\? Short and plain\. \(suggested by onplan, taken by the person\)/);
 });
 
 test("a sorter that gives no labels still doesn't pass building details to the person", async () => {
@@ -194,4 +201,36 @@ test("the run's spend is saved after every call, not only when a step ends", asy
   fs.writeFileSync(path.join(dir, "intent/answers.md"), fs.readFileSync(path.join(dir, "intent/answers.md"), "utf8").replace(/^Answer:[ \t]*$/gm, "Answer: ok"));
   await run.apply(); // draft, then sort, in one step
   assert.deepEqual(seen, [0, 1, 2]);
+});
+
+test("the plan checker's gaps go back into the loop, and the plan finishes only once a check of its final version passes (DEC-110)", async () => {
+  const calls: CallRequest[] = [];
+  // The first check finds the sound missing; every later one finds the plan complete.
+  const gap = (user: string, n: number) => {
+    const all = fakePlanCheck(user);
+    if (n > 1) return all;
+    return { ...all, topics: all.topics.map((x) => (x.heading === "Words and tone" ? { heading: x.heading, verdict: "missing", gap: "No tone is given for the streak messages.", fill: "person", question: "How should the streak messages sound?", suggested: "Warm and short." } : x)) };
+  };
+  const b = brain(calls, () => [], { plancheck: gap });
+  const { r, read } = await plan(b);
+  assert.equal(r.phase, "done", r.message);
+  const checks = calls.filter((c) => c.system.startsWith("[onplan:plancheck]"));
+  assert.ok(checks.length >= 2, "checked once with the gap and again after it was filled");
+  assert.match(checks[0].user, /## The app checklist\n/);
+  assert.match(checks[0].user, /===== FILE: SPEC\.md =====/);
+  assert.match(read("rounds/01/items.json"), /Plan check: Words and tone: Missing: No tone is given for the streak messages\. This is the person's call: How should the streak messages sound\? \(suggested: Warm and short\.\)/);
+  assert.match(read("final/PLAN_CHECK.md"), /found every topic complete/);
+  assert.equal(JSON.parse(read("final/onplan-record.json")).planCheck.passed, true);
+});
+
+test("a plan the checker never passes finishes with its gaps left for the person and a record that stops the lock", async () => {
+  const calls: CallRequest[] = [];
+  const never = (user: string) => ({ ...fakePlanCheck(user), milestones: { verdict: "thin", gap: "Step 1 has no style samples for the person to pick from." } });
+  const { r, read } = await plan(brain(calls, () => [], { plancheck: never }));
+  assert.equal(r.phase, "stopped", r.message);
+  const rec = JSON.parse(read("final/onplan-record.json"));
+  assert.equal(rec.planCheck.passed, false);
+  assert.deepEqual(rec.planCheck.gaps, ["Plan check: milestones: The milestones aren't complete: Step 1 has no style samples for the person to pick from."]);
+  assert.match(read("final/LEFTOVERS.md"), /Step 1 has no style samples/);
+  assert.match(read("final/PLAN_CHECK.md"), /found gaps/);
 });

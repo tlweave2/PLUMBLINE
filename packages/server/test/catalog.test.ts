@@ -40,7 +40,7 @@ async function todoAppExample(reqs: Requirements) {
   let drafted: { id: string; status: string; answer?: string }[] = [];
   const answer = (req: CallRequest): string => {
     const tag = /^\[onplan:(\w+)\]/.exec(req.system)?.[1];
-    if (tag === "intent") return JSON.stringify({ playback: { for_whom: "People with errands", problem: "Forgetting things", flows: ["Add a task"], out_of_scope: ["Sharing"], assumptions: ["One list", "Web only", "Email sign-in"] }, examples: [1, 2, 3].map((n) => ({ id: `E${n}`, flow: "Add a task", kind: n === 3 ? "error" : "normal", given: `task ${n}`, then: `shows ${n}` })) });
+    if (tag === "intent") return JSON.stringify({ playback: { for_whom: "People with errands", problem: "Forgetting things", flows: ["Add a task"], out_of_scope: ["Sharing"], assumptions: ["One list", "Web only", "Email sign-in"] }, examples: [1, 2, 3].map((n) => ({ id: `E${n}`, flow: "Add a task", kind: n === 3 ? "error" : "normal", given: `task ${n}`, then: `shows ${n}` })), ...(/## The person's calls to ask up front/.test(req.user) ? { taste: [1, 2, 3, 4].map((n) => ({ question: `Call ${n}?`, suggested: `Answer ${n}.`, why: "It fits." })) } : {}) });
     if (tag !== "draft") throw new Error(`stop at ${tag}`);
     const must = req.user.split("## Requirement questions")[1].split("## More requirement questions")[0];
     drafted = [...must.matchAll(/^- ([a-z_.0-9]+): (.*)$/gm)].map(([, id, text]) => {

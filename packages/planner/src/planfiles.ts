@@ -1,7 +1,9 @@
 /** Read the parts of SPEC.md and BUILD_STEPS.md that the checks need. Format: templates/agent-files/files/*.tmpl. */
 
 export const STEP_FIELDS = ["Goal", "Covers", "Decisions", "Files", "Interfaces", "Do", "Check", "Tests", "Safe to repeat", "Needs a person"] as const;
-export type StepField = (typeof STEP_FIELDS)[number];
+/** The line a step of a web, mobile or game build has on top: what must work in the running app, checked in a real browser. */
+export const APP_FIELD = "Done in the app";
+export type StepField = (typeof STEP_FIELDS)[number] | typeof APP_FIELD;
 
 export interface Step {
   n: number;
@@ -56,7 +58,7 @@ export function parseSteps(buildSteps: string): Step[] {
     const fields: Step["fields"] = {};
     for (const line of part.split("\n").slice(1)) {
       const m = /^-\s+\*\*([^*:]+):\*\*\s*(.*)$/.exec(line.trim());
-      if (m && (STEP_FIELDS as readonly string[]).includes(m[1].trim())) fields[m[1].trim() as StepField] = m[2].trim();
+      if (m && ([...STEP_FIELDS, APP_FIELD] as readonly string[]).includes(m[1].trim())) fields[m[1].trim() as StepField] = m[2].trim();
       else if (m === null && line.startsWith("  ") && Object.keys(fields).length) {
         // continuation line of the previous field (indented sub-bullets on Interfaces)
         const last = Object.keys(fields).pop() as StepField;

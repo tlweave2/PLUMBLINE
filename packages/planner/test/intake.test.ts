@@ -11,7 +11,7 @@ import { normaliseIntake, renderIntake, parseIntake } from "../src/intake.js";
 import { validateScreens, validateLayout, renderLayoutHtml, renderLayoutAscii } from "../src/layout.js";
 import { renderAnswers, parseAnswers, validateChoices } from "../src/choices.js";
 import { main, parseArgs } from "../src/cli.js";
-import { AGENTS, DECISIONS, SPEC, STEPS, fence, outline } from "./fixtures.js";
+import { AGENTS, DECISIONS, SPEC, STEPS, fence, outline, withTaste, fakePlanCheck } from "./fixtures.js";
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "onplan-intake-"));
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
@@ -42,7 +42,7 @@ function brain(calls: CallRequest[], opts: { screens?: boolean; sortMode?: "pers
     if (tag === "look") return fence({ look_md: "# Look\n\n- Layout: one column\n- Colours: #112233 background, #fafafa text\n- [NOT PINNED: spacing]" });
     if (tag === "intent") {
       const flow = "Count the words in a file";
-      return fence({ playback: { for_whom: "Writers", problem: "Knowing a file's length", flows: [flow], out_of_scope: ["Counting lines"], assumptions: ["Words split on whitespace", "Output goes to stdout", "Files are UTF-8"] }, examples: [1, 2, 3].map((n) => ({ id: `E${n}`, flow, kind: n === 3 ? "error" : "normal", given: `file ${n}`, then: `words: ${n}` })) });
+      return fence({ playback: { for_whom: "Writers", problem: "Knowing a file's length", flows: [flow], out_of_scope: ["Counting lines"], assumptions: ["Words split on whitespace", "Output goes to stdout", "Files are UTF-8"] }, examples: [1, 2, 3].map((n) => ({ id: `E${n}`, flow, kind: n === 3 ? "error" : "normal", given: `file ${n}`, then: `words: ${n}` })), ...withTaste(req.user) });
     }
     if (tag === "preview") return fence({ previews: [1, 2, 3].map((n) => ({ example: `E${n}`, output: `words: ${n}` })), ...(opts.screens === false ? {} : { screens: [SCREEN] }) });
     if (tag === "draft" || tag === "import") {
@@ -76,6 +76,7 @@ function brain(calls: CallRequest[], opts: { screens?: boolean; sortMode?: "pers
       return fence(o);
     }
     if (tag === "generalize") return fence({ additions: [] });
+    if (tag === "plancheck") return fence(fakePlanCheck(req.user));
     throw new Error(`unexpected ${tag} ${round}`);
   };
 }

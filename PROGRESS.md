@@ -232,3 +232,9 @@ Branch `claude/stop-hook-progress`, on top of `claude/cut-to-core`. Tests: `npm 
 ## Plans end in a launch (2027-01-02, DEC-109)
 
 Branch `claude/launch-step`, on top of `claude/stop-hook-progress`.
+
+## Plan, build and check framework (2027-01-02, DEC-110)
+
+Branch `claude/checker-framework`, from main after PRs 34 to 36. New: `packages/planner/src/coverage.ts` (core list and packs), `plancheck.ts` and `prompts/plancheck.v1.md`, `packs/game.reference.md`, `intent.v5.md` and `draft.v5.md`, `templates/agent-files/files/onplan-checker.md.tmpl`; the Stop hook's checker gate and one-shot mode; lock adds the checker agent, `.mcp.json` and PLAN_CHECK.md, and refuses a plan whose final plan check failed; the Check page shows "Your calls". Tests: `npm test` (core 135, mcp 29, planner 99 with 1 skipped, server 139), `npm run build:web`, `npm run e2e` (ALL PASSED and OWN AI PASSED). `npm run e2e:browser` not run locally (no Playwright browser here); CI runs it. The checker agent and Playwright MCP weren't run against a real browser here either; the first real run is the castle game.
+- **Choices made where the plan left room (please confirm):** the pack is picked from build types, game first; a plan checker gap becomes an item like a lint finding, so the sorter decides whose it is; 2 more rounds than maxRounds for plan check gaps; one set of checker pass marks per plan (SPEC.md can't yet raise them milestone by milestone, which the castle plan asks for); the Stop hook counts failed reports by commit; Playwright MCP pinned to 0.0.88, headless and isolated.
+

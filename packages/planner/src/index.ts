@@ -19,5 +19,7 @@ export * from "./intake.js";
 export * from "./layout.js";
 export * from "./images.js";
 export * from "./intent.js";
+export * from "./coverage.js";
+export * from "./plancheck.js";
 export * from "./engine.js";
 export * from "./maintain.js";

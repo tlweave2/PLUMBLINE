@@ -32,6 +32,23 @@ export function Check({ action, draft }: { action: string; draft: any }) {
             <p><textarea id="intent_N1_text" name="intent_N1_text" rows={3} required /></p>
           </div>
         ) : null}
+        {draft.taste?.length ? (
+          <div className="card">
+            <h3>Your calls</h3>
+            <p className="mute">These settle the look and feel up front, so you don't have to steer the plan later. Each one is set to the answer onplan suggests; change any you'd do differently.</p>
+            {draft.taste.map((t: any) => (
+              <div key={t.id}>
+                <p><b><Text>{t.question}</Text></b><br /><Text>{t.suggested}</Text><br /><span className="mute"><Text>{t.why}</Text></span></p>
+                <input type="hidden" name={`intent_${t.id}_ok`} value="1" />
+                <details>
+                  <summary>Change this<span className="sr">: {t.question}</span></summary>
+                  {(t.options ?? []).length ? <p className="mute">Other answers: <Text>{t.options.join("; ")}</Text></p> : null}
+                  <p><label>Your answer<br /><textarea name={`intent_${t.id}_text`} rows={2} /></label></p>
+                </details>
+              </div>
+            ))}
+          </div>
+        ) : null}
         {draft.existing ? (
           <div className="card">
             <h3>What's there now</h3>
