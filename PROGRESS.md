@@ -224,3 +224,7 @@ None.
 ## Cut back to the core (2027-01-02, DEC-107)
 
 Branch `claude/cut-to-core`. Tests: `npm test` (core 135, mcp 29, planner 90 with 1 skipped, server 125; tests of removed features removed with them), `npm run build:web`, `npm run e2e` (ALL PASSED and OWN AI PASSED, 207 checks). `npm run e2e:browser` was updated for the removed pages but not run locally (no Playwright browser here); CI runs it.
+
+## Stop hook follows PROGRESS.md (2027-01-02, DEC-108)
+
+Branch `claude/stop-hook-progress`, on top of `claude/cut-to-core`. Tests: `npm test` (core 135, mcp 29, planner 90 with 1 skipped, server 129), `npm run build:web`, `npm run e2e` (ALL PASSED and OWN AI PASSED).

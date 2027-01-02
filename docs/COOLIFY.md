@@ -90,3 +90,4 @@ These are not server variables; the `plan-check` and `milestone-checks` workflow
 | `GITHUB_SHA` | GitHub Actions | Set automatically |
 | `ONPLAN_STOP_TIMEOUT_MS` | stop hook env | Override the 9 minute check timeout in milliseconds (tests only) |
 | `ONPLAN_STOP_HOOK` | stop hook env | Set to `off` to turn off the Stop hook |
+| `ONPLAN_STOP_EARLIER` | stop hook env | Set to `off` so the Stop hook skips re-running the checks of milestones already merged |

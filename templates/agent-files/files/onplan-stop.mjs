@@ -44,15 +44,36 @@ export function checkCommand(check) {
   return m ? m[1].trim() : t;
 }
 
-export function pickMilestone(milestones, opts) {
-  const current = (opts.currentMilestone ?? "").trim();
-  if (/^M\d+$/.test(current) && milestones.some((m) => m.id === current)) return milestones.find((m) => m.id === current);
-  const bm = /(?:^|[^a-z0-9])m(\d+)(?![0-9])/i.exec(opts.branch ?? "");
-  if (bm) {
-    const id = `M${bm[1]}`;
-    if (milestones.some((m) => m.id === id)) return milestones.find((m) => m.id === id);
+/** Steps PROGRESS.md shows as done, as milestone ids (step 2 is M2), read the same way as the CI milestone checks. */
+export function progressDone(md) {
+  const done = new Set();
+  let status = -1;
+  for (const l of String(md ?? "").split(/\r?\n/)) {
+    const cells = l.split("|");
+    if (/^\|\s*Step\s*\|/i.test(l)) status = cells.findIndex((c) => /^\s*status\s*$/i.test(c));
+    const n = /^\|\s*(?:Step\s+)?(\d+)\b/i.exec(l)?.[1];
+    if (n && status > 0 && /^\W*(done|completed?|passed)\b/i.test(cells[status] ?? "")) done.add(`M${n}`);
   }
-  return milestones.find((m) => !m.done && isRunnableCheck(m.check));
+  return done;
+}
+
+/**
+ * The milestone this work is for. `merged` holds the milestones already done on the default branch:
+ * a .onplan/current-milestone or branch name that points at one of those is left over from earlier
+ * work, so the first milestone not done there is picked instead.
+ */
+export function pickMilestone(milestones, opts) {
+  const merged = opts.merged ?? new Set();
+  const open = (m) => !m.done && !merged.has(m.id);
+  const named = (id) => {
+    const m = milestones.find((x) => x.id === id);
+    return m && open(m) ? m : undefined;
+  };
+  const current = (opts.currentMilestone ?? "").trim();
+  if (/^M\d+$/.test(current) && named(current)) return named(current);
+  const bm = /(?:^|[^a-z0-9])m(\d+)(?![0-9])/i.exec(opts.branch ?? "");
+  if (bm && named(`M${bm[1]}`)) return named(`M${bm[1]}`);
+  return milestones.find((m) => open(m) && isRunnableCheck(m.check));
 }
 
 function git(cwd, args) {
@@ -77,6 +98,30 @@ function nothingChanged(cwd) {
   if (mb.status !== 0 || !mb.stdout.trim()) return false;
   const ahead = git(cwd, ["rev-list", "--count", `${mb.stdout.trim()}..HEAD`]);
   return ahead.status === 0 && Number(ahead.stdout.trim()) === 0;
+}
+
+/**
+ * PROGRESS.md as the default branch has it, so work merged earlier counts as done. Working on the
+ * default branch itself, only what has been pushed counts, so a step just marked done is still checked.
+ */
+function mergedDone(cwd, branch) {
+  const base = defaultBranch(cwd);
+  if (!base) return new Set();
+  let ref = base;
+  if (branch === base) {
+    const up = git(cwd, ["rev-parse", "--abbrev-ref", "@{upstream}"]);
+    if (up.status !== 0 || !up.stdout.trim()) return new Set();
+    ref = up.stdout.trim();
+  }
+  const r = git(cwd, ["show", `${ref}:PROGRESS.md`]);
+  return r.status === 0 ? progressDone(r.stdout) : new Set();
+}
+
+function runCheck(command, cwd, timeoutMs) {
+  const r = spawnSync(command, { shell: true, cwd, timeout: timeoutMs, encoding: "utf8", maxBuffer: 20 * 1024 * 1024, env: process.env });
+  let output = `${r.stdout ?? ""}${r.stderr ?? ""}`;
+  if (r.error) output += `${output ? "\n" : ""}${r.error.code === "ETIMEDOUT" ? `timed out after ${timeoutMs} ms` : r.error.message}`;
+  return { passed: r.status === 0 && !r.error, tail: output.slice(-2000) };
 }
 
 function readState(file) {
@@ -128,7 +173,11 @@ export async function main(argv = process.argv.slice(2)) {
   try { current = fs.readFileSync(path.join(cwd, ".onplan", "current-milestone"), "utf8").trim(); } catch {}
   const branchRes = git(cwd, ["rev-parse", "--abbrev-ref", "HEAD"]);
   const branch = branchRes.status === 0 ? branchRes.stdout.trim() : "";
-  const m = pickMilestone(milestones, { currentMilestone: current, branch });
+  const merged = mergedDone(cwd, branch);
+  const m = pickMilestone(milestones, { currentMilestone: current, branch, merged });
+  if (/^M\d+$/.test(current) && m && current !== m.id && merged.has(current)) {
+    process.stderr.write(`onplan: .onplan/current-milestone says ${current}, which is already done; checking ${m.id} instead.\n`);
+  }
   if (!m) {
     process.stderr.write("onplan: no open milestone with a runnable check in BUILD.md; stop hook skipped.\n");
     return 0;
@@ -144,11 +193,27 @@ export async function main(argv = process.argv.slice(2)) {
   }
 
   const timeoutMs = Number(process.env.ONPLAN_STOP_TIMEOUT_MS) > 0 ? Number(process.env.ONPLAN_STOP_TIMEOUT_MS) : 9 * 60_000;
-  const r = spawnSync(command, { shell: true, cwd, timeout: timeoutMs, encoding: "utf8", maxBuffer: 20 * 1024 * 1024, env: process.env });
-  let output = `${r.stdout ?? ""}${r.stderr ?? ""}`;
-  if (r.error) output += `${output ? "\n" : ""}${r.error.code === "ETIMEDOUT" ? `timed out after ${timeoutMs} ms` : r.error.message}`;
-  const passed = r.status === 0 && !r.error;
-  const tail = output.slice(-2000);
+  let { passed, tail } = runCheck(command, cwd, timeoutMs);
+  let failed = m;
+  let failedCommand = command;
+  // Milestones already merged must keep passing: work on this one can break them.
+  if (passed && process.env.ONPLAN_STOP_EARLIER !== "off") {
+    const seen = new Set([command]);
+    for (const e of milestones) {
+      if (!merged.has(e.id) || e.id === m.id || !isRunnableCheck(e.check)) continue;
+      const cmd = checkCommand(e.check);
+      if (!cmd || /^https?:\/\//i.test(cmd) || seen.has(cmd)) continue;
+      seen.add(cmd);
+      const r = runCheck(cmd, cwd, timeoutMs);
+      if (!r.passed) {
+        passed = false;
+        tail = r.tail;
+        failed = e;
+        failedCommand = cmd;
+        break;
+      }
+    }
+  }
   const sessionId = String(input.session_id ?? "default");
   const statePath = path.join(cwd, ".onplan", "stop-hook-state.json");
 
@@ -157,7 +222,7 @@ export async function main(argv = process.argv.slice(2)) {
     await report(m.id, command, true, tail);
     return 0;
   }
-  await report(m.id, command, false, tail);
+  await report(failed.id, failedCommand, false, tail);
   const loopCount = Number(input.loop_count ?? 0);
   if (cursor && loopCount >= 3) {
     process.stderr.write(`onplan: the check for ${m.id} still fails after 3 tries; stopping so a person can look.\n`);
@@ -175,7 +240,9 @@ export async function main(argv = process.argv.slice(2)) {
   }
   const hasReporter = !!(process.env.ONPLAN_URL && process.env.ONPLAN_TOKEN);
   const reason = [
-    `The check for ${m.id} (${m.title}) failed: \`${command}\`.`,
+    failed === m
+      ? `The check for ${m.id} (${m.title}) failed: \`${command}\`.`
+      : `${m.id}'s check passes, but ${failed.id} (${failed.title}), which is already done, now fails: \`${failedCommand}\`.`,
     `Last output:\n${tail || "(no output)"}`,
     "Fix it and run the check again. If the plan doesn't settle what's needed, call raise_question instead of guessing." +
       (hasReporter ? "" : " When you have run it again, then call report_check with the result."),
