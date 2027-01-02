@@ -1,7 +1,7 @@
 // One test per bug in docs/LIVE-BUGS.md. Each one failed before its fix.
 import { test, expect } from "@playwright/test";
 import pg from "pg";
-import { BASE, WWW, PASSWORD, uniq, newVisitor, signUp, alertBox, newProject, startProject, createProject, planUntil, reach, expectLogged, serverLog } from "./helpers.mjs";
+import { BASE, WWW, PASSWORD, uniq, newVisitor, signUp, alertBox, newProject, startProject, createProject, planUntil, reach, tokenButton, expectLogged, serverLog } from "./helpers.mjs";
 
 test("bug 1: signing up from the www address ends signed in, on the main address", async ({ page }) => {
   await signUp(page, WWW);
@@ -78,8 +78,9 @@ test("bug 5: creating a project after the session ended says nothing was saved a
 test("bug 6: a project button pressed after the session ended shows a page, not bare text", async ({ page, context }) => {
   await signUp(page);
   await createProject(page);
+  const button = await tokenButton(page);
   await context.clearCookies();
-  await page.getByRole("button", { name: "Create a new agent token" }).click();
+  await button.click();
   await page.waitForURL("**/login**");
   await expect(alertBox(page)).toContainText("Log in");
 });
@@ -169,7 +170,7 @@ test("bug 16: every form post is logged without secrets", async ({ page }) => {
   await createProject(page);
   await expectLogged("route=/api/auth/signup", "-> 303 /dashboard");
   await expectLogged("route=/api/projects", "session=yes", "same_origin=yes", "-> 303 /p/t_");
-  await page.getByRole("button", { name: "Create a new agent token" }).click();
+  await (await tokenButton(page)).click();
   await expectLogged("route=/api/projects/t_", "/rotate");
   const log = serverLog();
   expect(log).not.toMatch(/plm_[\w-]{20}|plm_session|@example\.com/);

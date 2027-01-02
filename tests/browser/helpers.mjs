@@ -53,6 +53,17 @@ export async function createProject(page, name = uniq("Project"), repo) {
   return id;
 }
 
+/** A new project's settings first show its agent token once; reload until the page shows the button that makes a new one. */
+export async function tokenButton(page) {
+  const button = page.getByRole("button", { name: "Create a new agent token" });
+  await expect.poll(async () => {
+    if (await button.count()) return true;
+    await page.reload();
+    return (await button.count()) > 0;
+  }, { timeout: 15_000 }).toBe(true);
+  return button;
+}
+
 const AI_TURN = "Plan with any AI";
 const PERSON_TURN = /^(Is this what you're building\?|Set \d+: .*|A first look|The plan is ready)$/;
 
@@ -63,7 +74,8 @@ export async function answerAsTheAi(page) {
   for (let step = 0; step < 20; step++) {
     await expect(ai.or(person).first()).toBeVisible({ timeout: 30_000 });
     if (!(await ai.count())) return;
-    const prompt = await page.locator("#ai-prompt").innerText();
+    // The prompt sits in a closed <details>, so its text is read without rendering it.
+    const prompt = (await page.locator("#ai-prompt").textContent()) ?? "";
     await page.fill("#result", answerPrompt(prompt, "own"));
     await page.getByRole("button", { name: "Check and continue" }).click();
     await expect(page.locator("#ai-prompt").filter({ hasText: prompt.slice(0, 200) })).toHaveCount(0, { timeout: 30_000 });
