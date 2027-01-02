@@ -234,3 +234,41 @@ test("a plan the checker never passes finishes with its gaps left for the person
   assert.match(read("final/LEFTOVERS.md"), /Step 1 has no style samples/);
   assert.match(read("final/PLAN_CHECK.md"), /found gaps/);
 });
+
+test("onplan learns from a person's own runs without asking, and their next plan starts from it (DEC-111)", async () => {
+  const gapOnce = (user: string, n: number) => {
+    const all = fakePlanCheck(user);
+    return n > 1 ? all : { ...all, topics: all.topics.map((x) => (x.heading === "Empty, loading and error states" ? { heading: x.heading, verdict: "thin", gap: "No wording for a failed save.", fill: "onplan" } : x)) };
+  };
+  const saved: any[] = [];
+  const first = await (async () => {
+    const calls: CallRequest[] = [];
+    const b = brain(calls, () => [], { plancheck: gapOnce });
+    const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "onplan-l-")), "run");
+    const run = PlanRun.start(dir, sourceFromIdea(IDEA, emptyIntake()), { config, clients: Object.fromEntries(config.models.map((m) => [m.id, fakeClient(m, b(m.id))])), today: () => "2027-01-02", lessons: async () => [], onLessons: async (l) => { saved.push(...l); } });
+    let r = await run.run();
+    for (let i = 0; i < 8 && r.phase.endsWith("answer"); i++) {
+      const f = r.files[0];
+      let md = fs.readFileSync(f, "utf8");
+      md = r.phase === "intent_answer" ? md.replace(/(## T2[\s\S]*?)Answer:[ \t]*$/m, "$1Answer: A phone held sideways, and desktop.") : md;
+      fs.writeFileSync(f, md.split(/^## /m).map((s) => s.replace(/^Answer:[ \t]*$/m, `Answer: ${r.phase === "answer" ? (/^\w+ \[person\]/.test(s) ? "1" : "accept") : "ok"}`)).join("## "));
+      r = await run.apply();
+    }
+    return { r, run, dir };
+  })();
+  assert.equal(first.r.phase, "done", first.r.message);
+  assert.deepEqual(saved.map((l) => [l.kind, l.topic, l.text, l.pack, l.at]), [
+    ["taste", "Which devices must it work on?", 'onplan suggested "Any terminal."; they chose "A phone held sideways, and desktop.".', "app", "2027-01-02"],
+    ["cover", "Empty, loading and error states", "No wording for a failed save.", "app", "2027-01-02"],
+  ]);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(first.dir, "final", "LESSONS.json"), "utf8")).length, 2);
+
+  // The next plan reads them: the intent suggests what they chose, and the draft and the plan checker cover the gap from the start.
+  const calls: CallRequest[] = [];
+  const { r } = await plan(brain(calls, () => []), { lessons: async () => saved, onLessons: async () => {} });
+  assert.equal(r.phase, "done", r.message);
+  const intent = calls.find((c) => c.system.startsWith("[onplan:intent]"))!.user;
+  assert.match(intent, /## What this person chose on their earlier plans\n[\s\S]*- Which devices must it work on\? onplan suggested "Any terminal\."; they chose "A phone held sideways, and desktop\."/);
+  assert.match(calls.find((c) => c.system.startsWith("[onplan:draft]"))!.user, /## What this person's earlier plans missed at first\n[\s\S]*- \*\*Empty, loading and error states:\*\* No wording for a failed save\./);
+  assert.match(calls.find((c) => c.system.startsWith("[onplan:plancheck]"))!.user, /No wording for a failed save\./);
+});

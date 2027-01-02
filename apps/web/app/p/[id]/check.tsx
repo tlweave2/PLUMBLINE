@@ -6,7 +6,7 @@ const List = ({ title, items, ordered }: { title: string; items: string[]; order
 
 const KIND: Record<string, string> = { normal: "", error: "when it goes wrong", edge: "an unusual case" };
 
-export function Check({ action, draft }: { action: string; draft: any }) {
+export function Check({ action, draft, learned, forget }: { action: string; draft: any; learned?: any[]; forget?: string }) {
   const p = draft.playback;
   return (
     <>
@@ -82,6 +82,17 @@ export function Check({ action, draft }: { action: string; draft: any }) {
         ))}
         <button>Looks right</button>
       </form>
+      {learned?.length && forget ? (
+        <div className="card">
+          <p className="mute">onplan used {learned.length} thing{learned.length === 1 ? "" : "s"} it learned from your earlier plans: the picks you changed and what those plans missed at first.</p>
+          <details>
+            <summary>See what it learned</summary>
+            <ul>{learned.map((l: any, i: number) => <li key={i}><Text>{l.kind === "cover" ? `${l.topic}: ${l.text}` : l.topic === "playback" ? l.text : `${l.topic} ${l.text}`}</Text></li>)}</ul>
+            <form method="post" action={forget}><button className="secondary">Forget what onplan learned</button></form>
+            <p className="mute">Forgetting applies from your next plan on.</p>
+          </details>
+        </div>
+      ) : null}
     </>
   );
 }

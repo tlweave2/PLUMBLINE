@@ -41,6 +41,7 @@ import { repoDefaultBranch } from "./github.js";
 import { DbStore, createDbStore, activeRun, latestRun, saveRunMeta, type PlanRunRow } from "./runstore.js";
 import { lockPlan, loadPlanSession, savePlanSession } from "./plansession.js";
 import { getUpload, uploadSha } from "./uploads.js";
+import { lessonOwner, readLessons, saveLessons } from "./lessons.js";
 import { OWN_MODEL, isOwnConfig, openTask, ownAiClient, ownAiConfig, saveTask, submitAnswer, type PlanTask, type Submitted } from "./ownai.js";
 
 const iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
@@ -89,7 +90,22 @@ function withStore(hub: Hub, team: Team, base: Awaited<ReturnType<typeof baseDep
       if (!mediaType) return undefined;
       return { path: p, mediaType, data: up.bytes.toString("base64"), sha256: sha };
     });
-  return { config: base.config, clients: base.clients, store, readRepoFile: base.readRepoFile, today: opts.today, env: base.env, loadImage, requirements: () => (opts.requirements ?? readRequirements)(hub.db), onEvent: (type, meta) => hub.event(team.id, type, { runId: store.runId, ...meta }) };
+  // Each run learns from, and for, the project owner's own earlier runs (DEC-111).
+  let ownerOnce: Promise<string | undefined> | undefined;
+  const owner = () => (ownerOnce ??= lessonOwner(hub, team.id));
+  return {
+    config: base.config, clients: base.clients, store, readRepoFile: base.readRepoFile, today: opts.today, env: base.env, loadImage,
+    requirements: () => (opts.requirements ?? readRequirements)(hub.db),
+    onEvent: (type, meta) => hub.event(team.id, type, { runId: store.runId, ...meta }),
+    lessons: async () => { const u = await owner(); return u ? readLessons(hub, u) : []; },
+    onLessons: async (lessons) => {
+      const u = await owner();
+      if (!u) return;
+      const buildTypes = store.exists("state.json") ? (JSON.parse(store.read("state.json")).source?.buildTypes ?? []) : [];
+      await saveLessons(hub, team.id, u, lessons, buildTypes);
+      await hub.event(team.id, "plan_lessons", { runId: store.runId, count: lessons.length });
+    },
+  };
 }
 
 /** A project named from the first words of its idea takes the product name the draft settled on. A name a person typed stays. */

@@ -62,7 +62,7 @@ export async function Plan({ id, user, now: { job, view }, q, replan }: { id: st
   } else if (task) {
     step = <WithAI id={id} action={action} task={task} base={baseUrl()} />;
   } else if (phase === "intent_answer") {
-    step = <Check action={action} draft={await json("intent/intent-draft.json")} />;
+    step = <Check action={action} draft={await json("intent/intent-draft.json")} learned={await json("input/lessons.json").catch(() => [])} forget={`/api/lessons?back=/p/${id}`} />;
   } else if (phase === "answer" && choices.length) {
     step = <Choices action={action} set={state.questionSets ?? state.round + 1} last={!!state.lastAnswers} choices={choices} />;
   } else if (phase === "preview_answer") {

@@ -6,6 +6,7 @@ import { lintPlanFiles } from "../src/lint.js";
 import { parseSteps } from "../src/planfiles.js";
 import { judgePlanCheck, planCheckBrief, planCheckFindings, renderPlanCheck, validatePlanCheck } from "../src/plancheck.js";
 import { CORE, PACKS, packReference } from "../src/coverage.js";
+import { LESSON_LIMIT, pickLessons, renderCoverLessons, renderTasteLessons, type Lesson } from "../src/lessons.js";
 import { AGENTS, DECISIONS, SPEC, STEPS, TASTE } from "./fixtures.js";
 
 // DEC-110: a game or app plan covers its whole checklist without the person asking topic by topic,
@@ -121,4 +122,14 @@ test("the plan checker's answer is held to the whole checklist, judged by code, 
   assert.match(brief, /## The game checklist/);
   assert.match(brief, /## A plan judged complete, for the depth expected/);
   assert.doesNotMatch(planCheckBrief("app"), /judged complete/);
+});
+
+test("lessons are picked newest first, one of each, of the run's own checklist, and kept short", () => {
+  const l = (n: number, over: Partial<Lesson> = {}): Lesson => ({ kind: "cover", topic: "Sound", text: `gap ${n}`, pack: "game", at: `2027-01-${String((n % 28) + 1).padStart(2, "0")}`, ...over });
+  const picked = pickLessons([l(1), l(2), l(2), l(3, { pack: "app" }), l(4, { kind: "taste", topic: "Art style?" })], "game");
+  assert.deepEqual(picked.map((x) => x.text), ["gap 4", "gap 2", "gap 1"]);
+  assert.equal(pickLessons(Array.from({ length: 90 }, (_, i) => l(i)), "game").length, LESSON_LIMIT);
+  assert.equal(renderTasteLessons([l(1)]), "");
+  assert.equal(renderCoverLessons([l(4, { kind: "taste" })]), "");
+  assert.match(renderTasteLessons([l(1, { kind: "correction", topic: "playback", text: "They corrected it." })]), /^## What this person chose on their earlier plans[\s\S]*\n- They corrected it\.$/);
 });

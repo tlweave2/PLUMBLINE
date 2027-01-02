@@ -13,8 +13,9 @@ import { MAX_USER_QUESTIONS, isPersonsOwn, itemAudience } from "./audience.js";
 import { isPlaceholder } from "./labels.js";
 import { PLAN_FILE_NAMES, PlanFiles, backticked, decisionIds, looksLikePath, parseSteps } from "./planfiles.js";
 import { coverageKind, renderCoverage, renderTasteTopics, type CoverageKind } from "./coverage.js";
+import { lessonsFromRun, pickLessons, renderCoverLessons, renderTasteLessons, type Lesson } from "./lessons.js";
 import { judgePlanCheck, planCheckBrief, planCheckFindings, planHash, renderPlanCheck, validatePlanCheck, type PlanCheck, type PlanCheckAnswer } from "./plancheck.js";
-import { IntentDraft, Preview, exampleIds, wrongFeatures, ideaSentences, lintTrace, numbered, parseIntentAnswers, parsePreviewAnswers, renderIntentAnswers, renderPreviewAnswers, validateIntent, writeIntentFiles } from "./intent.js";
+import { IntentDraft, type IntentAnswer, Preview, exampleIds, wrongFeatures, ideaSentences, lintTrace, numbered, parseIntentAnswers, parsePreviewAnswers, renderIntentAnswers, renderPreviewAnswers, validateIntent, writeIntentFiles } from "./intent.js";
 import { ReviseAnswer, applyReviseAnswer } from "./revise.js";
 import { readRepoFileFromDir, type Source } from "./source.js";
 import { ROOT_COMMAND_SOURCES, collectSurveyFiles, isCommandSource, pickSurveyFiles, renderRepoMap, validateRepoMap, type RepoMap } from "./survey.js";
@@ -59,6 +60,10 @@ export interface State {
   previewApproved?: boolean;
   /** The last plan check of a game or app plan (DEC-110); the plan locks only when the check of its final version passed. */
   planCheck?: PlanCheck;
+  /** The run's first plan check, whose gaps are what the plan missed at first (DEC-111). */
+  firstPlanCheck?: PlanCheck;
+  /** Set once this run's lessons were handed to deps.onLessons. */
+  lessonsSaved?: boolean;
   /** Why the loop stopped and everything it left for the person to settle. */
   exit?: { reason: string; leftovers: { source: Item["source"]; step?: number; text: string; audience?: Item["audience"] }[] };
   /** Things that changed how the run works partway, for the run log (for example a prompt upgrade). */
@@ -92,6 +97,10 @@ export interface Deps {
   promptsDir?: string;
   /** Where the checklist packs' reference plans live (packages/planner/packs). */
   packsDir?: string;
+  /** What onplan learned from this person's own earlier runs (DEC-111); read once per run. */
+  lessons?: () => Promise<Lesson[]>;
+  /** Keep what this run taught, in the person's own account. */
+  onLessons?: (lessons: Lesson[]) => Promise<void>;
   /** Where the run's files live. Defaults to a folder on disk at dir (FsStore). */
   store?: RunStore;
   /** Read a repo file for repoContext (GitHub on the website, the local folder for the CLI). */
@@ -526,7 +535,8 @@ export class PlanRun {
         ]
       : [];
     const kind = map ? undefined : coverageKind(this.state.source.buildTypes);
-    const body = [...repoParts, ...(map && !Object.keys(existing).length ? [] : [base]), ...extra, ...(kind ? [renderTasteTopics(kind)] : [])].join("\n\n");
+    const learned = kind ? renderTasteLessons(await this.lessons()) : "";
+    const body = [...repoParts, ...(map && !Object.keys(existing).length ? [] : [base]), ...extra, ...(kind ? [renderTasteTopics(kind)] : []), ...(learned ? [learned] : [])].join("\n\n");
     const d = await this.callJson<IntentDraft>("intent", this.deps.config.drafter, body, (x) => validateIntent(x, 3, map ? { repo: true, want } : kind ? { taste: true } : {}));
     d.taste = (d.taste ?? []).map((t, i) => ({ ...t, id: `T${i + 1}` }));
     if (!d.taste.length) delete d.taste;
@@ -664,6 +674,7 @@ export class PlanRun {
       `## Catalog questions (answer every one)\n${questions.map((q) => `- ${q.id}: ${q.question}`).join("\n")}`,
       ...(asked.length ? [renderRequirements(asked)] : []),
       ...(this.lintOptions().coverage ? [renderCoverage(this.lintOptions().coverage!)] : []),
+      ...(this.lintOptions().coverage && renderCoverLessons(await this.lessons()) ? [renderCoverLessons(await this.lessons())] : []),
       `## Templates\n\n${templates}`,
       ...(map ? [`## REPO_MAP.md (what the repo already has; plan only new work)\n\n${this.read("plan/REPO_MAP.md")}`, repoPlanRules(map)] : []),
       importing
@@ -945,6 +956,18 @@ export class PlanRun {
     return this.run();
   }
 
+  /** This person's lessons for this run's checklist, read once and kept with the run so a resumed run reads the same. */
+  private async lessons(): Promise<Lesson[]> {
+    const kind = this.coverage();
+    if (!kind) return [];
+    if (this.exists("input/lessons.json")) return JSON.parse(this.read("input/lessons.json")) as Lesson[];
+    let all: Lesson[] = [];
+    try { all = (await this.deps.lessons?.()) ?? []; } catch (e) { (this.state.notes ??= []).push(`Earlier lessons couldn't be read (${(e as Error).message.split("\n")[0]}); the run went on without them.`); }
+    const picked = pickLessons(all, kind);
+    this.write("input/lessons.json", j(picked));
+    return picked;
+  }
+
   /** The checklist a new game or app plan is held to; none for a CLI, a library or a repo plan. */
   coverage(): CoverageKind | undefined {
     return this.lintOptions().coverage;
@@ -960,11 +983,13 @@ export class PlanRun {
       const saved = JSON.parse(this.read(rel)) as PlanCheck;
       if (saved.hash === hash) return (this.state.planCheck = saved);
     }
-    const user = `${this.fullPlanText(files)}\n\n${planCheckBrief(kind, this.deps.packsDir)}`;
+    const learned = renderCoverLessons(await this.lessons());
+    const user = `${this.fullPlanText(files)}\n\n${planCheckBrief(kind, this.deps.packsDir)}${learned ? `\n\n${learned}` : ""}`;
     const a = await this.callJson<PlanCheckAnswer>("plancheck", this.deps.config.planChecker ?? this.deps.config.drafter, user, (x) => validatePlanCheck(x, kind));
     const c = judgePlanCheck(a, kind, files, this.state.round);
     this.write(rel, j(c));
     this.state.planCheck = c;
+    this.state.firstPlanCheck ??= c;
     return c;
   }
 
@@ -1073,6 +1098,20 @@ export class PlanRun {
       `# Progress\n\n| Step | Title | Status | Commit | Check run |\n|---|---|---|---|---|\n${steps.map((s) => `| ${s.n} | ${s.title} | not started | | |`).join("\n")}\n\n## Blocked\n\nNone.\n${alreadyBuilt(this.repoMap())}`,
     );
     this.write("final/onplan-record.json", j({ ...this.state.record, buildTypes: this.state.source.buildTypes, finishedAt: new Date().toISOString(), rounds: this.state.rounds, result: phase, ...(check ? { planCheck: { kind: check.kind, passed: check.passed, round: check.round, hash: check.hash, gaps: planCheckFindings(check).map((f) => `${f.where}: ${f.text}`) } } : {}) }));
+    // Learn from this run, automatically, for this person's next plan (DEC-111).
+    const kind = this.coverage();
+    if (kind && !this.state.lessonsSaved) {
+      const d = this.exists("intent/intent-draft.json") ? (JSON.parse(this.read("intent/intent-draft.json")) as IntentDraft) : undefined;
+      const answers = this.exists("intent/answers.json") ? (JSON.parse(this.read("intent/answers.json")) as IntentAnswer[]) : [];
+      const learned = lessonsFromRun({ pack: kind, draft: d, answers, firstCheck: this.state.firstPlanCheck, today: (this.deps.today ?? today)() });
+      this.write("final/LESSONS.json", j(learned));
+      try {
+        if (learned.length) await this.deps.onLessons?.(learned);
+      } catch (e) {
+        (this.state.notes ??= []).push(`This run's lessons couldn't be saved (${(e as Error).message.split("\n")[0]}).`);
+      }
+      this.state.lessonsSaved = true;
+    }
     // Hold the end state until generalize finishes, so a manual generalize answer resumes it.
     this.state.finalPhase = phase;
     this.state.phase = "finalize";
