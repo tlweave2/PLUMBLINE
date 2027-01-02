@@ -1,7 +1,7 @@
 import { PlanFiles, STEP_FIELDS, Step, backticked, decisionIds, looksLikePath, parseSteps, requirementIds, sections, withoutFences } from "./planfiles.js";
 
 export interface Finding {
-  rule: "slot" | "files" | "either" | "schema" | "lockfile" | "gitignore" | "cover" | "open" | "trace" | "rebuild" | "baseline";
+  rule: "slot" | "files" | "either" | "schema" | "lockfile" | "gitignore" | "cover" | "open" | "trace" | "rebuild" | "baseline" | "launch";
   /** block: the plan can't pass; every finding also becomes a choice item. */
   level: "block" | "warn";
   where: string;
@@ -36,6 +36,16 @@ export interface LintOptions {
   repoTree?: string[];
   /** A plan for an existing repo that was surveyed (DEC-103): SPEC.md needs What exists, Step 1 is the baseline (DEC-104). */
   repoMap?: { testCommand?: string };
+}
+
+/** Hosts a plan can launch on: the name as the plan would write it. */
+export const LAUNCH_HOSTS = ["Coolify", "Railway", "Render", "Fly.io", "Vercel", "Netlify", "Heroku", "DigitalOcean App Platform", "Cloudflare Pages"];
+
+/** The host SPEC.md's Tech stack says the app runs on, when it names one and doesn't leave the launch for later. */
+export function launchHost(spec: string): string | undefined {
+  const line = /^\s*[-*]\s*Hosting[^:\n]*:\s*(.+)$/im.exec(withoutFences(spec))?.[1] ?? "";
+  if (!line || /not decided|\bnone\b|\blater\b|no step deploys/i.test(line)) return undefined;
+  return LAUNCH_HOSTS.find((h) => new RegExp(`\\b${h.replace(/[.]/g, "\\.")}\\b`, "i").test(line));
 }
 
 /** The SPEC.md section a repo plan lists the repo map's F items in. */
@@ -179,6 +189,17 @@ export function lintPlanFiles(files: PlanFiles, opts: LintOptions = {}): Finding
     if (inSteps.size >= 2 && !defined.has(name) && !defined.has(name.split(".")[0])) {
       out.push({ rule: "schema", level: "block", where: "SPEC.md: Data shapes", text: `\`${name}\` is used in steps ${[...inSteps].join(", ")} but its fields and types are written nowhere.` });
     }
+  }
+  // A plan that names where the app runs ends with the launch, checked at the address it is served at.
+  const host = launchHost(spec);
+  if (host && steps.length && !steps.some((st) => /`https:\/\/[^`\s]+`/.test(st.fields.Check ?? ""))) {
+    const last = steps[steps.length - 1].n;
+    out.push({
+      rule: "launch",
+      level: "block",
+      where: "BUILD_STEPS.md",
+      text: `The plan says it runs on ${host}, but no step launches it. Add a last step, "Step ${last + 1}: Launch on ${host}": Files the \`Dockerfile\` ${host} builds the app from, Check the https address the app is served at in backticks (onplan's milestone check waits for the deploy and passes when that address answers), and Needs a person: create the app on ${host} from this repo's default branch, with that address.`,
+    });
   }
   return out;
 }

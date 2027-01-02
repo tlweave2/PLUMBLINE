@@ -91,3 +91,4 @@ These are not server variables; the `plan-check` and `milestone-checks` workflow
 | `ONPLAN_STOP_TIMEOUT_MS` | stop hook env | Override the 9 minute check timeout in milliseconds (tests only) |
 | `ONPLAN_STOP_HOOK` | stop hook env | Set to `off` to turn off the Stop hook |
 | `ONPLAN_STOP_EARLIER` | stop hook env | Set to `off` so the Stop hook skips re-running the checks of milestones already merged |
+| `ONPLAN_LAUNCH_WAIT_MINUTES` | repository variable for the workflow | Minutes the milestone-checks job waits for a launch step's address after a push (default 10) |
