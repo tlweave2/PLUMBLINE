@@ -970,7 +970,9 @@ export class PlanRun {
       this.state.settled = { round: this.state.round, reason: "The last check of the plan couldn't run, so nothing has looked for gaps in this version." };
       return this.finish("done", { items });
     }
-    if (!guesses.length) return this.finish("done", { reason: "The outline round found no guesses a user or a test would notice.", items });
+    // A plan that says where it runs but has no step that launches it goes back for one more round, guesses or not.
+    const noLaunch = lint.some((f) => f.rule === "launch");
+    if (!guesses.length && !noLaunch) return this.finish("done", { reason: "The outline round found no guesses a user or a test would notice.", items });
     if (this.state.round >= this.deps.config.maxRounds) this.state.lastAnswers = true;
     this.state.phase = "sort";
     return undefined;

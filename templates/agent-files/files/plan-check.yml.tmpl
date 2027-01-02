@@ -1,6 +1,6 @@
 # Copy to .github/workflows/plan-check.yml in a repo that has a locked onplan plan.
 # On every pull request it runs onplan's maintain mode: does the code still match the plan?
-# On every push to the default branch it runs the command checks of the milestones PROGRESS.md shows as done.
+# On every push to the default branch it runs the checks of the milestones PROGRESS.md shows as done; a check that is a web address waits for the deploy (ONPLAN_LAUNCH_WAIT_MINUTES, default 10).
 # onplan's GitHub App reads the results from these checks. The repo needs no onplan token or secret.
 name: plan-check
 on:
@@ -67,6 +67,8 @@ jobs:
       - name: Install dependencies
         run: if [ -f package-lock.json ]; then npm ci; fi
       - name: Run milestone checks
+        env:
+          ONPLAN_LAUNCH_WAIT_MINUTES: ${{ vars.ONPLAN_LAUNCH_WAIT_MINUTES }}
         run: |
           node - <<'NODE'
           const { spawnSync } = require("node:child_process");
@@ -94,11 +96,28 @@ jobs:
               continue;
             }
             const check = /\bcheck:\s*`([^`]+)`/i.exec(line)?.[1];
-            if (!check || /^https?:\/\//i.test(check)) continue; // onplan opens web addresses itself
-            const r = spawnSync(check, { shell: true, timeout: 600000, encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
-            const passed = r.status === 0 && !r.error;
+            if (!check) continue;
+            let passed;
+            let output;
+            if (/^https?:\/\//i.test(check)) {
+              // A launch check: the host deploys this push on its own, so wait until the address answers.
+              const waitMs = (Number(process.env.ONPLAN_LAUNCH_WAIT_MINUTES) > 0 ? Number(process.env.ONPLAN_LAUNCH_WAIT_MINUTES) : 10) * 60000;
+              const until = Date.now() + waitMs;
+              for (;;) {
+                const r = spawnSync("curl", ["-sSL", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "20", check], { encoding: "utf8" });
+                const code = Number(r.stdout);
+                passed = code >= 200 && code < 300;
+                output = passed ? "" : `${check} answered ${r.stdout || "nothing"}${r.stderr ? `: ${r.stderr.trim()}` : ""} after waiting ${+(waitMs / 60000).toFixed(1)} minutes for the deploy.`;
+                if (passed || Date.now() >= until) break;
+                spawnSync("sleep", ["15"]);
+              }
+            } else {
+              const r = spawnSync(check, { shell: true, timeout: 600000, encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
+              passed = r.status === 0 && !r.error;
+              output = `${r.stdout || ""}${r.stderr || ""}`;
+            }
             results.push(`${id} ${passed ? "pass" : "fail"}`);
-            if (!passed) note("error", `${id} failed`, `${r.stdout || ""}${r.stderr || ""}`.slice(-2000) || "The check gave no output.");
+            if (!passed) note("error", `${id} failed`, output.slice(-2000) || "The check gave no output.");
             if (!passed) process.exitCode = 1;
           }
           if (results.length) note("notice", "onplan milestone checks", results.join(", "));

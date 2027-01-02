@@ -90,3 +90,19 @@ test("baseline: Step 1 of a repo plan runs the repo's own tests, or adds a test 
   const adds = REPO_STEPS.replace("## Step 1: Baseline: the existing tests pass", "## Step 1: Add a test command");
   assert.ok(!lintPlanFiles(repoFiles({ "BUILD_STEPS.md": adds }), { repoTree, repoMap: {} }).some((x) => x.rule === "baseline"));
 });
+
+test("a plan that runs on Coolify needs a last step whose Check is the https address; one that leaves hosting for later doesn't", async () => {
+  const { launchHost } = await import("../src/lint.js");
+  const spec = (hosting: string) => SPEC.replace("## Interfaces", `## Tech stack\n- Hosting / deploy target: ${hosting}\n\n## Interfaces`);
+  assert.equal(launchHost(spec("Coolify on my own server")), "Coolify");
+  assert.equal(launchHost(spec("none; the build writes static files and no step deploys it")), undefined);
+  assert.equal(launchHost(spec("not decided yet")), undefined);
+  assert.equal(launchHost(SPEC), undefined);
+  const f = lintPlanFiles(files({ "SPEC.md": spec("Coolify on my own server") }));
+  const launch = f.filter((x) => x.rule === "launch");
+  assert.equal(launch.length, 1);
+  assert.match(launch[0].text, /Step 2: Launch on Coolify/);
+  assert.match(launch[0].text, /https address/);
+  const withLaunch = STEPS + "\n## Step 2: Launch on Coolify\n- **Goal:** It is live.\n- **Covers:** R1\n- **Decisions:** none\n- **Files:** `Dockerfile`\n- **Interfaces:** None: nothing later uses this step's output.\n- **Do:** add the Dockerfile.\n- **Check:** `https://count.example.com` answers\n- **Tests:** `test/count.test.ts` (E1)\n- **Safe to repeat:** yes\n- **Needs a person:** create the app on Coolify from this repo's main branch at that address\n";
+  assert.deepEqual(lintPlanFiles(files({ "SPEC.md": spec("Coolify on my own server"), "BUILD_STEPS.md": withLaunch })).filter((x) => x.rule === "launch"), []);
+});

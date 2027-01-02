@@ -130,7 +130,7 @@ export function checkRepo(repo: string, opts: CheckOptions = {}): { findings: Dr
 
   // The plan's own rules, judged against the real repo; only findings about the plan's text, not missing files yet to be built.
   for (const f of lintPlanFiles(files, { repoTree: tree })) {
-    if (f.rule === "files" || f.rule === "lockfile" || f.rule === "gitignore") continue;
+    if (f.rule === "files" || f.rule === "lockfile" || f.rule === "gitignore" || f.rule === "launch") continue;
     out.push({ check: "plan", update: "plan", where: f.where, text: f.text });
   }
 

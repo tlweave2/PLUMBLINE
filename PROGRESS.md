@@ -228,3 +228,7 @@ Branch `claude/cut-to-core`. Tests: `npm test` (core 135, mcp 29, planner 90 wit
 ## Stop hook follows PROGRESS.md (2027-01-02, DEC-108)
 
 Branch `claude/stop-hook-progress`, on top of `claude/cut-to-core`. Tests: `npm test` (core 135, mcp 29, planner 90 with 1 skipped, server 129), `npm run build:web`, `npm run e2e` (ALL PASSED and OWN AI PASSED).
+
+## Plans end in a launch (2027-01-02, DEC-109)
+
+Branch `claude/launch-step`, on top of `claude/stop-hook-progress`.
