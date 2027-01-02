@@ -270,6 +270,11 @@ const SCHEMA = [
      question text not null,
      step_title text
    )`,
+  // What onplan learns from a person's own runs (DEC-111): kind, checklist pack and the text, in question.
+  `alter table lessons add column if not exists kind text not null default 'question'`,
+  `alter table lessons add column if not exists pack text`,
+  `alter table lessons add column if not exists topic text`,
+  `create index if not exists lessons_user on lessons (user_id, id)`,
   `create table if not exists llm_usage (
      id serial primary key,
      team_id text not null references teams(id),

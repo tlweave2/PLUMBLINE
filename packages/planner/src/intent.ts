@@ -22,6 +22,17 @@ export interface Example {
   then: string;
 }
 
+/** One taste call asked up front, with the answer onplan suggests (DEC-110). The person's answer is a decision. */
+export interface TasteCall {
+  id: string; // T1, T2...
+  question: string;
+  suggested: string;
+  /** Why this answer, in a sentence, tied to the idea. */
+  why: string;
+  /** Other answers worth offering, 1 to 3. */
+  options?: string[];
+}
+
 /** One F item of the repo map, as the person checks it. */
 export interface ExistingFeature {
   id: string; // F1, F2...
@@ -32,6 +43,8 @@ export interface ExistingFeature {
 export interface IntentDraft {
   playback: Playback;
   examples: Example[];
+  /** New games and apps: the taste calls asked up front, each with a suggested answer. */
+  taste?: TasteCall[];
   /** Repo plans: what's there now, copied from plan/REPO_MAP.json by code, never by the model. */
   existing?: ExistingFeature[];
   /** Repo plans: the person left the idea box empty, so the Check step asks what should change first. */
@@ -54,7 +67,7 @@ export function ideaSentences(text: string): string[] {
 
 export const numbered = (sentences: string[]) => sentences.map((s, i) => `S${i + 1}: ${s}`).join("\n");
 
-export function validateIntent(x: unknown, flowsMin = 3, opts: { repo?: boolean; want?: string } = {}): string[] {
+export function validateIntent(x: unknown, flowsMin = 3, opts: { repo?: boolean; want?: string; taste?: boolean } = {}): string[] {
   const d = x as IntentDraft;
   const errs: string[] = [];
   const p = d?.playback;
@@ -67,6 +80,14 @@ export function validateIntent(x: unknown, flowsMin = 3, opts: { repo?: boolean;
   if (!Array.isArray(p?.flows) || !p.flows.length) errs.push("playback.flows must list the main flows.");
   if (!Array.isArray(p?.out_of_scope)) errs.push("playback.out_of_scope must be a list.");
   if (!Array.isArray(p?.assumptions) || p.assumptions.length !== 3) errs.push("playback.assumptions must list exactly the 3 biggest assumptions.");
+  if (opts.taste) {
+    const t = d?.taste;
+    if (!Array.isArray(t) || t.length < 4 || t.length > 12) errs.push("taste must list 4 to 12 calls for the person, each with question, suggested and why.");
+    else t.forEach((c, i) => {
+      if (typeof c?.question !== "string" || !c.question.trim() || typeof c?.suggested !== "string" || !c.suggested.trim() || typeof c?.why !== "string" || !c.why.trim()) errs.push(`taste[${i}] needs question, suggested and why.`);
+      if (c?.options !== undefined && (!Array.isArray(c.options) || c.options.some((o) => typeof o !== "string"))) errs.push(`taste[${i}].options must be a list of answers.`);
+    });
+  } else if (d?.taste !== undefined && !Array.isArray(d.taste)) errs.push("taste must be a list.");
   if (!Array.isArray(d?.examples) || !d.examples.length) errs.push("examples must be a list.");
   else {
     for (const f of p?.flows ?? []) {
@@ -108,6 +129,9 @@ export function renderIntentAnswers(d: IntentDraft, dir: string): string {
     "",
   ];
   if (d.askNext) lines.push(`## N1 ${ASK_NEXT}`, "", "Write it in your own words.", "", "Answer:", "");
+  for (const t of d.taste ?? []) {
+    lines.push(`## ${t.id} Your call: ${t.question}`, "", `Suggested: ${t.suggested}`, `Why: ${t.why}`, ...((t.options ?? []).length ? [`Other answers: ${t.options!.join("; ")}`] : []), "", "Write ok to take the suggested answer, or your own.", "", "Answer:", "");
+  }
   for (const f of d.existing ?? []) {
     lines.push(`## ${f.id} What's there now: ${f.text}`, "", `Read from the repo${d.verified === false ? " (not checked against GitHub)" : ""}. Write ok, or what's not right about it.`, "", "Answer:", "");
   }
@@ -118,7 +142,7 @@ export function renderIntentAnswers(d: IntentDraft, dir: string): string {
 }
 
 /** Every block of the intent file that needs an answer, in the file's order. */
-export const intentAnswerIds = (d: IntentDraft): string[] => ["P1", ...(d.askNext ? ["N1"] : []), ...(d.existing ?? []).map((f) => f.id), ...d.examples.map((e) => e.id)];
+export const intentAnswerIds = (d: IntentDraft): string[] => ["P1", ...(d.askNext ? ["N1"] : []), ...(d.taste ?? []).map((t) => t.id), ...(d.existing ?? []).map((f) => f.id), ...d.examples.map((e) => e.id)];
 
 /** F items the person said are not right, with what they said. */
 export const wrongFeatures = (answers: IntentAnswer[]): { id: string; text: string }[] =>
@@ -129,7 +153,7 @@ export type IntentAnswer = { id: string; action: "ok" | "drop" | "correct"; text
 export function parseIntentAnswers(md: string, d: IntentDraft): { answers: IntentAnswer[]; errors: string[] } {
   const blocks = new Map<string, string>();
   for (const part of md.split(/^## /m).slice(1)) {
-    const id = /^(P1|N1|E\d+|F\d+)\b/.exec(part)?.[1];
+    const id = /^(P1|N1|T\d+|E\d+|F\d+)\b/.exec(part)?.[1];
     if (id) blocks.set(id, part);
   }
   const answers: IntentAnswer[] = [];
@@ -182,6 +206,19 @@ export function writeIntentFiles(d: IntentDraft, answers: IntentAnswer[], senten
     ...p.out_of_scope.map((o) => `- Not building: ${o}`),
     ...p.assumptions.map((a) => `- Assumption: ${a}`),
     ...(pa?.action === "correct" ? ["", "## The person's corrections (these win over the summary above)", "", pa.text!] : []),
+    ...((d.taste ?? []).length
+      ? [
+          "",
+          "## The person's calls",
+          "",
+          "Answered by the person before planning. Each is a decision: the plan follows it, cites its T-number, and never asks it again.",
+          "",
+          ...d.taste!.map((t) => {
+            const a = answers.find((x) => x.id === t.id);
+            return a?.action === "correct" ? `- ${t.id}: ${t.question} ${a.text} (the person's own answer)` : `- ${t.id}: ${t.question} ${t.suggested} (suggested by onplan, taken by the person)`;
+          }),
+        ]
+      : []),
     ...(d.existing ? repoIntent(d, answers) : []),
     ...(sentences.length ? ["", "## The idea, sentence by sentence", "", ...sentences.map((s, i) => `- S${i + 1}: ${s}`)] : []),
     "",
@@ -212,7 +249,7 @@ export function lintTrace(spec: string, buildSteps: string, examplesMd: string, 
   const reqLines = withoutFences(spec).split("\n").filter((l) => /\*\*R\d+\*\*/.test(l));
   for (const l of reqLines) {
     const id = /\*\*(R\d+)\*\*/.exec(l)![1];
-    if (!/\b(S\d+|E\d+|DEC-\d+)\b/.test(l)) out.push({ rule: "trace", level: "block", where: "SPEC.md: Requirements", text: `${id} cites no source (an idea sentence S-n, a confirmed example E-n or a decision DEC-n), so it may be invented.` });
+    if (!/\b(S\d+|E\d+|T\d+|DEC-\d+)\b/.test(l)) out.push({ rule: "trace", level: "block", where: "SPEC.md: Requirements", text: `${id} cites no source (an idea sentence S-n, a confirmed example E-n, one of the person's calls T-n or a decision DEC-n), so it may be invented.` });
   }
   const steps = parseSteps(buildSteps);
   const testText = steps.map((s) => `${s.fields.Tests ?? ""} ${s.fields.Check ?? ""}`).join(" ");

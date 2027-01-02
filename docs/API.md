@@ -20,6 +20,7 @@ GET and HEAD requests on any host other than the one in `ONPLAN_PUBLIC_URL` answ
 | POST | `/api/start` | same origin | The home page's box: makes a project from `idea`, starts its plan and redirects to `/p/[id]`. Signed out, it keeps `idea` in the HttpOnly cookie `plm_idea` (2 KB, 30 minutes) and goes to sign-up, then `/start`. An empty or too long idea goes back to `/` with `err`. |
 | GET | `/start` | session | Where sign-up and log-in continue after the home page's Start: makes the project from the `plm_idea` cookie, clears the cookie and redirects to `/p/[id]`. Without the cookie it goes to `/new` and makes nothing. |
 | POST | `/api/intro` | session, same origin | Hides the first-run cards on `/new` for this account. |
+| POST | `/api/lessons` | session, same origin | Forgets what onplan learned from this account's earlier plans (DEC-111), then goes back to `back` (a `/p/[id]` page) or `/new`. |
 
 ## Projects
 | Method | Path | Auth | What it does |

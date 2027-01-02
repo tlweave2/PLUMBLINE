@@ -16,6 +16,8 @@ import {
   renderPreviewAnswers,
   parsePreviewAnswers,
   exampleIds,
+  parseSteps,
+  APP_FIELD,
   SENSITIVE_TOPICS,
   normaliseIntake,
   sniffImage,
@@ -39,6 +41,7 @@ import { repoDefaultBranch } from "./github.js";
 import { DbStore, createDbStore, activeRun, latestRun, saveRunMeta, type PlanRunRow } from "./runstore.js";
 import { lockPlan, loadPlanSession, savePlanSession } from "./plansession.js";
 import { getUpload, uploadSha } from "./uploads.js";
+import { lessonOwner, readLessons, saveLessons } from "./lessons.js";
 import { OWN_MODEL, isOwnConfig, openTask, ownAiClient, ownAiConfig, saveTask, submitAnswer, type PlanTask, type Submitted } from "./ownai.js";
 
 const iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
@@ -87,7 +90,22 @@ function withStore(hub: Hub, team: Team, base: Awaited<ReturnType<typeof baseDep
       if (!mediaType) return undefined;
       return { path: p, mediaType, data: up.bytes.toString("base64"), sha256: sha };
     });
-  return { config: base.config, clients: base.clients, store, readRepoFile: base.readRepoFile, today: opts.today, env: base.env, loadImage, requirements: () => (opts.requirements ?? readRequirements)(hub.db), onEvent: (type, meta) => hub.event(team.id, type, { runId: store.runId, ...meta }) };
+  // Each run learns from, and for, the project owner's own earlier runs (DEC-111).
+  let ownerOnce: Promise<string | undefined> | undefined;
+  const owner = () => (ownerOnce ??= lessonOwner(hub, team.id));
+  return {
+    config: base.config, clients: base.clients, store, readRepoFile: base.readRepoFile, today: opts.today, env: base.env, loadImage,
+    requirements: () => (opts.requirements ?? readRequirements)(hub.db),
+    onEvent: (type, meta) => hub.event(team.id, type, { runId: store.runId, ...meta }),
+    lessons: async () => { const u = await owner(); return u ? readLessons(hub, u) : []; },
+    onLessons: async (lessons) => {
+      const u = await owner();
+      if (!u) return;
+      const buildTypes = store.exists("state.json") ? (JSON.parse(store.read("state.json")).source?.buildTypes ?? []) : [];
+      await saveLessons(hub, team.id, u, lessons, buildTypes);
+      await hub.event(team.id, "plan_lessons", { runId: store.runId, count: lessons.length });
+    },
+  };
 }
 
 /** A project named from the first words of its idea takes the product name the draft settled on. A name a person typed stays. */
@@ -329,14 +347,46 @@ export async function finalPlanFiles(hub: Hub, teamId: string): Promise<Record<s
   const store = await DbStore.open(hub.db, teamId, row.id);
   const state = JSON.parse(store.read("state.json")) as { phase: string };
   if (state.phase !== "done" && state.phase !== "stopped") throw new Error("The plan run isn't finished yet.");
-  const names = ["SPEC.md", "BUILD_STEPS.md", "AGENTS.md", "DECISIONS.md", "INTENT.md", "EXAMPLES.md", "PREVIEW.md", "INTAKE.md", "LOOK.md", "REPO_MAP.md", "CLAUDE.md", "PROGRESS.md", "onplan-record.json"];
+  const names = ["SPEC.md", "BUILD_STEPS.md", "AGENTS.md", "DECISIONS.md", "INTENT.md", "EXAMPLES.md", "PREVIEW.md", "INTAKE.md", "LOOK.md", "REPO_MAP.md", "CLAUDE.md", "PROGRESS.md", "PLAN_CHECK.md", "onplan-record.json"];
   const files: Record<string, string> = {};
   for (const n of names) if (store.exists(`final/${n}`)) files[n] = store.read(`final/${n}`);
+  // A game or app plan locks only when the plan checker passed its final version (DEC-110).
+  const gate = planCheckGate(files["onplan-record.json"]);
+  if (gate) throw new Error(gate);
   if (!files["SPEC.md"]) throw new Error("No final plan files to lock.");
   const built = buildMdFromPlanFiles({ specMd: files["SPEC.md"] ?? "", buildStepsMd: files["BUILD_STEPS.md"] ?? "", decisionsMd: files["DECISIONS.md"] ?? "", today: hub.today() });
   if (built.gaps.length) throw new Error(`Blocking gaps:\n${built.gaps.map((g) => `- ${g}`).join("\n")}`);
   files["BUILD.md"] = built.md;
   return files;
+}
+
+/** Why a finished plan can't lock yet: the plan checker's gaps on its final version, or "" when it may. */
+export function planCheckGate(recordJson: string | undefined): string {
+  let rec: { planCheck?: { passed?: boolean; gaps?: string[] } } = {};
+  try { rec = JSON.parse(recordJson ?? "{}"); } catch {}
+  if (!rec.planCheck || rec.planCheck.passed) return "";
+  const gaps = rec.planCheck.gaps ?? [];
+  return `The plan check found ${gaps.length} gap${gaps.length === 1 ? "" : "s"}, so the plan can't lock yet. Change or answer these, then plan again:\n${gaps.map((g) => `- ${g}`).join("\n")}`;
+}
+
+/** The browser the checker agent drives: Microsoft's Playwright MCP server, pinned. */
+export const PLAYWRIGHT_MCP = { command: "npx", args: ["@playwright/mcp@0.0.88", "--headless", "--isolated"] };
+
+/** Whether any step of BUILD_STEPS.md has "Done in the app" criteria for the checker. */
+export function hasAppCriteria(buildStepsMd: string): boolean {
+  return parseSteps(buildStepsMd).some((st) => {
+    const v = (st.fields[APP_FIELD] ?? "").trim();
+    return !!v && !/^none\b/i.test(v);
+  });
+}
+
+/** The repo's .mcp.json with the playwright server added; anything already there stays as it was. */
+export function withPlaywrightMcp(existing: string): string {
+  let cfg: { mcpServers?: Record<string, unknown> } & Record<string, unknown> = {};
+  try { const p = JSON.parse(existing || "{}"); if (p && typeof p === "object" && !Array.isArray(p)) cfg = p; } catch {}
+  const servers = cfg.mcpServers && typeof cfg.mcpServers === "object" ? cfg.mcpServers : {};
+  if (!servers.playwright) servers.playwright = PLAYWRIGHT_MCP;
+  return JSON.stringify({ ...cfg, mcpServers: servers }, null, 2) + "\n";
 }
 
 export const NEXT_MILESTONE = "Read AGENTS.md and build the next milestone.";
@@ -353,6 +403,23 @@ When someone asks you to build the next milestone:
 3. Run the milestone's check until it passes. Never skip or weaken a test to get there.
 4. Set the step's Status to done in PROGRESS.md (the milestone doesn't count as built without it) and open one pull request whose title starts with the milestone id, for example \`M1: short title\`.
 5. If the plan doesn't answer something, stop and ask instead of guessing.
+`;
+}
+
+/** AGENTS.md for a plan with "Done in the app" criteria: how the checker works, and how to build the whole plan in one go. */
+export function withChecker(agentsMd: string): string {
+  if (/^## Check it in the app/m.test(agentsMd)) return agentsMd;
+  return `${agentsMd.trimEnd()}
+
+## Check it in the app
+A milestone whose step has a "Done in the app" line isn't done until a separate checker has used it in a real browser:
+1. When the milestone's check passes, commit the work.
+2. Ask the onplan-checker agent to check it (in Claude Code, the Task tool with subagent \`onplan-checker\` and the prompt \`Check M3\`). It starts the app with "Run locally", does each criterion, grades it and writes \`.onplan/checks/M3.json\`. It never changes code.
+3. If it fails, fix every bug it lists, commit, and ask it again. After 3 failed rounds, stop and ask the person.
+4. Never edit a checker report, and never write one yourself.
+
+## Build the whole plan
+When someone asks you to build the whole plan, create the empty file \`.onplan/run-all\`, then build each milestone in order as above without stopping between them. Stop only where a step's Needs a person line names something a person does (approving mockups, playing a build), or when the plan doesn't answer something.
 `;
 }
 
@@ -374,6 +441,16 @@ export async function lockPlanRun(hub: Hub, teamId: string, github?: GithubApi, 
     }
     if (!/^\.onplan\/?\s*$/m.test(gi)) gi = `${gi.trimEnd()}${gi.trim() ? "\n" : ""}.onplan/\n`;
     files[".gitignore"] = gi;
+    // A plan whose steps say what must work in the running app gets the checker agent and its browser (DEC-110).
+    if (hasAppCriteria(files["BUILD_STEPS.md"] ?? "")) {
+      files["AGENTS.md"] = withChecker(files["AGENTS.md"]);
+      files[".claude/agents/onplan-checker.md"] = TEMPLATES["onplan-checker.md.tmpl"];
+      let mcp = "";
+      if (lockTeam?.repo && github?.getFile) {
+        try { mcp = (await github.getFile(lockTeam.repo, ".mcp.json", await repoDefaultBranch(github, lockTeam.repo))) ?? ""; } catch {}
+      }
+      files[".mcp.json"] = withPlaywrightMcp(mcp);
+    }
   }
   const { prUrl, committed, version } = await lockPlan(teamId, files, { hub, github, runId: (await activeRun(hub.db, teamId))?.id });
   const team = await hub.teamById(teamId);

@@ -169,7 +169,8 @@ const memberUpload = await req(`/api/projects/${qid}/uploads/${pngSha}`);
 must(memberUpload.status === 200 && memberUpload.headers.get("content-type") === "image/png" && memberUpload.headers.get("x-content-type-options") === "nosniff" && memberUpload.headers.get("content-disposition") === "inline", "member gets the upload with sniffed type and nosniff");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "intent-answer" }));
 must(decodeURIComponent(r.headers.get("location") ?? "").includes("no answer yet"), "missing intent answers show the parser error");
-r = await req(`/api/projects/${qid}/plan-step`, form({ step: "intent-answer", intent_P1_ok: "1", intent_P1_text: "", intent_E1_ok: "1", intent_E2_ok: "1", intent_E3_ok: "1" }));
+must(words.includes("Your calls") && words.includes("What tone should the words have?") && words.includes("Short and plain.") && words.includes('name="intent_T1_ok"'), "a web plan asks its taste calls up front, each already set to the suggested answer");
+r = await req(`/api/projects/${qid}/plan-step`, form({ step: "intent-answer", intent_P1_ok: "1", intent_P1_text: "", intent_T1_ok: "1", intent_T2_ok: "1", intent_T2_text: "A terminal and a phone.", intent_T3_ok: "1", intent_T4_ok: "1", intent_E1_ok: "1", intent_E2_ok: "1", intent_E3_ok: "1" }));
 planPage = await waitPage(`/p/${qid}`, "Set 1: 2 questions", "intent answers saved and choices shown");
 must(planPage.includes("Which TypeScript version?") && planPage.replace(/<[^>]+>/g, "").includes("We picked: Pin typescript 5.7.2.") && planPage.includes("Confirm these") && planPage.includes("These change cost, who it's for, or how it's built") && planPage.includes("What should an empty file show?") && planPage.includes("Recommended"), "every choice arrives picked, and the sensitive ones sit under one Confirm these box");
 must(!planPage.includes("test framework") && !/>[^<]*DEC-\d/.test(planPage.replace(/<(script|style)[\s\S]*?<\/\1>/g, "")), "a building detail is never asked, and no internal id shows");
@@ -202,8 +203,9 @@ const lockPrs = allWrites.filter((w) => w.url.endsWith("/repos/acme/agents/pulls
 must(lockPrs.length === 1, "mock GitHub received one Plan: lock pull request");
 const lockTree = allWrites.find((w) => w.url.endsWith("/repos/acme/agents/git/trees") && w.body?.tree?.some((e) => e.path === "onplan-record.json"));
 const lockPaths = (lockTree?.body?.tree ?? []).map((e) => e.path).sort();
-const expectedLock = [".claude/hooks/onplan-stop.mjs", ".claude/settings.json", ".cursor/hooks.json", ".github/workflows/onplan.yml", ".gitignore", "AGENTS.md", "BUILD.md", "BUILD_STEPS.md", "CLAUDE.md", "DECISIONS.md", "EXAMPLES.md", "INTAKE.md", "INTENT.md", "LOOK.md", "PREVIEW.md", "PROGRESS.md", "SPEC.md", "onplan-record.json"];
-must(JSON.stringify(lockPaths) === JSON.stringify(expectedLock), "lock PR has the final files including INTAKE.md and LOOK.md: " + lockPaths.join(", "));
+// A web plan with "Done in the app" criteria also gets the checker agent, its browser and the plan check (DEC-110).
+const expectedLock = [".claude/agents/onplan-checker.md", ".claude/hooks/onplan-stop.mjs", ".claude/settings.json", ".cursor/hooks.json", ".github/workflows/onplan.yml", ".gitignore", ".mcp.json", "AGENTS.md", "BUILD.md", "BUILD_STEPS.md", "CLAUDE.md", "DECISIONS.md", "EXAMPLES.md", "INTAKE.md", "INTENT.md", "LOOK.md", "PLAN_CHECK.md", "PREVIEW.md", "PROGRESS.md", "SPEC.md", "onplan-record.json"];
+must(JSON.stringify(lockPaths) === JSON.stringify(expectedLock), "lock PR has the final files including INTAKE.md, LOOK.md, the checker agent and the plan check: " + lockPaths.join(", "));
 must(!allWrites.some((w) => w.body?.ref === "refs/heads/main" || w.body?.branch === "main" || w.url.includes("refs/heads/main")), "no plan write to the base branch");
 const qclient = new Client({ name: "q", version: "1" });
 await qclient.connect(new StreamableHTTPClientTransport(new URL(B + "/mcp"), { requestInit: { headers: { authorization: `Bearer ${qtoken}` } } }));

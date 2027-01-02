@@ -1,7 +1,8 @@
-import { PlanFiles, STEP_FIELDS, Step, backticked, decisionIds, looksLikePath, parseSteps, requirementIds, sections, withoutFences } from "./planfiles.js";
+import { lintCoverage, type CoverageKind } from "./coverage.js";
+import { APP_FIELD, PlanFiles, STEP_FIELDS, Step, backticked, decisionIds, looksLikePath, parseSteps, requirementIds, sections, withoutFences } from "./planfiles.js";
 
 export interface Finding {
-  rule: "slot" | "files" | "either" | "schema" | "lockfile" | "gitignore" | "cover" | "open" | "trace" | "rebuild" | "baseline" | "launch";
+  rule: "slot" | "files" | "either" | "schema" | "lockfile" | "gitignore" | "cover" | "open" | "trace" | "rebuild" | "baseline" | "launch" | "app" | "cover" | "plancheck";
   /** block: the plan can't pass; every finding also becomes a choice item. */
   level: "block" | "warn";
   where: string;
@@ -36,6 +37,10 @@ export interface LintOptions {
   repoTree?: string[];
   /** A plan for an existing repo that was surveyed (DEC-103): SPEC.md needs What exists, Step 1 is the baseline (DEC-104). */
   repoMap?: { testCommand?: string };
+  /** A web, mobile or game build: every step says what must work in the running app, for the checker (DEC-110). */
+  appBuild?: boolean;
+  /** A new game or app: SPEC.md covers every topic of its checklist (coverage.ts). */
+  coverage?: CoverageKind;
 }
 
 /** Hosts a plan can launch on: the name as the plan would write it. */
@@ -190,6 +195,16 @@ export function lintPlanFiles(files: PlanFiles, opts: LintOptions = {}): Finding
       out.push({ rule: "schema", level: "block", where: "SPEC.md: Data shapes", text: `\`${name}\` is used in steps ${[...inSteps].join(", ")} but its fields and types are written nowhere.` });
     }
   }
+  // A web, mobile or game build: each step says what the checker must see working in the running app.
+  if (opts.appBuild && steps.length) {
+    for (const st of steps) {
+      if (!(st.fields[APP_FIELD] ?? "").trim()) out.push({ rule: "app", level: "block", where: `BUILD_STEPS.md: step ${st.n}`, step: st.n, text: `The ${APP_FIELD} line is missing: number what a person must see working in the running app once this step is built, each one something a checker can do in a browser and see ("1. Pressing Attack moves every bought unit toward the gate."). Write "None: nothing new to see in the app." only for a step that changes nothing on screen.` });
+    }
+    if (steps.every((st) => /^none\b/i.test((st.fields[APP_FIELD] ?? "").trim()))) out.push({ rule: "app", level: "block", where: "BUILD_STEPS.md", text: `No step says what must work in the running app, so nothing checks the app itself. The steps that add screens or play need numbered ${APP_FIELD} criteria.` });
+  }
+
+  if (opts.coverage) out.push(...lintCoverage(files["SPEC.md"] ?? "", opts.coverage));
+
   // A plan that names where the app runs ends with the launch, checked at the address it is served at.
   const host = launchHost(spec);
   if (host && steps.length && !steps.some((st) => /`https:\/\/[^`\s]+`/.test(st.fields.Check ?? ""))) {

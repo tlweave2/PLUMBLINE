@@ -23,3 +23,4 @@ export * from "./planmcp.js";
 export * from "./planform.js";
 export * from "./uploads.js";
 export * from "./milestones.js";
+export * from "./lessons.js";

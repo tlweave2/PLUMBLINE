@@ -57,6 +57,7 @@ export const TASK_TITLE: Record<string, string> = {
   sort: "Sort the open questions",
   revise: "Put the answers in the plan",
   preview: "Show what it will look like",
+  plancheck: "Check the plan is complete",
 };
 
 interface StoredCall { system: string; user: string; slots: string[]; images: string[] }

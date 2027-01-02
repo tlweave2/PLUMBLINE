@@ -15,7 +15,7 @@ const WAIT_MS = 20_000;
 
 /** The person's part of the plan, by planner phase. */
 const PERSON: Record<string, { step: string; what: string }> = {
-  intent_answer: { step: "Check", what: "read back what they're building and confirm the examples" },
+  intent_answer: { step: "Check", what: "read back what they're building, settle their calls and confirm the examples" },
   answer: { step: "Choices", what: "confirm or change the picked answers" },
   preview_answer: { step: "Look", what: "look at the example output and layouts" },
 };

@@ -92,3 +92,6 @@ These are not server variables; the `plan-check` and `milestone-checks` workflow
 | `ONPLAN_STOP_HOOK` | stop hook env | Set to `off` to turn off the Stop hook |
 | `ONPLAN_STOP_EARLIER` | stop hook env | Set to `off` so the Stop hook skips re-running the checks of milestones already merged |
 | `ONPLAN_LAUNCH_WAIT_MINUTES` | repository variable for the workflow | Minutes the milestone-checks job waits for a launch step's address after a push (default 10) |
+| `ONPLAN_CHECKER` | stop hook env | Set to `off` so the Stop hook doesn't wait for the onplan-checker agent's report on steps with "Done in the app" criteria |
+| `ONPLAN_CHECKER_ROUNDS` | stop hook env | How many failed checker reports the agent fixes before the Stop hook lets it stop for a person (default 3) |
+| `ONPLAN_RUN_ALL` | stop hook env | Set to `1` (or create `.onplan/run-all`) so the Stop hook keeps the agent building milestone after milestone until the plan is done |
