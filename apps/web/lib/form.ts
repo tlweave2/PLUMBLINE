@@ -44,7 +44,7 @@ function outcome(res: Response): string {
   try {
     const u = new URL(to);
     const err = u.searchParams.get("err") ?? u.searchParams.get("error");
-    return `${res.status} ${u.pathname.replace(/^\/invite\/.*/, "/invite/[token]")}${err ? ` err=${JSON.stringify(err.slice(0, 300))}` : ""}`;
+    return `${res.status} ${u.pathname}${err ? ` err=${JSON.stringify(err.slice(0, 300))}` : ""}`;
   } catch {
     return String(res.status);
   }
@@ -72,7 +72,7 @@ export function formRoute<C>(handler: (req: Request, ctx: C) => Promise<Response
       else res = redirect(withError(page, await res.text()), req);
     }
     const h = req.headers;
-    console.log(`[form] route=${new URL(req.url).pathname.replace(/^\/api\/invite\/.*/, "/api/invite/[token]")} session=${hasSession(req) ? "yes" : "no"} same_origin=${sameOrigin(req) ? "yes" : "no"} origin=${clip(h.get("origin"))} host=${clip(h.get("host"))} forwarded_host=${clip(h.get("x-forwarded-host"))} -> ${outcome(res)}${error ? ` error=${JSON.stringify(error.slice(0, 300))}` : ""}`);
+    console.log(`[form] route=${new URL(req.url).pathname} session=${hasSession(req) ? "yes" : "no"} same_origin=${sameOrigin(req) ? "yes" : "no"} origin=${clip(h.get("origin"))} host=${clip(h.get("host"))} forwarded_host=${clip(h.get("x-forwarded-host"))} -> ${outcome(res)}${error ? ` error=${JSON.stringify(error.slice(0, 300))}` : ""}`);
     return res;
   };
 }

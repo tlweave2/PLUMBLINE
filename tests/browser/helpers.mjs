@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect } from "@playwright/test";
+import { answerPrompt } from "../../scripts/e2e/plan-answers.mjs";
 
 export const BASE = process.env.E2E_BASE;
 export const WWW = process.env.E2E_WWW;
@@ -52,17 +53,55 @@ export async function createProject(page, name = uniq("Project"), repo) {
   return id;
 }
 
-/** Take every answer onplan picked, step by step, until the page shows one of these headings. */
+/** A new project's settings first show its agent token once; reload until the page shows the button that makes a new one. */
+export async function tokenButton(page) {
+  const button = page.getByRole("button", { name: "Create a new agent token" });
+  await expect.poll(async () => {
+    if (await button.count()) return true;
+    await page.reload();
+    return (await button.count()) > 0;
+  }, { timeout: 15_000 }).toBe(true);
+  return button;
+}
+
+const AI_TURN = "Plan with any AI";
+const PERSON_TURN = /^(Is this what you're building\?|Set \d+: .*|A first look|The plan is ready)$/;
+
+/** onplan runs no AI: paste what a good AI answers into each step it gives the person's AI, until the person's turn. */
+export async function answerAsTheAi(page) {
+  const ai = page.getByRole("heading", { name: AI_TURN });
+  const person = page.getByRole("heading", { name: PERSON_TURN });
+  for (let step = 0; step < 20; step++) {
+    await expect(ai.or(person).first()).toBeVisible({ timeout: 30_000 });
+    if (!(await ai.count())) return;
+    // The prompt sits in a closed <details>, so its text is read without rendering it.
+    const prompt = (await page.locator("#ai-prompt").textContent()) ?? "";
+    await page.fill("#result", answerPrompt(prompt, "own"));
+    await page.getByRole("button", { name: "Check and continue" }).click();
+    await expect(page.locator("#ai-prompt").filter({ hasText: prompt.slice(0, 200) })).toHaveCount(0, { timeout: 30_000 });
+  }
+  throw new Error("the AI's steps never ended");
+}
+
+/** The person's AI answers until the page shows this heading. */
+export async function reach(page, heading) {
+  await answerAsTheAi(page);
+  await expect(page.getByRole("heading", { name: heading })).toBeVisible({ timeout: 20_000 });
+}
+
+/** Take every answer onplan picked, step by step, until the page shows one of these headings. The person's AI does its steps in between. */
 export async function planUntil(page, heading) {
-  const any = page.getByRole("heading", { name: /^(Is this what you're building\?|Set \d+: .*|A first look|The plan is ready)$/ });
+  const any = page.getByRole("heading", { name: PERSON_TURN });
   for (let step = 0; step < 9; step++) {
+    await answerAsTheAi(page);
     await expect(any).toBeVisible({ timeout: 30_000 });
     if (heading.test((await any.textContent()) ?? "")) return;
     const confirm = page.getByLabel("Confirm these");
     if (await confirm.count()) await confirm.check();
+    const before = await any.first().textContent();
     await page.getByRole("button", { name: /^(Looks right|Accept and continue|Continue)$/ }).click();
-    await expect(page.getByText("This can take a few minutes.")).toBeVisible();
-    await expect(page.getByText("This can take a few minutes.")).toHaveCount(0, { timeout: 30_000 });
+    // The answers go into the plan in a short job; then it's the AI's turn again, or the person's next step.
+    await expect.poll(async () => (await page.getByText("This can take a few minutes.").count()) === 0 && ((await page.getByRole("heading", { name: AI_TURN }).count()) > 0 || ((await any.count()) > 0 && (await any.first().textContent()) !== before)), { timeout: 30_000 }).toBe(true);
   }
   throw new Error(`never reached ${heading}`);
 }

@@ -13,8 +13,7 @@ Variable names use the `ONPLAN_` prefix. The old `PLUMBLINE_` names are still re
 - A Contabo VPS with Coolify installed and ports 80 and 443 reachable from the internet.
 - The GitHub repo `tlweave2/PLUMBLINE` and the branch to deploy (`main`).
 - The domain `onplan.dev` at your registrar.
-- Only if onplan should plan with its own AI (`PLAN_WITH_SERVER_AI=true`; off by default): an Anthropic API key (Claude Sonnet 5.6 writes plans, Claude Haiku 5.5 runs outline checks) and a DeepSeek API key (second outline model). Both go in Coolify as environment variables: `ANTHROPIC_API_KEY` and `DEEPSEEK_API_KEY`.
-- Optional: a Resend API key and verified sender for email digests.
+- No AI keys: onplan runs no AI of its own. People plan with their own AI.
 
 ## How the server runs
 
@@ -75,18 +74,7 @@ Required for production:
 | `DATABASE_URL` | The **Internal Database URL** copied from the `onplan-postgres` resource in step 2 |
 | `ONPLAN_SESSION_SECRET` | Generate once with `openssl rand -hex 24` (or `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`); signs login cookies and OAuth state |
 | `ONPLAN_PUBLIC_URL` | `https://onplan.dev` (no trailing slash); used in links, OAuth metadata and the connector |
-| `PLAN_WITH_SERVER_AI` | Leave unset: people plan with their own AI and onplan makes no AI calls. `true` turns on onplan's own AI for plans, PR drift checks and merge proposals, at your cost |
-| `ANTHROPIC_API_KEY` | Anthropic Console → API keys; used only when `PLAN_WITH_SERVER_AI` is `true` |
-| `DEEPSEEK_API_KEY` | DeepSeek console → API keys; used for the second outline model in the planning engine |
-| `ONPLAN_MODEL` | `claude-haiku-5-5` (small model for the first pass and PR checks) |
-| `ONPLAN_PLAN_MODEL` | `claude-sonnet-5-6` (model that writes and checks plans, Q6) |
-| `ONPLAN_SECOND_BASE_URL` | `https://api.deepseek.com/anthropic` (second outline model endpoint, Q7) |
-| `ONPLAN_SECOND_API_KEY` | The same DeepSeek key as `DEEPSEEK_API_KEY` |
-| `ONPLAN_SECOND_MODEL` | `deepseek-chat` |
-| `ONPLAN_PLAN_MAX_ROUNDS` | Optional; maximum outline rounds for one website plan run (default 2) |
-| `ONPLAN_PLAN_RUN_BUDGET_USD` | Optional; AI spend limit for one website plan run in US dollars (default 20) |
-| `ONPLAN_PROJECT_BUDGET_USD` | Optional; monthly AI spend limit per project in US dollars (default 25) |
-| `ONPLAN_PRICES` | Optional JSON price overrides per million tokens per model |
+| `ONPLAN_PLAN_MAX_ROUNDS` | Optional; maximum outline rounds for one plan run (default 2) |
 | `GITHUB_APP_ID` | GitHub App settings → About → App ID (step 6) |
 | `GITHUB_APP_PRIVATE_KEY` | GitHub App settings → Private keys → Generate; paste the PEM with literal `\n` for newlines if Coolify's field is single-line |
 | `GITHUB_WEBHOOK_SECRET` | A random hex string you make up and paste in the App's webhook settings (step 6) |
@@ -104,15 +92,9 @@ Set these when you need the feature:
 | `SOURCE_COMMIT` | Set by Coolify at build time; leave empty locally. Shown by `/api/health` |
 | `ONPLAN_DATA_DIR` | Only for local PGlite without `DATABASE_URL`; leave unset in production |
 | `ONPLAN_OPEN_TEAMS` | Leave unset in production; `1` allows anonymous `POST /api/teams` for scripts and local testing |
-| `ONPLAN_DRIFT_MODEL` | Optional; defaults to `ONPLAN_MODEL` |
 | `GITHUB_API_URL` | Optional override (GitHub Enterprise or local mocks); leave unset for github.com |
 | `GITHUB_WEB_URL` | Optional override for GitHub's web base (testing only); leave unset |
-| `ANTHROPIC_BASE_URL` | Optional override for Anthropic's API base (proxies or local mocks); leave unset |
-| `RESEND_API_KEY` | Resend API key for email digests; leave unset to disable email |
-| `DIGEST_FROM` | Verified sender for digest email (for example `onplan <digest@onplan.dev>`) |
-| `RESEND_API_URL` | Optional Resend API base override (testing only) |
-| `ONPLAN_DIGEST_ALLOW` | Optional comma-separated extra webhook prefixes for digests |
-| `ONPLAN_ADMIN_TOKEN` | Random hex token; enables `GET /api/metrics` and `POST /api/digest` with `Authorization: Bearer <token>` |
+| `ONPLAN_ADMIN_TOKEN` | Optional random hex token; opens `/admin/catalog?token=<token>` |
 
 CLI-only variables (not read by the server; keep them in your own shell or a local `.env`):
 

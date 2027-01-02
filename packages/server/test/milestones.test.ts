@@ -76,9 +76,8 @@ test("a commit not on the default branch is refused when the App is installed", 
   assert.deepEqual(await good.json(), { stored: 1 });
 });
 
-test("a pass ticks a milestone only when its Design items exist, releases claims and logs; a fail stores the output tail", async () => {
+test("a pass ticks a milestone only when its Design items exist, logs; a fail stores the output tail", async () => {
   const { hub, team, token } = await setup(PLAN.replace("- **S2** Prints a clear error when the file is missing.\n", ""));
-  await hub.db.query(`insert into claims (team_id, milestone, claimant, claimed_at, expires_at) values ($1,'M1','ana','2026-12-22T00:00:00Z','2026-12-23T00:00:00Z')`, [team.id]);
   const tail = "x".repeat(2500) + "BOOM-END";
   const r = await post(hub, { repo: "acme/ms", commit: "abc1234", results: [{ milestone: "M1", passed: true }, { milestone: "M2", passed: true }] }, token);
   assert.equal(r.status, 200);
@@ -93,8 +92,6 @@ test("a pass ticks a milestone only when its Design items exist, releases claims
   const logs = await hub.db.query(`select summary, milestone from log_entries where team_id = $1 and summary like 'Check passed%'`, [team.id]);
   assert.equal(logs.length, 1);
   assert.equal(logs[0].summary, "Check passed for M1 at abc1234");
-  const claim = (await hub.db.query(`select released_at from claims where team_id = $1`, [team.id]))[0];
-  assert.ok(claim.released_at, "claim released");
 
   const fail = await post(hub, { repo: "acme/ms", commit: "def5678", results: [{ milestone: "M2", passed: false, outputTail: tail }] }, token);
   assert.equal(fail.status, 200);

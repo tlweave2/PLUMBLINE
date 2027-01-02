@@ -3,11 +3,9 @@ import {
   parsePlan, withLog, withQuestions, setMilestoneDone, addDecision, addMilestone, lintPlan, healthText, agentFilesText, readiness, milestoneMissing,
   type LogEntry, type Plan, type Question, type Finding,
 } from "@onplan/core";
-import type { PlanBackend, ClaimResult } from "@onplan/mcp";
+import type { PlanBackend } from "@onplan/mcp";
 import type { Db } from "./db.js";
-import type { AgentCheckResult } from "./agentcheck.js";
 import type { AgentFinding } from "@onplan/core";
-import type { RaceResult } from "@onplan/mcp";
 import { recordAgentCheckReport } from "./milestones.js";
 
 
@@ -21,25 +19,14 @@ export interface Team {
   createdAt: string;
   writeback: boolean;
   installationId: number | null;
-  digestSlack: string | null;
-  digestEmail: boolean;
-  lastDigestAt: string | null;
   sourceOfTruth: "hosted" | "repo";
   /** When onplan last stored the agent token as the repo's ONPLAN_TOKEN secret. */
   secretSetAt: string | null;
-  deployKind: "none" | "coolify" | "github";
-  coolifyUrl: string | null;
-  coolifyTokenEnc: string | null;
-  coolifyAppUuid: string | null;
-  coolifyHookHash: string | null;
 }
 
-export const CLAIM_TTL_MS = 4 * 3600_000;
 
 export interface AgentFilesSummary { ready: boolean; block: number; warn: number }
 
-export interface Claim { milestone: string; claimant: string; claimedAt: string; expiresAt: string }
-export interface Proposal { id: number; kind: "complete_milestone" | "add_decision" | "raise_question" | "add_milestone"; payload: Record<string, string>; reason: string; source: string; status: string; createdAt: string }
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const rand = (n: number) => randomBytes(n).toString("base64url");
@@ -48,7 +35,7 @@ const iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
 export const MAX_PLAN_BYTES = 200_000;
 
 function rowToTeam(r: any): Team {
-  return { id: r.id, name: r.name, slug: r.slug, repo: r.repo, planMd: r.plan_md, planUpdatedAt: r.plan_updated_at, createdAt: r.created_at, writeback: Number(r.writeback) === 1, installationId: r.installation_id == null ? null : Number(r.installation_id), digestSlack: r.digest_slack ?? null, digestEmail: Number(r.digest_email) === 1, lastDigestAt: r.last_digest_at ?? null, sourceOfTruth: r.source_of_truth === "repo" ? "repo" : "hosted", secretSetAt: r.secret_set_at ?? null, deployKind: r.deploy_kind === "coolify" ? "coolify" : r.deploy_kind === "github" ? "github" : "none", coolifyUrl: r.coolify_url ?? null, coolifyTokenEnc: r.coolify_token_enc ?? null, coolifyAppUuid: r.coolify_app_uuid ?? null, coolifyHookHash: r.coolify_hook_hash ?? null };
+  return { id: r.id, name: r.name, slug: r.slug, repo: r.repo, planMd: r.plan_md, planUpdatedAt: r.plan_updated_at, createdAt: r.created_at, writeback: Number(r.writeback) === 1, installationId: r.installation_id == null ? null : Number(r.installation_id), sourceOfTruth: r.source_of_truth === "repo" ? "repo" : "hosted", secretSetAt: r.secret_set_at ?? null };
 }
 
 export class Hub {
@@ -181,59 +168,6 @@ export class Hub {
   async setTokenHash(teamId: string, token: string) {
     await this.db.query(`update teams set token_hash = $2 where id = $1`, [teamId, sha(token)]);
   }
-  async setDigest(teamId: string, slack: string | null, email: boolean) {
-    await this.db.query(`update teams set digest_slack = $2, digest_email = $3 where id = $1`, [teamId, slack, email ? 1 : 0]);
-  }
-  async markDigestSent(teamId: string, at: string) {
-    await this.db.query(`update teams set last_digest_at = $2 where id = $1`, [teamId, at]);
-  }
-
-  async storeAgentCheck(teamId: string, result: AgentCheckResult) {
-    await this.db.query(
-      `insert into agent_checks (team_id, created_at, repo, ref, commit_sha, findings) values ($1,$2,$3,$4,$5,$6)`,
-      [teamId, iso(this.now()), result.repo, result.ref, result.commitSha, JSON.stringify(result.findings)],
-    );
-  }
-  async latestAgentCheck(teamId: string): Promise<AgentCheckResult | undefined> {
-    const r = (await this.db.query(`select * from agent_checks where team_id = $1 order by id desc limit 1`, [teamId]))[0];
-    if (!r) return undefined;
-    return { repo: r.repo, ref: r.ref, commitSha: r.commit_sha, findings: JSON.parse(r.findings) };
-  }
-  async agentFilesSummary(teamId: string): Promise<{ summary: AgentFilesSummary; findings: AgentFinding[] }> {
-    const check = await this.latestAgentCheck(teamId);
-    const findings = check?.findings ?? [];
-    const r = readiness(findings);
-    return { summary: { ready: r.ready, block: r.block, warn: r.warn }, findings };
-  }
-
-  async storeRaceResults(teamId: string, results: RaceResult[]) {
-    for (const r of results) {
-      await this.db.query(
-        `insert into races (team_id, created_at, step, agent, passed, seconds, cost_usd, input_tokens, output_tokens, files, added, removed, branch, exit_code, timed_out)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
-        [teamId, iso(this.now()), String(r.step), r.agent, r.passed ? 1 : 0, Math.round(r.seconds), r.costUsd, r.inputTokens, r.outputTokens, JSON.stringify(r.files ?? []), r.added ?? 0, r.removed ?? 0, r.branch, r.exitCode ?? 0, r.timedOut ? 1 : 0],
-      );
-    }
-  }
-
-  async recentRaceResults(teamId: string): Promise<RaceResult[]> {
-    const rows = await this.db.query(`select * from races where team_id = $1 order by id desc limit 20`, [teamId]);
-    return rows.map((r) => ({
-      step: /^\d+$/.test(String(r.step)) ? Number(r.step) : r.step,
-      agent: r.agent,
-      passed: Number(r.passed) === 1,
-      seconds: Number(r.seconds),
-      costUsd: r.cost_usd == null ? null : Number(r.cost_usd),
-      inputTokens: r.input_tokens == null ? null : Number(r.input_tokens),
-      outputTokens: r.output_tokens == null ? null : Number(r.output_tokens),
-      files: JSON.parse(r.files ?? "[]"),
-      added: Number(r.added),
-      removed: Number(r.removed),
-      branch: r.branch,
-      exitCode: Number(r.exit_code),
-      timedOut: Number(r.timed_out) === 1,
-    }));
-  }
 
   async storePlanCheck(teamId: string, report: { repo: string; commit: string; summary: string; findings: any[] }) {
     await this.db.query(
@@ -248,13 +182,6 @@ export class Hub {
     return { repo: r.repo, commit: r.commit_sha, summary: r.summary, findings: JSON.parse(r.findings ?? "[]"), createdAt: r.created_at };
   }
 
-  async setDeployConfig(teamId: string, cfg: { deployKind: "none" | "coolify" | "github"; coolifyUrl?: string | null; coolifyTokenEnc?: string | null; coolifyAppUuid?: string | null; coolifyHookHash?: string | null }) {
-    await this.db.query(
-      `update teams set deploy_kind = $2, coolify_url = $3, coolify_token_enc = $4, coolify_app_uuid = $5, coolify_hook_hash = $6 where id = $1`,
-      [teamId, cfg.deployKind, cfg.coolifyUrl ?? null, cfg.coolifyTokenEnc ?? null, cfg.coolifyAppUuid ?? null, cfg.coolifyHookHash ?? null],
-    );
-  }
-
   async setSourceOfTruth(teamId: string, value: "hosted" | "repo") {
     await this.db.query(`update teams set source_of_truth = $2 where id = $1`, [teamId, value]);
   }
@@ -266,106 +193,6 @@ export class Hub {
     await this.db.query(`update teams set installation_id = $2 where id = $1`, [teamId, installationId]);
   }
 
-  /* -------------------------------- claims -------------------------------- */
-
-  async activeClaims(teamId: string): Promise<Claim[]> {
-    const rows = await this.db.query(
-      `select milestone, claimant, claimed_at, expires_at from claims where team_id = $1 and released_at is null and expires_at > $2 order by id`,
-      [teamId, iso(this.now())],
-    );
-    return rows.map((r) => ({ milestone: r.milestone, claimant: r.claimant, claimedAt: r.claimed_at, expiresAt: r.expires_at }));
-  }
-
-  async claim(team: Team, milestone: string, who: string, action: "claim" | "release"): Promise<ClaimResult> {
-    const fresh = (await this.teamById(team.id)) ?? team;
-    const plan = parsePlan(fresh.planMd);
-    const m = plan.milestones.find((x) => x.id === milestone);
-    if (!m) return { ok: false, message: `Unknown milestone ${milestone}. Known: ${plan.milestones.map((x) => x.id).join(", ") || "none"}.` };
-    const nowIso = iso(this.now());
-
-    if (action === "release") {
-      const r = await this.db.query(
-        `update claims set released_at = $4 where team_id = $1 and milestone = $2 and lower(claimant) = lower($3) and released_at is null returning id`,
-        [team.id, milestone, who, nowIso],
-      );
-      return r.length ? { ok: true, message: `Released ${milestone}.` } : { ok: false, message: `You don't hold a claim on ${milestone}.` };
-    }
-
-    if (m.done) return { ok: false, message: `${milestone} (${m.title}) is already done. Pick another milestone.` };
-    const expires = iso(new Date(this.now().getTime() + CLAIM_TTL_MS));
-    const active = (await this.activeClaims(team.id)).find((c) => c.milestone === milestone);
-    if (active && active.claimant.toLowerCase() !== who.toLowerCase()) return this.conflict(active);
-    if (active) {
-      await this.db.query(`update claims set expires_at = $4 where team_id = $1 and milestone = $2 and lower(claimant) = lower($3) and released_at is null`, [team.id, milestone, who, expires]);
-      return { ok: true, message: `Still yours: ${milestone} ${m.title}. Claim extended to ${expires}.` };
-    }
-    const ins = await this.db.query(`insert into claims (team_id, milestone, claimant, claimed_at, expires_at) values ($1,$2,$3,$4,$5) returning id`, [team.id, milestone, who, nowIso, expires]);
-    // two agents racing: the earliest active claim wins, the loser backs out
-    const winner = (await this.db.query(`select id, claimant from claims where team_id = $1 and milestone = $2 and released_at is null and expires_at > $3 order by id limit 1`, [team.id, milestone, nowIso]))[0];
-    if (winner && winner.id !== ins[0].id) {
-      await this.db.query(`delete from claims where id = $1`, [ins[0].id]);
-      return this.conflict({ milestone, claimant: winner.claimant, claimedAt: nowIso, expiresAt: expires });
-    }
-    await this.event(team.id, "claim", { milestone });
-    return { ok: true, message: `Claimed ${milestone} ${m.title} until ${expires}. Call log_change on it to keep the claim alive, or claim_milestone with action release when you stop.` };
-  }
-  private conflict(c: Claim): ClaimResult {
-    return { ok: false, message: `${c.milestone} is already claimed by ${c.claimant} (since ${c.claimedAt}, expires ${c.expiresAt}). Pick another milestone or ask them.` };
-  }
-  private async releaseAll(teamId: string, milestone: string) {
-    await this.db.query(`update claims set released_at = $3 where team_id = $1 and milestone = $2 and released_at is null`, [teamId, milestone, iso(this.now())]);
-  }
-
-  /* ------------------------------ proposals ------------------------------ */
-
-  async addProposal(teamId: string, kind: Proposal["kind"], payload: Record<string, string>, reason: string, source: string): Promise<boolean> {
-    const body = JSON.stringify(payload);
-    const dup = await this.db.query(`select 1 from proposals where team_id = $1 and kind = $2 and payload = $3 and status = 'open'`, [teamId, kind, body]);
-    if (dup.length) return false;
-    await this.db.query(`insert into proposals (team_id, kind, payload, reason, source, created_at) values ($1,$2,$3,$4,$5,$6)`, [teamId, kind, body, reason.slice(0, 400), source, iso(this.now())]);
-    return true;
-  }
-  async openProposals(teamId: string): Promise<Proposal[]> {
-    const rows = await this.db.query(`select * from proposals where team_id = $1 and status = 'open' order by id`, [teamId]);
-    return rows.map((r) => ({ id: r.id, kind: r.kind, payload: JSON.parse(r.payload), reason: r.reason, source: r.source, status: r.status, createdAt: r.created_at }));
-  }
-  async dismissProposal(teamId: string, id: number): Promise<boolean> {
-    return (await this.db.query(`update proposals set status = 'dismissed' where id = $1 and team_id = $2 and status = 'open' returning id`, [id, teamId])).length > 0;
-  }
-  /** Apply one proposal to the hosted plan. A human always triggers this. */
-  async applyProposal(teamId: string, id: number): Promise<string> {
-    const rows = await this.db.query(`select * from proposals where id = $1 and team_id = $2 and status = 'open'`, [id, teamId]);
-    if (!rows.length) throw new Error("That proposal is no longer open");
-    const p = rows[0];
-    const payload = JSON.parse(p.payload) as Record<string, string>;
-    const team = (await this.teamById(teamId))!;
-    let summary: string;
-    if (p.kind === "complete_milestone") {
-      const plan = parsePlan(team.planMd);
-      const ms = plan.milestones.find((m) => m.id === payload.milestone);
-      if (!ms) throw new Error(`No milestone ${payload.milestone} in plan`);
-      const missing = milestoneMissing(plan, ms);
-      if (missing.length) throw new Error(`Milestone ${ms.id} is not done yet: ${missing.join("; ")}`);
-      const md = setMilestoneDone(team.planMd, payload.milestone, true);
-      await this.db.query(`update teams set plan_md = $2, plan_updated_at = $3 where id = $1`, [teamId, md, iso(this.now())]);
-      await this.releaseAll(teamId, payload.milestone);
-      summary = `Marked ${payload.milestone} done`;
-    } else if (p.kind === "add_milestone") {
-      const r = addMilestone(team.planMd, payload.title, payload.doneWhen);
-      await this.db.query(`update teams set plan_md = $2, plan_updated_at = $3 where id = $1`, [teamId, r.md, iso(this.now())]);
-      summary = `Added ${r.milestone.id}`;
-    } else if (p.kind === "add_decision") {
-      const r = addDecision(team.planMd, payload.text, this.today());
-      await this.db.query(`update teams set plan_md = $2, plan_updated_at = $3 where id = $1`, [teamId, r.md, iso(this.now())]);
-      summary = `Recorded ${r.decision.id}`;
-    } else {
-      const q = await this.raiseQuestion(team, payload.text, "onplan", this.today());
-      summary = `Raised ${q.id}`;
-    }
-    await this.db.query(`update proposals set status = 'applied' where id = $1`, [id]);
-    await this.event(teamId, "proposal_applied", { kind: p.kind });
-    return summary;
-  }
 
   raiseQuestion(team: Team, text: string, by: string, date: string): Promise<Question>;
   raiseQuestion(teamId: string, question: string): Promise<{ id: number }>;
@@ -398,8 +225,6 @@ export class Hub {
           choices.push({ id: `question-${number}`, source: "scan", question: text.trim(), kind: "person", steps: [] });
           await this.db.query(`update plan_sessions set state = 'deciding', choices = $2, updated_at = $3 where team_id = $1`, [team.id, JSON.stringify(choices), iso(this.now())]);
           await this.event(team.id, "plan_new_choice", { question: number });
-          const owner = (await this.db.query(`select user_id from memberships where team_id = $1 and role = 'owner' limit 1`, [team.id]))[0]?.user_id;
-          if (owner) await this.db.query(`insert into lessons (team_id, created_at, user_id, build_types, question, step_title) values ($1,$2,$3,$4,$5,$6)`, [team.id, iso(this.now()), owner, ps.build_types ?? "[]", text.trim().slice(0, 1000), "During the build"]);
         }
         return { id: `Q${number}`, number, status: "open", text: text.trim(), raisedBy: by, date };
       } catch (e: any) {
@@ -418,20 +243,16 @@ export class Hub {
     return [...log, ...flags, ...qs].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, limit);
   }
 
-  /** Runtime context appended to get_plan: who holds what, and what the plan is missing. */
+  /** Runtime context appended to get_plan: recent activity and what the plan is missing. */
   async extras(team: Team, plan: Plan): Promise<string> {
-    const claims = await this.activeClaims(team.id);
     const session = (await this.db.query(`select state from plan_sessions where team_id = $1`, [team.id]))[0];
     const health = lintPlan(plan, this.now());
     const parts: string[] = [];
     if (session && session.state !== "locked") parts.push("Plan not locked: don't start building yet.");
-    if (claims.length) parts.push("Active claims:\n" + claims.map((c) => `- ${c.milestone} — ${c.claimant} (since ${c.claimedAt})`).join("\n"));
     const since = iso(new Date(this.now().getTime() - 3 * 86_400_000));
     const recent = (await this.activity(team.id, 8)).filter((a) => a.at >= since);
     if (recent.length) parts.push("Recent activity (last 3 days):\n" + recent.map((a) => `- ${a.at.slice(0, 10)} ${a.title}: ${a.detail.slice(0, 120)}`).join("\n"));
     if (health.some((f) => f.level === "warn")) parts.push(healthText(health));
-    const check = await this.latestAgentCheck(team.id);
-    parts.push(agentFilesText(check?.findings ?? []));
     return parts.join("\n\n");
   }
 
@@ -456,8 +277,6 @@ export class Hub {
       recent: [...(merged?.plan.log ?? [])].reverse().slice(0, 15),
       byAuthor: [...byAuthor.entries()].map(([author, entries]) => ({ author, entries })),
       openQuestions: (merged?.plan.questions ?? []).filter((q) => q.status === "open"),
-      claims: await this.activeClaims(team.id),
-      proposals: await this.openProposals(team.id),
       health: (merged ? lintPlan(merged.plan, this.now()) : []) as Finding[],
       checked: Number((await this.db.query(`select count(*)::int n from drift_checks where team_id = $1 and verdict <> 'skipped'`, [team.id]))[0]?.n ?? 0),
       driftFlags: flags as { repo: string; pr_number: number; verdict: string; decision: string | null; reason: string; created_at: string }[],
@@ -477,12 +296,6 @@ export class Hub {
       },
       async logChange(entry) {
         await hub.insertLog(team.id, entry);
-        if (entry.milestone) {
-          await hub.db.query(
-            `update claims set expires_at = $4 where team_id = $1 and milestone = $2 and lower(claimant) = lower($3) and released_at is null`,
-            [team.id, entry.milestone, entry.author, iso(new Date(hub.now().getTime() + CLAIM_TTL_MS))],
-          );
-        }
         await hub.event(team.id, "log_change", { author: entry.author, milestone: entry.milestone ?? null });
         return entry;
       },
@@ -491,30 +304,9 @@ export class Hub {
         const q = await hub.raiseQuestion(team, text, by, date);
         return s?.state === "locked" ? ({ ...q, stopWork: true } as any) : q;
       },
-      claim: (milestone, who, action) => hub.claim(team, milestone, who, action),
       reportCheck: (report) => recordAgentCheckReport(hub, team.id, report, "agent"),
     };
   }
-}
-
-/** POST /api/races: agent token auth, validate results, store them (DEC-49). */
-export async function handleRaceUpload(hub: Hub, req: Request): Promise<Response> {
-  const auth = req.headers.get("authorization") ?? "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  const team = token ? await hub.teamByToken(token) : undefined;
-  if (!team) return Response.json({ error: "unauthorized" }, { status: 401 });
-  let body: any;
-  try { body = await req.json(); } catch { return Response.json({ error: "bad json" }, { status: 400 }); }
-  const results = body?.results;
-  if (!Array.isArray(results) || results.length === 0) return Response.json({ error: "results must be a non-empty array" }, { status: 400 });
-  for (const r of results) {
-    if (!r || r.step === undefined || typeof r.agent !== "string" || typeof r.passed !== "boolean" || typeof r.seconds !== "number" || typeof r.branch !== "string") {
-      return Response.json({ error: "each result needs step, agent, passed, seconds and branch" }, { status: 400 });
-    }
-  }
-  await hub.storeRaceResults(team.id, results as RaceResult[]);
-  await hub.event(team.id, "race_upload", { results: results.length });
-  return Response.json({ stored: results.length });
 }
 
 /** POST /api/plan-check: agent token auth, validate PlanCheckReport, store it (DEC-82). */

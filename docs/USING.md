@@ -29,15 +29,13 @@ Between these steps your AI has more to do. Tell it you've answered, or copy the
 7. **Build.** Open the repo in any coding agent and say: **Read AGENTS.md and build the next milestone.** The plan is in the repo, so there is no token to copy and nothing to connect.
 8. Merge its pull request. GitHub runs the milestone's check, and the milestone ticks by itself on the project page when it passes and `PROGRESS.md` shows its step as done. Then ask for the next one.
 
-The project page also shows failed checks with their output, where the code has drifted from the plan, suggested plan changes to apply or dismiss, and who is working on what.
+The project page also shows failed checks with their output, and where the code has drifted from the plan.
 
 ## Change things later
 
 9. Open **Settings** on the project page to:
    - change a decision (onplan updates the plan and opens a pull request),
-   - invite someone,
-   - turn on the daily digest,
-   - link a different repo, or say where the project is deployed,
+   - link a different repo,
    - edit BUILD.md by hand, or delete the project,
    - under **Advanced**, make an agent token for scripts, or get setup files for Cursor, Copilot and Codex.
 

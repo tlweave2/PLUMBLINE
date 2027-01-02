@@ -27,11 +27,11 @@ const waitFor = async (url) => { for (let i = 0; i < 100; i++) { try { await fet
 try {
   run("node", [join(here, "mocks.mjs")], {});
   const app = (extra) => run(process.execPath, [next, "start", "-p", String(port)], {
-    DATABASE_URL: process.env.E2E_DATABASE_URL ?? "", ONPLAN_DATA_DIR: join(dir, "server-ai"), ONPLAN_PUBLIC_URL: `http://localhost:${port}`, ONPLAN_SESSION_SECRET: "e2e-secret-e2e-secret-e2e-secret",
+    DATABASE_URL: process.env.E2E_DATABASE_URL ?? "", ONPLAN_PUBLIC_URL: `http://localhost:${port}`, ONPLAN_SESSION_SECRET: "e2e-secret-e2e-secret-e2e-secret",
     GITHUB_APP_ID: "1", GITHUB_WEBHOOK_SECRET: "whsec", GITHUB_APP_PRIVATE_KEY: privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
-    ANTHROPIC_API_KEY: "test", GITHUB_APP_CLIENT_ID: "Iv1.e2e", GITHUB_APP_CLIENT_SECRET: "e2e-secret", GITHUB_WEB_URL: "http://localhost:3222", GITHUB_APP_SLUG: "onplan-e2e", ONPLAN_ADMIN_TOKEN: "admin-e2e", ONPLAN_DIGEST_ALLOW: "http://localhost:3222/slack/", GITHUB_API_URL: "http://localhost:3222", ANTHROPIC_BASE_URL: "http://localhost:3222", ONPLAN_SECOND_MODEL: "deepseek-chat", ONPLAN_SECOND_BASE_URL: "http://localhost:3222", ONPLAN_SECOND_API_KEY: "test", ...extra,
+    ANTHROPIC_API_KEY: "test", GITHUB_APP_CLIENT_ID: "Iv1.e2e", GITHUB_APP_CLIENT_SECRET: "e2e-secret", GITHUB_WEB_URL: "http://localhost:3222", GITHUB_APP_SLUG: "onplan-e2e", ONPLAN_ADMIN_TOKEN: "admin-e2e", GITHUB_API_URL: "http://localhost:3222", ANTHROPIC_BASE_URL: "http://localhost:3222", ...extra,
   }, join(root, "apps", "web"));
-  const withServerAi = app({ PLAN_WITH_SERVER_AI: "true" });
+  app({ ONPLAN_DATA_DIR: join(dir, "data") });
   await waitFor(`http://localhost:${port}/api/health`);
   await waitFor("http://localhost:3222/__seen");
   const flow = run("node", [join(here, "flow.mjs")], { E2E_BASE: `http://localhost:${port}` });
@@ -40,12 +40,7 @@ try {
   const smoke = run("node", [join(root, "scripts", "live-smoke.mjs"), `http://localhost:${port}`], {});
   const smokeCode = await new Promise((r) => smoke.on("exit", r));
   if (smokeCode) { stop(); process.exit(smokeCode); }
-  // The way onplan runs by default: people plan with their own AI. The key is still set, to show that it alone turns nothing on.
-  const ended = new Promise((r) => withServerAi.on("exit", r));
-  withServerAi.kill();
-  await ended;
-  app({ PLAN_WITH_SERVER_AI: "", ONPLAN_DATA_DIR: join(dir, "own-ai") });
-  await waitFor(`http://localhost:${port}/api/health`);
+  // The key is still set on the server, to show that it alone turns on no AI.
   const own = run("node", [join(here, "ownai.mjs")], { E2E_BASE: `http://localhost:${port}` });
   const ownCode = await new Promise((r) => own.on("exit", r));
   stop();

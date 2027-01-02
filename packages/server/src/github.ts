@@ -1,4 +1,3 @@
-import { isAgentFile } from "./agentcheck.js";
 import { createHmac, createSign, randomBytes, timingSafeEqual } from "node:crypto";
 import type { PrFile } from "./drift.js";
 import { formatSnapshot, type RepoSnapshot } from "@onplan/core";
@@ -324,3 +323,14 @@ export function githubPublic(opts: { apiUrl?: string; fetchImpl?: typeof fetch }
 }
 
 export { formatSnapshot };
+
+/** DEC-12 agent-file set. */
+function isAgentFile(path: string): boolean {
+  const p = path.replace(/^\.\//, "");
+  if (
+    ["AGENTS.md", "CLAUDE.md", ".claude/CLAUDE.md", "SPEC.md", "BUILD_STEPS.md", "PROGRESS.md", "DECISIONS.md", "BUILD.md", ".env.example", ".claude/settings.json", ".github/copilot-instructions.md"].includes(p)
+  ) return true;
+  if (/^\.cursor\/rules\/[^/]+\.mdc$/.test(p)) return true;
+  if (p.includes("/") && (p.endsWith("/AGENTS.md") || p.endsWith("/CLAUDE.md"))) return true;
+  return false;
+}

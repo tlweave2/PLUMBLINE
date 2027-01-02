@@ -3,7 +3,7 @@
  * - shows "Working…" on a pressed button and ignores a second press,
  * - puts typed text back when a form is refused, a data-keep button was pressed or the session ended (kept in this tab only, never passwords or files;
  *   a data-fresh field stays empty after a refusal, because the next answer replaces the whole text),
- * - tells the server a one-time secret (agent token, invite link) has been shown, so it is not shown again,
+ * - tells the server a one-time secret (an agent token) has been shown, so it is not shown again,
  * - copies the text a data-copy button points at,
  * - reloads a page while a job runs, unless something has been typed on it.
  */

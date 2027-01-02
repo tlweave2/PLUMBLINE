@@ -1,4 +1,3 @@
-import { serverAiOn } from "@onplan/server";
 import { baseUrl } from "../../lib/hub";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +13,6 @@ const STEPS: [string, string][] = [
 ];
 
 export default function Help() {
-  const serverAi = serverAiOn();
   return (
     <>
       <h1>How it works</h1>
@@ -40,7 +38,7 @@ export default function Help() {
       <h3>What can onplan see in my GitHub?</h3>
       <p>Only the repos you install the onplan GitHub App on, plus anything public. Changes to a repo that already has commits go out as a pull request.</p>
       <h3>What does it cost?</h3>
-      <p>onplan is free. {serverAi ? "On this server onplan can plan with its own AI. Every step shows what that has cost, and each project has a monthly cap." : "It runs no AI of its own, so planning uses the AI plan you already have."}</p>
+      <p>onplan is free. It runs no AI of its own, so planning uses the AI plan you already have.</p>
       <h3>How does onplan know what my agent did?</h3>
       <p>GitHub runs the checks on your repo, and the onplan GitHub App reads the results. Finished milestones tick by themselves, and the project page shows where the code has drifted from the plan.</p>
       <h3>How do I change a decision later?</h3>

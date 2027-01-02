@@ -56,7 +56,6 @@ export function planningFor(hub: Hub, conn: Connection, opts: PlanningOptions): 
     }
     if (s.state === "ready") return say(`The plan is finished. Ask the person to open ${page()} and pick where the code lives (the Repo step). There is nothing left for you to write.`, { state: "ready", step: "Repo", url: page() });
     if (s.state === "none") return say("This project has no plan yet. Call start_plan with the person's idea.", { state: "none" }, true);
-    if (s.state === "stopped") return say(`This plan was started with onplan's own AI and stopped partway. The person can press Try again at ${page()}.`, { state: "stopped", url: page() }, true);
     return say("onplan is still putting the last answers in the plan. Call next_task again in a few seconds.", { state: "working" });
   };
 
@@ -118,7 +117,7 @@ export function planningFor(hub: Hub, conn: Connection, opts: PlanningOptions): 
         const refused = await useRepo(repo);
         if (refused) return refused;
       }
-      await runPlanStartJob(hub, team.id, { start: true, idea, ...(repo ? { useRepo: true } : {}) }, { ...deps(), own: true });
+      await runPlanStartJob(hub, team.id, { start: true, idea, ...(repo ? { useRepo: true } : {}) }, deps());
       const next = describe(await now());
       return say(`Started the plan for "${team.name}": ${page()}\n${next.text}`, { ...next.structured, project: team.name, url: page() });
     },

@@ -13,6 +13,6 @@ test("the site keeps working after Postgres drops its connections", async ({ pag
   await page.waitForTimeout(500);
   const name = uniq("After restart");
   await createProject(page, name);
-  await page.goto(`${BASE}/mission`);
+  await page.goto(`${BASE}/dashboard`);
   await expect(page.getByText(name)).toBeVisible();
 });

@@ -13,11 +13,6 @@ import { getUpload, uploadSha } from "./uploads.js";
 const iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
 type Env = Record<string, string | undefined>;
 
-/** onplan runs its own AI only when the operator asked for it and gave it a key. */
-export function serverAiOn(env: Env = process.env): boolean {
-  return !!env.ANTHROPIC_API_KEY && /^(true|1|yes|on)$/i.test((env.PLAN_WITH_SERVER_AI ?? "").trim());
-}
-
 export const OWN_MODEL = "own-ai";
 export const isOwnConfig = (c: Pick<PlanConfig, "drafter">) => c.drafter === OWN_MODEL;
 

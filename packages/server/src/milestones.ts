@@ -2,7 +2,6 @@ import { parsePlan, setMilestoneCheck, setMilestoneDone, milestoneMissing, notBu
 import type { Hub, Team } from "./hub.js";
 import type { GithubApi } from "./github.js";
 import { repoDefaultBranch } from "./github.js";
-import { isPrivateHost } from "./deploys.js";
 
 const iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
 
@@ -62,7 +61,6 @@ export async function applyMilestoneResults(hub: Hub, team: Team, commit: string
     const m = after.milestones.find((x) => x.id === r.milestone)!;
     if (r.passed && milestoneMissing(after, m).length === 0) {
       if (!m.done) md = setMilestoneDone(md, r.milestone, true);
-      await hub.db.query(`update claims set released_at = $3 where team_id = $1 and milestone = $2 and released_at is null`, [team.id, r.milestone, now]);
       const at = source === "url" ? (r.at ?? "url check") : commit.slice(0, 7);
       await hub.insertLog(team.id, { time: now, author: "onplan", milestone: r.milestone, summary: `Check passed for ${r.milestone} at ${at}`, files: [] });
       await hub.event(team.id, "milestone_check", { milestone: r.milestone, passed: true, source });
@@ -186,12 +184,12 @@ export async function latestAgentReports(hub: Hub, teamId: string): Promise<Reco
 }
 
 /** What onplan has seen of the building so far, from the agent itself or from its pull requests on GitHub. */
-export async function buildStarted(hub: Hub, teamId: string): Promise<{ connected: boolean; claimed: boolean; merged: boolean; reported: boolean }> {
-  const rows = await hub.db.query(`select distinct type from events where team_id = $1 and type in ('get_plan','log_change','claim','milestone_check','drift_check')`, [teamId]);
+export async function buildStarted(hub: Hub, teamId: string): Promise<{ connected: boolean; merged: boolean; reported: boolean }> {
+  const rows = await hub.db.query(`select distinct type from events where team_id = $1 and type in ('get_plan','log_change','milestone_check')`, [teamId]);
   const seen = new Set(rows.map((r: any) => r.type));
   const reported = seen.has("milestone_check") || (await hub.db.query(`select 1 from milestone_reports where team_id = $1 limit 1`, [teamId])).length > 0;
   const merged = (await hub.db.query(`select 1 from log_entries where team_id = $1 and summary like 'Merged PR #%' limit 1`, [teamId])).length > 0;
-  return { connected: seen.size > 0 || reported, claimed: seen.has("claim"), merged, reported };
+  return { connected: seen.size > 0 || reported, merged, reported };
 }
 
 /** POST /api/check-report: the stop hook reports a check result exactly like report_check (never ticks). */
@@ -210,4 +208,17 @@ export async function handleCheckReport(hub: Hub, req: Request): Promise<Respons
   }
   await recordAgentCheckReport(hub, team.id, { milestone: body.milestone, command: body.command, passed: body.passed, outputTail: typeof body.outputTail === "string" ? body.outputTail : "" }, "hook");
   return Response.json({ stored: true });
+}
+
+/** True for local or private hosts, which a URL check never opens. */
+export function isPrivateHost(hostname: string): boolean {
+  const h = hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  if (!h) return true;
+  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal") || h.endsWith(".home.arpa")) return true;
+  if (h === "::" || h === "::1" || /^f[cd][0-9a-f]{0,2}:/i.test(h) || /^fe[89ab][0-9a-f]?:/i.test(h) || /^::ffff:/i.test(h)) return true;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) {
+    const [a, b] = h.split(".").map(Number);
+    return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+  }
+  return false;
 }

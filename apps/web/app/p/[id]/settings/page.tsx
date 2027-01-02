@@ -1,18 +1,18 @@
 import { ItemId, Text } from "../../../../components/text";
 import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { budgetUsd, isMember, isOwner, latestJob, listMembers, loadLockedDecisions, parseDecisions, spentThisMonth } from "@onplan/server";
+import { isMember, isOwner, latestJob, loadLockedDecisions, parseDecisions } from "@onplan/server";
 import { codexToml, mcpConfigs } from "@onplan/core";
 import { baseUrl, getHub } from "../../../../lib/hub";
 import { currentUser } from "../../../../lib/auth";
 import { readOnce, shownUrl } from "../../../../lib/flash";
-import { appConfigured, getLlm, githubFor } from "../../../../lib/services";
+import { appConfigured, githubFor } from "../../../../lib/services";
 import { JobStatus, Notice } from "../../../../components/notice";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Project settings · onplan" };
 
-const SECTIONS: [string, string][] = [["people", "People"], ["digest", "Daily digest"], ["github", "GitHub"], ["deploy", "Deploy source"], ["plan", "BUILD.md"], ["decisions", "Decisions"], ["review", "Missing from the plan"], ["advanced", "Advanced"], ["danger", "Danger zone"]];
+const SECTIONS: [string, string][] = [["github", "GitHub"], ["plan", "BUILD.md"], ["decisions", "Decisions"], ["advanced", "Advanced"], ["danger", "Danger zone"]];
 
 function Head({ id, about }: { id: string; about: string }) {
   return <><h2 id={id}>{SECTIONS.find(([k]) => k === id)![1]}</h2><p className="mute">{about}</p></>;
@@ -29,10 +29,8 @@ export default async function Settings({ params, searchParams }: { params: Promi
   const view = (await hub.teamView(team.slug))!;
   const base = baseUrl();
   const jar = await cookies();
-  const [token, invite, coolifyHook] = [readOnce("token", id, jar), readOnce("invite", id, jar), readOnce("hook", id, jar)];
-  const serverAi = !!getLlm();
+  const token = readOnce("token", id, jar);
   const owner = await isOwner(hub, user.id, id);
-  const members = await listMembers(hub, id);
   const job = await latestJob(hub, id);
   const active = job && (job.status === "queued" || job.status === "running") ? job : undefined;
   const busy = !!active;
@@ -55,27 +53,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
       <h1>{team.name} settings</h1>
       <Notice msg={q.msg} err={q.err} />
       <JobStatus job={job} active={active} quiet={!!q.err || (!!q.msg && !q.msg.startsWith("Working:"))} />
-      <nav aria-label="Settings sections"><p>{SECTIONS.filter(([k]) => (k !== "danger" || owner) && (k !== "review" || serverAi)).map(([k, name], i) => <span key={k}>{i > 0 && " · "}<a href={`#${k}`}>{name}</a></span>)}</p></nav>
-      {serverAi && <p className="mute">AI spend this month: {`$${(await spentThisMonth(hub, id)).toFixed(2)} of $${budgetUsd().toFixed(2)}`}</p>}
-
-      <Head id="people" about="Who can see and change this project. Invite someone when they start working on it with you." />
-      <div className="card">
-        <ul>{members.map((m) => (
-          <li key={m.userId}>{m.email} <span className="tag">{m.role}</span>{owner && m.role !== "owner" && <form method="post" action={act("remove-member")} style={{ display: "inline" }}><input type="hidden" name="user" value={m.userId} /> <button className="ghost" disabled={busy}>Remove</button></form>}</li>
-        ))}</ul>
-        {!owner ? <p className="mute">Only the owner can invite people.</p>
-          : invite ? <><p className="done" data-shown={shownUrl("invite", id)}>Send this link to your teammate (works once, expires in 7 days):</p><pre>{`${base}/invite/${invite}`}</pre></>
-          : <form method="post" action={act("invite")}><button className="ghost" disabled={busy}>Invite a teammate</button></form>}
-        <p className="mute">Anyone with the link can read the <a href={`/t/${team.slug}`}>public read-only page</a> and the <a href={`/t/${team.slug}/feed.xml`}>activity feed</a> (Atom).</p>
-      </div>
-
-      <Head id="digest" about="A short note of what moved, what drifted and who is waiting. Turn it on if people don't look here every day." />
-      <form method="post" action={act("digest-setting")} className="card">
-        <p><label>Slack incoming-webhook URL<br /><input name="slack" placeholder={team.digestSlack ? "Set. Paste a new URL to change it" : "https://hooks.slack.com/services/…"} style={{ width: "100%" }} /></label> {team.digestSlack && <label><input type="checkbox" name="clear_slack" value="1" /> remove it</label>}</p>
-        <p><label><input type="checkbox" name="email" value="1" defaultChecked={team.digestEmail} /> Email it to everyone on the project {process.env.RESEND_API_KEY && process.env.DIGEST_FROM ? "" : "(this server has no email sender set up, so this does nothing yet)"}</label></p>
-        <p><button className="ghost" disabled={busy}>Save digest</button></p>
-      </form>
-      {(team.digestSlack || team.digestEmail) && <form method="post" action={act("digest-test")}><p><button className="ghost" disabled={busy}>Send one now to test</button> <span className="mute">{team.lastDigestAt ? `Last sent ${team.lastDigestAt}.` : "Not sent yet."}</span></p></form>}
+      <nav aria-label="Settings sections"><p>{SECTIONS.filter(([k]) => k !== "danger" || owner).map(([k, name], i) => <span key={k}>{i > 0 && " · "}<a href={`#${k}`}>{name}</a></span>)}</p></nav>
 
       <Head id="github" about="Which repo this project follows, and which copy of the plan wins. Change it if the code moves." />
       <div className="card">
@@ -99,16 +77,6 @@ export default async function Settings({ params, searchParams }: { params: Promi
         </form>
         {team.writeback && <form method="post" action={act("writeback")}><button disabled={busy}>Open a plan-update PR now</button></form>}
       </div>
-
-      <Head id="deploy" about="Where the project runs, so Mission control can show which commit is live. Set it once the project is deployed." />
-      <form method="post" action={act("deploy-setting")} className="card">
-        <p><label>Deploy source<br /><select name="kind" defaultValue={team.deployKind}><option value="none">none</option><option value="coolify">Coolify</option><option value="github">GitHub Deployments</option></select></label></p>
-        <p><label>Coolify URL<br /><input name="coolify_url" defaultValue={team.coolifyUrl ?? ""} placeholder="https://coolify.example.com" /></label></p>
-        <p><label>Coolify API token<br /><input name="coolify_token" type="password" placeholder={team.coolifyTokenEnc ? "token set (leave empty to keep)" : "read token"} /></label></p>
-        <p><label>Coolify application UUID<br /><input name="coolify_app_uuid" defaultValue={team.coolifyAppUuid ?? ""} /></label></p>
-        <p><button className="ghost" disabled={busy}>Save deploy settings</button></p>
-        {coolifyHook && <p className="done" data-shown={shownUrl("hook", id)}>Coolify notification URL (shown once): <code>{`${base}/api/coolify/${coolifyHook}`}</code></p>}
-      </form>
 
       <Head id="plan" about="The plan as text. Edit it for small fixes; to change a decision, use the next section so the steps are checked again." />
       {warns.length > 0 && <div className="card flag"><b>Plan health: {warns.length} gap{warns.length === 1 ? "" : "s"}</b><ul>{warns.map((f) => <li key={f.code}>{f.message}</li>)}</ul></div>}
@@ -141,13 +109,6 @@ export default async function Settings({ params, searchParams }: { params: Promi
         ))}
       </div>
 
-      {serverAi && (
-        <>
-          <Head id="review" about="The AI looks for milestones, decisions and questions the plan lacks. Use it before a big push, or when the plan feels thin." />
-          <form method="post" action={act("review")}><p><button className="ghost" disabled={busy || !team.planMd.trim()}>Ask AI what the plan is missing</button> <span className="mute">What it finds shows on the project page. You decide what to apply.</span></p></form>
-        </>
-      )}
-
       <Head id="advanced" about="Most people never need this. Your agent works from the repo, and connectors sign you in." />
       <h3 id="token">Agent tokens</h3>
       <p className="mute">A key for scripts and tools that can't sign in, such as the onplan-mcp command line. Make a new one if you lost it or it leaked.</p>
@@ -176,7 +137,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
 
       {owner && (
         <>
-          <Head id="danger" about="Deleting removes the plan, log, claims, members and connector access for good. Your GitHub repo is not touched." />
+          <Head id="danger" about="Deleting removes the plan, log and connector access for good. Your GitHub repo is not touched." />
           <form method="post" action={act("delete")} className="card flag">
             <p><label>Type “{team.name}” to confirm<br /><input name="confirm" style={{ width: "60%" }} /></label> <button className="ghost" disabled={busy}>Delete project</button></p>
           </form>

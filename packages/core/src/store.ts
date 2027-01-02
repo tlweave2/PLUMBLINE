@@ -62,7 +62,7 @@ export class PlanStore {
 
 /* ---------------- local repository snapshot (for `onplan-mcp generate`) ---------------- */
 import { execFileSync } from "node:child_process";
-import type { RepoSnapshot } from "./generate.js";
+import type { RepoSnapshot } from "./snapshot.js";
 
 const SKIP = /(^|\/)(node_modules|\.git|dist|build|\.next|\.venv|__pycache__|coverage|\.onplan)(\/|$)/;
 const INTERESTING = ["README.md", "readme.md", "package.json", "pyproject.toml", "Cargo.toml", "go.mod", "requirements.txt", "CLAUDE.md", "AGENTS.md", "Gemfile", "pom.xml"];

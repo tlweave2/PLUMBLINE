@@ -16,7 +16,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     <>
       <h1>Your projects</h1>
       <p><a className="btn" href="/new">New project</a></p>
-      <p><a href="/mission">Mission control</a> <span className="mute">shows every repo, its open PRs and what is live.</span></p>
       <Notice msg={q.msg} err={q.err} />
       {projects.map((p) => {
         const pr = p.planMd.trim() ? progress(parsePlan(p.planMd)) : undefined;

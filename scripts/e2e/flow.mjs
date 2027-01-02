@@ -2,24 +2,36 @@ import { createHash, createHmac, randomBytes } from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { PLAN } from "./plan.mjs";
+import { answerPrompt } from "./plan-answers.mjs";
 const B = process.env.E2E_BASE ?? "http://localhost:3113"; let cookie = ""; const log = (...a) => console.log(...a);
 const must = (c, m) => { if (!c) { console.error("FAIL:", m); process.exit(1); } log("ok  ", m); };
 const req = async (path, o = {}) => { const r = await fetch(B + path, { redirect: "manual", ...o, headers: { origin: B, cookie, ...(o.headers ?? {}) } }); const sc = r.headers.getSetCookie?.() ?? []; for (const c of sc) { const kv = c.split(";")[0]; if (kv.endsWith("=")) continue; cookie = [...cookie.split("; ").filter((c) => c && c.split("=")[0] !== kv.split("=")[0]), kv].join("; "); } return r; };
 /** The agent token in the one-time cookie, which holds "<project id>.<token>". */
 const newToken = () => decodeURIComponent((cookie.match(/plm_flash=([^;]+)/) ?? [])[1] ?? "").split(".")[1] ?? "";
 const form = (o) => ({ method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(o).toString() });
+const decode = (s) => s.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+/** onplan runs no AI: when the page gives a step to the person's AI, paste what a good AI answers. */
+const pasteTask = async (path, html) => {
+  const task = /name="task_id" value="([^"]+)"/.exec(html)?.[1];
+  const prompt = /<pre id="ai-prompt">([\s\S]*?)<\/pre>/.exec(html)?.[1];
+  if (!task || !prompt) return false;
+  const r = await req(`/api/projects/${path.split("/")[2].split("?")[0]}/plan-step`, form({ step: "paste", task_id: task, result: answerPrompt(decode(prompt), "own") }));
+  if (!decodeURIComponent(r.headers.get("location") ?? "").includes("Accepted")) { console.error("FAIL: the pasted answer was refused:", decodeURIComponent(r.headers.get("location") ?? "").slice(0, 400)); process.exit(1); }
+  return true;
+};
 const waitPage = async (path, text, label) => {
   const end = Date.now() + 30000;
   let html = "";
   for (;;) {
     html = await (await req(path)).text();
     if (html.includes(text)) return html;
+    if (await pasteTask(path, html)) continue;
     if (Date.now() > end) { console.error("FAIL:", label, "(never saw: " + text + ")"); const ps = [...html.matchAll(/<p[^>]*>([^<]*)<\/p>/g)].map((m) => m[1]).filter((s) => /working|error|saved|choice|started|already|failed|draft/i.test(s)); console.error("page says:", ps.slice(0, 10).join(" | ")); process.exit(1); }
     await new Promise((r) => setTimeout(r, 120));
   }
 };
 /** The page once no job is running and it asks something, or the plan is done. */
-const waitStep = async (path) => { for (let i = 0; i < 250; i++) { const h = await (await req(path)).text(); if (!h.includes("This can take a few minutes") && /The plan is ready|Set \d+:|A first look/.test(h)) return h; await new Promise((r) => setTimeout(r, 120)); } const last = await (await req(path)).text(); console.error("FAIL: no next step at", path, "\n" + last.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 900)); process.exit(1); };
+const waitStep = async (path) => { for (let i = 0; i < 250; i++) { const h = await (await req(path)).text(); if (!h.includes("This can take a few minutes") && /The plan is ready|Set \d+:|A first look/.test(h)) return h; if (await pasteTask(path, h)) continue; await new Promise((r) => setTimeout(r, 120)); } const last = await (await req(path)).text(); console.error("FAIL: no next step at", path, "\n" + last.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 900)); process.exit(1); };
 /** What a browser sends when nothing on the step is changed: hidden fields and picked options. */
 const allOk = (html) => Object.fromEntries([...html.matchAll(/<input[^>]*>/g)].map(([t]) => [/name="([^"]+)"/.exec(t)?.[1], /value="([^"]*)"/.exec(t)?.[1], t]).filter(([n, , t]) => /^(answer|preview)_/.test(n ?? "") && (t.includes('type="hidden"') || t.includes("checked"))).map(([n, v]) => [n, v]));
 
@@ -61,47 +73,25 @@ const tok = await (await fetch(asm.token_endpoint, form({ grant_type: "authoriza
 // --- real MCP client using the OAuth token
 const connect = async (t, who) => { const c = new Client({ name: who, version: "1" }); await c.connect(new StreamableHTTPClientTransport(new URL(B + "/mcp"), { requestInit: { headers: { authorization: `Bearer ${t}` } } })); return c; };
 const claude = await connect(tok.access_token, "claude"); const code = await connect(token, "claude-code");
-must((await claude.listTools()).tools.map((t) => t.name).sort().join() === "claim_milestone,get_plan,log_change,next_task,raise_question,report_check,start_plan,submit_result", "connector sees the plan tools and the planning tools");
-const gp = await claude.callTool({ name: "get_plan", arguments: {} }); must(gp.content[0].text.includes("Todo App: 0/2") && !gp.content[0].text.includes("Plan health"), "get_plan returns the AI-written plan (complete plan, so no health gaps listed)");
-must(!(await claude.callTool({ name: "claim_milestone", arguments: { milestone: "M1", author: "claude.ai" } })).isError, "Claude claims M1");
-const clash = await code.callTool({ name: "claim_milestone", arguments: { milestone: "M1", author: "claude-code" } }); must(clash.isError && clash.content[0].text.includes("claimed by claude.ai"), "Claude Code is refused M1: " + clash.content[0].text.slice(0, 60));
-must(!(await code.callTool({ name: "claim_milestone", arguments: { milestone: "M2", author: "claude-code" } })).isError, "Claude Code claims M2 instead");
+must((await claude.listTools()).tools.map((t) => t.name).sort().join() === "get_plan,log_change,next_task,raise_question,report_check,start_plan,submit_result", "connector sees the plan tools and the planning tools");
+const gp = await claude.callTool({ name: "get_plan", arguments: {} }); must(gp.content[0].text.includes("Todo App: 0/2") && !gp.content[0].text.includes("Plan health"), "get_plan returns the plan (complete plan, so no health gaps listed)");
 await code.callTool({ name: "log_change", arguments: { summary: "started persistence", milestone: "M2", author: "claude-code", files: ["src/db.ts"] } });
 const ref = await (await fetch(asm.token_endpoint, form({ grant_type: "refresh_token", client_id: reg.client_id, refresh_token: tok.refresh_token }))).json(); must(ref.access_token && ref.access_token !== tok.access_token, "refresh token rotation");
 
-// --- merge -> log + proposal -> human applies
+// --- merge -> logged under the milestone its title names; a merge never ticks a milestone
 const pay = JSON.stringify({ action: "closed", installation: { id: 42 }, repository: { full_name: "acme/app" }, pull_request: { number: 6, merged: true, user: { type: "User" }, base: { ref: "main" }, head: { sha: "abc" } } });
 const wh = await fetch(B + "/api/github", { method: "POST", headers: { "x-github-event": "pull_request", "x-hub-signature-256": "sha256=" + createHmac("sha256", "whsec").update(pay).digest("hex") }, body: pay });
-const whj = await wh.json(); must(whj.merged && whj.logged && whj.proposals === 1, "merge webhook logged the PR and filed 1 proposal: " + JSON.stringify(whj));
-const m2 = await (await req(`/p/${teamId}`)).text(); must(m2.includes("Record a decision") && m2.includes("PR #6"), "manage page shows the proposal");
-const pid = m2.match(/name="proposal" value="(\d+)"/)[1];
-r = await req(`/api/projects/${teamId}/apply`, form({ proposal: pid })); must(decodeURIComponent(r.headers.get("location")).includes("Recorded D2"), "human applies it: decision recorded");
-const gp2 = await claude.callTool({ name: "get_plan", arguments: {} }); must(gp2.content[0].text.includes("0/2 milestones") && gp2.content[0].text.includes("Merged PR #6") && gp2.content[0].text.includes("Next:"), "agents now see the merged PR in the log and the next check");
-const pub = await (await fetch(B + "/t/" + (await (await req(`/p/${teamId}`)).text()).match(/\/t\/([\w-]+)/)[1])).text(); must(pub.includes("Who has what") && pub.includes("claude-code"), "public team page shows claims");
+const whj = await wh.json(); must(whj.merged && whj.logged, "merge webhook logged the PR: " + JSON.stringify(whj));
+const gp2 = await claude.callTool({ name: "get_plan", arguments: {} }); must(gp2.content[0].text.includes("0/2 milestones") && gp2.content[0].text.includes("Merged PR #6") && gp2.content[0].text.includes("started persistence") && gp2.content[0].text.includes("Next:"), "agents see the merged PR and the log in get_plan, and the next check");
 
-// --- teammates, feed, AI review, delete
-const slug = (await (await req(`/p/${teamId}`)).text()).match(/\/t\/([\w-]+)/)[1];
-const feed = await fetch(B + `/t/${slug}/feed.xml`); const feedTxt = await feed.text();
-must(feed.headers.get("content-type").includes("atom") && feedTxt.includes("started persistence"), "public Atom feed lists agent activity");
-r = await req(`/api/projects/${teamId}/review`, form({})); must(decodeURIComponent(r.headers.get("location")).includes("missing item"), "AI review proposes missing work");
-const m3 = await (await req(`/p/${teamId}`)).text(); must(m3.includes("Add a milestone") && m3.includes("Deploy the todo app"), "review proposal shown as 'Add a milestone'");
-r = await req(`/api/projects/${teamId}/apply`, form({ proposal: m3.match(/name="proposal" value="(\d+)"/)[1] })); must(decodeURIComponent(r.headers.get("location")).includes("M3"), "applying it adds M3 to the plan");
-r = await req(`/api/projects/${teamId}/invite`, form({})); const inv = decodeURIComponent(cookie.match(/plm_invite=([^;]+)/)[1]).split(".")[1]; must(inv.startsWith("plminv_"), "owner creates a one-time invite");
-const ownerCookie = cookie; cookie = "";
-r = await req("/api/auth/signup", form({ email: `mate${Date.now()}@example.com`, password: "another long password", next: "/dashboard" }));
-r = await req(`/api/invite/${inv}`, form({})); must(r.headers.get("location").includes(`/p/${teamId}`), "teammate joins through the invite");
-r = await req(`/api/invite/${inv}`, form({})); must(r.headers.get("location").includes("err="), "invite cannot be used twice");
-must((await (await req(`/p/${teamId}`)).text()).includes("Todo App"), "teammate sees the shared project");
-r = await req(`/api/projects/${teamId}/delete`, form({ confirm: "Todo App" })); must(r.status === 404 || decodeURIComponent(r.headers.get("location") ?? "").includes("owner") || r.status >= 400 || (r.headers.get("location") ?? "").includes("err="), "teammate cannot delete the project");
-cookie = ownerCookie;
+// --- delete
 r = await req(`/api/projects/${teamId}/delete`, form({ confirm: "wrong" })); must(decodeURIComponent(r.headers.get("location")).includes("exactly"), "delete needs the project name typed");
 r = await req(`/api/projects/${teamId}/delete`, form({ confirm: "Todo App" })); must(decodeURIComponent(r.headers.get("location")).includes("was deleted"), "owner deletes the project");
-must((await fetch(B + `/t/${slug}`)).status === 404, "deleted project's team page is gone");
 must((await fetch(B + "/mcp", { method: "POST", headers: { authorization: `Bearer ${tok.access_token}`, "content-type": "application/json" }, body: "{}" })).status === 401, "connector access died with the project");
 
 // --- home, help and the idea carried through sign-up
 cookie = "";
-const homePage = await (await req("/")).text(); must(homePage.includes("What are you building, and for whom?") && homePage.includes("/demo"), "home is one idea box and a demo link");
+const homePage = await (await req("/")).text(); must(homePage.includes("What are you building, and for whom?") && !homePage.includes("/demo"), "home is one idea box");
 must((await req("/help")).status === 200 && (await (await req("/help")).text()).includes("What is a milestone check?"), "/help loads without signing in");
 r = await req("/api/start", form({ idea: "A chess clock for schools" }));
 must(r.headers.get("location").endsWith("/login?mode=signup&next=/start") && /plm_idea=[^;]+; Path=\/; HttpOnly/.test(r.headers.get("set-cookie")), "Start while signed out keeps the idea and goes to sign-up");
@@ -147,32 +137,10 @@ qpage = await (await req(`/p/${qid}`)).text();
 must(qpage.includes("Persistence") && qpage.includes("not built"), "Build view shows which Design items are built and not built");
 must((await (await req(`/p/${qid}?plan=new`)).text()).includes("Start a plan"), "a project with a plan can be planned again");
 
-const demo = await fetch(B + "/demo", { redirect: "manual" }); must(demo.status === 303 && demo.headers.get("location").endsWith("/t/demo"), "/demo redirects to the sample project");
-const dpage = await (await fetch(B + "/t/demo")).text(); must(dpage.includes("sample project") && dpage.includes("ben/cursor") && dpage.includes("Out of scope"), "anyone can click through the demo without signing up");
-must((await fetch(B + "/t/demo/feed.xml")).status === 200, "demo has a feed too");
-must((await fetch(B + "/api/plan", { method: "PUT", body: "x", headers: { authorization: "Bearer plm_guess" } })).status === 401, "the demo cannot be edited from outside");
-
-r = await req(`/api/projects/${qid}/digest-setting`, form({ slack: "https://evil.example/hook" })); must(decodeURIComponent(r.headers.get("location")).includes("does not look like a Slack"), "digest refuses a non-Slack URL");
-r = await req(`/api/projects/${qid}/digest-setting`, form({ slack: "http://localhost:3222/slack/T/B/x" })); must(decodeURIComponent(r.headers.get("location")).includes("saved"), "digest channel saved");
-r = await req(`/api/projects/${qid}/digest-test`, form({})); must(decodeURIComponent(r.headers.get("location")).includes("Sent to slack"), "test digest is sent");
-const posted = await (await fetch("http://localhost:3222/__slack")).json(); must(posted.length === 1 && posted[0].text.includes("app2") && posted[0].text.includes("/t/"), "Slack received the digest with a link to the project page");
-must((await fetch(B + "/api/digest", { method: "POST" })).status === 401, "digest endpoint needs the admin token");
-const cron = await (await fetch(B + "/api/digest", { method: "POST", headers: { authorization: "Bearer admin-e2e" } })).json(); must(cron.projects === 1 && cron.sent === 0 && /20 hours/.test(cron.results[0].skipped), "daily run does not repeat a digest sent today");
-// --- hosted agent-file check: push to a linked repo with a block finding
 r = await req(`/api/projects/${qid}/repo`, form({ repo: "acme/agents" }));
-const agentPush = JSON.stringify({ ref: "refs/heads/main", after: "agents1", installation: { id: 9 }, repository: { full_name: "acme/agents", default_branch: "main" }, commits: [{ added: ["AGENTS.md"], modified: [], removed: [] }] });
-const agentWh = await fetch(B + "/api/github", { method: "POST", headers: { "x-github-event": "push", "x-hub-signature-256": "sha256=" + createHmac("sha256", "whsec").update(agentPush).digest("hex") }, body: agentPush });
-must(agentWh.status === 200 && (await agentWh.json()).agentCheck, "push webhook ran the hosted agent-file check");
-const agentPage = await (await req(`/p/${qid}`)).text();
-must(agentPage.includes("Agent files") && agentPage.includes("Not ready"), "Build view shows the Agent files block and Not ready");
-must(agentPage.includes("Propose fix"), "Build view shows the Propose fix button");
-r = await req(`/api/projects/${qid}/propose-fix`, form({}));
-must(decodeURIComponent(r.headers.get("location") ?? "").includes("Opened a pull request"), "Propose fix opens a pull request");
+const granted = JSON.stringify({ action: "added", installation: { id: 9 }, repositories_added: [{ full_name: "acme/agents" }] });
+must((await fetch(B + "/api/github", { method: "POST", headers: { "x-github-event": "installation_repositories", "x-hub-signature-256": "sha256=" + createHmac("sha256", "whsec").update(granted).digest("hex") }, body: granted })).ok, "giving the App a repo links it to the project");
 const parseW = (w) => ({ ...w, body: typeof w.body === "string" && w.body ? (() => { try { return JSON.parse(w.body); } catch { return w.body; } })() : w.body });
-const writes = (await (await fetch("http://localhost:3222/__writes")).json()).map(parseW);
-const agentWrites = writes.filter((w) => w.url.includes("/repos/acme/agents/"));
-must(agentWrites.filter((w) => w.method === "POST" && w.url.endsWith("/pulls")).length === 1, "mock GitHub received one PR from Propose fix");
-must(!agentWrites.some((w) => w.body?.ref === "refs/heads/main" || w.body?.branch === "main" || w.url.includes("refs/heads/main")), "no write to the base branch");
 
 // --- planning workflow: planner engine on the website (intake + image, topic default, screens, change decision)
 const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
@@ -189,12 +157,12 @@ for (const [k, v] of Object.entries({
 })) startForm.set(k, v);
 startForm.set("images", new Blob([png], { type: "image/png" }), "sketch.png");
 r = await req(`/api/projects/${qid}/plan-step`, { method: "POST", body: startForm });
-must((r.headers.get("location") ?? "").includes("Working"), "plan run job started with intake and an image");
+must(decodeURIComponent(r.headers.get("location") ?? "").includes("Give the first step to your AI"), "plan started with intake and an image; the first step is for the person's AI");
 let planPage = await waitPage(`/p/${qid}`, "Is this what you're building?", "plan run stops at intent_answer");
 const words = planPage.replace(/<(script|style)[\s\S]*?<\/\1>/g, "");
 must(words.includes("(which is my guess), when a file has any") && words.includes("<code>stdout</code>") && !/DEC-\d|R1–R12/.test(words), "Check fixes punctuation, shows code as code and hides internal ids");
 must(words.replaceAll("&#x27;", "'").replace(/<!-- -->/g, "").replace(/<[^>]+>/g, "").includes("'Drink\u2423\u2423water' and 'Drink water'"), "a double space can be told from a single one");
-must(planPage.includes("Looks right") && planPage.includes("on this plan") && planPage.includes("Models: drafter claude-sonnet-5-6, outliner claude-haiku-5-5, second deepseek-chat"), "Check step shows its button, the models and the spend");
+must(planPage.includes("Looks right") && !planPage.includes("AI spend") && !planPage.includes("Models: drafter"), "Check step shows its button, and no models or spend: onplan runs no AI");
 const anonUpload = await fetch(`${B}/api/projects/${qid}/uploads/${pngSha}`);
 must(anonUpload.status === 401, "upload is not served to anonymous visitors");
 const memberUpload = await req(`/api/projects/${qid}/uploads/${pngSha}`);
@@ -213,14 +181,19 @@ r = await req(`/api/projects/${qid}/plan-step`, form({ step: "answer", has_sensi
 must(decodeURIComponent(r.headers.get("location") ?? "").includes("Tick Confirm these"), "the sensitive group needs its one Confirm these box");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "answer", has_sensitive: "1", confirm_sensitive: "1", answer_C1_text: "", answer_C2: "1", answer_C2_text: "" }));
 const anonStatus = await fetch(`${B}/api/projects/${qid}/status`); must(anonStatus.status === 401, "plan status needs a login");
-const st = await (await req(`/api/projects/${qid}/status`)).json(); must(st.job?.label && ["queued", "running", "done"].includes(st.job.status) && typeof st.phase === "string" && /^\$\d+\.\d\d of \$20\.00$/.test(st.spent), "plan status names the phase, the job and the spend so far: " + JSON.stringify(st));
-planPage = await waitPage(`/p/${qid}`, "Set 2: 1 question", "a guess from the check came back as the second set");
-r = await req(`/api/projects/${qid}/plan-step`, form({ step: "answer", answer_C1: "1" }));
-planPage = await waitPage(`/p/${qid}`, "A first look", "outlines agree and preview is shown");
+const st = await (await req(`/api/projects/${qid}/status`)).json(); must(st.job?.label && ["queued", "running", "done"].includes(st.job.status) && typeof st.phase === "string" && !("spent" in st), "plan status names the phase and the job: " + JSON.stringify(st));
+// With one AI there is one outline, so any further set is answered as picked until the preview.
+for (let round = 0; ; round++) {
+  planPage = await waitStep(`/p/${qid}`);
+  if (planPage.includes("A first look")) break;
+  if (round > 6) must(false, "the plan never reached the preview");
+  await req(`/api/projects/${qid}/plan-step`, form({ step: "answer", has_sensitive: "1", confirm_sensitive: "1", ...allOk(planPage) }));
+}
+must(planPage.includes("A first look"), "outlines agree and preview is shown");
 must(planPage.includes("words: 2") && planPage.includes("rough layouts, not the final style") && planPage.includes("Word count"), "preview shows each confirmed example and the rough screen layout");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "preview-answer", preview_E1: "ok", preview_E2: "ok", preview_E3: "ok", preview_SCR1: "ok" }));
 planPage = await waitPage(`/p/${qid}`, "The plan is ready", "preview approved and plan finished");
-must(planPage.includes("SPEC.md") && planPage.includes("DECISIONS.md") && /Use node:test\.[^\n]*Decided by onplan/.test(planPage) && planPage.includes("Lock the plan") && planPage.includes("Block the agent from finishing while the check fails"), "done screen lists final files, decisions, the hook box and the Lock button");
+must(planPage.includes("SPEC.md") && planPage.includes("DECISIONS.md") && /Decided by onplan/.test(planPage) && planPage.includes("Lock the plan") && planPage.includes("Block the agent from finishing while the check fails"), "done screen lists final files, decisions, the hook box and the Lock button: " + JSON.stringify([planPage.includes("SPEC.md"), planPage.includes("DECISIONS.md"), /Decided by onplan/.test(planPage), planPage.includes("Lock the plan"), planPage.includes("Block the agent from finishing")]));
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "lock", stop_hook: "1" }));
 let lockLoc = new URL(r.headers.get("location"));
 await waitPage(lockLoc.pathname + lockLoc.search, "stays unlocked until the pull request is merged", "plan PR opened and stays unlocked until merged");
@@ -256,7 +229,7 @@ must((await (await req(`/p/${qid}/settings`)).text()).includes("Change this deci
 r = await fetch(B + "/api/milestone-check", { method: "POST", headers: { authorization: `Bearer ${qtoken}`, "content-type": "application/json" }, body: JSON.stringify({ repo: "acme/agents", commit: "agents1", results: [{ milestone: "M1", passed: false, outputTail: "1 test failed: counts words" }] }) });
 must((await (await req(`/p/${qid}`)).text()).includes("1 test failed: counts words"), "Build view shows a failing check with its output");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "change-decision", decision_id: "DEC-01", new_decision: "Users are editors who write long documents", why: "the product is for editors" }));
-must((r.headers.get("location") ?? "").includes("Working"), "decision change starts a replan run");
+must((r.headers.get("location") ?? "").length > 0, "decision change starts a replan run");
 planPage = await waitPage(`/p/${qid}`, "Set 1: ", "change decision replan asks the person");
 must(planPage.includes("The person changed an earlier decision from") && planPage.includes("Users are editors"), "replan item names the changed decision");
 r = await req(`/api/projects/${qid}/plan-step`, form({ step: "answer", answer_C1: "1" }));
@@ -269,24 +242,6 @@ allWrites = (await (await fetch("http://localhost:3222/__writes")).json()).map(p
 const updatePrs = allWrites.filter((w) => w.url.endsWith("/repos/acme/agents/pulls") && w.body?.title === "Plan: update 1");
 must(updatePrs.length === 1, "mock GitHub received one Plan: update 1 pull request");
 must((await mergePlanPr(lockLoc)).planLocked, "merging the update locks the plan again");
-
-// --- mission control: project and open PR on one page; a localhost Coolify URL is refused
-r = await req(`/api/projects/${qid}/deploy-setting`, form({ kind: "coolify", coolify_url: "http://localhost:3222", coolify_token: "tok", coolify_app_uuid: "app1" }));
-must(decodeURIComponent(r.headers.get("location") ?? "").includes("https"), "localhost Coolify URL is refused");
-const missionPage = await (await req("/mission")).text();
-must(missionPage.includes("Mission control") && missionPage.includes("app2"), "mission control lists the project");
-must(missionPage.includes("1 open"), "mission control shows the open PR count");
-r = await req("/api/mission/refresh", form({}));
-must(decodeURIComponent(r.headers.get("location") ?? "").includes("Refreshed"), "mission control refresh works");
-
-// --- scoreboard: upload a race result with the agent token
-const raceRes = { step: 1, agent: "claude", passed: true, seconds: 12, costUsd: 0.0123, inputTokens: 100, outputTokens: 20, files: ["src/a.ts"], added: 10, removed: 2, branch: "race/step-1-claude-20261221-120000", exitCode: 0, timedOut: false };
-const noAuth = await fetch(B + "/api/races", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ results: [raceRes] }) });
-must(noAuth.status === 401, "race upload without a token gets 401");
-const up = await fetch(B + "/api/races", { method: "POST", headers: { authorization: `Bearer ${qtoken}`, "content-type": "application/json" }, body: JSON.stringify({ results: [raceRes] }) });
-must(up.status === 200 && (await up.json()).stored === 1, "race result uploaded with the agent token");
-const racePage = await (await req(`/p/${qid}`)).text();
-must(racePage.includes("Scoreboard") && racePage.includes("race/step-1-claude"), "project page shows the Scoreboard block");
 
 // --- the Repo step: onplan makes a private repo and saves the plan in it
 r = await req("/api/new", form({ idea: "A tool that counts words, made from scratch" }));

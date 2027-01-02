@@ -4,26 +4,22 @@ import { execFileSync } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { parsePlan, progress, SKELETON, generatePlan, anthropicLlm, lintPlan, healthText, chooseSource, renderAgentFiles, inSync, mcpConfigs, codexToml, SOURCES, isClaudeImport, agentLint, readiness, applyFixes, readEnv, type AgentFinding, type AgentLintInput } from "@onplan/core";
+import { parsePlan, progress, SKELETON, lintPlan, healthText, chooseSource, renderAgentFiles, inSync, mcpConfigs, codexToml, SOURCES, isClaudeImport, agentLint, readiness, applyFixes, readEnv, type AgentFinding, type AgentLintInput } from "@onplan/core";
 import { runGitChecks } from "./gitchecks.js";
 import { PlanStore, findBuildFile, snapshotDir } from "@onplan/core/store";
 import { createServer, AGENT_SNIPPET } from "./server.js";
-import { runRace } from "./race.js";
 
 const HELP = `onplan-mcp — local MCP server for BUILD.md
 
 Usage:
   onplan-mcp [--file BUILD.md]   run the MCP server on stdio (default)
   onplan-mcp init [title]        create BUILD.md and add the agent snippet to CLAUDE.md and AGENTS.md
-  onplan-mcp generate [--force] [--describe "text"]  have AI draft BUILD.md from this repo (needs ANTHROPIC_API_KEY)
   onplan-mcp health              list gaps in your plan (missing owners, stale questions, ...)
   onplan-mcp status              print milestone progress and open questions
   onplan-mcp push                upload BUILD.md to your hosted team (shares log + questions)
   onplan-mcp pull                download the team's merged BUILD.md over the local one
   onplan-mcp doctor [--json]     check your setup and say what to fix
   onplan-mcp fix                 apply the automatic agent-file fixes on a new local branch
-  onplan-mcp race --step N [--agents claude,codex] [--timeout 30] [--check "CMD"] [--upload]
-                                    run one build step with several agents in separate git worktrees
   onplan-mcp sync-agents [--from CLAUDE.md|AGENTS.md]  write each agent's instructions file from one source
   onplan-mcp connect [--url URL]  write MCP config for Claude Code, Cursor and Copilot (prints the Codex line)
   onplan-mcp snippet             print the snippet agents need in CLAUDE.md / AGENTS.md
@@ -31,7 +27,6 @@ Usage:
 Environment:
   ONPLAN_URL      hosted app base URL, e.g. https://onplan.example.com (push/pull)
   ONPLAN_TOKEN    your team's agent token (push/pull)
-  ANTHROPIC_API_KEY  for generate (optional ANTHROPIC_BASE_URL, ONPLAN_MODEL)
   ONPLAN_AUTHOR   name to log entries under (default: git user.name, else OS user)
 `;
 
@@ -275,59 +270,6 @@ async function main() {
     console.log(`Committed fixes on ${branch}: ${Object.keys(fixes).join(", ")}`);
     console.log(`git push -u origin ${branch}`);
     console.log(`git switch ${original}`);
-    return;
-  }
-
-  if (cmd === "race") {
-    const flag = (name: string) => {
-      const i = args.indexOf(name);
-      return i >= 0 ? args[i + 1] : undefined;
-    };
-    const stepRaw = flag("--step");
-    if (!stepRaw) { console.error('Usage: onplan-mcp race --step N [--agents claude,codex] [--timeout 30] [--check "CMD"] [--upload]'); process.exit(1); }
-    const stepVal: number | string = /^\d+$/.test(stepRaw) ? Number(stepRaw) : stepRaw;
-    const agents = (flag("--agents") ?? "claude,codex").split(",").map((x) => x.trim()).filter(Boolean);
-    const timeoutMinutes = Number(flag("--timeout") ?? 30) || 30;
-    try {
-      const results = await runRace({ step: stepVal, agents, timeoutMinutes, check: flag("--check"), upload: args.includes("--upload"), repoDir: process.cwd() });
-      if (args.includes("--upload")) {
-        const base = readEnv("URL")?.replace(/\/$/, "");
-        const token = readEnv("TOKEN");
-        if (!base || !token) console.error("Set ONPLAN_URL and ONPLAN_TOKEN to upload race results.");
-        else {
-          const r = await fetch(`${base}/api/races`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ results }) });
-          if (!r.ok) console.error(`Race upload failed (${r.status})`);
-        }
-      }
-      process.exit(results.every((r) => r.passed) ? 0 : 1);
-    } catch (e: any) {
-      console.error(e?.message ?? String(e));
-      process.exit(1);
-    }
-  }
-
-  if (cmd === "generate") {
-    const key = process.env.ANTHROPIC_API_KEY;
-    if (!key) {
-      console.error("Set ANTHROPIC_API_KEY to let AI draft the plan, or write BUILD.md yourself (`onplan-mcp init`).");
-      process.exit(1);
-    }
-    const target = path.join(process.cwd(), "BUILD.md");
-    if (!args.includes("--force") && (await fs.access(target).then(() => true, () => false))) {
-      console.error("BUILD.md already exists. Use --force to replace it (your current file is kept as BUILD.md.bak).");
-      process.exit(1);
-    }
-    const di = args.indexOf("--describe");
-    const snap = await snapshotDir(process.cwd());
-    const { formatSnapshot } = await import("@onplan/core");
-    console.log(`Reading ${snap.tree.length} files and ${snap.commits.length} commits, asking the model...`);
-    const llm = anthropicLlm({ apiKey: key, model: readEnv("MODEL"), baseUrl: process.env.ANTHROPIC_BASE_URL });
-    const { md, attempts } = await generatePlan(llm, { description: di >= 0 ? args[di + 1] : undefined, snapshot: formatSnapshot(snap), today: new Date().toISOString().slice(0, 10) });
-    if (await fs.access(target).then(() => true, () => false)) await fs.copyFile(target, target + ".bak");
-    await fs.writeFile(target, md);
-    const gaps = lintPlan(parsePlan(md)).filter((f) => f.level === "warn");
-    console.log(`Wrote BUILD.md (${attempts} attempt${attempts === 1 ? "" : "s"}). Review it before you rely on it.${gaps.length ? `\n${healthText(lintPlan(parsePlan(md)))}` : ""}`);
-    for (const n of await syncAgents(process.cwd())) console.log(n);
     return;
   }
 

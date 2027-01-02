@@ -105,8 +105,8 @@ must(t.step === "Repo" && t.url.endsWith(path), "next_task says the plan is read
 const ready = await page(path);
 must(ready.includes("The plan is ready") && ready.includes("Where should the code live?"), "a plan made only through the MCP tools reaches the Repo step");
 must(/Use node:test\.[^\n]*Decided by onplan/.test(ready), "a builder question was settled, not asked");
-must(!ready.includes("AI spend") && !ready.includes("Models:") && !(await page(`${path}/settings`)).includes("AI spend"), "with onplan's AI off, no page talks about AI spend");
-must((await (await req(`/api/projects/${path.split("/")[2]}/status`)).json()).spent === null, "and neither does the status route");
+must(!ready.includes("AI spend") && !ready.includes("Models:") && !(await page(`${path}/settings`)).includes("AI spend"), "onplan runs no AI, so no page talks about AI spend");
+must(!("spent" in (await (await req(`/api/projects/${path.split("/")[2]}/status`)).json())), "and neither does the status route");
 t = await tool("start_plan", { idea: "A tip calculator for waiters" });
 must(t.error && t.text.includes("already has a plan") && t.text.includes("new_project"), "start_plan never replaces a plan by itself");
 t = await tool("start_plan", { idea: "A tip calculator for waiters", new_project: true });

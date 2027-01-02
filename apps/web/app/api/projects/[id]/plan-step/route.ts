@@ -26,9 +26,8 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
   };
   try {
     if (step === "start") {
-      const job = await startPlan(hub, team, { idea: (f.get("idea") ?? "").trim(), useRepo: f.get("use_repo") === "1", f, files });
-      if (!job) return back("Your plan is started. Give the first step to your AI.");
-      return back(`Working: ${jobLabel(job)}. This page refreshes by itself.`);
+      await startPlan(hub, team, { idea: (f.get("idea") ?? "").trim(), useRepo: f.get("use_repo") === "1", f, files });
+      return back("Your plan is started. Give the first step to your AI.");
     }
     if (isAnswerStep(step)) {
       const phase = ANSWER_PHASE[step];

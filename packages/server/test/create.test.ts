@@ -1,6 +1,6 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { openPglite, migrate, Hub, signUp, createProject, isOwner, introSeen, markIntroSeen, projectsFor, parseRepoInput, nameFromIdea, planModelInfo, buildMissionRows } from "../src/index.js";
+import { openPglite, migrate, Hub, signUp, createProject, isOwner, introSeen, markIntroSeen, projectsFor, parseRepoInput, nameFromIdea, ownAiConfig } from "../src/index.js";
 
 const dbs: { close(): Promise<void> }[] = [];
 after(async () => { for (const d of dbs) await d.close(); });
@@ -31,22 +31,8 @@ test("nameFromIdea makes a short name", () => {
 });
 
 test("planner settings left blank use their defaults", () => {
-  const info = planModelInfo({ ONPLAN_PLAN_RUN_BUDGET_USD: "", ONPLAN_PLAN_MAX_ROUNDS: "" });
-  assert.equal(info.budgetUsd, 20);
-  assert.equal(info.maxRounds, 2);
-  assert.equal(planModelInfo({ ONPLAN_PLAN_RUN_BUDGET_USD: "0" }).budgetUsd, 0);
-});
-
-test("mission rows carry the GitHub error and whether agent files were ever checked", async () => {
-  const h = await hub();
-  const u = await signUp(h, "mission@example.com", "a long password");
-  await createProject(h, u.id, "Broken", "acme/broken");
-  await createProject(h, u.id, "No repo");
-  const gh: any = { getRepo: async () => { throw new Error("GitHub repo 404"); }, getBranchHead: async () => ({ sha: "x" }), listOpenPulls: async () => [], getCheckRuns: async () => [] };
-  const rows = await buildMissionRows(u.id, { hub: h, githubFor: () => gh });
-  const broken = rows.find((r) => r.project === "Broken")!;
-  assert.deepEqual([broken.read, broken.error, broken.agentFilesChecked], [false, "GitHub repo 404", false]);
-  assert.equal(rows.find((r) => r.project === "No repo")!.repo, null);
+  assert.equal(ownAiConfig({ ONPLAN_PLAN_MAX_ROUNDS: "" }).maxRounds, 2);
+  assert.equal(ownAiConfig({ ONPLAN_PLAN_MAX_ROUNDS: "3" }).maxRounds, 3);
 });
 
 test("first-run cards stay hidden for one person after Got it", async () => {

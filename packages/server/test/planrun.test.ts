@@ -11,8 +11,6 @@ import {
   runPlanApplyJob,
   buildPlanAnswers,
   lockPlanRun,
-  buildPlanConfig,
-  planModelInfo,
   markPlanLockMerged,
   planLockState,
   loadPlanSession,
@@ -24,7 +22,6 @@ import {
   nameFromIdea,
   readRequirements,
   activeRunView,
-  runSpend,
   type GithubApi,
   type PlanRunJobDeps,
 } from "../src/index.js";
@@ -207,21 +204,6 @@ test("one full website run through intent, draft, sort, answer, two outline roun
   assert.equal((await planLockState(h, team.id, { ...mine, id: "run_next" })).state, "none", "a run started in the same second as the lock still has to be saved");
 });
 
-test("models come from the website env and only one outliner runs when the second model is not set", () => {
-  const env = { ANTHROPIC_API_KEY: "k", ONPLAN_PLAN_MODEL: "claude-sonnet-5-6", ONPLAN_MODEL: "claude-haiku-5-5", ONPLAN_PLAN_MAX_ROUNDS: "3", ONPLAN_PLAN_RUN_BUDGET_USD: "12" };
-  const cfg = buildPlanConfig(env);
-  assert.deepEqual(cfg.outliners, ["claude-outline"]);
-  assert.equal(cfg.whenKeyMissing, "error");
-  assert.equal(cfg.maxRounds, 3);
-  assert.equal(cfg.budgetUsd, 12);
-  assert.equal(cfg.models.some((m) => m.keyEnv), false, "website config never uses keyEnv");
-  const info = planModelInfo(env);
-  assert.equal(info.note, "Only one outline model is set, so the cross-company check is off.");
-  const two = buildPlanConfig({ ...env, ONPLAN_SECOND_MODEL: "deepseek-chat", ONPLAN_SECOND_BASE_URL: "https://api.deepseek.com/anthropic", ONPLAN_SECOND_API_KEY: "d" });
-  assert.deepEqual(two.outliners, ["claude-outline", "second"]);
-  assert.equal(planModelInfo({ ...env, ONPLAN_SECOND_MODEL: "deepseek-chat", ONPLAN_SECOND_BASE_URL: "https://api.deepseek.com/anthropic", ONPLAN_SECOND_API_KEY: "d" }).note, undefined);
-});
-
 test("BudgetReached stops a job and its message is saved", async () => {
   const h = await hub();
   const { team } = await h.createTeam("Budget", "acme/budget");
@@ -323,7 +305,7 @@ test("the requirements catalog reaches the drafter, names the project, and a mis
   }
 });
 
-test("a failed second model becomes an event, the plan goes on, and the spend is there before the job ends", async () => {
+test("a failed second model becomes an event and the plan goes on", async () => {
   const h = await hub();
   const { team } = await h.createTeam("Second fails", "acme/second");
   const calls: CallRequest[] = [];
@@ -344,9 +326,6 @@ test("a failed second model becomes an event, the plan goes on, and the spend is
   assert.equal(events.length, 1);
   assert.deepEqual({ ...JSON.parse(events[0].meta), runId: "" }, { runId: "", model: "b", round: 1, message: "second ran out of output tokens" });
   assert.deepEqual(spend.slice(0, 3), [0, 1, 2], "each call sees the cost of the ones before it");
-  const view = (await activeRunView(h, team.id))!;
-  const priced = { ...view, row: { ...view.row, spentUsd: 0 }, state: { ...view.state, usage: { claude: { calls: 1, input: 1_000_000, output: 100_000, estimated: 0 } } } };
-  assert.equal(runSpend(priced, {}), 3, "Sonnet at $2 in and $10 out per million tokens");
 });
 
 test("the catalog's labels reach the planner as text", async () => {

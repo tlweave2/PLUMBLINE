@@ -5,8 +5,6 @@ import { readEnv, buildMdFromPlanFiles, TEMPLATES } from "@onplan/core";
 import {
   PlanRun,
   BudgetReached,
-  ModelCallError,
-  anthropicClient,
   costOf,
   sourceFromIdea,
   sourceFromSnapshot,
@@ -39,96 +37,11 @@ import type { Hub, Team } from "./hub.js";
 import type { GithubApi } from "./github.js";
 import { repoDefaultBranch } from "./github.js";
 import { DbStore, createDbStore, activeRun, latestRun, saveRunMeta, type PlanRunRow } from "./runstore.js";
-import { assertBudget, recordUsage, priceFor } from "./usage.js";
 import { lockPlan, loadPlanSession, savePlanSession } from "./plansession.js";
 import { getUpload, uploadSha } from "./uploads.js";
-import { OWN_MODEL, isOwnConfig, openTask, ownAiClient, ownAiConfig, saveTask, serverAiOn, submitAnswer, type PlanTask, type Submitted } from "./ownai.js";
+import { OWN_MODEL, isOwnConfig, openTask, ownAiClient, ownAiConfig, saveTask, submitAnswer, type PlanTask, type Submitted } from "./ownai.js";
 
 const iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
-
-export const ONE_OUTLINER_NOTE = "Only one outline model is set, so the cross-company check is off.";
-
-export interface PlanModelInfo {
-  planModel: string;
-  outlineModel: string;
-  secondModel?: string;
-  secondBaseUrl?: string;
-  note?: string;
-  maxRounds: number;
-  budgetUsd: number;
-}
-
-export function planModelInfo(env: Record<string, string | undefined> = process.env): PlanModelInfo {
-  const planModel = readEnv("PLAN_MODEL", env) || "claude-sonnet-5-6";
-  const outlineModel = readEnv("MODEL", env) || "claude-haiku-5-5";
-  const secondModel = readEnv("SECOND_MODEL", env);
-  const secondBaseUrl = readEnv("SECOND_BASE_URL", env);
-  const secondApiKey = readEnv("SECOND_API_KEY", env);
-  const hasSecond = !!(secondModel && secondBaseUrl && secondApiKey);
-  // An empty value (a name pasted from .env.example and left blank) means the default, not zero.
-  const rounds = Number(readEnv("PLAN_MAX_ROUNDS", env) || 2);
-  const maxRounds = Number.isFinite(rounds) && rounds >= 1 ? Math.floor(rounds) : 2;
-  const budget = Number(readEnv("PLAN_RUN_BUDGET_USD", env) || 20);
-  const budgetUsd = Number.isFinite(budget) && budget >= 0 ? budget : 20;
-  return {
-    planModel,
-    outlineModel,
-    secondModel: hasSecond ? secondModel : undefined,
-    secondBaseUrl: hasSecond ? secondBaseUrl : undefined,
-    note: hasSecond ? undefined : ONE_OUTLINER_NOTE,
-    maxRounds,
-    budgetUsd,
-  };
-}
-
-export function buildPlanConfig(env: Record<string, string | undefined> = process.env): PlanConfig {
-  const info = planModelInfo(env);
-  const models: ModelSpec[] = [
-    { id: "claude", api: "anthropic", model: info.planModel, maxTokens: 32000, effort: "medium", pricePerMTok: priceFor(info.planModel, env) },
-    { id: "claude-outline", api: "anthropic", model: info.outlineModel, maxTokens: 16000, effort: "low", pricePerMTok: priceFor(info.outlineModel, env) },
-  ];
-  if (info.secondModel) {
-    models.push({ id: "second", api: "anthropic", model: info.secondModel, baseUrl: info.secondBaseUrl, maxTokens: 8000, pricePerMTok: priceFor(info.secondModel, env) });
-  }
-  return {
-    drafter: "claude",
-    sorter: "claude",
-    reviser: "claude",
-    generalizer: "claude",
-    outliners: info.secondModel ? ["claude-outline", "second"] : ["claude-outline"],
-    models,
-    maxRounds: info.maxRounds,
-    whenKeyMissing: "error",
-    budgetUsd: info.budgetUsd,
-  };
-}
-
-export function buildPlanClients(hub: Hub, teamId: string, config: PlanConfig, env: Record<string, string | undefined> = process.env): Record<string, ModelClient> {
-  const key = env.ANTHROPIC_API_KEY;
-  if (!key) throw new Error("AI plan generation needs ANTHROPIC_API_KEY on the server.");
-  const out: Record<string, ModelClient> = {};
-  for (const spec of config.models) {
-    const apiKey = spec.id === "second" ? readEnv("SECOND_API_KEY", env) ?? "" : key;
-    const raw = anthropicClient(spec, apiKey);
-    out[spec.id] = {
-      spec: raw.spec,
-      async call(req) {
-        // The month's budget stops the whole plan, whichever model was next.
-        await assertBudget(hub, teamId, env).catch((e) => { throw Object.assign(e, { stopsPlan: true }); });
-        const record = (u: { input: number; output: number }) => recordUsage(hub, teamId, spec.model ?? spec.id, { inputTokens: u.input, outputTokens: u.output }, "plan", env);
-        try {
-          const r = await raw.call(req);
-          if (r.usage) await record(r.usage);
-          return r;
-        } catch (e) {
-          if (e instanceof ModelCallError && e.usage) await record(e.usage);
-          throw e;
-        }
-      },
-    };
-  }
-  return out;
-}
 
 export interface PlanRunJobDeps {
   env?: Record<string, string | undefined>;
@@ -139,23 +52,15 @@ export interface PlanRunJobDeps {
   loadImage?: (path: string) => import("@onplan/planner").CallImage | undefined | Promise<import("@onplan/planner").CallImage | undefined>;
   today?: () => string;
   requirements?: typeof readRequirements;
-  /** Start the plan with the person's own AI even when the server has one. */
-  own?: boolean;
   relay?: ReturnType<typeof ownAiClient>;
 }
 
-/** Who does the thinking in a run: the person's own AI, unless the server's is on and the run was started with it. */
-async function runConfig(hub: Hub, teamId: string, runId: string | undefined, env: Record<string, string | undefined>): Promise<PlanConfig> {
-  if (!serverAiOn(env)) return ownAiConfig(env);
-  const saved = runId ? (await hub.db.query(`select body from plan_run_files where team_id = $1 and run_id = $2 and path = 'config.json'`, [teamId, runId]))[0] : undefined;
-  return saved && isOwnConfig(JSON.parse(saved.body)) ? ownAiConfig(env) : buildPlanConfig(env);
-}
-
-async function baseDeps(hub: Hub, team: Team, opts: PlanRunJobDeps, runId?: string) {
+/** The person's own AI does every model step. onplan calls no model itself. */
+async function baseDeps(hub: Hub, team: Team, opts: PlanRunJobDeps) {
   const env = opts.env ?? process.env;
-  const config = opts.config ?? (opts.own ? ownAiConfig(env) : await runConfig(hub, team.id, runId, env));
+  const config = opts.config ?? ownAiConfig(env);
   const relay = !opts.clients && isOwnConfig(config) ? (opts.relay ?? ownAiClient()) : undefined;
-  const clients = opts.clients ?? (relay ? { [OWN_MODEL]: relay } : buildPlanClients(hub, team.id, config, env));
+  const clients = opts.clients ?? (relay ? { [OWN_MODEL]: relay } : {});
   let readRepoFile = opts.readRepoFile;
   if (!readRepoFile && opts.github && team.repo) {
     const base = await repoDefaultBranch(opts.github, team.repo);
@@ -253,7 +158,7 @@ export async function runPlanStartJob(hub: Hub, teamId: string, payload: Record<
   }
   const row = await activeRun(hub.db, teamId);
   if (!row) throw new Error("Start a plan run first.");
-  const base = await baseDeps(hub, team, opts, row.id);
+  const base = await baseDeps(hub, team, opts);
   const store = await DbStore.open(hub.db, teamId, row.id);
   const run = PlanRun.open(row.id, { ...withStore(hub, team, base, store, opts), config: base.config });
   const result = await safeRun(() => run.run(), run);
@@ -319,7 +224,7 @@ export async function runPlanApplyJob(hub: Hub, teamId: string, payload: Record<
   const row = await activeRun(hub.db, teamId);
   if (!row) throw new Error("Start a plan run first.");
   const store = await DbStore.open(hub.db, teamId, row.id);
-  const base = await baseDeps(hub, team, opts, row.id);
+  const base = await baseDeps(hub, team, opts);
   const run = PlanRun.open(row.id, { ...withStore(hub, team, base, store, opts), config: base.config });
   const phase = typeof payload.phase === "string" && payload.phase ? payload.phase : run.state.phase;
   let file: string;
@@ -343,8 +248,8 @@ export async function runPlanApplyJob(hub: Hub, teamId: string, payload: Record<
 }
 
 export interface PlanStep {
-  /** task: the AI's turn. person: the person answers on the page. working: onplan is busy. ready: the plan is finished. stopped: the server's AI stopped partway. */
-  state: "none" | "task" | "person" | "working" | "ready" | "stopped";
+  /** task: the AI's turn. person: the person answers on the page. working: onplan is busy. ready: the plan is finished. */
+  state: "none" | "task" | "person" | "working" | "ready";
   task?: PlanTask;
   phase?: string;
 }
@@ -361,8 +266,7 @@ export async function planStep(hub: Hub, teamId: string, opts: PlanRunJobDeps = 
   if (phase === "intent_answer" || phase === "preview_answer") return { state: "person", phase };
   const round = `rounds/${String(view.state.round).padStart(2, "0")}`;
   if (phase === "answer" && !(await getRunFile(hub, teamId, `${round}/resolution.json`)) && JSON.parse((await getRunFile(hub, teamId, `${round}/choices.json`)) ?? "[]").length) return { state: "person", phase };
-  // A model step with no task yet: a replan, or a run the server's AI began before it was turned off. Going on makes the task.
-  if (!isOwnConfig(await runConfig(hub, teamId, view.row.id, opts.env ?? process.env))) return { state: "stopped", phase };
+  // A model step with no task yet, such as a replan. Going on makes the task.
   await runPlanStartJob(hub, teamId, {}, opts);
   task = await openTask(hub, teamId);
   return task ? { state: "task", task, phase } : planStep(hub, teamId, opts);
@@ -374,7 +278,7 @@ export async function submitTask(hub: Hub, teamId: string, taskId: string, answe
   if (!team) throw new Error("Project not found");
   if (await activeJob(hub, teamId)) return { accepted: false, errors: ["onplan is still working on the last step. Wait a few seconds and send this again."] };
   const sent = await submitAnswer(hub, teamId, taskId, answer, async (store, relay) => {
-    const base = await baseDeps(hub, team, { ...opts, own: true, relay }, store.runId);
+    const base = await baseDeps(hub, team, { ...opts, relay });
     const run = PlanRun.open(store.runId, { ...withStore(hub, team, base, store, opts), config: base.config });
     const result = await run.run();
     await finishRun(hub, teamId, run, store, base, result);
@@ -382,11 +286,6 @@ export async function submitTask(hub: Hub, teamId: string, taskId: string, answe
   });
   await hub.event(teamId, "plan_answer", { task: taskId, accepted: sent.accepted, problems: sent.errors.length });
   return sent;
-}
-
-/** What a plan has cost so far, up to its last model call; the run's own row is only written when a job ends. */
-export function runSpend(view: RunFileView, env: Record<string, string | undefined> = process.env): number {
-  return Math.max(costOf(view.state, buildPlanConfig(env)), view.row.spentUsd);
 }
 
 export interface RunFileView {
@@ -524,7 +423,7 @@ export async function adoptReplanRun(hub: Hub, team: Team, items: Omit<Item, "id
     if (got["SPEC.md"] && got["BUILD_STEPS.md"]) files = { "SPEC.md": got["SPEC.md"], "BUILD_STEPS.md": got["BUILD_STEPS.md"], "AGENTS.md": got["AGENTS.md"] ?? "", "DECISIONS.md": got["DECISIONS.md"] ?? "" };
   }
   if (!files) throw new Error("No locked plan files found to replan from.");
-  const config = serverAiOn(env) ? buildPlanConfig(env) : ownAiConfig(env);
+  const config = ownAiConfig(env);
   const store = await createDbStore(hub.db, team.id);
   const run = PlanRun.adopt(store.runId, "repo", files, tree, items, { config, clients: {}, store, today: opts.today, env, ...(opts.change ? { change: opts.change } : {}) });
   await store.flush();

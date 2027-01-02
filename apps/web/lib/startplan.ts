@@ -1,4 +1,4 @@
-import { activeJob, createDbStore, enqueueJob, runPlanStartJob, saveRunMeta, serverAiOn, saveUpload, uploadPath, validateUploads, type Hub, type Team } from "@onplan/server";
+import { activeJob, createDbStore, runPlanStartJob, saveRunMeta, saveUpload, uploadPath, validateUploads, type Hub, type Team } from "@onplan/server";
 import { normaliseIntake, type IntakeForm } from "@onplan/planner";
 import { rateLimit } from "./ratelimit";
 import { githubFor } from "./services";
@@ -42,7 +42,6 @@ export async function startPlan(hub: Hub, team: Team, p: { idea: string; useRepo
     for (const u of uploads) await saveUpload(hub, team.id, store.runId, u);
     intake.look.images = uploads.map((u) => uploadPath(u.sha256));
     const payload = { start: true, runId: store.runId, idea: p.idea, useRepo: p.useRepo, intake };
-    if (serverAiOn()) return await enqueueJob(hub, team.id, "plan-run", payload);
     await runPlanStartJob(hub, team.id, payload, { github: githubFor(team) });
   } catch (e) {
     await saveRunMeta(hub.db, team.id, store.runId, { phase: "intent", round: 0, spentUsd: 0, status: "archived" }).catch(() => {});

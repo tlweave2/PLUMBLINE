@@ -1,7 +1,7 @@
 // One test per bug in docs/LIVE-BUGS.md. Each one failed before its fix.
 import { test, expect } from "@playwright/test";
 import pg from "pg";
-import { BASE, WWW, PASSWORD, uniq, newVisitor, signUp, alertBox, newProject, startProject, createProject, planUntil, expectLogged, serverLog } from "./helpers.mjs";
+import { BASE, WWW, PASSWORD, uniq, newVisitor, signUp, alertBox, newProject, startProject, createProject, planUntil, reach, tokenButton, expectLogged, serverLog } from "./helpers.mjs";
 
 test("bug 1: signing up from the www address ends signed in, on the main address", async ({ page }) => {
   await signUp(page, WWW);
@@ -13,7 +13,7 @@ test("bug 1: signing up from the www address ends signed in, on the main address
   await newProject(page).locator("[name=idea]").fill(name);
   await newProject(page).getByRole("button", { name: "Start" }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
-  await page.goto(`${WWW}/mission`);
+  await page.goto(`${WWW}/dashboard`);
   await expect(page.getByText(name)).toBeVisible();
 });
 
@@ -22,8 +22,8 @@ test("bug 2: Create project works with only a description", async ({ page }) => 
   await startProject(page, "A todo app for students who forget homework");
   await page.waitForURL("**/p/t_**");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/todo app/i);
-  await page.goto(`${BASE}/mission`);
-  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await page.goto(`${BASE}/dashboard`);
+  await expect(page.locator('a[href^="/p/t_"]')).toHaveCount(1);
 });
 
 test("bug 2b: Create project with nothing filled in says what is missing and logs it", async ({ page }) => {
@@ -78,8 +78,9 @@ test("bug 5: creating a project after the session ended says nothing was saved a
 test("bug 6: a project button pressed after the session ended shows a page, not bare text", async ({ page, context }) => {
   await signUp(page);
   await createProject(page);
+  const button = await tokenButton(page);
   await context.clearCookies();
-  await page.getByRole("button", { name: "Invite a teammate" }).click();
+  await button.click();
   await page.waitForURL("**/login**");
   await expect(alertBox(page)).toContainText("Log in");
 });
@@ -101,7 +102,7 @@ test("bug 8: quick start for a repo that can't be read says so and leaves no bro
   await page.goto(`${BASE}/new?repo=${encodeURIComponent(`nobody/${uniq("missing")}`)}`);
   await newProject(page).getByRole("button", { name: "Start" }).click();
   await expect(alertBox(page)).toContainText("on GitHub");
-  await page.goto(`${BASE}/mission`);
+  await page.goto(`${BASE}/dashboard`);
   await expect(page.getByText("No projects yet")).toBeVisible();
 });
 
@@ -115,48 +116,6 @@ test("bug 9: starting again with a repo you already use opens that project", asy
   await newProject(page).getByRole("button", { name: "Start" }).click();
   await page.waitForURL(`**/p/${id}**`);
   await expect(alertBox(page)).toContainText("already");
-});
-
-test("bug 10: the Working message goes away when the job ends, and other people's jobs don't hold it up", async ({ browser }) => {
-  const slow = await (await browser.newContext()).newPage();
-  const quick = await (await browser.newContext()).newPage();
-  await Promise.all([signUp(slow), signUp(quick)]);
-  await startProject(slow, "SLOWAI a slow idea");
-  await expect(slow.getByText("Working: starting the plan run")).toHaveCount(1);
-  await startProject(quick, "A quick idea");
-  await expect(quick.getByRole("heading", { name: "Is this what you're building?" })).toBeVisible({ timeout: 10_000 });
-  await expect(quick.getByText("Working:")).toHaveCount(0);
-  await expect(slow.getByText("Working: starting the plan run")).toHaveCount(1);
-  await expect(slow.getByRole("heading", { name: "Is this what you're building?" })).toBeVisible({ timeout: 20_000 });
-  await expect(slow.getByText("Working:")).toHaveCount(0);
-});
-
-test("bug 11: text typed while a job runs is not wiped by the page refresh", async ({ page }) => {
-  await signUp(page);
-  await startProject(page, "SLOWAI typing while it works");
-  await page.waitForURL("**/p/t_**");
-  await page.goto(page.url().replace(/(\/p\/t_[\w-]+).*/, "$1/settings"));
-  const slack = page.locator("[name=slack]");
-  await slack.fill("https://hooks.slack.com/services/typed");
-  await expect(page.getByText("This step finished")).toBeVisible({ timeout: 25_000 });
-  await expect(slack).toHaveValue("https://hooks.slack.com/services/typed");
-});
-
-test("bug 12: Mission control says why a row is empty and links to the project", async ({ page }) => {
-  await signUp(page);
-  await page.goto(`${BASE}/mission`);
-  await expect(page.getByText("No projects yet")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Your projects" })).toBeVisible();
-  const id = await createProject(page, "No repo here");
-  await createProject(page, "Bad repo", `nobody/${uniq("gone")}`);
-  await page.goto(`${BASE}/mission`);
-  await expect(page.getByRole("row", { name: /No repo here/ })).toContainText("No repo linked");
-  await expect(page.getByRole("row", { name: /No repo here/ })).toContainText("not checked yet");
-  await expect(page.getByRole("row", { name: /Bad repo/ })).toContainText("GitHub error");
-  await expect(page.getByRole("row", { name: /Bad repo/ })).toContainText("GitHub App is not set up on this server");
-  await expect.poll(() => serverLog()).toContain("[mission]");
-  await page.getByRole("link", { name: "No repo here" }).click();
-  await page.waitForURL(`**/p/${id}`);
 });
 
 test("bug 13: a slow button says Working and can't be pressed twice", async ({ page }) => {
@@ -177,7 +136,7 @@ test("bug 13: a slow button says Working and can't be pressed twice", async ({ p
 
 test("bug 14: unknown pages and projects explain themselves and link home", async ({ page }) => {
   await signUp(page);
-  for (const path of ["/nope", "/p/t_nope", "/t/nope"]) {
+  for (const path of ["/nope", "/p/t_nope", "/t/nope", "/mission", "/demo"]) {
     const r = await page.goto(BASE + path);
     expect(r.status()).toBe(404);
     await expect(page.getByText("isn't here")).toBeVisible();
@@ -191,7 +150,7 @@ test("bug 15: messages in the planner are written for the website, not the comma
   await page.goto(`${BASE}/p/${id}`);
   await page.fill("[name=idea]", "A tool that counts words in a file.");
   await page.getByRole("button", { name: "Start the plan" }).click();
-  await expect(page.getByRole("heading", { name: "Is this what you're building?" })).toBeVisible({ timeout: 20_000 });
+  await reach(page, "Is this what you're building?");
   await expect(page.locator("body")).not.toContainText("npm run plan");
   await expect(page.locator("body")).not.toContainText("answers.md");
   await planUntil(page, /^Set 1: .*$/);
@@ -211,13 +170,10 @@ test("bug 16: every form post is logged without secrets", async ({ page }) => {
   await createProject(page);
   await expectLogged("route=/api/auth/signup", "-> 303 /dashboard");
   await expectLogged("route=/api/projects", "session=yes", "same_origin=yes", "-> 303 /p/t_");
-  await page.getByRole("button", { name: "Invite a teammate" }).click();
-  const link = await page.locator("pre", { hasText: "/invite/" }).innerText();
-  await page.goto(link);
-  await page.getByRole("button", { name: "Join project" }).click();
-  await expectLogged("route=/api/invite/[token]");
+  await (await tokenButton(page)).click();
+  await expectLogged("route=/api/projects/t_", "/rotate");
   const log = serverLog();
-  expect(log).not.toMatch(/plminv_|plm_[\w-]{20}|plm_session|@example\.com/);
+  expect(log).not.toMatch(/plm_[\w-]{20}|plm_session|@example\.com/);
 });
 
 test("bug 17: a crash inside a form shows a message on the page and is logged", async ({ page }) => {
@@ -238,8 +194,8 @@ test("bug 18: settings left blank, as in .env.example, use their defaults", asyn
   await page.goto(`${BASE}/p/${id}`);
   await page.fill("[name=idea]", "A tool that counts words in a file.");
   await page.getByRole("button", { name: "Start the plan" }).click();
-  await expect(page.getByText(/\$0\.\d\d of \$20\.00 on this plan/)).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole("heading", { name: "Is this what you're building?" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator("main")).not.toContainText("AI spend");
+  await reach(page, "Is this what you're building?");
 });
 
 test("bug 19: a job cut off by a restart is picked up again instead of locking every button", async ({ page }) => {
@@ -252,28 +208,8 @@ test("bug 19: a job cut off by a restart is picked up again instead of locking e
   await db.end();
   await page.goto(`${BASE}/p/${id}/settings`);
   await expect(page.getByText("Working: starting the plan run")).toBeVisible();
-  await expect(page.getByText("Check that this is what you're building")).toBeVisible({ timeout: 38_000 });
-  await expect(page.getByRole("button", { name: "Invite a teammate" })).toBeEnabled();
-});
-
-test("bug 20: a plan that fails partway can be tried again or started over", async ({ page }) => {
-  await signUp(page);
-  const id = await createProject(page, "Partway");
-  const plan = `${BASE}/p/${id}`;
-  for (const button of ["Try again", "Start over"]) {
-    await page.goto(plan);
-    await page.fill("[name=idea]", `A tool that counts words in a file. FAILONCE-${uniq("x").replace(/-/g, "")}`);
-    await page.getByRole("button", { name: "Start the plan" }).click();
-    await expect(page.getByText(/^Error: .*refused this once/)).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("button", { name: button }).click();
-    if (button === "Try again") {
-      await expect(page.getByRole("heading", { name: "Is this what you're building?" })).toBeVisible({ timeout: 20_000 });
-      const db = new pg.Client({ connectionString: process.env.E2E_DATABASE });
-      await db.connect();
-      await db.query(`update plan_runs set status = 'archived' where team_id = $1`, [id]);
-      await db.end();
-    } else await expect(page.getByRole("button", { name: "Start the plan" })).toBeVisible();
-  }
+  await expect(page.getByText("Working: starting the plan run")).toHaveCount(0, { timeout: 38_000 });
+  await expect(page.getByRole("button", { name: "Save plan" })).toBeEnabled();
 });
 
 test("bug 21: a choice the plan already answered needs nothing from the person", async ({ page }) => {
@@ -282,7 +218,7 @@ test("bug 21: a choice the plan already answered needs nothing from the person",
   await page.goto(`${BASE}/p/${id}`);
   await page.fill("[name=idea]", "A tool that counts words in a file.");
   await page.getByRole("button", { name: "Start the plan" }).click();
-  await expect(page.getByRole("heading", { name: "Is this what you're building?" })).toBeVisible({ timeout: 20_000 });
+  await reach(page, "Is this what you're building?");
   await planUntil(page, /^Set 1: .*$/);
   // Seen on the live site: the sorter marks a stack question as already answered by the plan.
   const db = new pg.Client({ connectionString: process.env.E2E_DATABASE });
@@ -303,6 +239,6 @@ test("API clients still get plain status codes, and health works on any host", a
   expect(r.status()).toBe(401);
   for (const p of ["/api/health", "/health"]) expect((await request.get(direct + p, { headers: www, maxRedirects: 0 })).status()).toBe(200);
   expect((await request.post(`${direct}/mcp`, { headers: www, data: {}, maxRedirects: 0 })).status()).toBe(401);
-  const page = await request.get(`${direct}/mission?a=b`, { headers: www, maxRedirects: 0 });
-  expect([page.status(), page.headers().location]).toEqual([308, `${BASE}/mission?a=b`]);
+  const page = await request.get(`${direct}/dashboard?a=b`, { headers: www, maxRedirects: 0 });
+  expect([page.status(), page.headers().location]).toEqual([308, `${BASE}/dashboard?a=b`]);
 });
