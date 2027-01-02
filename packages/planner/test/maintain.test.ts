@@ -119,3 +119,14 @@ test("a command in an Interfaces line is not a name the code must export", () =>
   fs.writeFileSync(f, steps.replace(line, "$1 `missingOne(text)` `Box<T>`"));
   assert.deepEqual(checkRepo(dir).findings.filter((x) => x.check === "export").map((x) => /`(\w+)`/.exec(x.text)![1]), ["missingOne", "Box"]);
 });
+
+test("a done step's build output that .gitignore leaves out isn't a missing file; other missing files still are", () => {
+  const dir = repo();
+  const steps = fs.readFileSync(path.join(dir, "BUILD_STEPS.md"), "utf8").replace("`test/count.test.ts`", "`test/count.test.ts`, `dist/index.html`, `src/gone.ts`");
+  fs.writeFileSync(path.join(dir, "BUILD_STEPS.md"), steps);
+  fs.writeFileSync(path.join(dir, ".gitignore"), "node_modules/\ndist/\n");
+  execFileSync("git", ["add", "."], { cwd: dir });
+  const files = checkRepo(dir).findings.filter((f) => f.check === "file").map((f) => f.text);
+  assert.equal(files.length, 1, JSON.stringify(files));
+  assert.match(files[0], /`src\/gone\.ts` isn't in the repo/);
+});

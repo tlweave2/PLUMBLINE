@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { PLAN_FILE_NAMES, PlanFiles, backticked, looksLikePath, parseSteps, sections } from "./planfiles.js";
 import { lintPlanFiles } from "./lint.js";
 import { listTree } from "./source.js";
@@ -100,6 +100,23 @@ export interface CheckOptions {
   assumeAllDone?: boolean;
 }
 
+/**
+ * Which of these paths the repo's .gitignore leaves out: build output a step writes (dist/index.html)
+ * is never committed, so a done step can't be expected to have it in the tree.
+ */
+export function ignoredPaths(repo: string, paths: string[]): Set<string> {
+  if (!paths.length) return new Set();
+  try {
+    const r = spawnSync("git", ["check-ignore", "--no-index", "--stdin"], { cwd: repo, input: paths.join("\n"), encoding: "utf8" });
+    if (r.status === 0 || r.status === 1) return new Set(r.stdout.split("\n").map((l) => l.trim()).filter(Boolean));
+  } catch {}
+  // No git: folder lines of a root .gitignore (dist/, build/) are enough for build output.
+  let lines: string[] = [];
+  try { lines = fs.readFileSync(path.join(repo, ".gitignore"), "utf8").split(/\r?\n/); } catch {}
+  const dirs = lines.map((l) => l.trim()).filter((l) => /^\/?[\w.-]+\/$/.test(l)).map((l) => l.replace(/^\//, ""));
+  return new Set(paths.filter((p) => dirs.some((d) => p.startsWith(d))));
+}
+
 export function checkRepo(repo: string, opts: CheckOptions = {}): { findings: DriftFinding[]; summary: string } {
   const found = findPlanFiles(repo);
   if (!found) return { findings: [{ check: "plan", update: "plan", where: repo, text: "No SPEC.md and BUILD_STEPS.md at the repo root or in docs/. Make a plan first: npm run plan -- <repo>." }], summary: "no plan" };
@@ -120,8 +137,9 @@ export function checkRepo(repo: string, opts: CheckOptions = {}): { findings: Dr
   // Done steps: every file exists; every declared interface is exported from one of the step's files.
   for (const s of steps.filter((x) => done.has(x.n))) {
     const stepFiles = s.files.filter((f) => !f.endsWith("/"));
+    const ignored = ignoredPaths(repo, stepFiles.filter((f) => !treeSet.has(f)));
     for (const f of stepFiles) {
-      if (!treeSet.has(f)) out.push({ check: "file", update: "either", where: `BUILD_STEPS.md: step ${s.n}`, text: `Step ${s.n} is done but \`${f}\` isn't in the repo. Restore the file, or change the step's Files line through a plan PR.` });
+      if (!treeSet.has(f) && !ignored.has(f)) out.push({ check: "file", update: "either", where: `BUILD_STEPS.md: step ${s.n}`, text: `Step ${s.n} is done but \`${f}\` isn't in the repo. Restore the file, or change the step's Files line through a plan PR.` });
     }
     const code = stepFiles.filter((f) => treeSet.has(f) && /\.(ts|tsx|js|mjs|cjs|py|kt|java|go|rs|swift)$/.test(f)).map((f) => fs.readFileSync(path.join(repo, f), "utf8"));
     if (!code.length) continue;

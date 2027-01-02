@@ -189,3 +189,69 @@ test("--cursor prints Cursor's followup_message and uses its own loop count cap 
   assert.equal(capped.stdout, "");
   assert.match(capped.stderr, /still fails after 3 tries/);
 });
+
+const TWO = PLAN('node -e "process.exit(0)"', "- [ ] **M2** Save — owner: agent — delivers: S1 — check: `node -e \"process.exit(require('fs').existsSync('saved.txt') ? 0 : 1)\"` — done when: saved\n");
+const PROGRESS = (one: string, two: string) => `# Progress\n\n| Step | Title | Status | Commit | Check run |\n|---|---|---|---|---|\n| 1 | Count words | ${one} | | |\n| 2 | Save | ${two} | | |\n`;
+
+test("PROGRESS.md steps are read the same way as the CI milestone checks", async () => {
+  const mod = await import(pathToFileURL(script).href);
+  assert.deepEqual([...mod.progressDone(PROGRESS("done", "not started"))], ["M1"]);
+  assert.deepEqual([...mod.progressDone(PROGRESS("Completed", "passed"))], ["M1", "M2"]);
+  assert.deepEqual([...mod.progressDone("no table here")], []);
+});
+
+test("a milestone already merged is skipped, even when .onplan/current-milestone still names it", async () => {
+  const mod = await import(pathToFileURL(script).href);
+  const ms = mod.parseMilestones(TWO);
+  const merged = new Set(["M1"]);
+  assert.equal(mod.pickMilestone(ms, { currentMilestone: "M1", branch: "work", merged }).id, "M2");
+  assert.equal(mod.pickMilestone(ms, { currentMilestone: "", branch: "feature-m1", merged }).id, "M2");
+  assert.equal(mod.pickMilestone(ms, { currentMilestone: "", branch: "work", merged }).id, "M2");
+  assert.equal(mod.pickMilestone(ms, { currentMilestone: "M2", branch: "", merged: new Set(["M1", "M2"]) }), undefined);
+
+  // End to end: M1 is done on main, the agent starts M2 on a branch and forgets to update current-milestone.
+  const dir = repo(TWO);
+  fs.writeFileSync(path.join(dir, "PROGRESS.md"), PROGRESS("done", "not started"));
+  git(dir, ["add", "."]);
+  git(dir, ["commit", "-q", "-m", "M1 done"]);
+  git(dir, ["branch", "-M", "main"]);
+  git(dir, ["checkout", "-q", "-b", "work"]);
+  fs.mkdirSync(path.join(dir, ".onplan"), { recursive: true });
+  fs.writeFileSync(path.join(dir, ".onplan", "current-milestone"), "M1");
+  dirty(dir);
+  const r = runHook(dir);
+  assert.equal(JSON.parse(r.stdout).decision, "block", "M2's check runs, not M1's");
+  assert.match(JSON.parse(r.stdout).reason, /The check for M2 \(Save\) failed/);
+  assert.match(r.stderr, /current-milestone says M1, which is already done; checking M2 instead/);
+  fs.writeFileSync(path.join(dir, "saved.txt"), "x");
+  assert.equal(runHook(dir).stdout, "", "M2's check passes, so the agent can stop");
+});
+
+test("work on a new milestone that breaks a merged milestone's check is blocked", () => {
+  const plan = PLAN('node -e "process.exit(require(\'fs\').existsSync(\'broken.txt\') ? 1 : 0)"', "- [ ] **M2** Save — owner: agent — delivers: S1 — check: `node -e \"process.exit(0)\"` — done when: saved\n");
+  const dir = repo(plan);
+  fs.writeFileSync(path.join(dir, "PROGRESS.md"), PROGRESS("done", "not started"));
+  git(dir, ["add", "."]);
+  git(dir, ["commit", "-q", "-m", "M1 done"]);
+  git(dir, ["branch", "-M", "main"]);
+  git(dir, ["checkout", "-q", "-b", "m2-save"]);
+  fs.writeFileSync(path.join(dir, "broken.txt"), "x");
+  const r = runHook(dir);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.decision, "block");
+  assert.match(out.reason, /M2's check passes, but M1 \(Count words\), which is already done, now fails/);
+  assert.equal(runHook(dir, {}, { ONPLAN_STOP_EARLIER: "off" }).stdout, "", "the earlier checks can be turned off");
+  fs.rmSync(path.join(dir, "broken.txt"));
+  dirty(dir);
+  assert.equal(runHook(dir).stdout, "");
+});
+
+test("on the default branch, a step marked done but not pushed is still the one checked", () => {
+  const dir = repo(TWO);
+  git(dir, ["branch", "-M", "main"]);
+  fs.writeFileSync(path.join(dir, "PROGRESS.md"), PROGRESS("done", "done"));
+  fs.mkdirSync(path.join(dir, ".onplan"), { recursive: true });
+  fs.writeFileSync(path.join(dir, ".onplan", "current-milestone"), "M2");
+  const r = runHook(dir);
+  assert.match(JSON.parse(r.stdout).reason, /The check for M2 \(Save\) failed/);
+});

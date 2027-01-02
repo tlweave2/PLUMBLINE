@@ -59,7 +59,7 @@ Without a connector, the project page has the same prompts under **Plan with any
 
 ## Stop hook
 
-The plan lock pull request adds `.claude/hooks/onplan-stop.mjs` and a Stop hook in `.claude/settings.json` (and `.cursor/hooks.json` for Cursor). When the agent tries to finish, it runs the current milestone's check (picked from `.onplan/current-milestone`, then the branch name, then the first open milestone with a runnable check) and blocks the stop while the check fails, showing the last output. It stops blocking after 3 tries so a person can look. Turn it off with `ONPLAN_STOP_HOOK=off` in the environment, or delete the hook entry from `.claude/settings.json` (or `.cursor/hooks.json`), or create `.onplan/stop-hook-off` in the repo.
+The plan lock pull request adds `.claude/hooks/onplan-stop.mjs` and a Stop hook in `.claude/settings.json` (and `.cursor/hooks.json` for Cursor). When the agent tries to finish, it runs the current milestone's check (picked from `.onplan/current-milestone`, then the branch name, then the first open milestone with a runnable check, skipping milestones already done on the default branch) and blocks the stop while the check fails, showing the last output. It also re-runs the checks of milestones already merged, so new work can't quietly break them. It stops blocking after 3 tries so a person can look. Turn it off with `ONPLAN_STOP_HOOK=off` in the environment, or delete the hook entry from `.claude/settings.json` (or `.cursor/hooks.json`), or create `.onplan/stop-hook-off` in the repo.
 
 ## Revoking
 
