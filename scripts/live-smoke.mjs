@@ -77,17 +77,7 @@ try {
   await client?.close().catch(() => {});
 }
 
-// 6. public team page
-if (teamId) {
-  const dash = await (await req(`/p/${teamId}/settings`)).text();
-  const slug = dash.match(/\/t\/([\w-]+)/)?.[1];
-  if (slug) {
-    const page = await fetch(`${base}/t/${slug}`);
-    check(page.status === 200, `team page /t/${slug} answers`, `team page /t/${slug} returned HTTP ${page.status}`);
-  } else fail("team page slug not found on the project page");
-} else skip("a created project to read its team page");
-
-// 7. delete the project
+// 6. delete the project
 if (teamId) {
   r = await req(`/api/projects/${teamId}/delete`, form({ confirm: projectName }));
   check(r.status === 303 || r.status === 302, "delete the smoke project", `delete failed: HTTP ${r.status}`);

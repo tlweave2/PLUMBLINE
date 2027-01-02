@@ -1,4 +1,4 @@
-import { budgetUsd, openTask, serverAiOn, planStep, getRunFile, isOldWorkflowSession, jobLabel, jobMessage, listRunPaths, loadPlanSession, olderPlanMerged, planModelInfo, runSpend, type planNow, spentThisMonth, type User } from "@onplan/server";
+import { openTask, planStep, getRunFile, isOldWorkflowSession, jobLabel, jobMessage, listRunPaths, loadPlanSession, olderPlanMerged, type planNow, type User } from "@onplan/server";
 import { exampleIds } from "@onplan/planner";
 import { baseUrl, getHub } from "../../../lib/hub";
 import { githubFor } from "../../../lib/services";
@@ -34,11 +34,7 @@ export async function Plan({ id, user, now: { job, view }, q, replan }: { id: st
   const team = (await hub.teamById(id))!;
   const session = await loadPlanSession(hub, id);
   const action = `/api/projects/${id}/plan-step`;
-  const serverAi = serverAiOn();
-  const info = planModelInfo();
-  const month = serverAi && `$${(await spentThisMonth(hub, id)).toFixed(2)} of $${budgetUsd().toFixed(2)} this month`;
   const state = view?.state;
-  const spent = view && serverAi ? `$${runSpend(view).toFixed(2)} of $${info.budgetUsd.toFixed(2)}` : undefined;
   const phase: string | undefined = state?.phase;
   const file = (path: string) => getRunFile(hub, id, path);
   const json = async (path: string) => { const t = await file(path); return t ? JSON.parse(t) : undefined; };
@@ -53,7 +49,7 @@ export async function Plan({ id, user, now: { job, view }, q, replan }: { id: st
   const choices = phase === "answer" ? ((await json(`rounds/${String(state.round).padStart(2, "0")}/choices.json`)) ?? []) : [];
   let step: React.ReactNode;
   if (running && job) {
-    step = <Waiting id={id} phase={phase ?? null} job={job.id} label={jobLabel(job)} spent={spent}><Hint step="waiting" next={`onplan is ${jobLabel(job)}.`} /></Waiting>;
+    step = <Waiting id={id} phase={phase ?? null} job={job.id} label={jobLabel(job)}><Hint step="waiting" next={`onplan is ${jobLabel(job)}.`} /></Waiting>;
   } else if (!view || replan) {
     const old = isOldWorkflowSession(false, session ?? undefined) && session ? Object.entries(session.docs ?? {}) : undefined;
     step = (
@@ -105,7 +101,7 @@ export async function Plan({ id, user, now: { job, view }, q, replan }: { id: st
       {step}
       <Assumed items={assumed ?? []} />
       <p className="mute small">
-        {serverAi && `AI spend: ${view ? `${spent} on this plan, ` : ""}${month}. Models: drafter ${info.planModel}, outliner ${info.outlineModel}${info.secondModel ? `, second ${info.secondModel}` : ""}.${view && info.note ? ` ${info.note}` : ""} `}<a href={`/p/${id}/settings`}>Project settings</a>
+        <a href={`/p/${id}/settings`}>Project settings</a>
       </p>
     </>
   );

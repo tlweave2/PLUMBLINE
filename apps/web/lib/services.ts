@@ -1,25 +1,6 @@
-import { serverAiOn, anthropicLlm, githubApp, githubPublic, githubToken, linkInstallation, type GithubApi, type Hub, type InstallationDeps, type Llm, type Team } from "@onplan/server";
+import { githubApp, githubPublic, githubToken, linkInstallation, type GithubApi, type Hub, type InstallationDeps, type Team } from "@onplan/server";
 import { readEnv } from "@onplan/core";
 import { sessionSecret } from "./auth";
-
-/** onplan's own AI: undefined unless the operator turned it on (PLAN_WITH_SERVER_AI) and gave it a key. */
-export function getLlm(): Llm | undefined {
-  const key = process.env.ANTHROPIC_API_KEY;
-  return key && serverAiOn() ? anthropicLlm({ apiKey: key, model: readEnv("MODEL") ?? readEnv("DRIFT_MODEL"), baseUrl: process.env.ANTHROPIC_BASE_URL }) : undefined;
-}
-
-export function getPlanLlm(): Llm | undefined {
-  const key = process.env.ANTHROPIC_API_KEY;
-  return key && serverAiOn() ? anthropicLlm({ apiKey: key, model: readEnv("PLAN_MODEL") || "claude-sonnet-5-6", baseUrl: process.env.ANTHROPIC_BASE_URL }) : undefined;
-}
-
-export function getSecondLlm(): Llm | undefined {
-  const key = readEnv("SECOND_API_KEY");
-  const model = readEnv("SECOND_MODEL");
-  const baseUrl = readEnv("SECOND_BASE_URL");
-  if (!key || !model || !baseUrl) return undefined;
-  return anthropicLlm({ apiKey: key, model, baseUrl });
-}
 
 export function appConfigured(): boolean {
   return !!(process.env.GITHUB_APP_ID && process.env.GITHUB_APP_PRIVATE_KEY && process.env.GITHUB_WEBHOOK_SECRET);
@@ -50,21 +31,11 @@ export function githubFor(team?: Team): GithubApi {
   return githubPublic({ apiUrl: process.env.GITHUB_API_URL });
 }
 
-import type { GhAuthConfig, DigestDeps } from "@onplan/server";
+import type { GhAuthConfig } from "@onplan/server";
 
 /** "Sign in with GitHub" is on only when the GitHub App's OAuth client id and secret are set. */
 export function ghAuth(): GhAuthConfig | undefined {
   const { GITHUB_APP_CLIENT_ID: clientId, GITHUB_APP_CLIENT_SECRET: clientSecret } = process.env;
   if (!clientId || !clientSecret) return undefined;
   return { clientId, clientSecret, webUrl: process.env.GITHUB_WEB_URL, apiUrl: process.env.GITHUB_API_URL };
-}
-
-export function digestDeps(baseUrl: string): DigestDeps {
-  return {
-    baseUrl,
-    resendKey: process.env.RESEND_API_KEY,
-    from: process.env.DIGEST_FROM,
-    resendUrl: process.env.RESEND_API_URL,
-    extraWebhookPrefixes: (readEnv("DIGEST_ALLOW") ?? "").split(",").map((s) => s.trim()).filter(Boolean),
-  };
 }

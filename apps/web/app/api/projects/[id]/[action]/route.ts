@@ -1,15 +1,14 @@
-import { sendDigest, validWebhook, createInvite, deleteProject, removeMember, reviewProject, rotateToken, shareAgentToken, parseRepoInput, writebackPlan, readAgentInput, proposeAgentFix, savePlan, saveDeploySetting, repoDefaultBranch, runUrlChecks } from "@onplan/server";
-import { baseUrl, getHub } from "../../../../../lib/hub";
-import { rateLimit } from "../../../../../lib/ratelimit";
-import { memberOf, redirect, sessionSecret } from "../../../../../lib/auth";
-import { appConfigured, connectApp, digestDeps, getLlm, githubFor } from "../../../../../lib/services";
+import { deleteProject, rotateToken, shareAgentToken, parseRepoInput, writebackPlan, savePlan, runUrlChecks } from "@onplan/server";
+import { getHub } from "../../../../../lib/hub";
+import { memberOf, redirect } from "../../../../../lib/auth";
+import { appConfigured, connectApp, githubFor } from "../../../../../lib/services";
 import { showOnce } from "../../../../../lib/flash";
 import { formRoute, userMessage } from "../../../../../lib/form";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const BUILD_ACTIONS = new Set(["apply", "dismiss", "propose-fix", "url-checks"]);
+const BUILD_ACTIONS = new Set(["url-checks"]);
 
 export const POST = formRoute(async (req: Request, { params }: { params: Promise<{ id: string; action: string }> }) => {
   const { id, action } = await params;
@@ -46,67 +45,10 @@ export const POST = formRoute(async (req: Request, { params }: { params: Promise
         await connectApp(hub, user.id, id, repo);
         return back("Repo linked.");
       }
-      case "apply": {
-        const summary = await hub.applyProposal(id, Number(f.get("proposal")));
-        return back(`${summary}.`);
-      }
-      case "dismiss":
-        await hub.dismissProposal(id, Number(f.get("proposal")));
-        return back("Dismissed.");
-      case "review": {
-        const llm = getLlm();
-        if (!llm) return back("The plan review uses onplan's own AI, which is off on this server.", true);
-        if (!team.planMd.trim()) return back("Write a plan first.", true);
-        const r = await reviewProject(hub, team, llm, githubFor(team));
-        return back(r.proposed ? `The review found ${r.proposed} missing item${r.proposed === 1 ? "" : "s"}; apply or dismiss ${r.proposed === 1 ? "it" : "them"} below.` : "The review found nothing missing.", false, {}, r.proposed ? `/p/${id}` : page);
-      }
-      case "invite": {
-        const t = await createInvite(hub, user.id, id);
-        return back("Invite link created. It works once and expires in 7 days.", false, showOnce("invite", id, t));
-      }
-      case "remove-member":
-        await removeMember(hub, user.id, id, f.get("user") ?? "");
-        return back("Removed.");
       case "delete": {
         if (f.get("confirm") !== team.name) return back(`Type the project name exactly (${team.name}) to delete it.`, true);
         await deleteProject(hub, user.id, id);
         return redirect("/dashboard?msg=" + encodeURIComponent(`${team.name} was deleted.`), req);
-      }
-      case "digest-setting": {
-        const url = (f.get("slack") ?? "").trim();
-        const deps = digestDeps(baseUrl(req));
-        if (url && !validWebhook(url, deps.extraWebhookPrefixes)) return back("That does not look like a Slack incoming-webhook URL (it should start with https://hooks.slack.com/services/).", true);
-        const slack = f.get("clear_slack") === "1" ? null : url || team.digestSlack;
-        await hub.setDigest(id, slack, f.get("email") === "1");
-        return back("Digest settings saved.");
-      }
-      case "digest-test": {
-        if (!rateLimit(`digest:${id}`, 5, 3_600_000)) return back("Too many test sends. Try again later.", true);
-        if (!team.digestSlack && team.digestEmail && !(process.env.RESEND_API_KEY && process.env.DIGEST_FROM)) return back("This server has no email sender set up, so the digest can't be emailed. Add a Slack webhook URL instead.", true);
-        const r = await sendDigest(hub, team, digestDeps(baseUrl(req)), true);
-        return r.sent.length ? back(`Sent to ${r.sent.join(" and ")}.${r.errors.length ? " Problems: " + r.errors.join("; ") : ""}`) : back(r.errors.join("; ") || r.skipped || "Nothing was sent.", true);
-      }
-      case "propose-fix": {
-        const check = await hub.latestAgentCheck(id);
-        if (!check) return back("Run an agent-file check first.", true);
-        if (!team.repo) return back("Link a GitHub repo first.", true);
-        if (!team.installationId || !appConfigured()) return back("Needs Contents: write on the GitHub App", true);
-        const gh = githubFor(team);
-        const input = await readAgentInput(gh, check.repo, check.commitSha);
-        const base = await repoDefaultBranch(gh, check.repo);
-        const url = await proposeAgentFix(gh, check.repo, base, input, check.findings);
-        return back(`Opened a pull request: ${url}`);
-      }
-      case "deploy-setting": {
-        const kind = f.get("kind") === "coolify" ? "coolify" : f.get("kind") === "github" ? "github" : "none";
-        const r = await saveDeploySetting(hub, id, {
-          kind,
-          url: f.get("coolify_url") ?? undefined,
-          token: f.get("coolify_token") ?? undefined,
-          appUuid: f.get("coolify_app_uuid") ?? undefined,
-        }, sessionSecret());
-        const headers: Record<string, string> = r.hookToken ? showOnce("hook", id, r.hookToken) : {};
-        return back(kind === "coolify" ? "Coolify deploy settings saved. Copy the notification URL now; it is shown once." : `Deploy source: ${kind}.`, false, headers);
       }
       case "writeback-setting":
         await hub.setWriteback(id, f.get("on") === "1");

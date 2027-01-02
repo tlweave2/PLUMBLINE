@@ -14,7 +14,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         <p><textarea id="idea" name="idea" rows={4} maxLength={2000} required style={{ width: "100%" }} placeholder="A to-do app for students who forget homework." /></p>
         <button>Start</button>
       </form>
-      <p><a href="/demo">See a live demo</a> · <a href="/help">How it works</a></p>
+      <p><a href="/help">How it works</a></p>
       <p className="mute">Free and open source. <a href="https://github.com/tlweave2/PLUMBLINE">Source on GitHub</a></p>
     </>
   );

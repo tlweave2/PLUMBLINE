@@ -1,5 +1,4 @@
 import { handleGithubWebhook, githubApp } from "@onplan/server";
-import { getLlm } from "../../../lib/services";
 import { getHub, baseUrl } from "../../../lib/hub";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +11,6 @@ export async function POST(req: Request) {
   return handleGithubWebhook(await getHub(), req, {
     secret,
     baseUrl: baseUrl(req),
-    llm: getLlm(),
     github: (installationId) => githubApp({ appId, privateKey, installationId, apiUrl: process.env.GITHUB_API_URL }),
   });
 }

@@ -1,11 +1,11 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, createHmac, randomBytes } from "node:crypto";
-import { parsePlan, setMilestoneCheck, SKELETON, type Llm } from "@onplan/core";
+import { parsePlan, SKELETON } from "@onplan/core";
 import {
   openPglite, migrate, Hub, signUp, logIn, makeSession, readSession, createProject, projectsFor, isMember, rotateToken,
   registerClient, checkAuthorize, approve, tokenEndpoint, signConsent, readConsent, handleMcp, authServerMetadata, resourceMetadata,
-  writebackPlan, handleMerged, validateAdvice, handleGithubWebhook, type GithubApi,
+  writebackPlan, handleMerged, handleGithubWebhook, type GithubApi,
 } from "../src/index.js";
 
 const dbs: { close(): Promise<void> }[] = [];
@@ -163,7 +163,7 @@ test("full connector flow as Claude does it: 401 challenge, discovery, register,
   const init = await mcp(access, { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "claude", version: "1" } } });
   assert.equal(init.status, 200);
   const list: any = await (await mcp(access, { jsonrpc: "2.0", id: 2, method: "tools/list" })).json();
-  assert.deepEqual(list.result.tools.map((t: any) => t.name).sort(), ["claim_milestone", "get_plan", "log_change", "next_task", "raise_question", "report_check", "start_plan", "submit_result"]);
+  assert.deepEqual(list.result.tools.map((t: any) => t.name).sort(), ["get_plan", "log_change", "next_task", "raise_question", "report_check", "start_plan", "submit_result"]);
   const got: any = await (await mcp(access, { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "get_plan", arguments: {} } })).json();
   assert.match(got.result.content[0].text, /Todo: 0\/2 milestones/);
   assert.equal((await mcp("plmat_forged", { jsonrpc: "2.0", id: 4, method: "tools/list" })).status, 401);
@@ -193,46 +193,7 @@ test("confidential client must present its secret; unknown clients are rejected"
   assert.equal((await tokenEndpoint(h, new URLSearchParams({ client_id: "nope", grant_type: "refresh_token" }))).status, 401);
 });
 
-/* --------------------------------- claims --------------------------------- */
-
-test("two agents cannot hold one milestone; release, expiry and done work", async () => {
-  const h = await hub();
-  const { team } = await h.createTeam("C");
-  await h.pushPlan(team, PLAN);
-  const b = h.backendFor(team);
-  assert.equal((await b.claim!("M1", "ana/claude", "claim")).ok, true);
-  const clash = await b.claim!("M1", "ben/cursor", "claim");
-  assert.equal(clash.ok, false);
-  assert.match(clash.message, /claimed by ana\/claude/);
-  assert.equal((await b.claim!("M1", "ANA/claude", "claim")).ok, true); // same person, case-insensitive: extend
-  assert.equal((await b.claim!("M2", "ben/cursor", "claim")).ok, true);
-  assert.equal((await b.claim!("M9", "ben/cursor", "claim")).ok, false);
-  assert.equal((await b.claim!("M1", "ben/cursor", "release")).ok, false); // can't release someone else's
-  assert.equal((await b.read()).extras?.includes("M1 — ana/claude"), true);
-  assert.equal((await b.claim!("M1", "ana/claude", "release")).ok, true);
-  assert.equal((await b.claim!("M1", "ben/cursor", "claim")).ok, true);
-
-  // expiry frees it
-  clock.t = new Date(clock.t.getTime() + 5 * 3600_000);
-  assert.equal((await b.claim!("M1", "ana/claude", "claim")).ok, true);
-  // log_change on the milestone keeps a claim alive
-  clock.t = new Date(clock.t.getTime() + 3 * 3600_000);
-  await b.logChange({ time: "t", author: "ana/claude", milestone: "M1", summary: "work", files: [] });
-  clock.t = new Date(clock.t.getTime() + 3 * 3600_000);
-  assert.equal((await b.claim!("M1", "ben/cursor", "claim")).ok, false);
-  clock.t = new Date("2026-12-05T12:00:00Z");
-});
-
-test("racing claims: exactly one winner", async () => {
-  const h = await hub();
-  const { team } = await h.createTeam("R");
-  await h.pushPlan(team, PLAN);
-  const b = h.backendFor(team);
-  const rs = await Promise.all(["a", "b", "c", "d"].map((w) => b.claim!("M2", w, "claim")));
-  assert.equal(rs.filter((r) => r.ok).length, 1);
-});
-
-/* ------------------------- AI plan, health, merges ------------------------- */
+/* ---------------------------- health, merges ---------------------------- */
 
 test("a repo can be linked to only one project", async () => {
   const h = await hub();
@@ -243,7 +204,7 @@ test("a repo can be linked to only one project", async () => {
   await h.setRepo(a.id, "acme/one"); // relinking your own repo is fine
 });
 
-test("team view reports plan health and open proposals", async () => {
+test("team view reports plan health", async () => {
   const h = await hub();
   const { team } = await h.createTeam("H");
   await h.pushPlan(team, "# T\n\n## Milestones\n\n- [ ] **M1** Thing\n\n## Decisions\n\n- **D1** x\n");
@@ -252,63 +213,24 @@ test("team view reports plan health and open proposals", async () => {
   for (const c of ["goal", "owner:M1", "done:M1", "scope"]) assert.ok(codes.includes(c), c);
 });
 
-test("validateAdvice drops anything it cannot verify", () => {
-  const plan = parsePlan(PLAN);
-  assert.deepEqual(validateAdvice("garbage", plan).proposals, []);
-  assert.deepEqual(validateAdvice('{"milestone":"M1","completes_milestone":true,"confidence":"low","reason":"x"}', plan).proposals, []);
-  assert.equal(validateAdvice('{"milestone":"M9","completes_milestone":true,"confidence":"high","reason":"x"}', plan).proposals.length, 0);
-  const good = validateAdvice('{"milestone":"M1","completes_milestone":true,"decision":"Use Vite for the build","question":null,"confidence":"high","reason":"List renders"}', plan);
-  assert.equal(good.milestone, "M1");
-  assert.deepEqual(good.proposals.map((p) => p.kind), ["add_decision"]); // a model never marks a milestone done
-
-});
-
-test("a merged PR logs itself, files proposals, dedupes redelivery, and a human applies them", async () => {
+test("a merged PR logs itself under the milestone its title names, and dedupes redelivery", async () => {
   const h = await hub();
   const { team } = await h.createTeam("M", "acme/todo");
   await h.pushPlan(team, PLAN);
   const plan = parsePlan(PLAN);
-  const pr = { title: "Render the todo list", body: "", author: "ana", files: [{ filename: "src/List.tsx", additions: 60, deletions: 0, patch: "+x" }] };
-  const llm: Llm = async () => '{"milestone":"M1","completes_milestone":true,"decision":"Render lists with plain DOM, no framework","question":"Should completed items be hidden?","confidence":"high","reason":"List UI is in."}';
-  const r = await handleMerged(h, team, plan, pr, 7, llm);
-  assert.deepEqual(r, { logged: true, proposals: 2 });
-  assert.deepEqual(await handleMerged(h, team, plan, pr, 7, llm), { logged: false, proposals: 0 });
-
+  const pr = { title: "M1: Render the todo list", body: "", author: "ana", files: [{ filename: "src/List.tsx", additions: 60, deletions: 0, patch: "+x" }] };
+  assert.deepEqual(await handleMerged(h, team, plan, pr, 7), { logged: true });
+  assert.deepEqual(await handleMerged(h, team, plan, pr, 7), { logged: false });
   const merged = (await h.merged((await h.teamById(team.id))!)).plan;
-  assert.equal(merged.log[0].summary, "Merged PR #7: Render the todo list");
+  assert.equal(merged.log[0].summary, "Merged PR #7: M1: Render the todo list");
   assert.equal(merged.log[0].milestone, "M1");
   assert.equal(merged.log[0].author, "ana/github");
-  assert.equal(merged.milestones[0].done, false); // NOT auto-applied
-
-  await h.claim(team, "M1", "ana/claude", "claim");
-  const props = await h.openProposals(team.id);
-  assert.equal(props.length, 2);
-  for (const p of props) await h.applyProposal(team.id, p.id);
-  const after2 = (await h.merged((await h.teamById(team.id))!)).plan;
-  assert.equal(after2.milestones[0].done, false);
-  assert.equal(after2.decisions.at(-1)!.id, "D2");
-  assert.equal(after2.questions[0].text, "Should completed items be hidden?");
-  await assert.rejects(() => h.applyProposal(team.id, props[0].id), /no longer open/);
-
-  // A person can apply a complete proposal only after the milestone's runnable check has passed.
-  await h.addProposal(team.id, "complete_milestone", { milestone: "M1" }, "check passed", "test");
-  const cp = (await h.openProposals(team.id)).find((p) => p.kind === "complete_milestone")!;
-  await assert.rejects(() => h.applyProposal(team.id, cp.id), /not done yet/);
-  const passed = setMilestoneCheck((await h.teamById(team.id))!.planMd, "M1", true, "2026-12-05");
-  await h.db.query(`update teams set plan_md = $2 where id = $1`, [team.id, passed]);
-  await h.applyProposal(team.id, cp.id);
-  const after3 = (await h.merged((await h.teamById(team.id))!)).plan;
-  assert.equal(after3.milestones[0].done, true);
-  assert.equal((await h.activeClaims(team.id)).length, 0); // finishing a milestone releases its claim
-
-  const more = await handleMerged(h, team, plan, { ...pr }, 8, async () => '{"decision":"Render lists with plain DOM, no framework","confidence":"high"}');
-  assert.equal(more.proposals, 1);
-  const p2 = (await h.openProposals(team.id))[0];
-  assert.equal(await h.dismissProposal(team.id, p2.id), true);
-  assert.equal((await h.openProposals(team.id)).length, 0);
+  assert.equal(merged.milestones[0].done, false); // a merge never ticks a milestone: only its check does
+  await handleMerged(h, team, plan, { ...pr, title: "Tidy up" }, 8);
+  assert.equal((await h.merged((await h.teamById(team.id))!)).plan.log.find((e) => e.summary.startsWith("Merged PR #8"))!.milestone, undefined);
 });
 
-test("merge webhook end to end (signed), and a model outage still logs", async () => {
+test("merge webhook end to end (signed)", async () => {
   const h = await hub();
   const { team } = await h.createTeam("W", "acme/todo");
   await h.pushPlan(team, PLAN);
@@ -316,10 +238,10 @@ test("merge webhook end to end (signed), and a model outage still logs", async (
     getFile: async () => PLAN,
     getPull: async () => ({ title: "M1: Persist todos", body: "", author: "ben", files: [{ filename: "src/db.ts", additions: 80, deletions: 0, patch: "+x" }] }),
   } as unknown as GithubApi;
-  const deps = { secret: "s", baseUrl: "https://x", llm: (async () => { throw new Error("503"); }) as Llm, github: () => gh };
+  const deps = { secret: "s", baseUrl: "https://x", github: () => gh };
   const raw = JSON.stringify({ action: "closed", installation: { id: 77 }, repository: { full_name: "acme/todo" }, pull_request: { number: 3, merged: true, user: { type: "User" }, base: { ref: "main" }, head: { sha: "a" } } });
   const res = await handleGithubWebhook(h, new Request("http://x", { method: "POST", body: raw, headers: { "x-github-event": "pull_request", "x-hub-signature-256": "sha256=" + createHmac("sha256", "s").update(raw).digest("hex") } }), deps);
-  assert.deepEqual(await res.json(), { merged: true, logged: true, proposals: 0 });
+  assert.deepEqual(await res.json(), { merged: true, logged: true });
   assert.equal((await h.teamById(team.id))!.installationId, 77);
   const closedUnmerged = raw.replace('"merged":true', '"merged":false');
   const r2 = await handleGithubWebhook(h, new Request("http://x", { method: "POST", body: closedUnmerged, headers: { "x-github-event": "pull_request", "x-hub-signature-256": "sha256=" + createHmac("sha256", "s").update(closedUnmerged).digest("hex") } }), deps);
@@ -340,43 +262,8 @@ test("write-back is off by default, opens a PR (never a direct push) when enable
   void SKELETON;
 });
 
-/* ------------------- teammates, feed, review, deletion ------------------- */
-import { createInvite, inviteInfo, acceptInvite, listMembers, removeMember, deleteProject, isOwner, reviewProject, validateReview, renderAtom } from "../src/index.js";
-import { addMilestone } from "@onplan/core";
-
-test("invite a teammate: one-time link, member access, owner-only controls, removal revokes connector tokens", async () => {
-  const h = await hub();
-  const owner = await signUp(h, "owner@example.com", "long enough password");
-  const mate = await signUp(h, "mate@example.com", "long enough password");
-  const { team } = await createProject(h, owner.id, "Shared");
-  await assert.rejects(() => createInvite(h, mate.id, team.id), /Only the project owner/);
-  const token = await createInvite(h, owner.id, team.id);
-  assert.equal((await inviteInfo(h, token))?.teamName, "Shared");
-  assert.equal(await inviteInfo(h, "plminv_bogus"), undefined);
-  const joined = await acceptInvite(h, mate.id, token);
-  assert.equal(joined.id, team.id);
-  const third = await signUp(h, "x@example.com", "long enough password");
-  await assert.rejects(() => acceptInvite(h, third.id, token), /invalid, expired or already used/);
-  assert.equal(await isMember(h, mate.id, team.id), true);
-  assert.equal(await isOwner(h, mate.id, team.id), false);
-  assert.deepEqual((await listMembers(h, team.id)).map((m) => m.role).sort(), ["member", "owner"]);
-  assert.equal((await projectsFor(h, mate.id)).length, 1);
-
-  // a member's connector token dies when they're removed
-  const reg = await registerClient(h, { redirect_uris: ["https://claude.ai/api/mcp/auth_callback"] });
-  const cid = reg.json.client_id as string;
-  const v = b64(randomBytes(32));
-  const chk: any = await checkAuthorize(h, new URLSearchParams({ response_type: "code", client_id: cid, redirect_uri: "https://claude.ai/api/mcp/auth_callback", code_challenge: b64(createHash("sha256").update(v).digest()), code_challenge_method: "S256" }));
-  const code = new URL(await approve(h, mate.id, team.id, chk.params)).searchParams.get("code")!;
-  const tok = await tokenEndpoint(h, new URLSearchParams({ grant_type: "authorization_code", client_id: cid, code, redirect_uri: "https://claude.ai/api/mcp/auth_callback", code_verifier: v }));
-  const call = () => handleMcp(h, new Request("https://x/mcp", { method: "POST", headers: { authorization: `Bearer ${tok.json.access_token}`, "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }));
-  assert.equal((await call()).status, 200);
-  await assert.rejects(() => removeMember(h, mate.id, team.id, owner.id), /Only the project owner/);
-  await assert.rejects(() => removeMember(h, owner.id, team.id, owner.id), /can't be removed/);
-  await removeMember(h, owner.id, team.id, mate.id);
-  assert.equal(await isMember(h, mate.id, team.id), false);
-  assert.equal((await call()).status, 401);
-});
+/* ------------------------------- deletion ------------------------------- */
+import { deleteProject } from "../src/index.js";
 
 test("deleting a project removes everything about it; only the owner can", async () => {
   const h = await hub();
@@ -385,17 +272,15 @@ test("deleting a project removes everything about it; only the owner can", async
   const { team, token } = await createProject(h, owner.id, "Doomed", "acme/doomed");
   await h.pushPlan(team, PLAN);
   await h.backendFor(team).logChange({ time: "t", author: "a", summary: "s", files: [] });
-  await h.claim(team, "M1", "a", "claim");
-  await h.addProposal(team.id, "add_decision", { text: "x" }, "r", "s");
   await assert.rejects(() => deleteProject(h, other.id, team.id), /Only the project owner/);
   await deleteProject(h, owner.id, team.id);
   assert.equal(await h.teamById(team.id), undefined);
   assert.equal(await h.teamByToken(token), undefined);
-  for (const t of ["log_entries", "claims", "proposals", "memberships", "events"]) assert.equal((await h.db.query(`select count(*)::int n from ${t} where team_id = $1`, [team.id]))[0].n, 0, t);
+  for (const t of ["log_entries", "memberships", "events"]) assert.equal((await h.db.query(`select count(*)::int n from ${t} where team_id = $1`, [team.id]))[0].n, 0, t);
   assert.ok(await h.createTeam("again", "acme/doomed")); // repo is free again
 });
 
-test("activity feed and get_plan recent activity keep everyone current", async () => {
+test("get_plan shows recent activity", async () => {
   const h = await hub();
   const { team } = await h.createTeam("F");
   await h.pushPlan(team, PLAN);
@@ -407,53 +292,27 @@ test("activity feed and get_plan recent activity keep everyone current", async (
   const read = await b.read();
   assert.match(read.extras!, /Recent activity/);
   assert.match(read.extras!, /ana\/claude on M1: built the list/);
-  const xml = renderAtom("Team <A>", "https://x/t/s", "https://x/t/s/feed.xml", act);
-  assert.match(xml, /<feed xmlns="http:\/\/www.w3.org\/2005\/Atom">/);
-  assert.match(xml, /Team &lt;A&gt;/); // escaped
-  assert.equal((xml.match(/<entry>/g) ?? []).length, 2);
 });
 
-test("AI plan review proposes only genuinely missing items, and a human applies them", async () => {
-  const h = await hub();
-  const { team } = await h.createTeam("Rv", "acme/todo");
-  await h.pushPlan(team, PLAN);
-  const plan = parsePlan(PLAN);
-  const raw = JSON.stringify({ items: [
-    { kind: "milestone", text: "Deploy to a free host", done_when: "the app is reachable on the internet" },
-    { kind: "milestone", text: "Persistence", done_when: "dup of M2" },          // already in plan
-    { kind: "decision", text: "Use SQLite" },                                    // already D1
-    { kind: "question", text: "Who is the first user?" },
-    { kind: "decision", text: "x" },                                              // too short
-  ] });
-  assert.deepEqual(validateReview(raw, plan).map((i) => i.kind), ["add_milestone", "raise_question"]);
-  assert.deepEqual(validateReview("nonsense", plan), []);
-  const r = await reviewProject(h, team, async () => raw, { getRepoSnapshot: async () => ({ tree: ["a.ts"], files: {}, commits: [] }) } as unknown as GithubApi);
-  assert.equal(r.proposed, 2);
-  assert.equal((await reviewProject(h, team, async () => raw)).proposed, 0); // idempotent
-  assert.equal(parsePlan((await h.teamById(team.id))!.planMd).milestones.length, 2); // not applied yet
-  for (const p of await h.openProposals(team.id)) await h.applyProposal(team.id, p.id);
-  const after2 = parsePlan((await h.teamById(team.id))!.planMd);
-  assert.equal(after2.milestones[2].id, "M3");
-  assert.equal(after2.milestones[2].doneWhen, "the app is reachable on the internet");
-  assert.equal(addMilestone("# T\n", "First").milestone.id, "M1");
-});
-
-test("hosted plan, not the repo's stale BUILD.md, is what merges and PRs are judged against", async () => {
+test("hosted plan, not the repo's stale BUILD.md, is what PRs are judged against", async () => {
   const h = await hub();
   const { team } = await h.createTeam("Src", "acme/todo");
   await h.setSourceOfTruth(team.id, "hosted");
   await h.pushPlan(team, PLAN);
-  let seen = "";
+  const comments: string[] = [];
   const gh = {
     getFile: async () => "# Stale\n\n## Milestones\n\n- [ ] **M1** Wrong thing — owner: x — done when: y\n\n## Decisions\n\n- **D9** nonsense\n",
-    getPull: async () => ({ title: "M1: Persist", body: "", files: [{ filename: "a.ts", additions: 90, deletions: 0, patch: "+x" }] }),
-    upsertComment: async () => "1",
+    getPull: async () => ({ title: "M2: Persist", body: "", files: [{ filename: "a.ts", additions: 90, deletions: 0, patch: "+x" }] }),
+    upsertComment: async (_r: string, _n: number, body: string) => (comments.push(body), "1"),
   } as unknown as GithubApi;
   const raw = JSON.stringify({ action: "opened", installation: { id: 5 }, repository: { full_name: "acme/todo" }, pull_request: { number: 1, base: { ref: "main" }, head: { sha: "a" }, user: { type: "User" } } });
-  await handleGithubWebhook(h, new Request("http://x", { method: "POST", body: raw, headers: { "x-github-event": "pull_request", "x-hub-signature-256": "sha256=" + createHmac("sha256", "s").update(raw).digest("hex") } }),
-    { secret: "s", baseUrl: "https://x", llm: async (_s, u) => ((seen = u), '{"verdict":"ok","confidence":"high","reason":"x"}'), github: () => gh });
-  assert.match(seen, /D1: Use SQLite/);
-  assert.doesNotMatch(seen, /D9/);
+  const res = await handleGithubWebhook(h, new Request("http://x", { method: "POST", body: raw, headers: { "x-github-event": "pull_request", "x-hub-signature-256": "sha256=" + createHmac("sha256", "s").update(raw).digest("hex") } }), { secret: "s", baseUrl: "https://x", github: () => gh });
+  assert.deepEqual(await res.json(), { verdict: "ok", commented: false }, "M2 is in the hosted plan, not in the stale file");
+  const other = raw.replace('"number":1', '"number":2');
+  const gh2 = { ...gh, getPull: async () => ({ title: "Persist", body: "", files: [{ filename: "a.ts", additions: 90, deletions: 0, patch: "+x" }] }) } as unknown as GithubApi;
+  const res2 = await handleGithubWebhook(h, new Request("http://x", { method: "POST", body: other, headers: { "x-github-event": "pull_request", "x-hub-signature-256": "sha256=" + createHmac("sha256", "s").update(other).digest("hex") } }), { secret: "s", baseUrl: "https://x", github: () => gh2 });
+  assert.deepEqual(await res2.json(), { verdict: "no_milestone", commented: true });
+  assert.match(comments[0], /doesn’t seem to match any \*\*milestone\*\*/);
 });
 
 test("installing the App on a linked repo records the installation", async () => {
@@ -461,7 +320,7 @@ test("installing the App on a linked repo records the installation", async () =>
   const { team } = await h.createTeam("I", "acme/todo");
   const raw = JSON.stringify({ action: "created", installation: { id: 314, account: { login: "acme" } }, repositories: [{ full_name: "acme/todo" }, { full_name: "acme/other" }] });
   const res = await handleGithubWebhook(h, new Request("http://x", { method: "POST", body: raw, headers: { "x-github-event": "installation", "x-hub-signature-256": "sha256=" + createHmac("sha256", "s").update(raw).digest("hex") } }),
-    { secret: "s", baseUrl: "https://x", llm: async () => "", github: () => ({}) as GithubApi });
+    { secret: "s", baseUrl: "https://x", github: () => ({}) as GithubApi });
   assert.equal(res.status, 200);
   assert.equal((await h.teamById(team.id))!.installationId, 314);
 });

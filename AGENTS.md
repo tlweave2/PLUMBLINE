@@ -1,6 +1,6 @@
 # onplan
 
-onplan (the GitHub repo is still named `tlweave2/PLUMBLINE`) keeps a small team and its coding agents building the same thing, and tells you whether each repo is ready for agents. Product plan and numbered decisions: BUILD.md. Full spec for the current build: SPEC.md. Every detailed choice: DECISIONS.md. Build order: BUILD_STEPS.md. Status: PROGRESS.md.
+onplan (the GitHub repo is still named `tlweave2/PLUMBLINE`) keeps an AI on track while it builds and carries the plan through to done: the person's own AI writes the plan with onplan checking each step, a Stop hook keeps the agent working until the current milestone's check passes, and a milestone ticks only when its check passes on GitHub. onplan runs no AI of its own. Product plan and numbered decisions: BUILD.md. Full spec for the current build: SPEC.md. Every detailed choice: DECISIONS.md. Build order: BUILD_STEPS.md. Status: PROGRESS.md.
 
 ## Commands
 - Install: `npm ci`
@@ -21,12 +21,12 @@ onplan (the GitHub repo is still named `tlweave2/PLUMBLINE`) keeps a small team 
 ## Environment
 - Runtime: Node 22 (CI uses 22; `engines` allows 20 and up).
 - Local use needs no `.env`. Copy `.env.example` to `.env` only to try real services, and never commit it.
-- Tests never call real GitHub, Anthropic, Coolify, OpenAI or Resend. Point code at mocks with `GITHUB_API_URL`, `ANTHROPIC_BASE_URL` and similar overrides (see `scripts/e2e/mocks.mjs`).
+- Tests never call real GitHub or any model. Point code at mocks with `GITHUB_API_URL`, `ANTHROPIC_BASE_URL` and similar overrides (see `scripts/e2e/mocks.mjs`).
 - Storage: PGlite (Postgres in WASM) locally and in tests, Postgres in production (BUILD.md D9).
 
 ## Layout
 - `packages/core`: pure TypeScript: plan parser, plan lint, agent-file sync, AI plan generation. No database or network in tests (D7).
-- `packages/server`: hub (SQL behind a small Db interface), GitHub client, webhook, drift check, OAuth, digest.
+- `packages/server`: hub (SQL behind a small Db interface), GitHub client, webhook, milestone checks, OAuth, planning runs.
 - `packages/mcp`: the `onplan-mcp` CLI and the stdio MCP server.
 - `apps/web`: Next.js app: team pages, dashboard, OAuth, API routes.
 - `docs/PLANNING-WORKFLOW.md`: the planning workflow onplan runs for a project (spec for build phases 4 and 5).
@@ -44,7 +44,7 @@ onplan (the GitHub repo is still named `tlweave2/PLUMBLINE`) keeps a small team 
 - Never commit secrets, `.env` or real keys, and never print an environment variable's value.
 - Never skip, disable or delete a test to get green, and never change an expected value to make a test pass.
 - Never write to a user's default branch from onplan. Changes to a user's repo go out as a branch plus a pull request.
-- Never push to, merge into or rebase `main` or the deploy branch claude/lucid-mayer-p3san4.
+- Never push to, merge into or rebase `main`: Coolify deploys onplan.dev from it.
 - Never deploy, change DNS or touch the production database. A person does those.
 - Never post anything publicly outside this repo (D8).
 - Never run `onplan-mcp sync-agents` on this repo before BUILD_STEPS step 5 is done: today it would overwrite this file.
@@ -52,7 +52,6 @@ onplan (the GitHub repo is still named `tlweave2/PLUMBLINE`) keeps a small team 
 ## Gotchas
 - CLAUDE.md is only an import of this file plus Claude notes. Edit this file, not CLAUDE.md.
 - `npm test` builds first, so a type error shows up as a failed test run.
-- The default branch is claude/lucid-mayer-p3san4, not `main`; `main` is behind.
 
 ## Working on a step
 1. Read the step in BUILD_STEPS.md and its row in PROGRESS.md.

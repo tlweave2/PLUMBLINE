@@ -1,7 +1,7 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { openPglite, migrate, Hub, handleGithubWebhook, savePlan, writebackPlan, type GithubApi, type Llm } from "../src/index.js";
+import { openPglite, migrate, Hub, handleGithubWebhook, savePlan, writebackPlan, type GithubApi } from "../src/index.js";
 
 const planMd = (decision: string) => `# Demo
 
@@ -44,7 +44,6 @@ test("PR check reads BUILD.md from the base branch in repo mode and the hosted c
   const hub = new Hub(db);
   const { team } = await hub.createTeam("Demo", "acme/demo");
   await hub.pushPlan(team, planMd("Hosted decision"));
-  let seenPrompt = "";
   let fileReads = 0;
   const gh: GithubApi = {
     async getFile(_r, path, ref) { fileReads++; return path === "BUILD.md" && ref === "main" ? planMd("Repo decision") : undefined; },
@@ -53,19 +52,15 @@ test("PR check reads BUILD.md from the base branch in repo mode and the hosted c
     async getRepoSnapshot() { return { tree: [], files: {}, commits: [] }; },
     async proposePlanPr() { return "x"; },
   };
-  const deps = { secret: "whsec", baseUrl: "https://pl.test", llm: (async (_s: string, u: string) => ((seenPrompt = u), '{"verdict":"ok","confidence":"high","reason":"fine"}')) as Llm, github: () => gh };
+  const deps = { secret: "whsec", baseUrl: "https://pl.test", github: () => gh };
   const send = async () => {
     const raw = JSON.stringify({ action: "opened", installation: { id: 7 }, repository: { full_name: "acme/demo" }, pull_request: { number: 1, draft: false, user: { type: "User" }, base: { ref: "main", sha: "b" }, head: { ref: "f", sha: "h" } } });
     return handleGithubWebhook(hub, new Request("http://x/api/github", { method: "POST", body: raw, headers: { "x-github-event": "pull_request", "x-hub-signature-256": "sha256=" + createHmac("sha256", "whsec").update(raw).digest("hex") } }), deps);
   };
-  await send();
-  assert.match(seenPrompt, /Repo decision/);
-  assert.doesNotMatch(seenPrompt, /Hosted decision/);
+  assert.equal(((await (await send()).json()) as any).verdict, "ok");
   assert.equal(fileReads, 1);
   await hub.setSourceOfTruth(team.id, "hosted");
-  await send();
-  assert.match(seenPrompt, /Hosted decision/);
-  assert.doesNotMatch(seenPrompt, /Repo decision/);
+  assert.equal(((await (await send()).json()) as any).verdict, "ok");
   assert.equal(fileReads, 1, "hosted content is authoritative, so BUILD.md is not fetched");
 });
 

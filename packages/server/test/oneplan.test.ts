@@ -12,7 +12,6 @@ import {
   loadPlanSession,
   handleGithubWebhook,
   type GithubApi,
-  type Llm,
 } from "../src/index.js";
 
 const dbs: { close(): Promise<void> }[] = [];
@@ -103,9 +102,8 @@ test("a PR drift check runs on a project whose plan came from the workflow lock"
   } as unknown as GithubApi;
   await lockPlanRun(hub, team.id, gh);
   const raw = JSON.stringify({ action: "opened", installation: { id: 5 }, repository: { full_name: "acme/one" }, pull_request: { number: 2, draft: false, user: { type: "User" }, base: { ref: "main", sha: "b" }, head: { ref: "f", sha: "h" } } });
-  const llm: Llm = async () => '{"verdict":"ok","confidence":"high","reason":"fine"}';
-  const res = await handleGithubWebhook(hub, new Request("http://x/api/github", { method: "POST", body: raw, headers: { "x-github-event": "pull_request", "x-hub-signature-256": "sha256=" + createHmac("sha256", "s").update(raw).digest("hex") } }), { secret: "s", baseUrl: "https://x", llm, github: () => gh });
-  assert.deepEqual(await res.json(), { verdict: "ok", decision: null, commented: false });
+  const res = await handleGithubWebhook(hub, new Request("http://x/api/github", { method: "POST", body: raw, headers: { "x-github-event": "pull_request", "x-hub-signature-256": "sha256=" + createHmac("sha256", "s").update(raw).digest("hex") } }), { secret: "s", baseUrl: "https://x", github: () => gh });
+  assert.deepEqual(await res.json(), { verdict: "ok", commented: false });
   const rows = await hub.db.query(`select verdict from drift_checks where team_id = $1`, [team.id]);
   assert.equal(rows.length, 1);
 });

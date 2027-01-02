@@ -53,9 +53,9 @@ try {
     ...process.env, ...exampleEnv(), NODE_ENV: "production", PORT: String(port),
     ONPLAN_PUBLIC_URL: `http://onplan.localhost:${port}`, ONPLAN_SESSION_SECRET: "browser-secret-browser-secret",
     ANTHROPIC_API_KEY: "test", ANTHROPIC_BASE_URL: mock, GITHUB_API_URL: mock, GITHUB_WEB_URL: mock,
-    ONPLAN_SECOND_MODEL: "deepseek-chat", ONPLAN_SECOND_BASE_URL: mock, ONPLAN_SECOND_API_KEY: "test", ...env,
+    ...env,
   }, log);
-  app(port, { DATABASE_URL: databaseUrl, PLAN_WITH_SERVER_AI: "true" }, out);
+  app(port, { DATABASE_URL: databaseUrl }, out);
   // As onplan runs by default: people plan with their own AI.
   app(ownPort, { DATABASE_URL: "", ONPLAN_DATA_DIR: join(dir, "own") }, openSync(join(dir, "own.log"), "a"));
   await waitFor("The mocks", async () => (await fetch(`${mock}/__seen`)).ok);

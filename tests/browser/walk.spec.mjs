@@ -1,6 +1,6 @@
 // The whole path a new person takes, on a production-like server with no GitHub App.
 import { test, expect } from "@playwright/test";
-import { BASE, PASSWORD, createProject, newVisitor, planUntil, signUp, uniq } from "./helpers.mjs";
+import { BASE, PASSWORD, createProject, newVisitor, planUntil, reach, signUp, uniq } from "./helpers.mjs";
 
 test("full walk: sign up, create a project, plan it to the end, and load every page", async ({ page }) => {
   test.setTimeout(120_000);
@@ -21,7 +21,7 @@ test("full walk: sign up, create a project, plan it to the end, and load every p
   await page.getByRole("button", { name: "Sign up" }).click();
   await page.waitForURL("**/p/t_**"); // one press of Start: no second form after sign-up
   const id = /t_[\w-]+/.exec(page.url())[0];
-  await expect(page.locator("[data-spent]").or(page.getByRole("heading", { name: "Is this what you're building?" }))).toBeVisible();
+  await reach(page, "Is this what you're building?");
   await expect(page.locator(".steps [aria-current=step]")).toHaveText("Check");
   await planUntil(page, /^Set 1: .*$/);
   await expect(page.locator(".steps [aria-current=step]")).toContainText("Choices");
@@ -33,17 +33,16 @@ test("full walk: sign up, create a project, plan it to the end, and load every p
   await expect(page.getByText("The GitHub App is not set up on this server yet")).toBeVisible();
   await expect(page.getByRole("button", { name: "Lock the plan" })).toHaveCount(0);
 
-  for (const [path, heading] of [["/", "onplan"], ["/dashboard", "Your projects"], [`/dashboard/${id}`, name], [`/p/${id}/settings`, `${name}`], [`/p/${id}`, name], [`/dashboard/${id}/plan`, name], ["/new", "New project"], ["/help", "How it works"], ["/mission", "Mission control"], ["/demo", "Sample project"], ["/login", "Log in"], ["/login?mode=signup", "Create your account"]]) {
+  for (const [path, heading] of [["/", "onplan"], ["/dashboard", "Your projects"], [`/dashboard/${id}`, name], [`/p/${id}/settings`, `${name}`], [`/p/${id}`, name], [`/dashboard/${id}/plan`, name], ["/new", "New project"], ["/help", "How it works"], ["/login", "Log in"], ["/login?mode=signup", "Create your account"]]) {
     await page.goto(BASE + path);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(heading);
   }
-  await page.goto(`${BASE}/mission`);
-  await expect(page.getByRole("link", { name })).toBeVisible();
+  await page.goto(`${BASE}/dashboard`);
+  await expect(page.getByText(name)).toBeVisible();
   await page.goto(`${BASE}/p/${id}/settings`);
   await page.fill("[name=plan]", `# ${name}\n\n## Goal\n\nCount words.\n\n## Milestones\n\n- [ ] **M1** Count — done when: it prints the count\n`);
   await page.getByRole("button", { name: "Save plan" }).click();
-  await page.getByRole("link", { name: "public read-only page" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(name);
+  await expect(page.getByText("Plan saved").or(page.locator('[data-notice="msg"]')).first()).toBeVisible();
   await page.goto(`${BASE}/dashboard`);
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();

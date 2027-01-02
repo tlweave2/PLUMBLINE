@@ -18,7 +18,6 @@ export async function POST(req: Request) {
     return Response.json({
       team: { name: team.name, slug: team.slug },
       token,
-      pageUrl: `${base}/t/${team.slug}`,
       mcpUrl: `${base}/mcp`,
       setup: {
         claudeCode: `claude mcp add --transport http onplan ${base}/mcp --header "Authorization: Bearer ${token}"`,

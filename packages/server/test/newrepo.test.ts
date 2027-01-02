@@ -135,7 +135,7 @@ test("merging onplan's own plan PR locks the plan, though GitHub calls its autho
   const merge = (url: string) => {
     const raw = JSON.stringify({ action: "closed", number: 1, installation: { id: 9 }, repository: { full_name: "ana/todo" }, pull_request: { merged: true, html_url: url, user: { type: "Bot" }, base: { ref: "main" } } });
     const headers = { "x-github-event": "pull_request", "x-hub-signature-256": "sha256=" + createHmac("sha256", "s").update(raw).digest("hex") };
-    return handleGithubWebhook(hub, new Request("http://x/api/github", { method: "POST", headers, body: raw }), { secret: "s", baseUrl: "https://x", llm: (async () => "") as any, github: () => ({}) as any });
+    return handleGithubWebhook(hub, new Request("http://x/api/github", { method: "POST", headers, body: raw }), { secret: "s", baseUrl: "https://x", github: () => ({}) as any });
   };
   await merge("https://github.com/ana/todo/pull/2");
   assert.equal((await planLockState(hub, team.id)).state, "pr", "another bot's PR changes nothing");

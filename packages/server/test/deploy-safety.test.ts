@@ -43,11 +43,11 @@ test("/health feature fields are booleans and labels, never secret values", () =
   });
   assert.equal(h.ok, true);
   assert.equal(h.database, "postgres");
-  for (const k of ["ai", "secondModel", "githubApp", "githubSignIn", "sessionSecret", "publicUrl", "adminToken"] as const) assert.equal(h[k], true, k);
+  for (const k of ["githubApp", "githubSignIn", "sessionSecret", "publicUrl"] as const) assert.equal(h[k], true, k);
   const text = JSON.stringify(h);
   for (const secret of ["sk-ant-secret-value", "deepseek-secret-value", "private-key-secret", "webhook-secret", "client-secret-value", "session-secret-value", "admin-secret-value", "user:pass"]) assert.ok(!text.includes(secret), secret);
   assert.equal(healthFeatures({}).database, "pglite");
-  assert.equal(healthFeatures({}).ai, false);
+  assert.equal("ai" in healthFeatures({ ANTHROPIC_API_KEY: "k" }), false, "onplan runs no AI of its own");
   assert.equal(healthFeatures({}).commit, "unknown");
 });
 

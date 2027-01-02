@@ -1,5 +1,5 @@
 /** Secrets a page shows once, each carried in a cookie from the route that made it to that project's own pages and nowhere else. */
-const COOKIE = { token: "plm_flash", invite: "plm_invite", hook: "plm_coolify_hook" };
+const COOKIE = { token: "plm_flash" };
 export type Once = keyof typeof COOKIE;
 export const isOnce = (what: string | null): what is Once => !!what && Object.hasOwn(COOKIE, what);
 

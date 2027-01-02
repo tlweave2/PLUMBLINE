@@ -55,7 +55,7 @@ Without a connector, the project page has the same prompts under **Plan with any
 
 ## What else the connector can do
 
-`get_plan`, `log_change`, `raise_question`, `claim_milestone` and `report_check` for that one project. `get_plan` starts with a work order for the next milestone (its Design items, check, cited decisions, out of scope and rules). `report_check` records an agent-reported result for the project page; it never ticks a milestone (only CI does). Nothing else: it cannot see your other projects or your account.
+`get_plan`, `log_change`, `raise_question` and `report_check` for that one project. `get_plan` starts with a work order for the next milestone (its Design items, check, cited decisions, out of scope and rules). `report_check` records an agent-reported result for the project page; it never ticks a milestone (only CI does). Nothing else: it cannot see your other projects or your account.
 
 ## Stop hook
 

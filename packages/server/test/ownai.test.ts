@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import {
   openPglite, migrate, Hub, signUp, createProject, projectsFor, registerClient, checkAuthorize, approve, tokenEndpoint, handleMcp,
-  runPlanStartJob, runPlanApplyJob, buildPlanAnswers, activeRun, openTask, planStep, submitTask, serverAiOn, withNextMilestone, NEXT_MILESTONE, handleGithubWebhook,
+  runPlanStartJob, runPlanApplyJob, buildPlanAnswers, activeRun, openTask, planStep, submitTask, ownAiConfig, isOwnConfig, withNextMilestone, NEXT_MILESTONE, handleGithubWebhook,
   milestoneResults, planCheckReport, type GithubApi,
 } from "../src/index.js";
 import { parsePlan } from "@onplan/core";
@@ -49,12 +49,8 @@ async function personAnswers(hub: Hub, teamId: string, phase: "intent_answer" | 
   await runPlanApplyJob(hub, teamId, { phase, values }, { env: {} });
 }
 
-test("onplan's own AI is off unless the operator sets both the key and PLAN_WITH_SERVER_AI", () => {
-  assert.equal(serverAiOn({}), false);
-  assert.equal(serverAiOn({ ANTHROPIC_API_KEY: "k" }), false);
-  assert.equal(serverAiOn({ PLAN_WITH_SERVER_AI: "true" }), false);
-  assert.equal(serverAiOn({ ANTHROPIC_API_KEY: "k", PLAN_WITH_SERVER_AI: "false" }), false);
-  assert.equal(serverAiOn({ ANTHROPIC_API_KEY: "k", PLAN_WITH_SERVER_AI: "true" }), true);
+test("onplan runs no AI of its own: every model step is the person's own AI", () => {
+  assert.equal(isOwnConfig(ownAiConfig({ ANTHROPIC_API_KEY: "k", PLAN_WITH_SERVER_AI: "true" })), true);
 });
 
 test("a whole plan through MCP tool calls alone reaches the Repo step, with no AI call by onplan", async () => {
